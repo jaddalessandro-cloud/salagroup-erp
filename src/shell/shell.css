@@ -112,3 +112,6 @@ html, body { margin: 0; background: var(--color-bg); color: var(--color-fg); fon
 .gs-form.gs-plegado .gs-ocr { margin-bottom: 0; }
 .gs-side .gs-cuenta .gs-cta { justify-content: flex-start; }
 .gs-min .gs-side .gs-cuenta .gs-cta { justify-content: center; }
+.gs-ia-pasos { margin: 4px 0 10px; padding-left: 20px; line-height: 1.6; }
+.gs-ia-clave { margin-top: 12px; }
+.gs-ia-clave summary { cursor: pointer; font-size: 13px; color: var(--color-fg-muted); }

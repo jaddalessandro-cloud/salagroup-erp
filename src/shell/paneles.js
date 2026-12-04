@@ -15,7 +15,7 @@ const fecha = (t) => {
   return new Intl.DateTimeFormat('es-AR', { timeZone: 'America/Argentina/Buenos_Aires', day: '2-digit', month: '2-digit', year: 'numeric', hour: '2-digit', minute: '2-digit' }).format(d);
 };
 const msg = (sel, txt, tipo) => { const e = $(sel); if (!e) return; e.textContent = txt || ''; e.className = `us-msg ${tipo || ''}`; e.hidden = !txt; };
-const textoError = (e) => (e && e.message ? e.message.replace(/^.*?: /, '') : 'No se pudo completar la operación.');
+const textoError = (e) => (e && e.message ? e.message.replace(/^Firebase(Error)?:\s*/, '').replace(/\s*\[\d+\]$/, '') : 'No se pudo completar la operación.');
 
 export function montarPaneles(ctx, datos, user, role, acciones) {
   const admin = role === 'admin';
@@ -190,12 +190,20 @@ export function montarPaneles(ctx, datos, user, role, acciones) {
   const dibujarIA = () => {
     const e = $('#ia-estado'); if (!e) return;
     const s = datos.sistema.ia;
-    e.textContent = s && s.configurada ? `Activada (clave terminada en …${s.termina}). Actualizada el ${fecha(s.actualizado)}.` : 'Desactivada: falta cargar la clave de la API de Claude.';
+    const via = s && s.configurada ? `clave propia de la API de Claude (terminada en …${s.termina})` : 'Google Cloud (Vertex AI) del proyecto';
+    const prueba = !s || !s.prueba ? ' Todavía no se probó.' : s.prueba_ok ? ` Última prueba: funcionando (${fecha(s.prueba)}).` : ` Última prueba con error (${fecha(s.prueba)}): ${s.error}`;
+    e.textContent = `Usa ${via}.${prueba}`;
+    e.style.color = s && s.prueba && !s.prueba_ok ? 'var(--color-bad)' : '';
   };
+  document.querySelectorAll('#ia-enlace').forEach((a) => { const pid = ctx.auth.app.options.projectId; a.href = `https://console.cloud.google.com/vertex-ai/publishers/anthropic/model-garden/claude-opus-5-5?project=${encodeURIComponent(pid)}`; });
+  document.querySelectorAll('#ia-probar').forEach((b) => b.addEventListener('click', async () => {
+    b.disabled = true; msg('#ia-msg', 'Probando… puede tardar unos segundos.');
+    try { await ctx.llamar('probarLecturaIA')({}); msg('#ia-msg', 'Funciona: ya se pueden cargar comprobantes desde fotos o PDF.', 'ok'); } catch (e) { msg('#ia-msg', textoError(e), 'err'); } finally { b.disabled = false; }
+  }));
   document.querySelectorAll('#ia-form').forEach((f) => {
     const enviar = async (clave) => {
       msg('#ia-msg', 'Guardando…');
-      try { await ctx.llamar('guardarClaveIA')({ clave }); f.reset(); msg('#ia-msg', clave ? 'Clave guardada: la lectura de comprobantes quedó activada.' : 'Clave quitada: la lectura quedó desactivada.', 'ok'); } catch (e) { msg('#ia-msg', textoError(e), 'err'); }
+      try { await ctx.llamar('guardarClaveIA')({ clave }); f.reset(); msg('#ia-msg', clave ? 'Clave guardada. Tocá «Probar la lectura» para confirmar.' : 'Clave quitada: se usa Google Cloud.', 'ok'); } catch (e) { msg('#ia-msg', textoError(e), 'err'); }
     };
     f.addEventListener('submit', (ev) => { ev.preventDefault(); const c = f.elements.namedItem('clave').value.trim(); if (!c) { msg('#ia-msg', 'Pegá la clave.', 'err'); return; } enviar(c); });
     f.querySelectorAll('#ia-quitar').forEach((b) => b.addEventListener('click', () => enviar('')));

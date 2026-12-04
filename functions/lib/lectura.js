@@ -4,6 +4,7 @@
  * El sistema nunca guarda nada solo: completa el formulario y la persona revisa y confirma.
  */
 import Anthropic from '@anthropic-ai/sdk';
+import { AnthropicVertex } from '@anthropic-ai/vertex-sdk';
 
 export const MODELO = 'claude-opus-5-5';
 const n = { anyOf: [{ type: 'number' }, { type: 'null' }] };
@@ -49,20 +50,26 @@ const PROMPT_DESTINO = {
 export const TIPOS_ADMITIDOS = ['image/jpeg', 'image/png', 'image/webp', 'image/gif', 'application/pdf'];
 
 /** Lee un comprobante. `datos` es el contenido en base64 (sin encabezado data:). */
-export const leerComprobante = async ({ clave, datos, tipo, destino, cliente }) => {
-  const client = cliente || new Anthropic({ apiKey: clave, timeout: 120000, maxRetries: 2 });
+// Dos caminos: con una clave propia de la API de Claude (via 'api'), o a través de Google Cloud
+// Vertex AI con la cuenta del proyecto (via 'vertex'), que se factura en el mismo proyecto de Firebase.
+export const leerComprobante = async ({ clave, datos, tipo, destino, cliente, via = clave ? 'api' : 'vertex', proyecto }) => {
+  const client = cliente || (via === 'api'
+    ? new Anthropic({ apiKey: clave, timeout: 120000, maxRetries: 2 })
+    : new AnthropicVertex({ projectId: proyecto, region: 'global', timeout: 120000, maxRetries: 2 }));
   const bloque = tipo === 'application/pdf'
     ? { type: 'document', source: { type: 'base64', media_type: 'application/pdf', data: datos } }
     : { type: 'image', source: { type: 'base64', media_type: tipo, data: datos } };
-  const resp = await client.beta.messages.create({
+  const pedido = {
     model: MODELO,
     max_tokens: 8000,
-    betas: ['server-side-fallback-2026-07-01'],
-    fallbacks: 'default',
     output_config: { effort: 'low', format: { type: 'json_schema', schema: ESQUEMA } },
     system: SISTEMA,
     messages: [{ role: 'user', content: [bloque, { type: 'text', text: `${PROMPT_DESTINO[destino] || ''} Extraé los datos del documento.` }] }],
-  });
+  };
+  // en la API de Claude, si el modelo declina se reintenta solo con otro modelo (no disponible en Vertex)
+  const resp = via === 'api'
+    ? await client.beta.messages.create({ ...pedido, betas: ['server-side-fallback-2026-07-01'], fallbacks: 'default' })
+    : await client.messages.create(pedido);
   if (resp.stop_reason === 'refusal') throw Object.assign(new Error('El servicio de lectura no procesó este documento.'), { code: 'rechazo' });
   if (resp.stop_reason === 'max_tokens') throw Object.assign(new Error('La lectura quedó incompleta.'), { code: 'incompleto' });
   const texto = resp.content.filter((b) => b.type === 'text').map((b) => b.text).join('');

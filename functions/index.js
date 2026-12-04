@@ -307,20 +307,50 @@ export const leerImagen = onCall({ timeoutSeconds: 180, memory: '512MiB' }, asyn
   const { datos, tipo, destino } = req.data || {};
   if (!TIPOS_ADMITIDOS.includes(tipo)) throw new HttpsError('invalid-argument', 'Formato no admitido: subí una foto (JPG, PNG, WEBP) o un PDF.');
   if (typeof datos !== 'string' || !datos || datos.length > 8 * 1024 * 1024) throw new HttpsError('invalid-argument', 'El archivo está vacío o supera el tamaño permitido.');
-  const cfg = await db.doc('privado/ia').get();
-  if (!cfg.exists || !cfg.get('clave')) throw new HttpsError('failed-precondition', 'La lectura de imágenes todavía no está activada: un Administrador tiene que cargar la clave en Configuración.');
   try {
-    const r = await leerComprobante({ clave: cfg.get('clave'), datos, tipo, destino: String(destino || '') });
+    const r = await leerConIA({ datos, tipo, destino: String(destino || '') });
     await db.collection('accesos').add({ uid: a.uid, evento: 'Lectura de comprobante', detalle: `${destino || ''} · ${r.datos.tipo_documento} · ${r.uso.entrada}+${r.uso.salida} tokens`, fecha: FieldValue.serverTimestamp() });
     return r.datos;
   } catch (e) {
-    if (e instanceof HttpsError) throw e;
-    const st = e && e.status;
-    logger.warn('Lectura de comprobante', { status: st, msg: String(e.message || e).slice(0, 200) });
-    if (st === 401) throw new HttpsError('failed-precondition', 'La clave de la API de Claude no es válida. Cargá una nueva en Configuración.');
-    if (st === 429) throw new HttpsError('resource-exhausted', 'El servicio de lectura está ocupado. Probá de nuevo en un minuto.');
-    if (st === 400 && /credit|billing|balance/i.test(String(e.message))) throw new HttpsError('failed-precondition', 'La cuenta de la API de Claude no tiene saldo.');
-    if (e && e.code && ['rechazo', 'incompleto', 'formato'].includes(e.code)) throw new HttpsError('internal', e.message);
-    throw new HttpsError('internal', 'No se pudo leer el documento. Probá con una foto más nítida o con el PDF.');
+    throw errorIA(e);
+  }
+});
+
+// Sin clave propia se usa Claude en Google Cloud Vertex AI con la cuenta del servidor (se factura en este proyecto).
+const proyectoGCP = () => process.env.GCLOUD_PROJECT || process.env.GCP_PROJECT;
+const ENLACE_VERTEX = () => `https://console.cloud.google.com/vertex-ai/publishers/anthropic/model-garden/claude-opus-5-5?project=${proyectoGCP()}`;
+const leerConIA = async ({ datos, tipo, destino }) => {
+  const cfg = await db.doc('privado/ia').get();
+  const clave = cfg.exists ? cfg.get('clave') : '';
+  const r = await leerComprobante({ clave, datos, tipo, destino, proyecto: proyectoGCP() });
+  return { ...r, via: clave ? 'api' : 'vertex' };
+};
+const errorIA = (e) => {
+  if (e instanceof HttpsError) return e;
+  const st = e && e.status; const txt = String((e && e.message) || e);
+  logger.warn('Lectura de comprobante', { status: st, msg: txt.slice(0, 300) });
+  if (st === 401) return new HttpsError('failed-precondition', 'La clave de la API de Claude no es válida. Cargá una nueva en Configuración, o quitala para usar Google Cloud.');
+  if (st === 429) return new HttpsError('resource-exhausted', 'El servicio de lectura está ocupado o llegó a su cupo. Probá de nuevo en un minuto.');
+  if (/credit|billing|balance/i.test(txt)) return new HttpsError('failed-precondition', 'La cuenta de la API de Claude no tiene saldo.');
+  if (st === 403 || st === 404 || /SERVICE_DISABLED|PERMISSION_DENIED|not found|not enabled|Publisher Model/i.test(txt)) {
+    return new HttpsError('failed-precondition', `Falta habilitar Claude en Google Cloud. Abrí ${ENLACE_VERTEX()} y tocá «Habilitar» (una sola vez).`);
+  }
+  if (/credentials|metadata|ENOTFOUND|ECONN|ETIMEDOUT|socket|network/i.test(txt)) return new HttpsError('unavailable', 'No se pudo conectar con el servicio de lectura. Probá de nuevo en unos minutos.');
+  if (e && e.code && ['rechazo', 'incompleto', 'formato'].includes(e.code)) return new HttpsError('internal', e.message);
+  return new HttpsError('internal', 'No se pudo leer el documento. Probá con una foto más nítida o con el PDF.');
+};
+
+// Prueba la lectura con una imagen mínima y deja el resultado en sistema/ia (solo Administrador).
+const PIXEL = 'iVBORw0KGgoAAAANSUhEUgAAAEAAAABACAIAAAAlC+aJAAAAYElEQVR4nO3PQQ0AIBDAMMC/50MEj4ZkVbDtmVk/OzrgVQNaA1oDWgNaA1oDWgNaA1oDWgNaA1oDWgNaA1oDWgNaA1oDWgNaA1oDWgNaA1oDWgNaA1oDWgNaA1oDWgPaBXKqA31N0fbGAAAAAElFTkSuQmCC'; // imagen blanca de 64×64
+export const probarLecturaIA = onCall({ timeoutSeconds: 180 }, async (req) => {
+  exigirAdmin(req);
+  try {
+    const r = await leerConIA({ datos: PIXEL, tipo: 'image/png', destino: '' });
+    await db.doc('sistema/ia').set({ prueba_ok: true, prueba: FieldValue.serverTimestamp(), via: r.via, error: null }, { merge: true });
+    return { ok: true, via: r.via };
+  } catch (e) {
+    const he = errorIA(e);
+    await db.doc('sistema/ia').set({ prueba_ok: false, prueba: FieldValue.serverTimestamp(), error: he.message, detalle: `${(e && e.status) || ''} ${String((e && e.message) || e)}`.slice(0, 300) }, { merge: true });
+    throw he;
   }
 });

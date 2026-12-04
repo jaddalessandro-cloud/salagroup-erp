@@ -45,11 +45,18 @@
 <h2>Lectura de comprobantes con IA</h2>
 <form class="sp-card" id="ia-form">
 <p class="sp-take gs-take-s" id="ia-estado">—</p>
-<p class="sp-note">Permite completar facturas, órdenes de compra, egresos, cheques y pagos desde una foto o un PDF (botón «Completar desde una foto o PDF» en cada formulario). La lectura la hace Claude, de Anthropic: la imagen se envía a su servicio solo para leerla. El sistema no guarda nada solo: completa el formulario y la persona revisa y confirma. Cada lectura cuesta aproximadamente entre 1 y 3 centavos de dólar, que se cobran en la cuenta de la API de Claude.</p>
+<p class="sp-note">Permite completar facturas, órdenes de compra, egresos, cheques y pagos desde una foto o un PDF (botón «Completar desde una foto o PDF» en cada formulario). La lectura la hace Claude, de Anthropic, a través de Google Cloud: se factura en el mismo proyecto de Firebase, aproximadamente entre 1 y 3 centavos de dólar por lectura. El sistema no guarda nada solo: completa el formulario y la persona revisa y confirma.</p>
 <div data-solo-admin hidden>
+<ol class="sp-note gs-ia-pasos">
+<li>Abrí <a id="ia-enlace" href="#" target="_blank" rel="noopener">Claude en Google Cloud</a> con la cuenta dueña del proyecto y tocá <b>Habilitar</b> (una sola vez; si pide aceptar condiciones, aceptalas).</li>
+<li>Volvé acá y tocá <b>Probar la lectura</b>.</li>
+</ol>
+<button type="button" class="gs-btn" id="ia-probar">Probar la lectura</button>
+<details class="gs-ia-clave"><summary>Opcional: usar una clave propia de la API de Claude en lugar de Google Cloud</summary>
 <div class="gs-fields"><label class="gs-wide">Clave de la API de Claude (console.anthropic.com → API keys)<input type="password" name="clave" autocomplete="off" placeholder="sk-ant-…" maxlength="300"></label></div>
-<button type="submit" class="gs-btn">Guardar clave</button> <button type="button" class="gs-act" id="ia-quitar">Quitar clave</button>
+<button type="submit" class="gs-btn">Guardar clave</button> <button type="button" class="gs-act" id="ia-quitar">Quitar clave y volver a Google Cloud</button>
 <p class="sp-note">La clave se guarda en el servidor, en un lugar que la página no puede leer, y nunca se vuelve a mostrar completa.</p>
+</details>
 </div>
 <p class="us-msg" id="ia-msg" role="status" hidden></p>
 </form>

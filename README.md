@@ -68,10 +68,11 @@ Los formularios de facturas, órdenes de compra, egresos, cheques y pagos a prov
 que devuelve los datos en un formato fijo; el sistema completa el formulario, resalta los campos y adjunta el archivo.
 Nunca guarda nada solo: la persona revisa y toca Guardar.
 
-Para activarlo, un Administrador carga la clave de la API de Claude (console.anthropic.com → API keys) en
-Configuración → Usuarios y sistema → Lectura de comprobantes con IA. La clave queda en el servidor
-(colección `privado`, que las reglas no dejan leer desde la página) y nunca se vuelve a mostrar.
-Costo aproximado: 1 a 3 centavos de dólar por lectura.
+Por defecto usa **Claude en Google Cloud (Vertex AI)** con la cuenta del servidor, facturado en el mismo proyecto:
+la cuenta dueña del proyecto lo habilita una vez en Model Garden (Configuración → Lectura de comprobantes con IA
+tiene el enlace) y después toca «Probar la lectura». Opcionalmente se puede cargar una clave propia de la API de
+Claude (console.anthropic.com); queda en el servidor (colección `privado`, que las reglas no dejan leer desde la
+página) y nunca se vuelve a mostrar. Costo aproximado: 1 a 3 centavos de dólar por lectura.
 
 ## Desarrollo local
 

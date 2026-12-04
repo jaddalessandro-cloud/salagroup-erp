@@ -179,7 +179,7 @@ export function montarLectura(ctx, role) {
         form.scrollIntoView({ behavior: 'smooth', block: 'start' });
       } catch (e) {
         estado.className = 'gs-ocr-estado err';
-        estado.replaceChildren(el('span', null, (e && e.message ? e.message.replace(/^Firebase(Error)?:\s*/, '') : 'No se pudo leer el archivo.')));
+        estado.replaceChildren(el('span', null, (e && e.message ? e.message.replace(/^Firebase(Error)?:\s*/, '').replace(/\s*\[\d+\]$/, '') : 'No se pudo leer el archivo.')));
       } finally { btn.disabled = false; }
     });
   }));

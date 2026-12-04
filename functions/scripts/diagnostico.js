@@ -28,4 +28,4 @@ for (const u of lista.users) {
   const doc = us.docs.find((d) => d.id === u.uid);
   out(`- ${u.email} · deshabilitado=${u.disabled} · claims=${JSON.stringify(u.customClaims || {})} · doc usuarios=${doc ? JSON.stringify({ perfil: doc.get('perfil'), activo: doc.get('activo'), clave_provisoria: doc.get('clave_provisoria') }) : 'NO EXISTE'} · último ingreso=${u.metadata.lastSignInTime || '—'}`);
 }
-for (const k of ['drive', 'respaldo']) { const s = await db.doc(`sistema/${k}`).get(); out(`\n## sistema/${k}: ${s.exists ? JSON.stringify({ ...s.data(), cuenta: s.get('cuenta') ? '(oculta)' : undefined }) : 'no existe'}`); }
+for (const k of ['drive', 'respaldo', 'planillas', 'ia']) { const s = await db.doc(`sistema/${k}`).get(); out(`\n## sistema/${k}: ${s.exists ? JSON.stringify({ ...s.data(), cuenta: s.get('cuenta') ? '(oculta)' : undefined }) : 'no existe'}`); }
