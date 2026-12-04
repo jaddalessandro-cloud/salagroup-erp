@@ -49,13 +49,28 @@ const PROMPT_DESTINO = {
 
 export const TIPOS_ADMITIDOS = ['image/jpeg', 'image/png', 'image/webp', 'image/gif', 'application/pdf'];
 
+/** En Google Cloud el cupo es por región: si una no tiene cupo (o no ofrece el modelo) se prueba la siguiente. */
+export const REGIONES_VERTEX = ['global', 'us-east5', 'europe-west1', 'asia-southeast1'];
+const sinCupo = (e) => e && (e.status === 429 || e.status === 404 || /quota|not found|not servable/i.test(String(e.message)));
+const pedirEnVertex = async (pedido, { cliente, proyecto }) => {
+  if (cliente) return cliente.messages.create(pedido);
+  let ultimo;
+  for (const region of REGIONES_VERTEX) {
+    try {
+      return await new AnthropicVertex({ projectId: proyecto, region, timeout: 120000, maxRetries: 1 }).messages.create(pedido);
+    } catch (e) {
+      if (!sinCupo(e)) throw e;
+      ultimo = e;
+    }
+  }
+  throw ultimo;
+};
+
 /** Lee un comprobante. `datos` es el contenido en base64 (sin encabezado data:). */
 // Dos caminos: con una clave propia de la API de Claude (via 'api'), o a través de Google Cloud
 // Vertex AI con la cuenta del proyecto (via 'vertex'), que se factura en el mismo proyecto de Firebase.
 export const leerComprobante = async ({ clave, datos, tipo, destino, cliente, via = clave ? 'api' : 'vertex', proyecto }) => {
-  const client = cliente || (via === 'api'
-    ? new Anthropic({ apiKey: clave, timeout: 120000, maxRetries: 2 })
-    : new AnthropicVertex({ projectId: proyecto, region: 'global', timeout: 120000, maxRetries: 2 }));
+  const client = cliente || (via === 'api' ? new Anthropic({ apiKey: clave, timeout: 120000, maxRetries: 2 }) : null);
   const bloque = tipo === 'application/pdf'
     ? { type: 'document', source: { type: 'base64', media_type: 'application/pdf', data: datos } }
     : { type: 'image', source: { type: 'base64', media_type: tipo, data: datos } };
@@ -69,7 +84,7 @@ export const leerComprobante = async ({ clave, datos, tipo, destino, cliente, vi
   // en la API de Claude, si el modelo declina se reintenta solo con otro modelo (no disponible en Vertex)
   const resp = via === 'api'
     ? await client.beta.messages.create({ ...pedido, betas: ['server-side-fallback-2026-07-01'], fallbacks: 'default' })
-    : await client.messages.create(pedido);
+    : await pedirEnVertex(pedido, { cliente, proyecto });
   if (resp.stop_reason === 'refusal') throw Object.assign(new Error('El servicio de lectura no procesó este documento.'), { code: 'rechazo' });
   if (resp.stop_reason === 'max_tokens') throw Object.assign(new Error('La lectura quedó incompleta.'), { code: 'incompleto' });
   const texto = resp.content.filter((b) => b.type === 'text').map((b) => b.text).join('');

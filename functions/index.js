@@ -318,6 +318,7 @@ export const leerImagen = onCall({ timeoutSeconds: 180, memory: '512MiB' }, asyn
 
 // Sin clave propia se usa Claude en Google Cloud Vertex AI con la cuenta del servidor (se factura en este proyecto).
 const proyectoGCP = () => process.env.GCLOUD_PROJECT || process.env.GCP_PROJECT;
+const ENLACE_CUPO = () => `https://console.cloud.google.com/iam-admin/quotas?project=${proyectoGCP()}`;
 const ENLACE_VERTEX = () => `https://console.cloud.google.com/vertex-ai/publishers/anthropic/model-garden/claude-opus-5-5?project=${proyectoGCP()}`;
 const leerConIA = async ({ datos, tipo, destino }) => {
   const cfg = await db.doc('privado/ia').get();
@@ -330,7 +331,10 @@ const errorIA = (e) => {
   const st = e && e.status; const txt = String((e && e.message) || e);
   logger.warn('Lectura de comprobante', { status: st, msg: txt.slice(0, 300) });
   if (st === 401) return new HttpsError('failed-precondition', 'La clave de la API de Claude no es válida. Cargá una nueva en Configuración, o quitala para usar Google Cloud.');
-  if (st === 429) return new HttpsError('resource-exhausted', 'El servicio de lectura está ocupado o llegó a su cupo. Probá de nuevo en un minuto.');
+  if (/quota/i.test(txt) && /aiplatform|base model/i.test(txt)) {
+    return new HttpsError('resource-exhausted', `Google Cloud todavía no le asignó cupo a Claude en este proyecto. Pedí el aumento (una sola vez) en ${ENLACE_CUPO()} (en el filtro escribí «anthropic-claude-opus», marcá la fila de la región global, tocá «Editar cuotas» y pedí 10 por minuto). Google suele aprobarlo en horas.`);
+  }
+  if (st === 429) return new HttpsError('resource-exhausted', 'El servicio de lectura está ocupado. Probá de nuevo en un minuto.');
   if (/credit|billing|balance/i.test(txt)) return new HttpsError('failed-precondition', 'La cuenta de la API de Claude no tiene saldo.');
   if (st === 403 || st === 404 || /SERVICE_DISABLED|PERMISSION_DENIED|not found|not enabled|Publisher Model/i.test(txt)) {
     return new HttpsError('failed-precondition', `Falta habilitar Claude en Google Cloud. Abrí ${ENLACE_VERTEX()} y tocá «Habilitar» (una sola vez).`);

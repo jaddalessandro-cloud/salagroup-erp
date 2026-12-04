@@ -14,7 +14,12 @@ const fecha = (t) => {
   if (!d || Number.isNaN(d.getTime())) return '—';
   return new Intl.DateTimeFormat('es-AR', { timeZone: 'America/Argentina/Buenos_Aires', day: '2-digit', month: '2-digit', year: 'numeric', hour: '2-digit', minute: '2-digit' }).format(d);
 };
-const msg = (sel, txt, tipo) => { const e = $(sel); if (!e) return; e.textContent = txt || ''; e.className = `us-msg ${tipo || ''}`; e.hidden = !txt; };
+const msg = (sel, txt, tipo) => {
+  const e = $(sel); if (!e) return;
+  // los enlaces del mensaje se pueden tocar
+  e.replaceChildren(...String(txt || '').split(/(https:\/\/\S+)/).filter(Boolean).map((p) => { if (!/^https:\/\//.test(p)) return document.createTextNode(p); const a = document.createElement('a'); a.href = p.replace(/[).,]+$/, ''); a.target = '_blank'; a.rel = 'noopener'; a.textContent = 'abrir enlace'; return a; }));
+  e.className = `us-msg ${tipo || ''}`; e.hidden = !txt;
+};
 const textoError = (e) => (e && e.message ? e.message.replace(/^Firebase(Error)?:\s*/, '').replace(/\s*\[\d+\]$/, '') : 'No se pudo completar la operación.');
 
 export function montarPaneles(ctx, datos, user, role, acciones) {
