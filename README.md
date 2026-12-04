@@ -61,6 +61,18 @@ Hernán, Javier y Christian se crean como **Administrador**.
 Usuarios: `hernan`, `javier`, `christian`. Nuevos usuarios y contraseñas provisorias se gestionan desde
 Administración → Configuración → Usuarios y permisos.
 
+## Lectura de comprobantes con IA
+
+Los formularios de facturas, órdenes de compra, egresos, cheques y pagos a proveedores tienen el botón
+**«Completar desde una foto o PDF»**. El servidor (función `leerImagen`) envía el archivo a Claude (Anthropic),
+que devuelve los datos en un formato fijo; el sistema completa el formulario, resalta los campos y adjunta el archivo.
+Nunca guarda nada solo: la persona revisa y toca Guardar.
+
+Para activarlo, un Administrador carga la clave de la API de Claude (console.anthropic.com → API keys) en
+Configuración → Usuarios y sistema → Lectura de comprobantes con IA. La clave queda en el servidor
+(colección `privado`, que las reglas no dejan leer desde la página) y nunca se vuelve a mostrar.
+Costo aproximado: 1 a 3 centavos de dólar por lectura.
+
 ## Desarrollo local
 
 Requiere Node 22 y Java 21 (emuladores).

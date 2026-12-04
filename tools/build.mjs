@@ -57,7 +57,7 @@ const reemplazar = (texto, desde, hasta, nuevo, nombre) => {
 // cuenta (cambiar contraseña, cerrar sesión) al pie del menú lateral
 erp = reemplazar(erp, '<p class="gs-side-foot">', null, `${leer(src('shell', 'cuenta.html'))}<p class="gs-side-foot">`, 'pie del menú');
 // los perfiles del tablero original pasan a ser usuarios y permisos reales del servidor
-erp = reemplazar(erp, '<h2>Perfiles de usuario</h2>', /<\/div>\r?\n<div id="adm-hist"/, `${leer(src('shell', 'paneles.html'))}`, 'perfiles de usuario');
+erp = reemplazar(erp, '<h2>Perfiles de usuario</h2>', /<\/div>\r?\n<div id="adm-(hist|notif)"/, `${leer(src('shell', 'paneles.html'))}`, 'perfiles de usuario');
 const html = `<!doctype html>
 <html lang="es-AR">
 <head>

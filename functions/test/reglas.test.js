@@ -95,3 +95,19 @@ test('planilla de cheques (datos de ejemplo)', async () => {
   assert.equal(r[0].empresa, 'Shell (DSB)'); assert.equal(r[0].fecha_debito, '2026-11-30'); assert.equal(r[0].observaciones, 'Sin CUIT');
   assert.equal(r[1].empresa, 'YPF (Comb. Magdalena)'); assert.equal(r[1].beneficiario, '(sin dato)'); assert.equal(r[1].estado, 'Rechazado');
 });
+test('lectura de comprobantes: pedido y respuesta', async () => {
+  const { leerComprobante, ESQUEMA } = await import('../lib/lectura.js');
+  let pedido;
+  const datos = Object.fromEntries(ESQUEMA.required.map((k) => [k, null]));
+  Object.assign(datos, { tipo_documento: 'factura', comprobante: 'Factura A', total: 121000, neto_gravado: 100000, iva: 21000 });
+  const cliente = { beta: { messages: { create: async (p) => { pedido = p; return { stop_reason: 'end_turn', model: 'claude-opus-5-5', usage: { input_tokens: 10, output_tokens: 5 }, content: [{ type: 'text', text: JSON.stringify(datos) }] }; } } } };
+  const r = await leerComprobante({ cliente, datos: 'AAAA', tipo: 'image/png', destino: 'facturas' });
+  assert.equal(r.datos.total, 121000);
+  assert.equal(pedido.model, 'claude-opus-5-5');
+  assert.equal(pedido.output_config.format.type, 'json_schema');
+  assert.equal(pedido.messages[0].content[0].type, 'image');
+  const pdf = await leerComprobante({ cliente, datos: 'AAAA', tipo: 'application/pdf', destino: 'egresos' });
+  assert.ok(pdf); assert.equal(pedido.messages[0].content[0].type, 'document');
+  const rechazo = { beta: { messages: { create: async () => ({ stop_reason: 'refusal', content: [], usage: {} }) } } };
+  await assert.rejects(leerComprobante({ cliente: rechazo, datos: 'A', tipo: 'image/png' }), (e) => e.code === 'rechazo');
+});

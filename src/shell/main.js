@@ -18,6 +18,8 @@ import { crearDatos } from './datos.js';
 import { instalarDash } from './dash.js';
 import { instalarClaude } from './claude.js';
 import { montarPaneles } from './paneles.js';
+import { montarLectura } from './lectura.js';
+import { montarPulido } from './pulido.js';
 
 export const DOMINIO = 'usuarios.salagroup-erp.web.app';
 const INACTIVIDAD_MIN = 30;
@@ -194,6 +196,8 @@ async function iniciarERP(ctx, user, role) {
   await cargarScript('/vendor/d3.min.js');
   for (const f of ['calc.js', 'app.js', 'erp.js', 'erp2.js', 'erp3.js']) await cargarScript(`/erp/${f}?v=__VERSION__`);
   montarPaneles(ctx, datos, user, role, { abrirCambioClave: () => abrirCambioClave(ctx, false) });
+  montarLectura(ctx, role);
+  montarPulido();
   ver('#erp', true);
   mostrarPantalla(null);
   dash.correr();

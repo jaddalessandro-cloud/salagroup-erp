@@ -19,6 +19,7 @@ import { randomInt } from 'node:crypto';
 import { DOMINIO, PERFILES, normalizarUsuario, errorUsuario, validarClave, claveProvisoria, perfilNombre } from './lib/reglas.js';
 import { recorrerCarpeta, partirFilas } from './lib/drive.js';
 import { leerPlanesDePago, leerSituacion, leerCheques } from './lib/planillas.js';
+import { leerComprobante, TIPOS_ADMITIDOS, MODELO } from './lib/lectura.js';
 
 initializeApp();
 setGlobalOptions({ region: 'southamerica-east1', maxInstances: 5 });
@@ -283,4 +284,43 @@ export const actualizarPlanillasDrive = onSchedule({ schedule: 'every 2 hours', 
 export const actualizarPlanillasAhora = onCall({ timeoutSeconds: 300, memory: '512MiB' }, async (req) => {
   exigirAdmin(req);
   return actualizarPlanillas();
+});
+
+/* ---------- lectura de comprobantes desde una imagen o PDF ---------- */
+// La clave de la API de Claude la carga un Administrador desde Configuración. Se guarda en una
+// colección que las reglas no dejan leer ni escribir desde la página (solo el servidor la usa)
+// y nunca se devuelve completa.
+export const guardarClaveIA = onCall(async (req) => {
+  const a = exigirAdmin(req);
+  const clave = String((req.data && req.data.clave) || '').trim();
+  if (clave && !/^sk-ant-[\w-]{20,}$/.test(clave)) throw new HttpsError('invalid-argument', 'La clave no tiene el formato de una clave de la API de Claude (empieza con sk-ant-).');
+  if (clave) await db.doc('privado/ia').set({ clave, cargada: FieldValue.serverTimestamp(), por: a.uid });
+  else await db.doc('privado/ia').delete();
+  await db.doc('sistema/ia').set({ configurada: !!clave, termina: clave ? clave.slice(-4) : null, modelo: MODELO, actualizado: FieldValue.serverTimestamp() }, { merge: true });
+  await registrarAcceso({ uid: a.uid, evento: clave ? 'Clave de lectura de imágenes cargada' : 'Clave de lectura de imágenes eliminada', detalle: clave ? `…${clave.slice(-4)}` : '', ...origen(req) });
+  return { configurada: !!clave };
+});
+
+export const leerImagen = onCall({ timeoutSeconds: 180, memory: '512MiB' }, async (req) => {
+  const a = exigirSesion(req);
+  if (!['admin', 'gerencia'].includes(a.token.role) || a.token.temp === true) throw new HttpsError('permission-denied', 'Tu perfil no puede cargar comprobantes.');
+  const { datos, tipo, destino } = req.data || {};
+  if (!TIPOS_ADMITIDOS.includes(tipo)) throw new HttpsError('invalid-argument', 'Formato no admitido: subí una foto (JPG, PNG, WEBP) o un PDF.');
+  if (typeof datos !== 'string' || !datos || datos.length > 8 * 1024 * 1024) throw new HttpsError('invalid-argument', 'El archivo está vacío o supera el tamaño permitido.');
+  const cfg = await db.doc('privado/ia').get();
+  if (!cfg.exists || !cfg.get('clave')) throw new HttpsError('failed-precondition', 'La lectura de imágenes todavía no está activada: un Administrador tiene que cargar la clave en Configuración.');
+  try {
+    const r = await leerComprobante({ clave: cfg.get('clave'), datos, tipo, destino: String(destino || '') });
+    await db.collection('accesos').add({ uid: a.uid, evento: 'Lectura de comprobante', detalle: `${destino || ''} · ${r.datos.tipo_documento} · ${r.uso.entrada}+${r.uso.salida} tokens`, fecha: FieldValue.serverTimestamp() });
+    return r.datos;
+  } catch (e) {
+    if (e instanceof HttpsError) throw e;
+    const st = e && e.status;
+    logger.warn('Lectura de comprobante', { status: st, msg: String(e.message || e).slice(0, 200) });
+    if (st === 401) throw new HttpsError('failed-precondition', 'La clave de la API de Claude no es válida. Cargá una nueva en Configuración.');
+    if (st === 429) throw new HttpsError('resource-exhausted', 'El servicio de lectura está ocupado. Probá de nuevo en un minuto.');
+    if (st === 400 && /credit|billing|balance/i.test(String(e.message))) throw new HttpsError('failed-precondition', 'La cuenta de la API de Claude no tiene saldo.');
+    if (e && e.code && ['rechazo', 'incompleto', 'formato'].includes(e.code)) throw new HttpsError('internal', e.message);
+    throw new HttpsError('internal', 'No se pudo leer el documento. Probá con una foto más nítida o con el PDF.');
+  }
 });

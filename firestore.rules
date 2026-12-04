@@ -50,5 +50,7 @@ service cloud.firestore {
     match /accesos/{id}   { allow read: if isAdmin(); allow write: if false; }
     match /auditoria/{id} { allow read: if isAdmin(); allow write: if false; }
     match /sistema/{id}   { allow read: if activo(); allow write: if false; }
+    // Claves de servicios externos: solo las usa el servidor.
+    match /privado/{id}   { allow read, write: if false; }
   }
 }

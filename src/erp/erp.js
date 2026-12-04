@@ -11,12 +11,12 @@ ERP.diaSel = null; ERP.cumMes = null;
 
 const MODS_PERFIL = window.ERP_MODS_PERFIL = {
   Administrador: null, Gerencia: null, Consulta: null,
-  'Administración': ['dash', 'fin', 'teso', 'adm', 'docs', 'rep', 'compras', 'pry'],
-  Finanzas: ['dash', 'fin', 'teso', 'est', 'docs', 'rep', 'compras', 'pry'],
-  'Tesorería': ['dash', 'teso', 'fin', 'docs', 'rep'],
+  'Administración': ['dash', 'fin', 'teso', 'adm', 'docs', 'compras', 'pry', 'cfg'],
+  Finanzas: ['dash', 'fin', 'teso', 'com', 'docs', 'compras', 'pry'],
+  'Tesorería': ['dash', 'teso', 'fin', 'docs'],
   'Recursos Humanos': ['dash', 'rrhh', 'adm', 'docs'],
-  Operaciones: ['dash', 'ope', 'flota', 'compras', 'est', 'docs', 'pry'],
-  Comercial: ['dash', 'com', 'ope', 'est', 'docs', 'rep'],
+  Operaciones: ['dash', 'ope', 'compras', 'com', 'docs', 'pry'],
+  Comercial: ['dash', 'com', 'ope', 'docs'],
 };
 const ESTADOS = window.ERP_ESTADOS = {
   venc: ['Pendiente', 'Pendiente de gestión', 'Cumplido', 'Anulado'],
@@ -658,7 +658,7 @@ dash.draw('migas', (nav) => {
   document.querySelectorAll('.gs-subnav-btn[data-go]').forEach((b) => b.addEventListener('click', () => ERP.abrir(modDe(b.dataset.go), b.dataset.go, true)));
   document.querySelectorAll('.gs-subtab[data-sub]').forEach((t) => t.addEventListener('click', () => ERP.abrir(modDe(t.dataset.sub), t.dataset.sub, true)));
   document.querySelectorAll('.gs-go[data-go]').forEach((b) => b.addEventListener('click', () => { document.querySelectorAll('#panel-notif').forEach((p) => { p.hidden = true; }); const m = modDe(b.dataset.go); if (m) ERP.abrir(m, b.dataset.go, true); else ERP.abrir(b.dataset.go, null, true); }));
-  const viejos = { 'grupo-res': 'dash', empresa: 'est-ind', resumen: 'ope-res', pyl: 'fin-resultados', dia: 'ope-dia', roi: 'rep-roi', grupo: 'com', flota: 'flota-unid', rrhh: 'rrhh-costo', compras: 'compras-costos', com: 'com-ventas' };
+  const viejos = { 'flota-tablero': 'flota-unid', 'rep-roi': 'pry-roi', 'fin-cheques': 'fin-chcal', est: 'est-comp', rep: 'pry-roi', 'grupo-res': 'dash', empresa: 'est-ind', resumen: 'ope-res', pyl: 'fin-resultados', dia: 'ope-dia', roi: 'pry-roi', grupo: 'com', flota: 'flota-unid', rrhh: 'rrhh-costo', compras: 'compras-costos', com: 'com-ventas' };
   let h = (location.hash || '').slice(1);
   h = viejos[h] || h;
   if (modDe(h)) ERP.abrir(modDe(h), h, false);

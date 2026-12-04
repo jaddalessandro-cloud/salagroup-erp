@@ -85,3 +85,30 @@ html, body { margin: 0; background: var(--color-bg); color: var(--color-fg); fon
 .us-msg { margin: 8px 0 0; font-size: 13px; }
 .us-msg.err { color: var(--color-bad); }
 .us-msg.ok { color: var(--color-ok); }
+
+/* ---------- completar desde una foto o PDF ---------- */
+.gs-ocr { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 12px; margin: 4px 0 12px; padding: 10px 12px; border: 1px dashed color-mix(in srgb, #29B8EC 60%, transparent); border-radius: 10px; background: color-mix(in srgb, #29B8EC 6%, #fff); }
+.gs-ocr-btn { display: inline-flex; align-items: center; gap: 8px; }
+.gs-ocr-ico svg { width: 18px; height: 18px; fill: none; stroke: currentColor; stroke-width: 1.8; stroke-linejoin: round; display: block; }
+.gs-ocr-ayuda { flex: 1 1 260px; font-size: 12px; color: var(--color-fg-muted); }
+.gs-ocr-estado { flex-basis: 100%; display: flex; flex-wrap: wrap; align-items: center; gap: 6px 10px; font-size: 13px; }
+.gs-ocr-estado.ok { color: var(--color-fg); }
+.gs-ocr-estado.err { color: var(--color-bad); }
+.gs-ocr-estado b { flex-basis: 100%; color: #1F9D55; }
+.gs-ocr-aviso { flex-basis: 100%; color: var(--color-warn); }
+.gs-ocr-spin { width: 16px; height: 16px; border-radius: 50%; border: 2px solid #DCE3EA; border-top-color: #29B8EC; }
+@media (prefers-reduced-motion: no-preference) { .gs-ocr-spin { animation: ac-gira .9s linear infinite; } }
+.gs-ocr-lleno { background-color: color-mix(in srgb, #E3A008 16%, #fff) !important; border-color: #E3A008 !important; }
+
+/* ---------- formularios plegables ---------- */
+.gs-form.gs-plegado > :not(h3):not(.gs-ocr) { display: none !important; }
+.gs-form.gs-plegado { padding-bottom: var(--cds-pad-md); }
+.gs-form > h3.gs-form-tit { cursor: pointer; display: flex; align-items: center; gap: 8px; user-select: none; }
+.gs-form > h3.gs-form-tit::before { content: ""; width: 8px; height: 8px; border-right: 2px solid currentColor; border-bottom: 2px solid currentColor; transform: rotate(45deg); margin: 0 4px 3px 2px; transition: transform .15s; }
+.gs-form.gs-plegado > h3.gs-form-tit::before { transform: rotate(-45deg); margin-bottom: 0; }
+.gs-form.gs-plegado > h3.gs-form-tit::after { content: "Tocá para cargar"; font-size: 12px; font-weight: 400; color: var(--color-fg-muted); margin-left: auto; }
+.gs-form > h3.gs-form-tit:hover { color: #1A9BD0; }
+.gs-form > h3.gs-form-tit:focus-visible { outline: 2px solid #29B8EC; outline-offset: 3px; border-radius: 4px; }
+.gs-form.gs-plegado .gs-ocr { margin-bottom: 0; }
+.gs-side .gs-cuenta .gs-cta { justify-content: flex-start; }
+.gs-min .gs-side .gs-cuenta .gs-cta { justify-content: center; }

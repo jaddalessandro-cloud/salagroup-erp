@@ -42,6 +42,18 @@
 <p class="us-msg" id="pla-msg" role="status" hidden></p>
 </form>
 
+<h2>Lectura de comprobantes con IA</h2>
+<form class="sp-card" id="ia-form">
+<p class="sp-take gs-take-s" id="ia-estado">—</p>
+<p class="sp-note">Permite completar facturas, órdenes de compra, egresos, cheques y pagos desde una foto o un PDF (botón «Completar desde una foto o PDF» en cada formulario). La lectura la hace Claude, de Anthropic: la imagen se envía a su servicio solo para leerla. El sistema no guarda nada solo: completa el formulario y la persona revisa y confirma. Cada lectura cuesta aproximadamente entre 1 y 3 centavos de dólar, que se cobran en la cuenta de la API de Claude.</p>
+<div data-solo-admin hidden>
+<div class="gs-fields"><label class="gs-wide">Clave de la API de Claude (console.anthropic.com → API keys)<input type="password" name="clave" autocomplete="off" placeholder="sk-ant-…" maxlength="300"></label></div>
+<button type="submit" class="gs-btn">Guardar clave</button> <button type="button" class="gs-act" id="ia-quitar">Quitar clave</button>
+<p class="sp-note">La clave se guarda en el servidor, en un lugar que la página no puede leer, y nunca se vuelve a mostrar completa.</p>
+</div>
+<p class="us-msg" id="ia-msg" role="status" hidden></p>
+</form>
+
 <div data-solo-admin hidden>
 <h2>Respaldos y registro de seguridad</h2>
 <div class="sp-card">

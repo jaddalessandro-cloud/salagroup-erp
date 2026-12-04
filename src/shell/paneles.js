@@ -186,7 +186,22 @@ export function montarPaneles(ctx, datos, user, role, acciones) {
     });
   });
 
-  const todo = () => { dibujarUsuarios(); dibujarDrive(); dibujarRespaldo(); dibujarPlanillas(); };
+  /* lectura de comprobantes con IA */
+  const dibujarIA = () => {
+    const e = $('#ia-estado'); if (!e) return;
+    const s = datos.sistema.ia;
+    e.textContent = s && s.configurada ? `Activada (clave terminada en …${s.termina}). Actualizada el ${fecha(s.actualizado)}.` : 'Desactivada: falta cargar la clave de la API de Claude.';
+  };
+  document.querySelectorAll('#ia-form').forEach((f) => {
+    const enviar = async (clave) => {
+      msg('#ia-msg', 'Guardando…');
+      try { await ctx.llamar('guardarClaveIA')({ clave }); f.reset(); msg('#ia-msg', clave ? 'Clave guardada: la lectura de comprobantes quedó activada.' : 'Clave quitada: la lectura quedó desactivada.', 'ok'); } catch (e) { msg('#ia-msg', textoError(e), 'err'); }
+    };
+    f.addEventListener('submit', (ev) => { ev.preventDefault(); const c = f.elements.namedItem('clave').value.trim(); if (!c) { msg('#ia-msg', 'Pegá la clave.', 'err'); return; } enviar(c); });
+    f.querySelectorAll('#ia-quitar').forEach((b) => b.addEventListener('click', () => enviar('')));
+  });
+
+  const todo = () => { dibujarUsuarios(); dibujarDrive(); dibujarRespaldo(); dibujarPlanillas(); dibujarIA(); };
   datos.alCambiar(todo);
   todo();
 }
