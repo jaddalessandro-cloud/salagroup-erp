@@ -20,6 +20,7 @@ import { instalarClaude } from './claude.js';
 import { montarPaneles } from './paneles.js';
 import { montarLectura } from './lectura.js';
 import { montarPulido } from './pulido.js';
+import { montarInteractivo } from './interactivo.js';
 
 export const DOMINIO = 'usuarios.salagroup-erp.web.app';
 const INACTIVIDAD_MIN = 30;
@@ -198,6 +199,7 @@ async function iniciarERP(ctx, user, role) {
   montarPaneles(ctx, datos, user, role, { abrirCambioClave: () => abrirCambioClave(ctx, false) });
   montarLectura(ctx, role);
   montarPulido();
+  montarInteractivo(role);
   ver('#erp', true);
   mostrarPantalla(null);
   dash.correr();

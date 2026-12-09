@@ -37,11 +37,9 @@ const SHOT = process.env.SHOTS || '';
   await foto('2_clave');
   await p.fill('#c-nueva', NUEVA); await p.fill('#c-otra', NUEVA); await p.click('#c-btn');
   await p.waitForSelector('#erp:not([hidden])', { timeout: 30000 });
-  await p.waitForSelector('#bienvenida:not([hidden])');
-  const sal = await p.textContent('#bienvenida .gs-bien-sal');
+  const sal = await p.textContent('.gs-saludo');
   assert.match(sal, /Buen(os|as) (días|tardes|noches), Hernán/);
-  await foto('3_bienvenida');
-  await p.click('#btn-ingresar');
+  await foto('3_inicio');
   assert.match(await p.textContent('.gs-saludo'), /Hernán/);
 
   // importar datos

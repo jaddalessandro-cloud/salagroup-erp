@@ -11,11 +11,11 @@ ERP.diaSel = null; ERP.cumMes = null;
 
 const MODS_PERFIL = window.ERP_MODS_PERFIL = {
   Administrador: null, Gerencia: null, Consulta: null,
-  'Administración': ['dash', 'fin', 'teso', 'adm', 'docs', 'compras', 'pry', 'cfg'],
-  Finanzas: ['dash', 'fin', 'teso', 'com', 'docs', 'compras', 'pry'],
+  'Administración': ['dash', 'fin', 'teso', 'adm', 'docs', 'pry', 'cfg'],
+  Finanzas: ['dash', 'fin', 'teso', 'com', 'docs', 'adm', 'pry'],
   'Tesorería': ['dash', 'teso', 'fin', 'docs'],
   'Recursos Humanos': ['dash', 'rrhh', 'adm', 'docs'],
-  Operaciones: ['dash', 'ope', 'compras', 'com', 'docs', 'pry'],
+  Operaciones: ['dash', 'ope', 'adm', 'com', 'docs', 'pry'],
   Comercial: ['dash', 'com', 'ope', 'docs'],
 };
 const ESTADOS = window.ERP_ESTADOS = {
@@ -638,7 +638,12 @@ dash.draw('migas', (nav) => {
     tabs.filter((t) => t.dataset.tab === mod).forEach((t) => { t.setAttribute('aria-expanded', String(on)); t.classList.toggle('abierto', on); });
   };
   ERP.unidad = ERP.unidad || {};
+  // secciones que se unieron a otra: se abre la sección que las contiene y se va directo a esa parte
+  const ALIAS = window.ERP_ALIAS = {"fin-balance": "fin-resultados", "teso-flujo": "teso-pos", "teso-extractos": "teso-bancos", "teso-conc": "teso-bancos", "compras-pagos": "compras-oc", "adm-seg": "adm-con", "adm-tra": "adm-soc", "ope-dia": "ope-res", "flota-mant": "flota-unid", "com-calc": "com-ventas", "com-costos": "com-precios", "est-ind": "est-comp", "pry-lista": "pry-tablero"};
   ERP.abrir = (mod, sub, link) => {
+    let parte = null;
+    if (sub && ALIAS[sub]) { parte = sub; sub = ALIAS[sub]; mod = modDe(sub) || mod; }
+    if (mod === 'compras') mod = 'adm';
     if (!sub) sub = subActual(mod);
     if (mod !== ERP.nav.mod) { const u = ERP.unidad[mod] || 'grupo'; if ((dash.params().emp || 'grupo') !== u) dash.setParams({ emp: u }); }
     document.querySelectorAll('[data-panel]').forEach((s) => { s.hidden = s.dataset.panel !== mod; });
@@ -649,8 +654,10 @@ dash.draw('migas', (nav) => {
     marcarNav();
     dash.draw('migas');
     if (link) dash.setLink(sub || mod);
+    if (parte) setTimeout(() => document.querySelectorAll(`#parte-${parte}`).forEach((x) => x.scrollIntoView({ behavior: 'smooth', block: 'start' })), 120);
+    else if (link) window.scrollTo({ top: 0 });
   };
-  const modDe = (sub) => { const s = document.querySelector(`[data-subpanel="${sub}"]`); const p = s && s.closest('[data-panel]'); return p ? p.dataset.panel : null; };
+  const modDe = (sub) => { sub = (window.ERP_ALIAS && window.ERP_ALIAS[sub]) || sub; const s = document.querySelector(`[data-subpanel="${sub}"]`); const p = s && s.closest('[data-panel]'); return p ? p.dataset.panel : null; };
   ERP.modDe = modDe;
   document.querySelectorAll('.gs-emp[data-emp]').forEach((b) => b.addEventListener('click', () => {
     const sn = b.closest('[data-subnav]');
