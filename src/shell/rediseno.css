@@ -421,3 +421,31 @@ table.sp-table .r-vacia { display: none; }
   .md-cifra { align-items: flex-start; }
   .md-graf { overflow-x: auto; } .md-svg { min-width: 560px; }
 }
+
+/* ---------- circuito de pago, límite de crédito y recordatorio ---------- */
+.ci-dlg { border: 0; border-radius: 16px; padding: 0; width: min(520px, calc(100vw - 24px)); box-shadow: 0 24px 60px rgba(14, 42, 71, .28); font-family: var(--sp-font, inherit); color: var(--color-fg, #1B2733); }
+.ci-dlg::backdrop { background: rgba(14, 42, 71, .45); backdrop-filter: blur(2px); }
+.ci-cab { display: flex; justify-content: space-between; align-items: flex-start; gap: 12px; padding: 18px 20px 6px; }
+.ci-cab h3 { margin: 0; font-size: 18px; }
+.ci-sub { margin: 2px 0 0; color: var(--color-fg-muted, #5B6875); font-size: 13px; }
+.ci-form { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 10px 12px; padding: 12px 20px 20px; }
+.ci-form label { display: flex; flex-direction: column; gap: 4px; font-size: 12.5px; color: var(--color-fg-muted, #5B6875); }
+.ci-form input, .ci-form select { font: inherit; font-size: 14px; padding: 8px 10px; border: 1px solid var(--r-borde); border-radius: 8px; background: #fff; color: var(--color-fg, #1B2733); }
+.ci-que { grid-column: 1 / -1; margin: 4px 0 0; font-size: 12.5px; padding: 8px 12px; border-radius: 8px; background: var(--r-suave); color: var(--r-ink); }
+.ci-err { grid-column: 1 / -1; margin: 0; font-size: 13px; color: #B42318; background: #FDECEA; padding: 8px 12px; border-radius: 8px; }
+.ci-pie { grid-column: 1 / -1; display: flex; gap: 8px; flex-wrap: wrap; }
+.cf-item .ci-form { grid-column: 1 / -1; width: 100%; padding: 10px 0 0; }
+.cf-item:has(.ci-form) { flex-wrap: wrap; }
+.ci-pagar { font-weight: 700; color: #1E7A44 !important; background: #E3F5EA !important; }
+.ci-pagar:hover { background: #12A150 !important; color: #fff !important; }
+.ci-fac { font-weight: 700; }
+.ci-rep { display: inline-block; margin-left: 6px; font-size: 11px; font-weight: 700; padding: 1px 7px; border-radius: 999px; background: #FEF3D7; color: #8A5A00; white-space: nowrap; }
+.cf-limite { display: flex; align-items: center; gap: 12px; flex-wrap: wrap; padding: 10px 14px; border: 1px solid var(--r-borde); border-radius: 12px; background: #fff; margin: 0 0 12px; }
+.cf-limite-t { display: flex; flex-direction: column; font-size: 12px; color: var(--color-fg-muted, #5B6875); }
+.cf-limite-t strong { font-size: 14px; color: var(--r-ink); font-variant-numeric: tabular-nums; }
+.cf-limite-b { flex: 1 1 120px; height: 8px; border-radius: 999px; background: #EEF1F4; overflow: hidden; }
+.cf-limite-b i { display: block; height: 100%; border-radius: 999px; background: #12A150; }
+.cf-limite-b.pend i { background: #E3A008; } .cf-limite-b.mal i { background: #D92D20; }
+.gs-btn-wa { background: #1F9D55 !important; color: #fff !important; }
+.gs-btn-wa:hover { background: #17834A !important; }
+@media (max-width: 560px) { .ci-form { grid-template-columns: minmax(0, 1fr); } }

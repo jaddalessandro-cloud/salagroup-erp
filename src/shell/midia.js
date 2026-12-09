@@ -43,7 +43,8 @@ const movimientos = () => {
     const f = iso(r.vence || r.fecha); if (!f) return;
     m.push({ lado: r.tipo === 'Recibida' ? 'sale' : 'entra', tipo: 'factura', f, imp: num(r.total), quien: r.tercero || 'Factura', sub: 'adm-fac' });
   });
-  filas('cuentas').filter(en).filter((r) => !anulado(r) && !PAGADA.includes(r.estado)).forEach((r) => {
+  const repite = window.SP_CTA_REPITE(filas('facturas'));
+  filas('cuentas').filter(en).filter((r) => !anulado(r) && !PAGADA.includes(r.estado) && !repite(r)).forEach((r) => {
     const f = iso(r.vencimiento || r.fecha); if (!f) return;
     m.push({ lado: r.tipo === 'Cobrar' ? 'entra' : 'sale', tipo: 'cuenta', f, imp: num(r.monto), quien: r.tercero || 'Cuenta', sub: 'fin-ctas' });
   });

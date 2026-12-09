@@ -68,7 +68,7 @@ export function montarVinculos(role) {
     const porClave = Object.fromEntries(cli.map((c) => [clave(c.razon_social), c]));
     const pend = [
       ...filas('facturas').filter((r) => r.tipo === 'Emitida' && !['Cobrada', 'Pagada'].includes(r.estado) && !/anulad/i.test(r.estado || '')).map((r) => ({ r, imp: num(r.total), vence: r.vence || r.fecha, nombre: r.tercero })),
-      ...filas('cuentas').filter((r) => r.tipo === 'Cobrar' && r.estado !== 'Saldado' && !/anulad/i.test(r.estado || '')).map((r) => ({ r, imp: num(r.monto), vence: r.vencimiento || r.fecha, nombre: r.tercero })),
+      ...filas('cuentas').filter(((rep) => (r) => r.tipo === 'Cobrar' && r.estado !== 'Saldado' && !/anulad/i.test(r.estado || '') && !rep(r))(window.SP_CTA_REPITE(filas('facturas')))).map((r) => ({ r, imp: num(r.monto), vence: r.vencimiento || r.fecha, nombre: r.tercero })),
     ];
     const acc = {};
     pend.forEach((x) => {

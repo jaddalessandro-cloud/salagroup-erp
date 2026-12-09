@@ -449,6 +449,27 @@ dash.calc('diario', {
 
 /* ---------- registros cargados en el tablero ---------- */
 window.SP_HOY = () => { const d = new Date(); return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`; };
+/**
+ * Una cuenta corriente que repite una factura cargada no se suma dos veces (la factura es el documento de cobrar y pagar).
+ * Devuelve una función: cuenta → id de la factura que repite, o null. Coincide por factura_id o por el número
+ * del comprobante (punto de venta y número) del mismo lado y el mismo cliente o proveedor.
+ */
+window.SP_CTA_REPITE = (facturas) => {
+  const k = (s) => String(s || '').normalize('NFD').replace(/[̀-ͯ]/g, '').toUpperCase().replace(/[^A-Z0-9 ]+/g, ' ').split(/\s+/).filter(Boolean).sort().join(' ');
+  /* número de comprobante: punto de venta (si está) y número, sin ceros a la izquierda */
+  const nro = (s) => { const g = String(s || '').match(/\d+/g) || []; if (!g.length) return null; const z = (x) => x.replace(/^0+/, '') || '0'; return g.length >= 2 ? { pv: z(g[g.length - 2]), n: z(g[g.length - 1]) } : { pv: '', n: z(g[0]) }; };
+  const vivas = (facturas || []).filter((f) => !/anulad/i.test(f.estado || ''));
+  const ids = new Set(vivas.map((f) => f.id));
+  const idx = new Map();
+  vivas.forEach((f) => { const x = nro(f.numero); if (!x) return; const c = `${f.tipo === 'Emitida' ? 'Cobrar' : 'Pagar'}|${x.n}`; idx.set(c, [...(idx.get(c) || []), { f, pv: x.pv }]); });
+  return (c) => {
+    if (c.factura_id && ids.has(c.factura_id)) return c.factura_id;
+    const x = nro(c.comprobante); if (!x) return null;
+    const hit = (idx.get(`${c.tipo}|${x.n}`) || []).find((o) => (!o.pv || !x.pv || o.pv === x.pv) && (c.tercero_id && o.f.tercero_id ? c.tercero_id === o.f.tercero_id : k(o.f.tercero) === k(c.tercero)));
+    const f = hit && hit.f;
+    return f ? f.id : null;
+  };
+};
 window.SP_MAS_DIAS = (iso, n) => { const [y, m, d] = iso.split('-').map(Number); const t = new Date(Date.UTC(y, m - 1, d + n)); return t.toISOString().slice(0, 10); };
 
 dash.calc('deuda_resumen', {
@@ -479,8 +500,9 @@ dash.calc('ctas_resumen', {
 dash.calc('alertas', {
   title: 'Alertas',
   description: 'Bancos con más del 85% de la calificación usada, empresas con EBITDA negativo en el período elegido, cheques que debitan en 7 días o vencidos sin confirmar, planes de pago caducos, débitos de planes y préstamos de los próximos 30 días, y vencimientos, comprobantes, VTV y seguros cargados.',
-  inputs: ['deudas_bancarias', 'pl_empresas_rangos', 'vencimientos', 'cuentas', 'flota', 'cheques_todos', 'planes_pago', 'lineas_bancarias'],
-  fn: (deudas, rangos, venc, cuentas, flota, cheques, planes, lineas) => {
+  inputs: ['deudas_bancarias', 'pl_empresas_rangos', 'vencimientos', 'cuentas', 'flota', 'cheques_todos', 'planes_pago', 'lineas_bancarias', 'facturas'],
+  fn: (deudas, rangos, venc, cuentas, flota, cheques, planes, lineas, facturas) => {
+    const repite = window.SP_CTA_REPITE(facturas);
     const hoy = window.SP_HOY(), lim = window.SP_MAS_DIAS(hoy, 30);
     const f = (iso) => `${iso.slice(8, 10)}/${iso.slice(5, 7)}/${iso.slice(0, 4)}`;
     const out = [];
@@ -491,7 +513,7 @@ dash.calc('alertas', {
       out.push({ nivel: iso < hoy ? 'alta' : 'media', modulo, fecha: iso, u: u || uni(texto), texto: `${texto} · ${iso < hoy ? 'venció el' : 'vence el'} ${f(iso)}${extra || ''}` });
     };
     venc.filter((r) => r.estado !== 'Cumplido').forEach((r) => fecha('Vencimientos', r.fecha, `${r.titulo} (${r.estacion || 'Grupo'})`, '', uni(r.estacion)));
-    cuentas.filter((r) => r.estado !== 'Saldado').forEach((r) => fecha(r.tipo === 'Cobrar' ? 'Por cobrar' : 'Por pagar', r.vencimiento, `${r.tercero} ${r.comprobante || ''}`.trim(), '', uni(r.estacion)));
+    cuentas.filter((r) => r.estado !== 'Saldado' && !/anulad/i.test(r.estado || '') && !repite(r)).forEach((r) => fecha(r.tipo === 'Cobrar' ? 'Por cobrar' : 'Por pagar', r.vencimiento, `${r.tercero} ${r.comprobante || ''}`.trim(), '', uni(r.estacion)));
     flota.forEach((r) => { fecha('Flota', r.vto_vtv, `VTV ${r.dominio}`, '', uni(r.estacion)); fecha('Flota', r.vto_seguro, `Seguro ${r.dominio}`, '', uni(r.estacion)); });
     deudas.forEach((r) => {
       const c = Number(r.calificacion) || 0, d = Number(r.deuda_total) || 0;

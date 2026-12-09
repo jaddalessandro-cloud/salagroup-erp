@@ -41,6 +41,8 @@ export const revisar = () => {
     if (['Emitido', 'Entregado'].includes(r.estado) && r.fecha_debito && r.fecha_debito < masDias(hoy, -2)) out.push({ grupo: 'Cheques emitidos vencidos sin confirmar el débito', texto: `${r.id} · ${r.beneficiario || ''} · ${fecha(r.fecha_debito)}` });
     if (['Pendiente de cobro', 'Depositado'].includes(r.estado) && r.fecha_debito && r.fecha_debito < masDias(hoy, -3)) out.push({ grupo: 'Cheques recibidos vencidos sin confirmar la acreditación', texto: `${r.id} · ${r.beneficiario || ''} · ${fecha(r.fecha_debito)}` });
   });
+  const repite = window.SP_CTA_REPITE ? window.SP_CTA_REPITE(filas('facturas')) : () => null;
+  filas('cuentas').filter((r) => !['Saldado'].includes(r.estado) && !/anulad/i.test(r.estado || '')).forEach((r) => { const f = repite(r); if (f) out.push({ grupo: 'Cuentas corrientes que repiten una factura (no se suman)', texto: `${r.id} · ${r.tercero || ''} · ${r.comprobante || ''} repite ${f}. Conviene anularla: el saldo ya está en la factura.` }); });
   let sueltos = 0;
   Object.entries(DONDE).forEach(([ds, donde]) => filas(ds).forEach((r) => { const [campo] = donde(r); if (r[campo] && !r.tercero_id && r.origen !== 'Archivo') sueltos += 1; }));
   if (sueltos) out.push({ grupo: 'Comprobantes sin vincular a un cliente o proveedor', texto: `${sueltos} comprobantes tienen el nombre pero no el código. Tocá «Vincular comprobantes existentes».`, vincular: true });

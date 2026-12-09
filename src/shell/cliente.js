@@ -17,6 +17,8 @@ const CONF = {
   proveedores: { titulo: 'Proveedor', tipoFac: 'Recibida', tipoCta: 'Pagar', ok: 'Pagada', okCta: 'Saldado', verbo: 'Pagar', hecho: 'pagado', kpi: ['Facturado', 'Pagado', 'Saldo a pagar', 'Vencido'], categoria: 'Proveedores', sub: 'adm-prov' },
 };
 
+const numWa = (tel) => (tel.startsWith('+') ? tel.slice(1) : tel.startsWith('54') ? tel : `549${tel.replace(/^0/, '').replace(/^(\d{2,4})15/, '$1')}`);
+
 export function montarCliente(datos, role) {
   const editor = role === 'admin' || role === 'gerencia';
   let abierto = null; // { ds, id }
@@ -40,7 +42,8 @@ export function montarCliente(datos, role) {
     const c = CONF[ds]; const k = clave(t.razon_social);
     const mio = (v, r) => (r && r.tercero_id ? r.tercero_id === t.id : k && clave(v) === k);
     const facturas = filas('facturas').filter((r) => r.tipo === c.tipoFac && mio(r.tercero, r));
-    const cuentas = filas('cuentas').filter((r) => r.tipo === c.tipoCta && mio(r.tercero, r));
+    const repite = window.SP_CTA_REPITE(filas('facturas'));
+    const cuentas = filas('cuentas').filter((r) => r.tipo === c.tipoCta && mio(r.tercero, r) && !repite(r));
     const comp = [
       ...facturas.map((r) => ({ ds: 'facturas', r, fecha: r.fecha, vence: r.vence, importe: num(r.total), texto: `${r.comprobante || 'Factura'} ${r.numero || ''}`.trim(), saldado: [c.ok, 'Pagada', 'Cobrada'].includes(r.estado) })),
       ...cuentas.map((r) => ({ ds: 'cuentas', r, fecha: r.fecha, vence: r.vencimiento, importe: num(r.monto), texto: r.comprobante || 'Cuenta corriente', saldado: r.estado === c.okCta })),
@@ -63,6 +66,10 @@ export function montarCliente(datos, role) {
   /* formulario chico para cobrar o pagar un comprobante */
   const formSaldar = (ds, x, c, li) => {
     if (li.querySelector('.cf-saldar')) return;
+    if (x.ds === 'facturas' && window.ERP.formPago) {
+      const fp2 = window.ERP.formPago(x.r, (hecho) => { fp2.remove(); avisar(`${x.texto}: ${hecho.join(', ')}.`); dibujar(); }, () => fp2.remove());
+      fp2.classList.add('cf-saldar'); li.append(fp2); return;
+    }
     const f = el('form', 'cf-saldar');
     const lf = el('label', null, c.verbo === 'Cobrar' ? 'Fecha de cobro' : 'Fecha de pago'); const fp = el('input'); fp.type = 'date'; fp.required = true; fp.value = hoy(); lf.append(fp);
     const lm = el('label', null, 'Medio'); const mp = el('select', 'dash-select');
@@ -111,7 +118,7 @@ export function montarCliente(datos, role) {
     const enlace = (txt, href, ext) => { const a = el('a', 'cf-btn-cont', txt); a.href = href; if (ext) { a.target = '_blank'; a.rel = 'noopener'; } return a; };
     if (tel) {
       cont.append(enlace(`Llamar ${t.telefono}`, `tel:${tel}`));
-      const wa = tel.startsWith('+') ? tel.slice(1) : tel.startsWith('54') ? tel : `549${tel.replace(/^0/, '').replace(/^(\d{2,4})15/, '$1')}`;
+      const wa = numWa(tel);
       cont.append(enlace('WhatsApp', `https://wa.me/${wa}`, true));
     }
     if (t.email) cont.append(enlace(`Correo`, `mailto:${t.email}`));
@@ -125,6 +132,31 @@ export function montarCliente(datos, role) {
     [[c.kpi[0], d.total], [c.kpi[1], d.saldado], [c.kpi[2], d.saldo], [c.kpi[3], d.vencido]].forEach(([k, v], i) => {
       const b = el('div', `cf-kpi${i === 3 && v > 0 ? ' mal' : i === 2 && v > 0 ? ' pend' : ''}`); b.append(el('span', null, k), el('strong', null, plata(v))); kpis.append(b);
     });
+
+    /* límite de crédito (clientes) */
+    let limite = null;
+    if (ds === 'clientes') {
+      const lim = num(t.limite_credito);
+      limite = el('div', 'cf-limite');
+      const txt = el('div', 'cf-limite-t');
+      if (lim > 0) {
+        const uso = d.saldo / lim; const pct = Math.round(uso * 100);
+        txt.append(el('span', null, 'Límite de crédito'), el('strong', null, `${plata(lim)} · usado ${pct}%`));
+        const barra = el('div', `cf-limite-b${uso > 1 ? ' mal' : uso > 0.8 ? ' pend' : ''}`); const ll = el('i'); ll.style.width = `${Math.min(100, Math.max(0, pct))}%`; barra.append(ll);
+        limite.append(txt, barra);
+        if (uso > 1) chips.append(el('span', 'cf-chip mal', 'Supera el límite'));
+      } else { txt.append(el('span', null, 'Límite de crédito'), el('strong', null, 'Sin definir')); limite.append(txt); }
+      if (editor) {
+        const b = el('button', 'gs-act cf-mini', lim > 0 ? 'Cambiar' : 'Definir'); b.type = 'button';
+        b.onclick = async () => {
+          const v = window.prompt(`Límite de crédito para ${t.razon_social} (en pesos, 0 para quitarlo):`, lim > 0 ? String(lim) : '');
+          if (v == null) return; const n = num(v.replace(/[$\s]/g, ''));
+          if (n < 0 || !Number.isFinite(n)) { avisar('Escribí un importe válido.', true); return; }
+          try { await actualizar(ds, t, { limite_credito: n }, 'Límite de crédito', `${plata(lim)} → ${plata(n)}`); avisar(n ? `Límite de crédito: ${plata(n)}.` : 'Límite de crédito quitado.'); } catch (er) { avisar(motivo(er), true); }
+        };
+        limite.append(b);
+      }
+    }
 
     /* acciones */
     const acc = el('div', 'cf-acciones');
@@ -144,6 +176,7 @@ export function montarCliente(datos, role) {
         try { await actualizar(ds, t, { estado: activo ? 'Inactivo' : 'Activo' }, 'Cambio de estado', `${activo ? 'Activo → Inactivo' : 'Inactivo → Activo'}`); avisar(activo ? 'Quedó como Inactivo.' : 'Reactivado.'); } catch (er) { avisar(motivo(er), true); }
       }, 'gs-act');
     }
+    if (ds === 'clientes' && d.pend.length) accion('Recordar deuda por WhatsApp', () => recordar(t, d), 'gs-btn gs-btn-wa');
     accion('Estado de cuenta (PDF)', () => estadoCuenta(ds, t, d), 'gs-act');
 
     /* comprobantes pendientes */
@@ -192,7 +225,7 @@ export function montarCliente(datos, role) {
     secDoc.append(dv);
 
     const cuerpo = el('div', 'cf-cuerpo');
-    cuerpo.append(cont, kpis, acc, secPend, secNotas, secMov, secDoc);
+    cuerpo.append(cont, kpis, ...(limite ? [limite] : []), acc, secPend, secNotas, secMov, secDoc);
     if (datosL.length) { const sd = el('section', 'cf-sec'); sd.append(el('h3', null, 'Datos'), dl); cuerpo.append(sd); }
     panel.replaceChildren(cab, cuerpo);
     panel.setAttribute('aria-label', `${c.titulo} ${t.razon_social || ''}`);
@@ -221,6 +254,22 @@ export function montarCliente(datos, role) {
       } catch (er) { avisar(motivo(er), true); ok.disabled = false; }
     });
     sec.querySelector('h3').after(f); ta.focus();
+  };
+
+  /* texto armado con los comprobantes pendientes; se abre WhatsApp (o se copia) y queda una nota en la ficha */
+  const recordar = async (t, d) => {
+    const lista = d.pend.slice().sort((a, b) => String(a.vence || a.fecha || '').localeCompare(String(b.vence || b.fecha || '')));
+    const h = hoy(); const total = lista.reduce((a, x) => a + x.importe, 0);
+    const lineas = lista.slice(0, 12).map((x) => `• ${x.texto} · ${plata(x.importe)}${x.vence ? ` · ${String(x.vence).slice(0, 10) < h ? 'venció' : 'vence'} el ${fecha(x.vence)}` : ''}`);
+    if (lista.length > 12) lineas.push(`• y ${lista.length - 12} comprobantes más`);
+    const txt = `Hola${t.contacto ? ` ${t.contacto}` : ''}, ¿cómo estás? Te escribimos de Sala Group${t.estacion && t.estacion !== 'Grupo' ? ` (${t.estacion})` : ''} para recordarte los comprobantes pendientes de ${t.razon_social}:\n\n${lineas.join('\n')}\n\nTotal: ${plata(total)}.\n¿Nos confirmás la fecha de pago? Si ya lo abonaste, avisanos y lo registramos. ¡Gracias!`;
+    const tel = String(t.telefono || '').replace(/[^\d+]/g, '');
+    if (tel) window.open(`https://wa.me/${numWa(tel)}?text=${encodeURIComponent(txt)}`, '_blank', 'noopener');
+    else { try { await navigator.clipboard.writeText(txt); avisar('No tiene teléfono cargado: el mensaje quedó copiado para pegarlo donde quieras.'); } catch { window.prompt('Copiá el mensaje:', txt); } }
+    if (editor) {
+      const nota = { texto: `Recordatorio de deuda por WhatsApp: ${lista.length} ${lista.length === 1 ? 'comprobante' : 'comprobantes'}, total ${plata(total)}.`, fecha: new Date().toISOString(), usuario: window.ERP.uid || '' };
+      try { await actualizar('clientes', t, { notas: [...(Array.isArray(t.notas) ? t.notas : []), nota].slice(-60) }, 'Nota', nota.texto); } catch { /* el mensaje ya salió */ }
+    }
   };
 
   const nuevaFactura = (ds, t) => {

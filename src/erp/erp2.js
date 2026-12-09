@@ -152,7 +152,7 @@ dash.calc('egresos_todos', {
       ...ocs.filter((r) => n2(r.monto) - (porOC.get(r.id) || 0) > 0.005).map((r) => ({ id: r.id, fecha: r.fecha_pago || r.fecha, concepto: r.concepto || r.proveedor, categoria: catOC(r), beneficiario: r.proveedor || '', importe: n2(r.monto) - (porOC.get(r.id) || 0), estacion: r.estacion || 'Grupo', estado: 'Pendiente', medio: '', banco: '', origen: 'Compras (saldo de OC)' })),
       ...pag.map((p) => { const o = (oc || []).find((x) => x.id === p.oc_id); return { id: p.id, fecha: p.fecha, concepto: `Pago ${o ? o.numero || o.id : p.oc_id}${o && o.concepto ? ' · ' + o.concepto : ''}`, categoria: catOC(o), beneficiario: o ? o.proveedor : '', importe: n2(p.importe), estacion: o ? o.estacion || 'Grupo' : 'Grupo', estado: 'Pagado', medio: p.medio || '', banco: p.banco || '', origen: 'Pago a proveedores' }; }),
     ];
-    const c = (fac || []).filter((r) => r.tipo === 'Recibida' && !vinc.has(r.id) && !['Anulada'].includes(r.estado)).map((r) => ({ id: r.id, fecha: r.vence || r.fecha, concepto: `${r.comprobante || 'Factura'} ${r.numero || ''}`.trim(), categoria: r.categoria || 'Proveedores', beneficiario: r.tercero || '', importe: n2(r.total), estacion: r.estacion || 'Grupo', estado: r.estado === 'Pagada' ? 'Pagado' : 'Pendiente', medio: '', origen: 'Facturación' }));
+    const c = (fac || []).filter((r) => r.tipo === 'Recibida' && !vinc.has(r.id) && !(r.oc_id && (oc || []).some((o) => o.id === r.oc_id)) && !['Anulada'].includes(r.estado)).map((r) => ({ id: r.id, fecha: r.vence || r.fecha, concepto: `${r.comprobante || 'Factura'} ${r.numero || ''}`.trim(), categoria: r.categoria || 'Proveedores', beneficiario: r.tercero || '', importe: n2(r.total), estacion: r.estacion || 'Grupo', estado: r.estado === 'Pagada' ? 'Pagado' : 'Pendiente', medio: '', origen: 'Facturación' }));
     const cat = { energia: 'Servicios', servicios: 'Servicios', honorarios: 'Honorarios', cargas_sociales: 'Sueldos y cargas sociales', iibb_pagado: 'Impuestos', iva: 'Impuestos', ganancias_anticipo: 'Impuestos', tarjeta: 'Gastos bancarios', prestamos: 'Deudas y préstamos', planes_fiscales: 'Impuestos', costo_gnc: 'Compras', alquiler: 'Alquileres', seguros: 'Seguros', otros_excluidos: 'Otros conceptos' };
     const ult = (m) => `${m}-28`;
     const d = (gf || []).map((r, i) => ({ id: `GF-DSB-${i}`, fecha: ult(r.mes), concepto: r.concepto, categoria: cat[r.categoria] || 'Otros conceptos', beneficiario: '', importe: n2(r.monto), estacion: 'Shell', estado: 'Pagado', medio: '', origen: 'Planilla gastos fijos' }));
@@ -371,7 +371,8 @@ dash.calc('posicion', {
     const emit = c.filter((r) => r.direccion !== 'Recibido' && ['Emitido', 'Entregado'].includes(r.estado));
     const plan = c.filter((r) => r.estado === 'Planificado' && (r.fecha_debito || '') <= lim);
     const tot = (deuda || []).find((r) => r.banco === 'Total');
-    const cu = (cuentas || []).filter((r) => U.enUnidad(r) && r.estado !== 'Saldado' && r.estado !== 'Anulado');
+    const repite = window.SP_CTA_REPITE(fac);
+    const cu = (cuentas || []).filter((r) => U.enUnidad(r) && r.estado !== 'Saldado' && r.estado !== 'Anulado' && !repite(r));
     const eg = (egr || []).filter((r) => U.enUnidad(r) && r.estado !== 'Pagado' && r.estado !== 'Anulado' && r.origen !== 'Planilla gastos fijos');
     const fe = (fac || []).filter((r) => U.enUnidad(r) && r.tipo === 'Emitida' && !['Cobrada', 'Anulada'].includes(r.estado));
     const pl = (planes || []).filter((r) => r.tipo === 'Plan' && r.estado !== 'Caduco' && r.cuotas_pendientes > 0 && U.enUnidad({ empresa: r.empresa }));
@@ -436,7 +437,8 @@ dash.calc('flujo', {
       if (r.vencimiento) add(r.vencimiento, 'egr_proy', n2(r.saldo));
       else if (m && r.cuota) { const rest = Number(m[2]) - Number(m[1]) + 1; let s = `${hoy.slice(0, 7)}-01`; if (s < hoy) { const [y, mm] = hoy.split('-').map(Number); s = new Date(Date.UTC(y, mm, 1)).toISOString().slice(0, 10); } for (let i = 0; i < rest && s <= fin; i++) { add(s, 'egr_proy', n2(r.cuota)); const [y, mm] = s.split('-').map(Number); s = new Date(Date.UTC(y, mm, 1)).toISOString().slice(0, 10); } }
     });
-    (cuentas || []).filter((r) => U.enUnidad(r) && !['Saldado', 'Anulado'].includes(r.estado)).forEach((r) => add(r.vencimiento, r.tipo === 'Cobrar' ? 'ing_proy' : 'egr_proy', n2(r.monto)));
+    const repite = window.SP_CTA_REPITE(fac);
+    (cuentas || []).filter((r) => U.enUnidad(r) && !['Saldado', 'Anulado'].includes(r.estado) && !repite(r)).forEach((r) => add(r.vencimiento, r.tipo === 'Cobrar' ? 'ing_proy' : 'egr_proy', n2(r.monto)));
     (fac || []).filter((r) => U.enUnidad(r) && r.tipo === 'Emitida' && !['Cobrada', 'Anulada'].includes(r.estado)).forEach((r) => add(r.vence, 'ing_proy', n2(r.total)));
     (egr || []).filter((r) => U.enUnidad(r) && r.origen !== 'Planilla gastos fijos').forEach((r) => add(r.fecha, r.estado === 'Pagado' ? 'egr_real' : 'egr_proy', r.importe));
     (caja || []).filter((r) => U.enUnidad(r) && r.tipo !== 'Saldo inicial').forEach((r) => { if (['Ingreso', 'Depósito recibido'].includes(r.tipo) || (r.sentido === 'Entrada' && !['Egreso', 'Retiro', 'Depósito en banco'].includes(r.tipo))) add(r.fecha, 'ing_real', n2(r.importe)); else if (['Egreso', 'Retiro'].includes(r.tipo)) add(r.fecha, 'egr_real', n2(r.importe)); });
