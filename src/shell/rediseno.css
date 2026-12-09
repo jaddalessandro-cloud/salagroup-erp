@@ -226,3 +226,26 @@ body.cf-abierta { overflow: hidden; }
 .cf-datos { display: grid; grid-template-columns: max-content 1fr; gap: 4px 14px; font-size: 13px; margin: 0; }
 .cf-datos dt { color: var(--color-fg-muted); } .cf-datos dd { margin: 0; }
 @media (max-width: 600px) { .cf-cab, .cf-cuerpo { padding-left: 16px; padding-right: 16px; } }
+
+/* ---------- cheques: emitidos y recibidos ---------- */
+.chq-vista { display: grid; grid-template-columns: minmax(150px, .7fr) 1fr 1fr; gap: 10px; }
+@media (max-width: 760px) { .chq-vista { grid-template-columns: 1fr; } }
+.chq-op { text-align: left; border: 1.5px solid var(--r-borde); background: var(--color-bg, #fff); border-radius: 14px; padding: 12px 14px; cursor: pointer; display: flex; flex-direction: column; gap: 4px; color: var(--r-ink); transition: border-color var(--r-dur), box-shadow var(--r-dur), transform var(--r-dur); font: inherit; }
+.chq-op:hover { transform: translateY(-1px); box-shadow: 0 4px 14px rgba(14, 42, 71, .08); }
+.chq-op-t { display: flex; align-items: baseline; gap: 8px; }
+.chq-op-t small { color: var(--color-fg-muted); font-size: 12px; }
+.chq-flecha { font-style: normal; font-weight: 700; width: 24px; height: 24px; border-radius: 50%; display: inline-grid; place-items: center; background: var(--r-suave); flex: none; }
+.chq-op-v { font-size: 22px; font-weight: 700; }
+.chq-op-s { font-size: 12px; color: var(--color-fg-muted); }
+.chq-op.emit .chq-flecha { background: #FDECEA; color: #B42318; } .chq-op.rec .chq-flecha { background: #E3F5EA; color: #1E7A44; }
+.chq-op.todos .chq-op-v { font-size: 18px; }
+.chq-op.activo { border-color: var(--r-sky); box-shadow: 0 0 0 3px color-mix(in srgb, var(--r-sky) 25%, transparent); }
+.chq-op.emit.activo { border-color: #D92D20; box-shadow: 0 0 0 3px #FDE3E0; } .chq-op.rec.activo { border-color: #12A150; box-shadow: 0 0 0 3px #DDF3E5; }
+.chq-tag { display: inline-block; padding: 2px 9px; border-radius: 999px; font-size: 12px; font-weight: 600; white-space: nowrap; }
+.chq-tag.emit { background: #FDECEA; color: #B42318; } .chq-tag.rec { background: #E3F5EA; color: #1E7A44; }
+tr.chq-fila-emit > td:first-child { box-shadow: inset 3px 0 0 #F04438; } tr.chq-fila-rec > td:first-child { box-shadow: inset 3px 0 0 #12A150; }
+.chq-ley { font-size: 12px; color: var(--color-fg-muted); margin-left: 6px; }
+#form-cheque.chq-form-emit { border-top: 3px solid #F04438; } #form-cheque.chq-form-rec { border-top: 3px solid #12A150; }
+.chq-aviso { color: #B42318; background: #FDECEA; padding: 8px 12px; border-radius: 8px; font-size: 13px; }
+@media (prefers-reduced-motion: no-preference) { label.chq-mal { animation: chq-sacudir .35s; } }
+@keyframes chq-sacudir { 25% { transform: translateX(-4px); } 75% { transform: translateX(4px); } }

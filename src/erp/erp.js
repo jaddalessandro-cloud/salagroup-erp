@@ -430,18 +430,20 @@ dash.draw('cal_cheques', (cont) => {
   const mes = mesActual();
   const ev = {}, tot = {}, det = {};
   window.ERP_FILTRO_CH(d.data).filter((r) => (r.fecha_debito || '').slice(0, 7) === mes).sort((a, b) => b.importe - a.importe).forEach((r) => {
-    (ev[r.fecha_debito] ??= []).push({ c: colorCheque(r), t: `${window.SP.m(r.importe).replace('$ ', '$')} ${r.beneficiario && r.beneficiario !== '(sin dato)' ? r.beneficiario : r.empresa || ''}` });
+    const rec = r.direccion === 'Recibido';
+    (ev[r.fecha_debito] ??= []).push({ c: colorCheque(r), t: `${rec ? '↓' : '↑'} ${window.SP.m(r.importe).replace('$ ', '$')} ${r.beneficiario && r.beneficiario !== '(sin dato)' ? r.beneficiario : r.empresa || ''}` });
     if (r.estado === 'Anulado') return;
     const imp = Number(r.importe) || 0;
     tot[r.fecha_debito] = (tot[r.fecha_debito] || 0) + imp;
-    const o = (det[r.fecha_debito] ??= { n: 0, pend: 0, bancos: {} });
-    o.n += 1; if (['Emitido', 'Entregado', 'Planificado', 'Pendiente de cobro'].includes(r.estado)) o.pend += imp;
+    const o = (det[r.fecha_debito] ??= { n: 0, pend: 0, bancos: {}, emit: 0, rec: 0 });
+    o.n += 1; o[rec ? 'rec' : 'emit'] += imp; if (['Emitido', 'Entregado', 'Planificado', 'Pendiente de cobro'].includes(r.estado)) o.pend += imp;
     const bk = r.banco || 'Sin banco'; o.bancos[bk] = (o.bancos[bk] || 0) + imp;
   });
   // globito al pasar sobre el día: total, cantidad, pendiente y por banco
   const globo = Object.fromEntries(Object.entries(det).map(([k, o]) => [k, {
     total: `Total del día: ${window.SP.$(tot[k])}`,
-    lineas: [`${o.n} ${o.n === 1 ? 'cheque' : 'cheques'}${o.pend ? ` · pendiente de débito ${window.SP.$(o.pend)}` : ''}`,
+    lineas: [`${o.n} ${o.n === 1 ? 'cheque' : 'cheques'}${o.pend ? ` · pendiente ${window.SP.$(o.pend)}` : ''}`,
+      ...(o.emit ? [`↑ Emitidos (salen): ${window.SP.$(o.emit)}`] : []), ...(o.rec ? [`↓ Recibidos (entran): ${window.SP.$(o.rec)}`] : []),
       ...Object.entries(o.bancos).sort((a, b) => b[1] - a[1]).slice(0, 4).map(([bk, v]) => `${bk}: ${window.SP.$(v)}`)],
   }]));
   Object.keys(tot).forEach((k) => { tot[k] = `Total ${window.SP.m(tot[k])}`; });
