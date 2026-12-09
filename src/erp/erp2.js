@@ -769,6 +769,8 @@ dash.draw('kpi_area', (div) => {
   }));
 });
 dash.draw('unidad_nombre', (el) => { el.textContent = unidadTxt(); });
+dash.draw('empresa_corta', (el) => { el.textContent = { grupo: 'Grupo Sala', shell: 'Shell', ypf: 'YPF', alvemem: 'Alvemem', tolosa: 'Alvemem (empresa)', olmos: 'Alvemem (empresa)' }[dash.params().emp || 'grupo'] || 'Grupo Sala'; });
+dash.draw('unidad_corta', (el) => { el.textContent = { grupo: 'Grupo Sala', shell: 'Shell', ypf: 'YPF', alvemem: 'Alvemem', tolosa: 'Alvemem Tolosa', olmos: 'Alvemem Olmos' }[dash.params().emp || 'grupo'] || 'Grupo Sala'; });
 
 /* ---------- ficha individual ---------- */
 E2.ficha = null;

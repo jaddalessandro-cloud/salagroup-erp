@@ -532,7 +532,16 @@ dash.draw('notif_lista', (ul) => {
   if (modo === 'full') {
     const f = ERP.nf;
     v = v.filter((n) => (f.estado === 'abiertas' ? abiertas(n) : !f.estado || n.estado === f.estado) && (!f.prioridad || n.prioridad === f.prioridad) && (!f.modulo || n.modulo === f.modulo));
-  } else v = v.filter((n) => ['Pendiente', 'Vencida', 'En proceso'].includes(n.estado)).slice(0, modo === 'dash' ? 6 : 8);
+  } else {
+    v = v.filter((n) => ['Pendiente', 'Vencida', 'En proceso'].includes(n.estado));
+    // en el Dashboard, solo los avisos de la estación elegida
+    if (modo === 'dash') {
+      const u = dash.params().emp || 'grupo';
+      const de = (n) => { const t = `${n.titulo || ''} ${n.descripcion || ''}`; return /shell|dsb/i.test(t) ? 'shell' : /ypf|magdalena/i.test(t) ? 'ypf' : /tolosa/i.test(t) ? 'tolosa' : /olmos/i.test(t) ? 'olmos' : /alvemem/i.test(t) ? 'alvemem' : 'grupo'; };
+      if (u !== 'grupo') v = v.filter((n) => { const x = de(n); return x === u || (u === 'alvemem' && ['tolosa', 'olmos'].includes(x)) || (['tolosa', 'olmos'].includes(u) && x === 'alvemem'); });
+    }
+    v = v.slice(0, modo === 'dash' ? 6 : 8);
+  }
   if (!v.length) { ul.replaceChildren(el('li', 'gs-vacio', modo === 'full' ? 'No hay avisos con estos filtros.' : 'No hay avisos pendientes.')); return; }
   ERP.pedirNombres(v.map((n) => n.gestion_usuario).filter(Boolean), 'notif_lista');
   ul.replaceChildren(...v.map((n) => {
@@ -645,7 +654,7 @@ dash.draw('migas', (nav) => {
     if (sub && ALIAS[sub]) { parte = sub; sub = ALIAS[sub]; mod = modDe(sub) || mod; }
     if (mod === 'compras') mod = 'adm';
     if (!sub) sub = subActual(mod);
-    if (mod !== ERP.nav.mod) { const u = ERP.unidad[mod] || 'grupo'; if ((dash.params().emp || 'grupo') !== u) dash.setParams({ emp: u }); }
+    // la unidad de negocio elegida se mantiene al cambiar de módulo
     document.querySelectorAll('[data-panel]').forEach((s) => { s.hidden = s.dataset.panel !== mod; });
     if (sub) abrirSub(mod, sub);
     ERP.nav = { mod, sub };

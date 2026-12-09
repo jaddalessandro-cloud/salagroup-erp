@@ -708,8 +708,10 @@ dash.draw('ch_deuda', (el) => {
 });
 
 /* ---------- módulos nuevos ---------- */
+const SP_EMP_DEUDA = { grupo: 'Grupo', shell: 'DSB Asociados (Shell)', ypf: 'Combustibles Magdalena (YPF)', alvemem: 'Alvemem GNC (Bandera blanca)', tolosa: 'Alvemem GNC (Bandera blanca)', olmos: 'Alvemem GNC (Bandera blanca)' };
+const SP_EMP_PLAN = { grupo: 'Total', shell: 'Shell (DSB)', ypf: 'YPF (Comb. Magdalena)', alvemem: 'Alvemem', tolosa: 'Alvemem', olmos: 'Alvemem' };
 dash.draw('dr', (el) => {
-  const e = el.dataset.empresa;
+  const e = el.dataset.empresa === 'sel' ? SP_EMP_DEUDA[dash.params().emp || 'grupo'] : el.dataset.empresa;
   const d = dash.data('deuda_resumen');
   spFila(el, 'deuda_resumen', { empresa: e }, d.status === 'ok' && Array.isArray(d.data) ? d.data.find((r) => r.empresa === e) : null);
 });
@@ -718,8 +720,16 @@ dash.draw('cr', (el) => {
   const d = dash.data('ctas_resumen');
   spFila(el, 'ctas_resumen', { tipo: t }, d.status === 'ok' && Array.isArray(d.data) ? d.data.find((r) => r.tipo === t) : null);
 });
+const SP_ALERTA_EN = (a) => {
+  const u = dash.params().emp || 'grupo';
+  if (u === 'grupo' || !a.u) return true;
+  if (u === 'alvemem') return ['alvemem', 'tolosa', 'olmos'].includes(a.u);
+  if (u === 'tolosa' || u === 'olmos') return a.u === u || a.u === 'alvemem';
+  return a.u === u;
+};
 dash.draw('lst_alertas', (ul) => {
-  const d = dash.data('alertas');
+  const d0 = dash.data('alertas');
+  const d = d0.status === 'ok' && Array.isArray(d0.data) ? { ...d0, data: d0.data.filter(SP_ALERTA_EN) } : d0;
   if (d.status !== 'ok' || !Array.isArray(d.data)) {
     const li = document.createElement('li'); li.textContent = d.status === 'error' ? 'No se pudieron calcular las alertas.' : '—'; ul.replaceChildren(li); return;
   }
@@ -793,7 +803,7 @@ dash.draw('chk', (el) => {
   spFmt(el, d.data[0][el.dataset.field]);
 });
 dash.draw('plk', (el) => {
-  const e = el.dataset.empresa;
+  const e = el.dataset.empresa === 'sel' ? SP_EMP_PLAN[dash.params().emp || 'grupo'] : el.dataset.empresa;
   const d = dash.data('planes_resumen');
   spFila(el, 'planes_resumen', { empresa: e }, d.status === 'ok' && Array.isArray(d.data) ? d.data.find((r) => r.empresa === e) : null);
 });

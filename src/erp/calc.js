@@ -484,28 +484,30 @@ dash.calc('alertas', {
     const hoy = window.SP_HOY(), lim = window.SP_MAS_DIAS(hoy, 30);
     const f = (iso) => `${iso.slice(8, 10)}/${iso.slice(5, 7)}/${iso.slice(0, 4)}`;
     const out = [];
-    const fecha = (modulo, iso, texto, extra) => {
+    // unidad de negocio de cada alerta, para mostrar solo las de la estación elegida
+    const uni = (s) => { const t = String(s || ''); return /shell|dsb/i.test(t) ? 'shell' : /ypf|magdalena/i.test(t) ? 'ypf' : /tolosa/i.test(t) ? 'tolosa' : /olmos/i.test(t) ? 'olmos' : /alvemem/i.test(t) ? 'alvemem' : 'grupo'; };
+    const fecha = (modulo, iso, texto, extra, u) => {
       if (!iso || iso > lim) return;
-      out.push({ nivel: iso < hoy ? 'alta' : 'media', modulo, fecha: iso, texto: `${texto} · ${iso < hoy ? 'venció el' : 'vence el'} ${f(iso)}${extra || ''}` });
+      out.push({ nivel: iso < hoy ? 'alta' : 'media', modulo, fecha: iso, u: u || uni(texto), texto: `${texto} · ${iso < hoy ? 'venció el' : 'vence el'} ${f(iso)}${extra || ''}` });
     };
-    venc.filter((r) => r.estado !== 'Cumplido').forEach((r) => fecha('Vencimientos', r.fecha, `${r.titulo} (${r.estacion || 'Grupo'})`));
-    cuentas.filter((r) => r.estado !== 'Saldado').forEach((r) => fecha(r.tipo === 'Cobrar' ? 'Por cobrar' : 'Por pagar', r.vencimiento, `${r.tercero} ${r.comprobante || ''}`.trim()));
-    flota.forEach((r) => { fecha('Flota', r.vto_vtv, `VTV ${r.dominio}`); fecha('Flota', r.vto_seguro, `Seguro ${r.dominio}`); });
+    venc.filter((r) => r.estado !== 'Cumplido').forEach((r) => fecha('Vencimientos', r.fecha, `${r.titulo} (${r.estacion || 'Grupo'})`, '', uni(r.estacion)));
+    cuentas.filter((r) => r.estado !== 'Saldado').forEach((r) => fecha(r.tipo === 'Cobrar' ? 'Por cobrar' : 'Por pagar', r.vencimiento, `${r.tercero} ${r.comprobante || ''}`.trim(), '', uni(r.estacion)));
+    flota.forEach((r) => { fecha('Flota', r.vto_vtv, `VTV ${r.dominio}`, '', uni(r.estacion)); fecha('Flota', r.vto_seguro, `Seguro ${r.dominio}`, '', uni(r.estacion)); });
     deudas.forEach((r) => {
       const c = Number(r.calificacion) || 0, d = Number(r.deuda_total) || 0;
-      if (c > 0 && d / c > 0.85) out.push({ nivel: d > c ? 'alta' : 'media', modulo: 'Deuda', fecha: '', texto: `${r.empresa} usa el ${Math.round(d / c * 100)}% de su calificación en ${r.banco}` });
+      if (c > 0 && d / c > 0.85) out.push({ nivel: d > c ? 'alta' : 'media', modulo: 'Deuda', fecha: '', u: uni(r.empresa), texto: `${r.empresa} usa el ${Math.round(d / c * 100)}% de su calificación en ${r.banco}` });
     });
     const [a, b] = SP.rango();
     const nombres = { shell: 'Shell', ypf: 'YPF', tolosa: 'Alvemem Tolosa', olmos: 'Alvemem Olmos' };
     (Array.isArray(rangos) ? rangos : []).filter((r) => nombres[r.empresa] && r.desde === a && r.hasta === b && r.meses_con_datos > 0 && r.ebitda < 0)
-      .forEach((r) => out.push({ nivel: 'alta', modulo: 'Rentabilidad', fecha: '', texto: `${nombres[r.empresa]} tiene EBITDA negativo en el período elegido` }));
+      .forEach((r) => out.push({ nivel: 'alta', modulo: 'Rentabilidad', fecha: '', u: r.empresa, texto: `${nombres[r.empresa]} tiene EBITDA negativo en el período elegido` }));
     const m = (v) => window.SP.m(v);
     const ch = (Array.isArray(cheques) ? cheques : []).filter((r) => r.direccion !== 'Recibido' && ['Emitido', 'Entregado'].includes(r.estado));
-    ch.filter((r) => r.fecha_debito < hoy).forEach((r) => out.push({ nivel: 'alta', modulo: 'Cheques', fecha: r.fecha_debito, texto: `${r.id} ${r.empresa} a ${r.beneficiario}: ${m(r.importe)} · debitó el ${f(r.fecha_debito)}, confirmar el pago` }));
+    ch.filter((r) => r.fecha_debito < hoy).forEach((r) => out.push({ nivel: 'alta', modulo: 'Cheques', fecha: r.fecha_debito, u: uni(r.empresa), texto: `${r.id} ${r.empresa} a ${r.beneficiario}: ${m(r.importe)} · debitó el ${f(r.fecha_debito)}, confirmar el pago` }));
     const lim7 = window.SP_MAS_DIAS(hoy, 7);
-    ch.filter((r) => r.fecha_debito >= hoy && r.fecha_debito <= lim7).forEach((r) => out.push({ nivel: 'media', modulo: 'Cheques', fecha: r.fecha_debito, texto: `${r.empresa} · ${r.banco}: ${m(r.importe)} a ${r.beneficiario} · debita el ${f(r.fecha_debito)}` }));
+    ch.filter((r) => r.fecha_debito >= hoy && r.fecha_debito <= lim7).forEach((r) => out.push({ nivel: 'media', modulo: 'Cheques', fecha: r.fecha_debito, u: uni(r.empresa), texto: `${r.empresa} · ${r.banco}: ${m(r.importe)} a ${r.beneficiario} · debita el ${f(r.fecha_debito)}` }));
     const pl = Array.isArray(planes) ? planes : [];
-    pl.filter((r) => r.tipo === 'Plan' && r.estado === 'Caduco').forEach((r) => out.push({ nivel: 'alta', modulo: 'Planes', fecha: '', texto: `${r.empresa}: plan ${r.organismo} ${r.plan} caduco${r.nota.replace(/caduco/i, '').trim() ? ': ' + r.nota.replace(/caduco/i, '').trim().toLowerCase() : ''}` }));
+    pl.filter((r) => r.tipo === 'Plan' && r.estado === 'Caduco').forEach((r) => out.push({ nivel: 'alta', modulo: 'Planes', fecha: '', u: uni(r.empresa), texto: `${r.empresa}: plan ${r.organismo} ${r.plan} caduco${r.nota.replace(/caduco/i, '').trim() ? ': ' + r.nota.replace(/caduco/i, '').trim().toLowerCase() : ''}` }));
     pl.filter((r) => r.tipo !== 'Plan').forEach((r) => fecha('Planes', r.fecha_debito, `${r.empresa}: pago "sí o sí" plan ${r.plan} por ${m(r.importe_cuota)}`));
     const prox = {};
     pl.filter((r) => r.tipo === 'Plan' && r.estado !== 'Caduco' && r.cuotas_pendientes > 0 && r.fecha_debito).forEach((r) => {
@@ -514,7 +516,7 @@ dash.calc('alertas', {
       const o = (prox[r.empresa] ??= { total: 0, n: 0, fecha: n });
       o.total += r.importe_cuota; o.n += 1; if (n < o.fecha) o.fecha = n;
     });
-    Object.entries(prox).forEach(([e, o]) => out.push({ nivel: 'media', modulo: 'Planes', fecha: o.fecha, texto: `${e}: ${o.n} cuotas de planes por ${m(o.total)} en los próximos 30 días (primera el ${f(o.fecha)})` }));
+    Object.entries(prox).forEach(([e, o]) => out.push({ nivel: 'media', modulo: 'Planes', fecha: o.fecha, u: uni(e), texto: `${e}: ${o.n} cuotas de planes por ${m(o.total)} en los próximos 30 días (primera el ${f(o.fecha)})` }));
     (Array.isArray(lineas) ? lineas : []).filter((r) => r.vencimiento).forEach((r) => fecha('Préstamos', r.vencimiento, `${r.empresa} · ${r.banco}: ${r.linea} por ${m(r.saldo)}`));
     const orden = { alta: 0, media: 1 };
     return out.sort((p, q) => (orden[p.nivel] - orden[q.nivel]) || (p.fecha || '9').localeCompare(q.fecha || '9'));
