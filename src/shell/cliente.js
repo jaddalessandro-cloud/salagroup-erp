@@ -1,0 +1,280 @@
+/**
+ * Ficha de cliente (o proveedor): se abre al tocar una fila de la tabla y reúne
+ * saldo, comprobantes pendientes, movimientos, notas y documentos, con acciones puntuales:
+ * cobrar/pagar un comprobante, nueva factura, nota, documento, contacto, editar y activar/suspender.
+ */
+const el = (tag, cls, txt) => { const e = document.createElement(tag); if (cls) e.className = cls; if (txt != null) e.textContent = txt; return e; };
+const filas = (id) => { const d = window.dash.data(id); return d && d.status === 'ok' && Array.isArray(d.data) ? d.data : []; };
+const num = (v) => { const n = typeof v === 'number' ? v : Number(String(v ?? '').replace(/\./g, '').replace(',', '.')); return Number.isFinite(n) ? n : 0; };
+const plata = (v) => (window.SP && window.SP.$ ? window.SP.$(v) : `$ ${Math.round(v).toLocaleString('es-AR')}`);
+const hoy = () => { const d = new Date(); d.setMinutes(d.getMinutes() - d.getTimezoneOffset()); return d.toISOString().slice(0, 10); };
+const fecha = (s) => { const t = String(s || '').slice(0, 10); return /^\d{4}-\d{2}-\d{2}$/.test(t) ? `${t.slice(8, 10)}/${t.slice(5, 7)}/${t.slice(0, 4)}` : ''; };
+const clave = (s) => String(s || '').normalize('NFD').replace(/[̀-ͯ]/g, '').toUpperCase().replace(/[^A-Z0-9 ]+/g, ' ').split(/\s+/).filter(Boolean).sort().join(' ');
+const ANULADO = /anulad/i;
+
+const CONF = {
+  clientes: { titulo: 'Cliente', tipoFac: 'Emitida', tipoCta: 'Cobrar', ok: 'Cobrada', okCta: 'Saldado', verbo: 'Cobrar', hecho: 'cobrado', kpi: ['Facturado', 'Cobrado', 'Saldo a cobrar', 'Vencido'], categoria: 'Ventas', sub: 'adm-cli' },
+  proveedores: { titulo: 'Proveedor', tipoFac: 'Recibida', tipoCta: 'Pagar', ok: 'Pagada', okCta: 'Saldado', verbo: 'Pagar', hecho: 'pagado', kpi: ['Facturado', 'Pagado', 'Saldo a pagar', 'Vencido'], categoria: 'Proveedores', sub: 'adm-prov' },
+};
+
+export function montarCliente(datos, role) {
+  const editor = role === 'admin' || role === 'gerencia';
+  let abierto = null; // { ds, id }
+  const fondo = el('div', 'cf-fondo'); fondo.hidden = true;
+  const panel = el('aside', 'cf-panel'); panel.setAttribute('role', 'dialog'); panel.setAttribute('aria-modal', 'true'); panel.hidden = true;
+  document.body.append(fondo, panel);
+  const cerrar = () => { abierto = null; panel.hidden = true; fondo.hidden = true; document.body.classList.remove('cf-abierta'); };
+  fondo.addEventListener('click', cerrar);
+  document.addEventListener('keydown', (e) => { if (e.key === 'Escape' && abierto) cerrar(); });
+
+  const avisar = (t, err) => { if (window.ERP_AVISAR) window.ERP_AVISAR(t, err); };
+  const motivo = (e) => (window.ERP && window.ERP.motivo ? window.ERP.motivo(e) : `No se guardó: ${e.message || e}`);
+  const actualizar = async (ds, fila, cambios, accion, detalle) => {
+    const db = await window.ERP.db();
+    await db.doc(`data/erp/${ds}/${fila.id}`).update({ ...cambios, modificado: new Date().toISOString(), modificado_por: window.ERP.uid || '' });
+    await window.ERP.log(db, ds, fila.id, accion, detalle);
+  };
+
+  /* datos del tercero: comprobantes y movimientos que llevan su nombre */
+  const reunir = (ds, t) => {
+    const c = CONF[ds]; const k = clave(t.razon_social);
+    const mio = (v) => k && clave(v) === k;
+    const facturas = filas('facturas').filter((r) => r.tipo === c.tipoFac && mio(r.tercero));
+    const cuentas = filas('cuentas').filter((r) => r.tipo === c.tipoCta && mio(r.tercero));
+    const comp = [
+      ...facturas.map((r) => ({ ds: 'facturas', r, fecha: r.fecha, vence: r.vence, importe: num(r.total), texto: `${r.comprobante || 'Factura'} ${r.numero || ''}`.trim(), saldado: [c.ok, 'Pagada', 'Cobrada'].includes(r.estado) })),
+      ...cuentas.map((r) => ({ ds: 'cuentas', r, fecha: r.fecha, vence: r.vencimiento, importe: num(r.monto), texto: r.comprobante || 'Cuenta corriente', saldado: r.estado === c.okCta })),
+    ].filter((x) => !ANULADO.test(x.r.estado || ''));
+    const otros = [];
+    if (ds === 'proveedores') {
+      filas('egresos').filter((r) => mio(r.beneficiario)).forEach((r) => otros.push({ tipo: 'Egreso', fecha: r.fecha, importe: num(r.importe), estado: r.estado, id: r.id }));
+      filas('ordenes_compra').filter((r) => mio(r.proveedor)).forEach((r) => otros.push({ tipo: 'Orden de compra', fecha: r.fecha, importe: num(r.monto), estado: r.estado, id: r.id }));
+      filas('pagos_prov').filter((r) => mio(r.proveedor)).forEach((r) => otros.push({ tipo: 'Pago', fecha: r.fecha, importe: num(r.importe), estado: r.estado, id: r.id }));
+    }
+    filas('contratos').filter((r) => mio(r.contraparte)).forEach((r) => otros.push({ tipo: 'Contrato', fecha: r.inicio, importe: num(r.monto), estado: r.estado, id: r.id }));
+    const h = hoy();
+    const total = comp.reduce((a, x) => a + x.importe, 0);
+    const saldado = comp.filter((x) => x.saldado).reduce((a, x) => a + x.importe, 0);
+    const pend = comp.filter((x) => !x.saldado);
+    const vencido = pend.filter((x) => x.vence && String(x.vence).slice(0, 10) < h).reduce((a, x) => a + x.importe, 0);
+    return { comp, pend, otros, total, saldado, saldo: total - saldado, vencido };
+  };
+
+  /* formulario chico para cobrar o pagar un comprobante */
+  const formSaldar = (ds, x, c, li) => {
+    if (li.querySelector('.cf-saldar')) return;
+    const f = el('form', 'cf-saldar');
+    const lf = el('label', null, c.verbo === 'Cobrar' ? 'Fecha de cobro' : 'Fecha de pago'); const fp = el('input'); fp.type = 'date'; fp.required = true; fp.value = hoy(); lf.append(fp);
+    const lm = el('label', null, 'Medio'); const mp = el('select', 'dash-select');
+    ['Transferencia', 'Cheque', 'E-Cheq', 'Efectivo', 'Débito automático', 'Tarjeta', 'Compensación'].forEach((m) => mp.add(new Option(m, m))); lm.append(mp);
+    const lo = el('label', null, 'Nº de operación'); const op = el('input'); op.maxLength = 40; op.placeholder = 'opcional'; lo.append(op);
+    const ok = el('button', 'gs-btn', `Confirmar ${c.hecho}`); ok.type = 'submit';
+    const no = el('button', 'gs-act', 'Cancelar'); no.type = 'button'; no.onclick = () => f.remove();
+    f.append(lf, lm, lo, ok, no);
+    f.addEventListener('submit', async (e) => {
+      e.preventDefault(); ok.disabled = true;
+      try {
+        const extra = { fecha_pago: fp.value, medio_pago: mp.value, ...(op.value.trim() ? { operacion_pago: op.value.trim() } : {}) };
+        await window.ERP.cambiarEstado(x.ds, x.r, x.ds === 'facturas' ? c.ok : c.okCta, extra);
+        f.remove(); avisar(`${x.texto}: ${c.hecho} el ${fecha(fp.value)}.`); dibujar();
+      } catch (er) { avisar(motivo(er), true); ok.disabled = false; }
+    });
+    li.append(f); fp.focus();
+  };
+
+  const dibujar = () => {
+    if (!abierto) return;
+    const { ds, id } = abierto; const c = CONF[ds];
+    const t = filas(ds).find((r) => r.id === id);
+    if (!t) { cerrar(); return; }
+    const d = reunir(ds, t);
+    const activo = (t.estado || 'Activo') !== 'Inactivo';
+    const quedo = panel.querySelector('.cf-cuerpo'); const scroll = quedo ? quedo.scrollTop : 0;
+    const abiertoForm = panel.querySelector('.cf-saldar, .cf-nota-form') ? true : false;
+    if (abiertoForm) return; // no pisar un formulario a medio completar
+
+    /* cabecera */
+    const cab = el('header', 'cf-cab');
+    const x = el('button', 'cf-x', '×'); x.type = 'button'; x.title = 'Cerrar (Esc)'; x.setAttribute('aria-label', 'Cerrar'); x.onclick = cerrar;
+    const tit = el('div', 'cf-tit');
+    tit.append(el('span', 'cf-eyebrow', `${c.titulo} · ${t.id}`), el('h2', null, t.razon_social || t.id));
+    const chips = el('div', 'cf-chips');
+    if (t.estacion) chips.append(el('span', 'cf-chip', t.estacion));
+    chips.append(el('span', `cf-chip ${activo ? 'ok' : 'off'}`, activo ? 'Activo' : 'Inactivo'));
+    if (d.vencido > 0) chips.append(el('span', 'cf-chip mal', `Vencido ${plata(d.vencido)}`));
+    tit.append(chips);
+    cab.append(tit, x);
+
+    /* contacto */
+    const cont = el('div', 'cf-contacto');
+    const tel = String(t.telefono || '').replace(/[^\d+]/g, '');
+    const enlace = (txt, href, ext) => { const a = el('a', 'cf-btn-cont', txt); a.href = href; if (ext) { a.target = '_blank'; a.rel = 'noopener'; } return a; };
+    if (tel) {
+      cont.append(enlace(`Llamar ${t.telefono}`, `tel:${tel}`));
+      const wa = tel.startsWith('+') ? tel.slice(1) : tel.startsWith('54') ? tel : `549${tel.replace(/^0/, '').replace(/^(\d{2,4})15/, '$1')}`;
+      cont.append(enlace('WhatsApp', `https://wa.me/${wa}`, true));
+    }
+    if (t.email) cont.append(enlace(`Correo`, `mailto:${t.email}`));
+    const datosL = [['CUIT', t.cuit], ['Contacto', t.contacto], ['Domicilio', t.domicilio], ['Condiciones', t.condiciones], ['Rubro', t.rubro], ['Datos bancarios', t.datos_bancarios], ['Observaciones', t.observaciones]].filter(([, v]) => v);
+    const dl = el('dl', 'cf-datos');
+    datosL.forEach(([k, v]) => dl.append(el('dt', null, k), el('dd', null, String(v))));
+    if (!tel && !t.email) cont.append(el('span', 'cf-nota-s', 'Sin teléfono ni correo cargados: tocá «Editar datos» para agregarlos.'));
+
+    /* indicadores */
+    const kpis = el('div', 'cf-kpis');
+    [[c.kpi[0], d.total], [c.kpi[1], d.saldado], [c.kpi[2], d.saldo], [c.kpi[3], d.vencido]].forEach(([k, v], i) => {
+      const b = el('div', `cf-kpi${i === 3 && v > 0 ? ' mal' : i === 2 && v > 0 ? ' pend' : ''}`); b.append(el('span', null, k), el('strong', null, plata(v))); kpis.append(b);
+    });
+
+    /* acciones */
+    const acc = el('div', 'cf-acciones');
+    const accion = (txt, fn, cls) => { const b = el('button', cls || 'gs-btn', txt); b.type = 'button'; b.onclick = fn; acc.append(b); return b; };
+    if (editor) {
+      accion(ds === 'clientes' ? 'Nueva factura' : 'Cargar factura', () => nuevaFactura(ds, t));
+      accion('Agregar nota', () => abrirNota(ds, t), 'gs-btn gs-btn-sec');
+      const adj = el('input'); adj.type = 'file'; adj.hidden = true;
+      adj.onchange = async () => {
+        const f = adj.files[0]; adj.value = ''; if (!f) return;
+        try { avisar(`Subiendo «${f.name}»…`); const a = await window.ERP.subirAdjunto(f); await actualizar(ds, t, { adjuntos: [...(Array.isArray(t.adjuntos) ? t.adjuntos : []), a] }, 'Adjunto agregado', f.name); avisar('Documento agregado.'); } catch (er) { avisar(motivo(er), true); }
+      };
+      accion('Adjuntar documento', () => adj.click(), 'gs-btn gs-btn-sec'); acc.append(adj);
+      accion('Editar datos', () => { cerrar(); window.ERP.abrir('adm', c.sub); setTimeout(() => window.ERP.editar(ds, t), 80); }, 'gs-btn gs-btn-sec');
+      accion(activo ? 'Suspender' : 'Reactivar', async () => {
+        if (activo && !window.confirm(`¿Suspender a ${t.razon_social}? Queda en la lista como Inactivo.`)) return;
+        try { await actualizar(ds, t, { estado: activo ? 'Inactivo' : 'Activo' }, 'Cambio de estado', `${activo ? 'Activo → Inactivo' : 'Inactivo → Activo'}`); avisar(activo ? 'Quedó como Inactivo.' : 'Reactivado.'); } catch (er) { avisar(motivo(er), true); }
+      }, 'gs-act');
+    }
+    accion('Estado de cuenta (PDF)', () => estadoCuenta(ds, t, d), 'gs-act');
+
+    /* comprobantes pendientes */
+    const secPend = el('section', 'cf-sec');
+    secPend.append(el('h3', null, `Pendientes (${d.pend.length})`));
+    const ul = el('ul', 'cf-lista');
+    d.pend.slice().sort((a, b) => String(a.vence || a.fecha || '').localeCompare(String(b.vence || b.fecha || ''))).forEach((x2) => {
+      const li = el('li', 'cf-item');
+      const venc = x2.vence && String(x2.vence).slice(0, 10) < hoy();
+      const izq = el('div', 'cf-item-t'); izq.append(el('strong', null, x2.texto), el('span', `cf-item-s${venc ? ' mal' : ''}`, `${x2.fecha ? fecha(x2.fecha) : ''}${x2.vence ? ` · vence ${fecha(x2.vence)}${venc ? ' (vencido)' : ''}` : ''} · ${x2.r.estado || 'Pendiente'}`));
+      const der = el('div', 'cf-item-d'); der.append(el('strong', null, plata(x2.importe)));
+      if (editor) { const b = el('button', 'gs-btn cf-mini', c.verbo); b.type = 'button'; b.onclick = () => formSaldar(ds, x2, c, li); der.append(b); }
+      li.append(izq, der); ul.append(li);
+    });
+    if (!d.pend.length) ul.append(el('li', 'gs-vacio', ds === 'clientes' ? 'No tiene comprobantes pendientes de cobro.' : 'No tiene comprobantes pendientes de pago.'));
+    secPend.append(ul);
+
+    /* movimientos */
+    const secMov = el('section', 'cf-sec');
+    const movs = [
+      ...d.comp.filter((x2) => x2.saldado).map((x2) => ({ fecha: x2.r.fecha_pago || x2.fecha, tipo: `${x2.texto} · ${x2.r.estado}`, importe: x2.importe, extra: x2.r.medio_pago || '' })),
+      ...d.otros.map((o) => ({ fecha: o.fecha, tipo: `${o.tipo} · ${o.estado || ''}`, importe: o.importe, extra: o.id })),
+    ].sort((a, b) => String(b.fecha || '').localeCompare(String(a.fecha || '')));
+    secMov.append(el('h3', null, `Movimientos (${movs.length})`));
+    const ul2 = el('ul', 'cf-lista');
+    movs.slice(0, 40).forEach((m) => { const li = el('li', 'cf-item'); const izq = el('div', 'cf-item-t'); izq.append(el('strong', null, m.tipo), el('span', 'cf-item-s', `${fecha(m.fecha)}${m.extra ? ` · ${m.extra}` : ''}`)); const der = el('div', 'cf-item-d'); der.append(el('strong', null, plata(m.importe))); li.append(izq, der); ul2.append(li); });
+    if (!movs.length) ul2.append(el('li', 'gs-vacio', 'Sin movimientos registrados todavía.'));
+    secMov.append(ul2);
+
+    /* notas */
+    const secNotas = el('section', 'cf-sec cf-notas');
+    const notas = Array.isArray(t.notas) ? t.notas.slice().reverse() : [];
+    secNotas.append(el('h3', null, `Notas y gestiones (${notas.length})`));
+    const ul3 = el('ul', 'cf-lista');
+    notas.forEach((n) => { const li = el('li', 'cf-item cf-nota'); li.append(el('p', null, n.texto), el('span', 'cf-item-s', `${fecha(n.fecha)} ${String(n.fecha || '').slice(11, 16)} · ${window.ERP.nombre(n.usuario) || ''}${n.recordar ? ` · recordar el ${fecha(n.recordar)}` : ''}`)); ul3.append(li); });
+    if (!notas.length) ul3.append(el('li', 'gs-vacio', 'Sin notas. Usá «Agregar nota» para registrar llamadas, acuerdos o reclamos.'));
+    secNotas.append(ul3);
+
+    /* documentos */
+    const secDoc = el('section', 'cf-sec');
+    const docs = (Array.isArray(t.adjuntos) ? t.adjuntos : []).filter((a) => a && typeof a.url === 'string');
+    secDoc.append(el('h3', null, `Documentos (${docs.length})`));
+    const dv = el('div', 'cf-docs');
+    docs.forEach((a) => { const l = el('a', 'gs-adj', a.nombre || 'Documento'); l.href = a.url; l.target = '_blank'; l.rel = 'noopener'; dv.append(l); });
+    if (!docs.length) dv.append(el('p', 'gs-vacio', 'Sin documentos adjuntos.'));
+    secDoc.append(dv);
+
+    const cuerpo = el('div', 'cf-cuerpo');
+    cuerpo.append(cont, kpis, acc, secPend, secNotas, secMov, secDoc);
+    if (datosL.length) { const sd = el('section', 'cf-sec'); sd.append(el('h3', null, 'Datos'), dl); cuerpo.append(sd); }
+    panel.replaceChildren(cab, cuerpo);
+    panel.setAttribute('aria-label', `${c.titulo} ${t.razon_social || ''}`);
+    cuerpo.scrollTop = scroll;
+  };
+
+  const abrirNota = (ds, t) => {
+    const sec = panel.querySelector('.cf-notas'); if (!sec || sec.querySelector('.cf-nota-form')) return;
+    const f = el('form', 'cf-nota-form');
+    const ta = el('textarea'); ta.rows = 3; ta.maxLength = 600; ta.required = true; ta.placeholder = 'Ej.: llamé, se comprometió a pagar el viernes';
+    const lr = el('label', null, 'Recordar el (opcional)'); const rec = el('input'); rec.type = 'date'; lr.append(rec);
+    const ok = el('button', 'gs-btn', 'Guardar nota'); ok.type = 'submit';
+    const no = el('button', 'gs-act', 'Cancelar'); no.type = 'button'; no.onclick = () => { f.remove(); dibujar(); };
+    f.append(ta, lr, ok, no);
+    f.addEventListener('submit', async (e) => {
+      e.preventDefault(); ok.disabled = true;
+      const nota = { texto: ta.value.trim().slice(0, 600), fecha: new Date().toISOString(), usuario: window.ERP.uid || '', ...(rec.value ? { recordar: rec.value } : {}) };
+      try {
+        await actualizar(ds, t, { notas: [...(Array.isArray(t.notas) ? t.notas : []), nota].slice(-60) }, 'Nota', nota.texto);
+        if (rec.value) {
+          const db = await window.ERP.db();
+          const idv = `VEN-${Date.now().toString(36).toUpperCase()}`;
+          await db.doc(`data/erp/vencimientos/${idv}`).set({ titulo: `Seguimiento ${t.razon_social}: ${nota.texto}`.slice(0, 140), tipo: 'Otro', fecha: rec.value, estacion: t.estacion || 'Grupo', prioridad: 'Media', responsable: window.ERP.nombre(nota.usuario) || '', estado: 'Pendiente', creado: nota.fecha, modificado: nota.fecha, modificado_por: nota.usuario });
+        }
+        f.remove(); avisar(rec.value ? `Nota guardada. Te lo recuerda el ${fecha(rec.value)} en Vencimientos.` : 'Nota guardada.'); dibujar();
+      } catch (er) { avisar(motivo(er), true); ok.disabled = false; }
+    });
+    sec.querySelector('h3').after(f); ta.focus();
+  };
+
+  const nuevaFactura = (ds, t) => {
+    const c = CONF[ds];
+    cerrar();
+    window.ERP.abrir('adm', 'adm-fac', true);
+    setTimeout(() => {
+      const f = document.querySelector('form.gs-form[data-ds="facturas"]'); if (!f) return;
+      const set = (n, v) => { const e = f.elements.namedItem(n); if (e && v) e.value = v; };
+      set('tipo', c.tipoFac); f.elements.namedItem('tipo')?.dispatchEvent(new Event('change'));
+      window.dash.draw('sel_tercero');
+      const st = f.elements.namedItem('tercero');
+      if (st && ![...st.options].some((o) => o.value === t.razon_social)) st.add(new Option(t.razon_social, t.razon_social));
+      set('tercero', t.razon_social); set('categoria', c.categoria); set('estacion', t.estacion); set('fecha', hoy());
+      f.dispatchEvent(new Event('gs-cargado'));
+      f.scrollIntoView({ behavior: 'smooth', block: 'start' });
+      setTimeout(() => f.elements.namedItem('numero')?.focus(), 300);
+    }, 120);
+  };
+
+  const estadoCuenta = async (ds, t, d) => {
+    const c = CONF[ds];
+    const filasPdf = d.comp.slice().sort((a, b) => String(a.fecha || '').localeCompare(String(b.fecha || ''))).map((x2) => [fecha(x2.fecha), x2.texto, fecha(x2.vence), x2.r.estado || '', plata(x2.importe), x2.saldado ? fecha(x2.r.fecha_pago) : '']);
+    const tot = ['TOTAL', '', '', `${c.kpi[2]}: ${plata(d.saldo)}`, plata(d.total), ''];
+    try {
+      const blob = window.ERP.pdf(`Estado de cuenta · ${t.razon_social}`, `${c.titulo} ${t.id}${t.cuit ? ` · CUIT ${t.cuit}` : ''} · ${t.estacion || ''} · al ${fecha(hoy())} · vencido ${plata(d.vencido)}`, ['Fecha', 'Comprobante', 'Vence', 'Estado', 'Importe', ds === 'clientes' ? 'Cobrado el' : 'Pagado el'], filasPdf, tot);
+      const dl = await window.claude.use('downloads');
+      await dl.save({ filename: `estado_cuenta_${String(t.razon_social).replace(/[^\w]+/g, '_')}_${hoy()}.pdf`, data: blob, mime: 'application/pdf' });
+    } catch (er) { avisar(`No se pudo generar el PDF: ${er.message || er}`, true); }
+  };
+
+  const abrir = (ds, id) => {
+    abierto = { ds, id };
+    panel.replaceChildren();
+    panel.hidden = false; fondo.hidden = false; document.body.classList.add('cf-abierta');
+    dibujar();
+    panel.querySelector('.cf-x')?.focus();
+  };
+  window.ERP.abrirTercero = abrir;
+
+  /* tocar una fila de Clientes o Proveedores abre la ficha (antes que la ficha genérica) */
+  document.addEventListener('click', (ev) => {
+    const tr = ev.target.closest && ev.target.closest('tbody[data-ds="clientes"] tr, tbody[data-ds="proveedores"] tr');
+    if (!tr || ev.target.closest('button, a, input, select, label')) return;
+    const ds = tr.closest('tbody').dataset.ds; const id = decodeURIComponent(tr.dataset.key || '');
+    if (!id || !filas(ds).some((r) => r.id === id)) return;
+    ev.stopImmediatePropagation(); ev.preventDefault();
+    abrir(ds, id);
+  }, true);
+  /* filas con aspecto de botón */
+  const marcar = () => document.querySelectorAll('tbody[data-ds="clientes"] tr, tbody[data-ds="proveedores"] tr').forEach((tr) => { if (tr.dataset.key && !tr.classList.contains('cf-fila')) { tr.classList.add('cf-fila'); tr.title = 'Tocá para abrir la ficha'; } });
+  let pend = false;
+  new MutationObserver(() => { if (pend) return; pend = true; requestAnimationFrame(() => { pend = false; marcar(); }); }).observe(document.body, { childList: true, subtree: true });
+  marcar();
+
+  datos.alCambiar(() => { if (abierto) dibujar(); });
+}
