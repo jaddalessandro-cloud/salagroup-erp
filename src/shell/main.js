@@ -25,6 +25,7 @@ import { montarCliente } from './cliente.js';
 import { montarCheques } from './cheques.js';
 import { montarVinculos } from './vinculos.js';
 import { montarControl } from './control.js';
+import { montarMiDia } from './midia.js';
 
 export const DOMINIO = 'usuarios.salagroup-erp.web.app';
 const INACTIVIDAD_MIN = 30;
@@ -208,6 +209,7 @@ async function iniciarERP(ctx, user, role) {
   montarCheques();
   montarVinculos(role);
   montarControl(role);
+  montarMiDia(role);
   ver('#erp', true);
   mostrarPantalla(null);
   dash.correr();

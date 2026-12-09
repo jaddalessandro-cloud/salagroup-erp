@@ -502,7 +502,7 @@ dash.calc('alertas', {
     (Array.isArray(rangos) ? rangos : []).filter((r) => nombres[r.empresa] && r.desde === a && r.hasta === b && r.meses_con_datos > 0 && r.ebitda < 0)
       .forEach((r) => out.push({ nivel: 'alta', modulo: 'Rentabilidad', fecha: '', u: r.empresa, texto: `${nombres[r.empresa]} tiene EBITDA negativo en el período elegido` }));
     const m = (v) => window.SP.m(v);
-    const ch = (Array.isArray(cheques) ? cheques : []).filter((r) => r.direccion !== 'Recibido' && ['Emitido', 'Entregado'].includes(r.estado));
+    const ch = (Array.isArray(cheques) ? cheques : []).filter((r) => r.direccion !== 'Recibido' && ['Emitido', 'Entregado'].includes(r.estado)).map((r) => ({ ...r, empresa: r.empresa || r.estacion || 'Grupo', banco: r.banco || 'banco sin dato' }));
     ch.filter((r) => r.fecha_debito < hoy).forEach((r) => out.push({ nivel: 'alta', modulo: 'Cheques', fecha: r.fecha_debito, u: uni(r.empresa), texto: `${r.id} ${r.empresa} a ${r.beneficiario}: ${m(r.importe)} · debitó el ${f(r.fecha_debito)}, confirmar el pago` }));
     const lim7 = window.SP_MAS_DIAS(hoy, 7);
     ch.filter((r) => r.fecha_debito >= hoy && r.fecha_debito <= lim7).forEach((r) => out.push({ nivel: 'media', modulo: 'Cheques', fecha: r.fecha_debito, u: uni(r.empresa), texto: `${r.empresa} · ${r.banco}: ${m(r.importe)} a ${r.beneficiario} · debita el ${f(r.fecha_debito)}` }));
