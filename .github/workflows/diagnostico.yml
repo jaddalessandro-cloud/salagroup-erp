@@ -29,6 +29,10 @@ jobs:
         run: curl -s https://${PROYECTO}.web.app/__/firebase/init.json | grep -v apiKey
       - name: Bases de Firestore
         run: gcloud firestore databases list --project "$PROYECTO" --format="table(name,type,locationId)" || true
+      - name: Permisos de las cuentas de servicio (solo lectura)
+        run: |
+          gcloud projects get-iam-policy "$PROYECTO" --flatten="bindings[].members" --filter="bindings.members:serviceAccount" --format="table(bindings.members,bindings.role)" || true
+          gcloud functions describe respaldarAhora --region southamerica-east1 --project "$PROYECTO" --format="value(serviceConfig.serviceAccountEmail)" || true
       - name: Contenido
         env:
           FIREBASE_PROJECT: ${{ env.PROYECTO }}
