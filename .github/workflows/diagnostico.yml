@@ -3,6 +3,11 @@ name: Diagnóstico (solo lectura)
 # Revisa la base de datos sin modificarla: cantidad de planillas y registros, y estado de cada usuario.
 on:
   workflow_dispatch:
+    inputs:
+      respaldo:
+        description: 'Correr también el respaldo diario ahora (no borra ni cambia datos)'
+        type: boolean
+        default: false
 
 permissions:
   contents: read
@@ -33,6 +38,11 @@ jobs:
         run: |
           gcloud projects get-iam-policy "$PROYECTO" --flatten="bindings[].members" --filter="bindings.members:serviceAccount" --format="table(bindings.members,bindings.role)" || true
           gcloud functions describe respaldarAhora --region southamerica-east1 --project "$PROYECTO" --format="value(serviceConfig.serviceAccountEmail)" || true
+      - name: Respaldo diario ahora
+        if: ${{ inputs.respaldo }}
+        run: |
+          gcloud scheduler jobs run firebase-schedule-respaldoDiario-southamerica-east1 --location southamerica-east1 --project "$PROYECTO"
+          sleep 90
       - name: Contenido
         env:
           FIREBASE_PROJECT: ${{ env.PROYECTO }}
