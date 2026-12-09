@@ -99,7 +99,18 @@ export function montarControl(role) {
       tr.dataset.etq = String(tr.children.length);
     });
   });
+  /* columnas sin ningún dato (todas las filas vacías): se ocultan para que la tabla entre en pantalla */
+  const vacias = () => document.querySelectorAll('table.sp-table').forEach((t) => {
+    const filas = [...t.querySelectorAll('tbody tr')].filter((tr) => !tr.querySelector('td[colspan]'));
+    const ths = [...t.querySelectorAll('thead tr:last-child th')];
+    if (ths.length < 6 || filas.length === 0 || t.querySelector('thead th[colspan]')) { t.querySelectorAll('.r-vacia').forEach((x) => x.classList.remove('r-vacia')); return; }
+    ths.forEach((th, i) => {
+      const celdas = filas.map((tr) => tr.children[i]).filter(Boolean);
+      const vacia = celdas.length === filas.length && celdas.every((td) => !td.children.length && /^\s*$/.test(td.textContent));
+      [th, ...celdas].forEach((x) => x.classList.toggle('r-vacia', vacia));
+    });
+  });
   let pend = false;
-  new MutationObserver(() => { if (pend) return; pend = true; requestAnimationFrame(() => { pend = false; etiquetar(); }); }).observe(document.body, { childList: true, subtree: true });
-  etiquetar();
+  new MutationObserver(() => { if (pend) return; pend = true; requestAnimationFrame(() => { pend = false; etiquetar(); vacias(); }); }).observe(document.body, { childList: true, subtree: true });
+  etiquetar(); vacias();
 }

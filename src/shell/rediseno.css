@@ -271,3 +271,66 @@ tr.chq-fila-emit > td:first-child { box-shadow: inset 3px 0 0 #F04438; } tr.chq-
   table.sp-table.r-tarjetas tbody td:first-child { font-weight: 600; }
   .sp-tw:has(> table.r-tarjetas), .sp-tw:has(table.r-tarjetas) { overflow-x: visible; }
 }
+
+/* ---------- pulido visual ---------- */
+/* barra «Cargar desde Excel» */
+.gs-xls { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 14px; padding: 12px 16px; margin-bottom: 12px; }
+.gs-xls label { display: inline-flex; align-items: center; gap: 8px; font-size: 13px; color: var(--color-fg-muted); }
+.gs-xls select { font: inherit; font-size: 13px; color: var(--color-fg); padding: 6px 28px 6px 10px; border: 1px solid var(--r-borde); border-radius: 8px; background: #fff; }
+.gs-xls .sp-note { margin: 0; flex: 1 1 260px; }
+.gs-xls .us-msg { flex-basis: 100%; margin: 0; }
+
+/* control de datos */
+.ct-card { display: flex; flex-direction: column; gap: 8px; }
+.ct-card > * { margin-top: 0 !important; margin-bottom: 0 !important; }
+.sp details.ct-grupo { margin: 0; padding: 0; background: #fff; transition: border-color var(--r-dur, .15s); }
+.sp details.ct-grupo[open] { border-color: color-mix(in srgb, var(--r-sky, #29B8EC) 55%, transparent); }
+.ct-grupo summary { list-style: none; display: flex; align-items: center; gap: 10px; padding: 11px 14px; border-radius: 10px; }
+.ct-grupo summary::-webkit-details-marker { display: none; }
+.ct-grupo summary::before { content: ""; width: 7px; height: 7px; border-right: 2px solid currentColor; border-bottom: 2px solid currentColor; transform: rotate(-45deg); transition: transform .15s; flex: none; }
+.ct-grupo[open] summary::before { transform: rotate(45deg); }
+.ct-grupo summary:hover { background: var(--color-panel, #F6F8FA); }
+.sp .ct-lista { margin: 0 14px 12px 32px; padding-left: 0; }
+
+/* columnas que no tienen ningún dato en la tabla visible */
+table.sp-table .r-vacia { display: none; }
+
+/* celular: menos encabezado, más contenido */
+@media (max-width: 760px) {
+  .gs-side { display: grid !important; grid-template-columns: auto minmax(0, 1fr) auto; gap: 8px 10px; padding: 10px 12px 6px !important; }
+  .gs-side .gs-logo { width: 112px; }
+  .gs-side .gs-saludo { margin: 0; font-size: 13px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .gs-side .gs-search { display: none !important; }
+  .gs-side .gs-cuenta { grid-column: 3; grid-row: 1; gap: 0; }
+  .gs-side .gs-cuenta .gs-cta { width: auto; padding: 8px; }
+  .gs-side .gs-cuenta .gs-cta span { display: none; }
+  .gs-side .gs-nav { grid-column: 1 / -1; flex-wrap: nowrap; gap: 4px; scrollbar-width: none; scroll-snap-type: x proximity; padding-bottom: 4px; }
+  .gs-side .gs-nav::-webkit-scrollbar { display: none; }
+  .gs-side .gs-navgrp { flex: none; scroll-snap-align: start; }
+  .gs-side .sp-tab { padding: 7px 10px; font-size: 13px; }
+  .gs-topbar { min-height: 0; flex-wrap: nowrap; }
+  .gs-ubic { min-width: 0; }
+  .gs-migas { flex-wrap: nowrap; overflow: hidden; white-space: nowrap; }
+  .gs-migas > :not(:last-child) { display: none; }
+  .gs-uni-chip { display: none; }
+  .gs-bar { padding: 8px 10px; gap: 6px; }
+  .gs-bar .gs-row { gap: 6px 8px; }
+  .gs-bar .gs-lab, .gs-bar .gs-bar-nota { display: none; }
+  .gs-bar .gs-sel { font-size: 12px; gap: 4px; }
+  .gs-bar input[type="date"] { padding: 3px 4px; font-size: 12px; max-width: 128px; }
+  .r-meses { flex-wrap: nowrap; overflow-x: auto; scrollbar-width: none; margin-top: 2px; }
+  .r-meses::-webkit-scrollbar { display: none; }
+  .r-meses > * { flex: none; }
+  .gs-unidad { padding: 6px 8px; margin-bottom: 12px; }
+  .gs-unidad .gs-lab { display: none; }
+  .gs-unidad .gs-seg { flex-wrap: nowrap; overflow-x: auto; max-width: 100%; scrollbar-width: none; }
+  .gs-unidad .gs-seg::-webkit-scrollbar { display: none; }
+  .gs-emp { flex: none; white-space: nowrap; }
+  .gs-head h1, section > h1 { font-size: 24px; }
+  .gs-head .sp-sub { font-size: 12px; }
+  .gs-xls { padding: 10px 12px; }
+  .gs-sel { width: 100%; display: grid !important; grid-template-columns: 96px minmax(0, 1fr); align-items: center; gap: 8px; }
+  .gs-sel select, .gs-sel input { width: 100%; min-width: 0; }
+  #filtros .gs-sel { width: auto; display: inline-flex !important; }
+  #filtros .gs-sel input { width: auto; }
+}
