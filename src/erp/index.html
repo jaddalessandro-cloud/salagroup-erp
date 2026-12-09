@@ -50,7 +50,7 @@
 <div class="gs-row"><span class="gs-lab">Fechas</span><label class="gs-sel">Desde<input type="date" id="f-desde" min="2000-01-01" max="2099-12-31" aria-label="Desde"></label><label class="gs-sel">Hasta<input type="date" id="f-hasta" min="2000-01-01" max="2099-12-31" aria-label="Hasta"></label><button type="button" class="sp-chip" id="f-2026">Año 2026</button><button type="button" class="sp-chip gs-todo" id="f-todo">TODO</button><span class="sp-note gs-bar-nota">El P&amp;L tiene datos de ene-25 a oct-26: fuera de ese rango se toma el mes disponible más cercano.</span></div>
 </div>
 <section id="dash" data-panel="dash">
-<header class="gs-head"><p class="gs-eyebrow">Módulo 1 · Tablero general</p><h1 id="titulo">Centro de control del Grupo Sala</h1><p class="sp-sub">DSB Asociados SRL (Shell) · Combustibles Magdalena SRL (YPF) · Alvemem SRL (Tolosa y Olmos) · pesos corrientes, ventas netas de IVA · facturado hasta septiembre 2026 (Shell: octubre estimado)</p></header>
+<header class="gs-head"><p class="gs-eyebrow">Tablero general</p><h1 id="titulo">Centro de control del Grupo Sala</h1><p class="sp-sub">DSB Asociados SRL (Shell) · Combustibles Magdalena SRL (YPF) · Alvemem SRL (Tolosa y Olmos) · pesos corrientes, ventas netas de IVA · facturado hasta septiembre 2026 (Shell: octubre estimado)</p></header>
 <div class="gs-unidad" role="group" aria-label="Unidad de negocio"><span class="gs-lab">Unidad de negocio</span><div class="gs-seg"><button class="gs-emp" type="button" data-emp="grupo" aria-pressed="false">Grupo</button><button class="gs-emp" type="button" data-emp="shell" aria-pressed="false">Shell</button><button class="gs-emp" type="button" data-emp="ypf" aria-pressed="false">YPF</button><button class="gs-emp" type="button" data-emp="alvemem" aria-pressed="false">Alvemem</button><button class="gs-emp gs-emp-sub" type="button" data-emp="tolosa" aria-pressed="false">↳ Tolosa</button><button class="gs-emp gs-emp-sub" type="button" data-emp="olmos" aria-pressed="false">↳ Olmos</button></div></div>
 <p class="sp-take" id="resumen-frase">Entre <b data-draw="lbl_desde">—</b> y <b data-draw="lbl_hasta">—</b> el grupo facturó <b data-draw="ek" data-source="pl_empresas_rangos" data-empresa="grupo" data-field="ventas_netas" data-fmt="m">—</b> netos: Shell <span data-draw="ek" data-source="pl_empresas_rangos" data-empresa="shell" data-field="ventas_netas" data-fmt="m">—</span>, YPF <span data-draw="ek" data-source="pl_empresas_rangos" data-empresa="ypf" data-field="ventas_netas" data-fmt="m">—</span> y Alvemem <span data-draw="ek" data-source="pl_empresas_rangos" data-empresa="alvemem" data-field="ventas_netas" data-fmt="m">—</span>. El EBITDA conjunto fue <b data-draw="ek" data-source="pl_empresas_rangos" data-empresa="grupo" data-field="ebitda" data-fmt="m" data-signo="1">—</b> (<span data-draw="ek" data-source="pl_empresas_rangos" data-empresa="grupo" data-field="pct_ebitda" data-fmt="p">—</span> de las ventas) y el resultado neto estimado <b data-draw="ek" data-source="pl_empresas_rangos" data-empresa="grupo" data-field="resultado_neto" data-fmt="m" data-signo="1">—</b>. <span class="sp-warn" data-draw="aviso_emp"></span></p>
 <div class="sp-tiles gs-tiles4" id="kpis-dash">
@@ -121,7 +121,7 @@
 <div class="gs-pend sp-gap" id="pend-dash"><p class="gs-pend-k">Pendiente de información</p><p>Presupuesto contra ejecución, costos de flota y productividad todavía no tienen registros. Saldos bancarios, caja, flujo de fondos y posición financiera se completan con lo que se cargue en Tesorería.</p></div>
 </section>
 <section id="fin" data-panel="fin" hidden>
-<header class="gs-head"><p class="gs-eyebrow">Módulo 2</p><h1>Finanzas</h1></header>
+<header class="gs-head"><h1>Finanzas</h1></header>
 <div class="gs-unidad" role="group" aria-label="Unidad de negocio"><span class="gs-lab">Unidad de negocio</span><div class="gs-seg"><button class="gs-emp" type="button" data-emp="grupo" aria-pressed="false">Grupo</button><button class="gs-emp" type="button" data-emp="shell" aria-pressed="false">Shell</button><button class="gs-emp" type="button" data-emp="ypf" aria-pressed="false">YPF</button><button class="gs-emp" type="button" data-emp="alvemem" aria-pressed="false">Alvemem</button><button class="gs-emp gs-emp-sub" type="button" data-emp="tolosa" aria-pressed="false">↳ Tolosa</button><button class="gs-emp gs-emp-sub" type="button" data-emp="olmos" aria-pressed="false">↳ Olmos</button></div></div>
 <div class="gs-subtabs" role="tablist" aria-label="Submódulos de Finanzas">
 <button class="gs-subtab" role="tab" data-sub="fin-tablero" aria-selected="true">Tablero</button>
@@ -607,7 +607,7 @@
 </div>
 </section>
 <section id="teso" data-panel="teso" hidden>
-<header class="gs-head"><p class="gs-eyebrow">Módulo</p><h1>Tesorería</h1></header>
+<header class="gs-head"><h1>Tesorería</h1></header>
 <div class="gs-unidad" role="group" aria-label="Unidad de negocio"><span class="gs-lab">Unidad de negocio</span><div class="gs-seg"><button class="gs-emp" type="button" data-emp="grupo" aria-pressed="false">Grupo</button><button class="gs-emp" type="button" data-emp="shell" aria-pressed="false">Shell</button><button class="gs-emp" type="button" data-emp="ypf" aria-pressed="false">YPF</button><button class="gs-emp" type="button" data-emp="alvemem" aria-pressed="false">Alvemem</button><button class="gs-emp gs-emp-sub" type="button" data-emp="tolosa" aria-pressed="false">↳ Tolosa</button><button class="gs-emp gs-emp-sub" type="button" data-emp="olmos" aria-pressed="false">↳ Olmos</button></div></div>
 <div class="gs-subtabs" role="tablist" aria-label="Submódulos de Tesorería"><button class="gs-subtab" role="tab" data-sub="teso-tablero" aria-selected="true">Tablero</button><button class="gs-subtab" role="tab" data-sub="teso-pos" aria-selected="false">Posición financiera</button><button class="gs-subtab" role="tab" data-sub="teso-flujo" aria-selected="false">Flujo de fondos</button><button class="gs-subtab" role="tab" data-sub="teso-caja" aria-selected="false">Caja</button><button class="gs-subtab" role="tab" data-sub="teso-bancos" aria-selected="false">Saldos bancarios</button><button class="gs-subtab" role="tab" data-sub="teso-extractos" aria-selected="false">Extractos</button><button class="gs-subtab" role="tab" data-sub="teso-conc" aria-selected="false">Conciliaciones</button></div>
 <div id="teso-tablero" data-subpanel="teso-tablero">
@@ -731,7 +731,7 @@
 </div>
 </section>
 <section id="adm" data-panel="adm" hidden>
-<header class="gs-head"><p class="gs-eyebrow">Módulo 3</p><h1>Administración</h1></header>
+<header class="gs-head"><h1>Administración</h1></header>
 <div class="gs-unidad" role="group" aria-label="Unidad de negocio"><span class="gs-lab">Unidad de negocio</span><div class="gs-seg"><button class="gs-emp" type="button" data-emp="grupo" aria-pressed="false">Grupo</button><button class="gs-emp" type="button" data-emp="shell" aria-pressed="false">Shell</button><button class="gs-emp" type="button" data-emp="ypf" aria-pressed="false">YPF</button><button class="gs-emp" type="button" data-emp="alvemem" aria-pressed="false">Alvemem</button><button class="gs-emp gs-emp-sub" type="button" data-emp="tolosa" aria-pressed="false">↳ Tolosa</button><button class="gs-emp gs-emp-sub" type="button" data-emp="olmos" aria-pressed="false">↳ Olmos</button></div></div>
 <div class="gs-subtabs" role="tablist" aria-label="Submódulos de Administración"><button class="gs-subtab" role="tab" data-sub="adm-tablero" aria-selected="true">Tablero</button><button class="gs-subtab" role="tab" data-sub="adm-venc" aria-selected="false">Vencimientos</button><button class="gs-subtab" role="tab" data-sub="adm-cli" aria-selected="false">Clientes</button><button class="gs-subtab" role="tab" data-sub="adm-prov" aria-selected="false">Proveedores</button><button class="gs-subtab" role="tab" data-sub="adm-fac" aria-selected="false">Facturación</button><button class="gs-subtab" role="tab" data-sub="adm-con" aria-selected="false">Contratos</button><button class="gs-subtab" role="tab" data-sub="adm-soc" aria-selected="false">Societario</button><button class="gs-subtab" role="tab" data-sub="adm-seg" aria-selected="false">Seguros</button><button class="gs-subtab" role="tab" data-sub="adm-tra" aria-selected="false">Trámites</button></div>
 <div id="adm-tablero" data-subpanel="adm-tablero">
@@ -886,7 +886,7 @@
 </div>
 </section>
 <section id="ope" data-panel="ope" hidden>
-<header class="gs-head"><p class="gs-eyebrow">Módulo 4</p><h1>Operativo</h1></header>
+<header class="gs-head"><h1>Operativo</h1></header>
 <div class="gs-unidad" role="group" aria-label="Unidad de negocio"><span class="gs-lab">Unidad de negocio</span><div class="gs-seg"><button class="gs-emp" type="button" data-emp="grupo" aria-pressed="false">Grupo</button><button class="gs-emp" type="button" data-emp="shell" aria-pressed="false">Shell</button><button class="gs-emp" type="button" data-emp="ypf" aria-pressed="false">YPF</button><button class="gs-emp" type="button" data-emp="alvemem" aria-pressed="false">Alvemem</button><button class="gs-emp gs-emp-sub" type="button" data-emp="tolosa" aria-pressed="false">↳ Tolosa</button><button class="gs-emp gs-emp-sub" type="button" data-emp="olmos" aria-pressed="false">↳ Olmos</button></div></div>
 <div class="gs-subtabs" role="tablist" aria-label="Submódulos de Operativo"><button class="gs-subtab" role="tab" data-sub="ope-tablero" aria-selected="true">Tablero</button><button class="gs-subtab" role="tab" data-sub="ope-per" aria-selected="false">Operación del período</button><button class="gs-subtab" role="tab" data-sub="ope-res" aria-selected="false">Volúmenes y resultados</button><button class="gs-subtab" role="tab" data-sub="ope-dia" aria-selected="false">Día puntual</button><button class="gs-subtab" role="tab" data-sub="ope-ot" aria-selected="false">Órdenes de trabajo</button><button class="gs-subtab" role="tab" data-sub="flota-unid" aria-selected="false">Flota</button><button class="gs-subtab" role="tab" data-sub="flota-mant" aria-selected="false">Mantenimientos de flota</button></div>
 <div id="ope-tablero" data-subpanel="ope-tablero">
@@ -1154,7 +1154,7 @@
 </div>
 </section>
 <section id="com" data-panel="com" hidden>
-<header class="gs-head"><p class="gs-eyebrow">Módulo 6</p><h1>Comercial</h1></header>
+<header class="gs-head"><h1>Comercial</h1></header>
 <div class="gs-unidad" role="group" aria-label="Unidad de negocio"><span class="gs-lab">Unidad de negocio</span><div class="gs-seg"><button class="gs-emp" type="button" data-emp="grupo" aria-pressed="false">Grupo</button><button class="gs-emp" type="button" data-emp="shell" aria-pressed="false">Shell</button><button class="gs-emp" type="button" data-emp="ypf" aria-pressed="false">YPF</button><button class="gs-emp" type="button" data-emp="alvemem" aria-pressed="false">Alvemem</button><button class="gs-emp gs-emp-sub" type="button" data-emp="tolosa" aria-pressed="false">↳ Tolosa</button><button class="gs-emp gs-emp-sub" type="button" data-emp="olmos" aria-pressed="false">↳ Olmos</button></div></div>
 <div class="gs-subtabs" role="tablist" aria-label="Submódulos de Comercial"><button class="gs-subtab" role="tab" data-sub="com-tablero" aria-selected="true">Tablero</button><button class="gs-subtab" role="tab" data-sub="com-ventas" aria-selected="false">Ventas por estación</button><button class="gs-subtab" role="tab" data-sub="com-calc" aria-selected="false">Ventas calculadas</button><button class="gs-subtab" role="tab" data-sub="com-precios" aria-selected="false">Precios</button><button class="gs-subtab" role="tab" data-sub="com-costos" aria-selected="false">Costos por litro</button><button class="gs-subtab" role="tab" data-sub="com-tienda" aria-selected="false">Tienda</button><button class="gs-subtab" role="tab" data-sub="com-opor" aria-selected="false">Oportunidades</button><button class="gs-subtab" role="tab" data-sub="est-comp" aria-selected="false">Comparativo de estaciones</button><button class="gs-subtab" role="tab" data-sub="est-ind" aria-selected="false">Estación individual</button></div>
 <div id="com-tablero" data-subpanel="com-tablero">
@@ -1342,7 +1342,7 @@
 </div>
 </section>
 <section id="rrhh" data-panel="rrhh" hidden>
-<header class="gs-head"><p class="gs-eyebrow">Módulo 7</p><h1>Recursos humanos</h1></header>
+<header class="gs-head"><h1>Recursos humanos</h1></header>
 <div class="gs-unidad" role="group" aria-label="Unidad de negocio"><span class="gs-lab">Unidad de negocio</span><div class="gs-seg"><button class="gs-emp" type="button" data-emp="grupo" aria-pressed="false">Grupo</button><button class="gs-emp" type="button" data-emp="shell" aria-pressed="false">Shell</button><button class="gs-emp" type="button" data-emp="ypf" aria-pressed="false">YPF</button><button class="gs-emp" type="button" data-emp="alvemem" aria-pressed="false">Alvemem</button><button class="gs-emp gs-emp-sub" type="button" data-emp="tolosa" aria-pressed="false">↳ Tolosa</button><button class="gs-emp gs-emp-sub" type="button" data-emp="olmos" aria-pressed="false">↳ Olmos</button></div></div>
 <div class="gs-subtabs" role="tablist" aria-label="Submódulos de Recursos humanos"><button class="gs-subtab" role="tab" data-sub="rrhh-tablero" aria-selected="true">Tablero</button><button class="gs-subtab" role="tab" data-sub="rrhh-costo" aria-selected="false">Costo laboral</button><button class="gs-subtab" role="tab" data-sub="rrhh-leg" aria-selected="false">Legajos</button><button class="gs-subtab" role="tab" data-sub="rrhh-cumple" aria-selected="false">Cumpleaños</button></div>
 <div id="rrhh-tablero" data-subpanel="rrhh-tablero">
@@ -1425,7 +1425,7 @@
 </div>
 </section>
 <section id="compras" data-panel="compras" hidden>
-<header class="gs-head"><p class="gs-eyebrow">Módulo 8</p><h1>Compras y abastecimiento</h1></header>
+<header class="gs-head"><h1>Compras y abastecimiento</h1></header>
 <div class="gs-unidad" role="group" aria-label="Unidad de negocio"><span class="gs-lab">Unidad de negocio</span><div class="gs-seg"><button class="gs-emp" type="button" data-emp="grupo" aria-pressed="false">Grupo</button><button class="gs-emp" type="button" data-emp="shell" aria-pressed="false">Shell</button><button class="gs-emp" type="button" data-emp="ypf" aria-pressed="false">YPF</button><button class="gs-emp" type="button" data-emp="alvemem" aria-pressed="false">Alvemem</button><button class="gs-emp gs-emp-sub" type="button" data-emp="tolosa" aria-pressed="false">↳ Tolosa</button><button class="gs-emp gs-emp-sub" type="button" data-emp="olmos" aria-pressed="false">↳ Olmos</button></div></div>
 <div class="gs-subtabs" role="tablist" aria-label="Submódulos de Compras"><button class="gs-subtab" role="tab" data-sub="compras-oc" aria-selected="true">Órdenes de compra</button><button class="gs-subtab" role="tab" data-sub="compras-pagos" aria-selected="false">Pago a proveedores</button></div>
 <div id="compras-oc" data-subpanel="compras-oc">
@@ -1483,7 +1483,7 @@
 </div>
 </section>
 <section id="pry" data-panel="pry" hidden>
-<header class="gs-head"><p class="gs-eyebrow">Módulo</p><h1>Proyectos</h1></header>
+<header class="gs-head"><h1>Proyectos</h1></header>
 <div class="gs-subtabs" role="tablist" aria-label="Submódulos de Proyectos"><button class="gs-subtab" role="tab" data-sub="pry-tablero" aria-selected="true">Tablero</button><button class="gs-subtab" role="tab" data-sub="pry-lista" aria-selected="false">Proyectos</button><button class="gs-subtab" role="tab" data-sub="pry-roi" aria-selected="false">ROI – Remodelación Shell</button></div>
 <div id="pry-tablero" data-subpanel="pry-tablero">
 <h2>Tablero de proyectos</h2>
@@ -1573,7 +1573,7 @@
 </div>
 </section>
 <section id="docs" data-panel="docs" hidden>
-<header class="gs-head"><p class="gs-eyebrow">Módulo 10</p><h1>Centro de documentación</h1></header>
+<header class="gs-head"><h1>Centro de documentación</h1></header>
 <div class="gs-subtabs" role="tablist" aria-label="Submódulos de Documentación">
 <button class="gs-subtab" role="tab" data-sub="docs-drive" aria-selected="true">Google Drive</button>
 <button class="gs-subtab" role="tab" data-sub="docs-fuentes" aria-selected="false">Fuentes de datos</button>

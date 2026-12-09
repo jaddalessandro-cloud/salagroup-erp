@@ -46,6 +46,14 @@ ERP.pedirNombres = (ids, draw) => {
   }).catch(() => {});
 };
 ERP.puedeEditar = () => ERP.perfil !== 'Consulta';
+/* iconos simples para las acciones de cada fila */
+const ICONOS = {
+  editar: 'M4 20h4L19 9l-4-4L4 16zM14 6l4 4',
+  borrar: 'M5 7h14M10 11v6M14 11v6M7 7l1 13h8l1-13M9 7V4h6v3',
+  estado: 'M7 7h11l-3-3M17 17H6l3 3',
+};
+ERP.icono = (n) => { const s = document.createElementNS('http://www.w3.org/2000/svg', 'svg'); s.setAttribute('viewBox', '0 0 24 24'); s.setAttribute('aria-hidden', 'true'); const p = document.createElementNS('http://www.w3.org/2000/svg', 'path'); p.setAttribute('d', ICONOS[n] || ''); s.appendChild(p); return s; };
+ERP.botonIcono = (n, titulo, texto) => { const b = el('button', `gs-ico${texto ? ' gs-ico-txt' : ''}`); b.type = 'button'; b.title = titulo; b.setAttribute('aria-label', titulo); b.appendChild(ERP.icono(n)); if (texto) b.appendChild(document.createTextNode(texto)); return b; };
 ERP.quitarAdjunto = async (path, ds, fila, i) => {
   const db = await ERP.db();
   const lista = Array.isArray(fila.adjuntos) ? fila.adjuntos.slice() : [];
@@ -289,17 +297,17 @@ ERP.tabla = (tb, rows, o) => {
     });
     const ta = el('td', 'gs-acciones');
     if (ERP.puedeEditar() && o.editable !== false && (!o.editableSi || o.editableSi(r))) {
-      const e = el('button', 'gs-act', 'Editar'); e.type = 'button';
-      e.onclick = () => ERP.editar(o.formDs || o.ds, r);
-      const x = el('button', 'gs-act', 'Borrar'); x.type = 'button';
+      const e = ERP.botonIcono('editar', 'Editar'); e.onclick = () => ERP.editar(o.formDs || o.ds, r);
+      const x = ERP.botonIcono('borrar', 'Borrar'); x.classList.add('gs-ico-peligro');
+      const volver = () => { delete x.dataset.ok; x.classList.remove('gs-confirmar'); x.replaceChildren(ERP.icono('borrar')); };
       x.onclick = async () => {
-        if (!x.dataset.ok) { x.dataset.ok = '1'; x.textContent = '¿Borrar? Confirmar'; x.classList.add('gs-act-warn'); setTimeout(() => { if (x.isConnected) { delete x.dataset.ok; x.textContent = 'Borrar'; x.classList.remove('gs-act-warn'); } }, 5000); return; }
-        try { const db = await ERP.db(); await db.doc(`${o.path}/${r.id}`).delete(); await ERP.log(db, o.formDs || o.ds, r.id, 'Baja', JSON.stringify(r).slice(0, 600)); } catch { x.textContent = 'No se pudo borrar'; }
+        if (!x.dataset.ok) { x.dataset.ok = '1'; x.classList.add('gs-confirmar'); x.replaceChildren(ERP.icono('borrar'), document.createTextNode('¿Borrar?')); setTimeout(() => { if (x.isConnected && x.dataset.ok) volver(); }, 5000); return; }
+        try { const db = await ERP.db(); await db.doc(`${o.path}/${r.id}`).delete(); await ERP.log(db, o.formDs || o.ds, r.id, 'Baja', JSON.stringify(r).slice(0, 600)); } catch { x.replaceChildren(document.createTextNode('No se pudo')); }
       };
       ta.append(e, x);
     }
     if (ERP.puedeEditar() && ESTADOS[o.kind] && o.kind !== 'compra') {
-      const s = el('button', 'gs-act gs-act-estado', 'Cambiar estado ▾'); s.type = 'button';
+      const s = ERP.botonIcono('estado', 'Cambiar estado', 'Estado'); s.classList.add('gs-act-estado');
       s.onclick = (ev) => { ev.stopPropagation(); const st = tr.querySelector('.gs-st'); if (st) st.click(); };
       ta.prepend(s);
     }

@@ -1,0 +1,130 @@
+/* ================= Rediseño: botones más simples y una interfaz más dinámica =================
+   Se carga después de los estilos del ERP y solo cambia la apariencia. */
+:root { --r-sky: #29B8EC; --r-sky-d: #1A9BD0; --r-ink: #0E2A47; --r-suave: color-mix(in srgb, #29B8EC 12%, #fff); --r-borde: #DCE3EA; --r-dur: .18s; }
+
+/* ---------- botones ---------- */
+.sp .gs-btn, .gs-btn {
+  display: inline-flex; align-items: center; justify-content: center; gap: 8px;
+  font-size: 14px; font-weight: 700; padding: 9px 18px; min-height: 38px; border-radius: 999px;
+  background: var(--r-sky-d); color: #fff; border: 0;
+  box-shadow: 0 1px 2px rgba(14, 42, 71, .12), 0 4px 12px rgba(26, 155, 208, .18);
+  transition: background-color var(--r-dur), box-shadow var(--r-dur), transform var(--r-dur);
+}
+.gs-btn:hover { background: var(--r-ink); box-shadow: 0 2px 4px rgba(14, 42, 71, .18), 0 8px 18px rgba(14, 42, 71, .18); }
+.gs-btn:active { transform: scale(.97); }
+.gs-btn:disabled { opacity: .55; cursor: progress; box-shadow: none; }
+.gs-btn:focus-visible, .gs-act:focus-visible, .gs-ico:focus-visible, .sp-chip:focus-visible { outline: 3px solid color-mix(in srgb, var(--r-sky) 45%, transparent); outline-offset: 2px; }
+
+/* botones secundarios: texto con fondo suave, sin marco */
+.sp .gs-act, .gs-act {
+  display: inline-flex; align-items: center; gap: 6px;
+  font-size: 13px; font-weight: 600; padding: 6px 12px; min-height: 30px; margin-left: 4px;
+  border-radius: 999px; border: 0; background: #EEF3F7; color: var(--r-ink);
+  transition: background-color var(--r-dur), color var(--r-dur), transform var(--r-dur);
+}
+.gs-act:hover { background: var(--r-suave); color: var(--r-sky-d); }
+.gs-act:active { transform: scale(.96); }
+.gs-act-warn, .gs-act.gs-act-warn { background: #FDECEC !important; color: #C0392B !important; }
+.gs-act-on { background: var(--r-sky-d) !important; color: #fff !important; }
+
+/* acciones de cada fila: iconos redondos */
+.gs-ico {
+  display: inline-flex; align-items: center; justify-content: center; gap: 6px;
+  width: 32px; height: 32px; padding: 0; margin-left: 4px; border: 0; border-radius: 999px;
+  background: transparent; color: #5E6B78; cursor: pointer; font: inherit; font-size: 13px; font-weight: 600;
+  transition: background-color var(--r-dur), color var(--r-dur), transform var(--r-dur);
+}
+.gs-ico svg { width: 18px; height: 18px; fill: none; stroke: currentColor; stroke-width: 1.8; stroke-linecap: round; stroke-linejoin: round; flex: none; }
+.gs-ico:hover { background: var(--r-suave); color: var(--r-sky-d); }
+.gs-ico:active { transform: scale(.92); }
+.gs-ico.gs-ico-txt { width: auto; padding: 0 12px 0 10px; background: #EEF3F7; color: var(--r-ink); }
+.gs-ico.gs-ico-txt:hover { background: var(--r-suave); color: var(--r-sky-d); }
+.gs-ico.gs-ico-peligro:hover { background: #FDECEC; color: #C0392B; }
+.gs-ico.gs-confirmar { width: auto; padding: 0 12px 0 10px; background: #C0392B; color: #fff; }
+.gs-acciones { white-space: nowrap; text-align: right; }
+
+/* exportar: dos botones compactos */
+.gs-exp .gs-act { padding: 5px 12px; }
+
+/* chips de estado: se ven tocables */
+.gs-st { transition: transform var(--r-dur), box-shadow var(--r-dur), filter var(--r-dur); }
+.gs-st:not(:disabled):hover { transform: translateY(-1px); box-shadow: 0 3px 10px rgba(14, 42, 71, .2); filter: brightness(1.05); }
+.gs-stwrap .gs-st:not(:disabled)::after { content: " ▾"; font-size: 9px; opacity: .85; }
+.gs-leyenda .gs-st::after { content: none !important; }
+
+/* filtros y selectores */
+.sp .sp-chip, .sp .sp-mes, .sp-chip, .sp-mes { border: 0; background: #EEF3F7; padding: 6px 14px; font-weight: 600; transition: background-color var(--r-dur), color var(--r-dur), transform var(--r-dur); }
+.sp-chip:hover, .sp-mes:hover { background: var(--r-suave); color: var(--r-sky-d); }
+.sp-chip.on, .sp-mes.on { background: var(--r-sky-d); color: #fff; }
+.gs-emp { transition: background-color var(--r-dur), color var(--r-dur); }
+.gs-chip-st { transition: background-color var(--r-dur), color var(--r-dur), transform var(--r-dur); }
+.gs-chip-st:active, .sp-chip:active, .gs-emp:active { transform: scale(.96); }
+
+/* pestañas internas: subrayado que se desliza */
+.gs-subtab { position: relative; border-bottom: 0 !important; transition: color var(--r-dur); }
+.gs-subtab::after { content: ""; position: absolute; left: 12px; right: 12px; bottom: 0; height: 3px; border-radius: 3px 3px 0 0; background: var(--r-sky-d); transform: scaleX(0); transition: transform .22s ease; }
+.gs-subtab[aria-selected="true"]::after { transform: scaleX(1); }
+.gs-subtab:hover::after { transform: scaleX(.35); }
+.gs-subtab[aria-selected="true"]:hover::after { transform: scaleX(1); }
+
+/* tarjetas e indicadores */
+.sp-card { transition: box-shadow .2s, transform .2s, border-color .2s; }
+.sp-tile:hover, .gs-tile-s:hover { transform: translateY(-2px); box-shadow: 0 8px 22px rgba(14, 42, 71, .10); border-color: color-mix(in srgb, var(--r-sky) 40%, var(--r-borde)); }
+.sp-tile::after { width: 4px; background: linear-gradient(180deg, var(--r-sky), var(--r-sky-d)); }
+
+/* tableros de gestión del Dashboard */
+.gs-area { background: linear-gradient(145deg, #13355A, var(--r-ink)) !important; box-shadow: 0 2px 6px rgba(14, 42, 71, .15); transition: transform .2s, box-shadow .2s, background .2s !important; }
+.gs-area:hover { transform: translateY(-3px); background: linear-gradient(145deg, #3CC3F0, var(--r-sky-d)) !important; color: #fff !important; box-shadow: 0 12px 26px rgba(26, 155, 208, .28); }
+.gs-area:active { transform: translateY(-1px) scale(.98); }
+
+/* menú lateral */
+.sp-tab { transition: background-color var(--r-dur), color var(--r-dur), padding-left var(--r-dur); }
+.sp-tab:hover { padding-left: 14px; }
+.gs-min .sp-tab:hover { padding-left: 0; }
+.gs-subnav-btn { transition: background-color var(--r-dur), color var(--r-dur), padding-left var(--r-dur); }
+.gs-subnav-btn:hover { padding-left: 16px; }
+
+/* filas de tablas */
+.sp-table tbody tr { transition: background-color .15s; }
+.sp-table tbody tr:hover { background: color-mix(in srgb, var(--r-sky) 6%, transparent); }
+
+/* ---------- movimiento (solo si la persona no pidió reducir animaciones) ---------- */
+@media (prefers-reduced-motion: no-preference) {
+  [data-subpanel]:not([hidden]), [data-panel]:not([hidden]) > .gs-head { animation: r-entrar .32s cubic-bezier(.2, .7, .2, 1) both; }
+  .gs-pop { animation: r-pop .16s ease-out both; }
+  .gs-ocr-estado.ok, .gs-ocr-estado.err, .us-msg:not([hidden]), .gs-saved:not([hidden]), .gs-unsaved:not([hidden]) { animation: r-aparecer .25s ease-out both; }
+  .sp-tiles > .sp-card { animation: r-entrar .4s cubic-bezier(.2, .7, .2, 1) both; }
+  .sp-tiles > .sp-card:nth-child(2) { animation-delay: .04s; } .sp-tiles > .sp-card:nth-child(3) { animation-delay: .08s; }
+  .sp-tiles > .sp-card:nth-child(4) { animation-delay: .12s; } .sp-tiles > .sp-card:nth-child(5) { animation-delay: .16s; }
+  .gs-areas > .gs-area { animation: r-entrar .45s cubic-bezier(.2, .7, .2, 1) both; }
+  .gs-areas > .gs-area:nth-child(3n+2) { animation-delay: .05s; } .gs-areas > .gs-area:nth-child(3n) { animation-delay: .1s; }
+  .gs-bell-n:not(.cero) { animation: r-latido 2.4s ease-in-out infinite; }
+}
+@keyframes r-entrar { from { opacity: 0; transform: translateY(8px); } to { opacity: 1; transform: none; } }
+@keyframes r-pop { from { opacity: 0; transform: translateY(-4px) scale(.98); } to { opacity: 1; transform: none; } }
+@keyframes r-aparecer { from { opacity: 0; } to { opacity: 1; } }
+@keyframes r-latido { 0%, 100% { transform: scale(1); } 50% { transform: scale(1.12); } }
+
+/* ---------- avisos flotantes ---------- */
+.r-avisos { position: fixed; right: 18px; bottom: 18px; z-index: 90; display: flex; flex-direction: column; gap: 8px; pointer-events: none; }
+.r-aviso { pointer-events: auto; display: flex; align-items: center; gap: 10px; min-width: 220px; max-width: 360px; padding: 12px 16px; border-radius: 12px;
+  background: var(--r-ink); color: #fff; font-size: 14px; box-shadow: 0 10px 30px rgba(14, 42, 71, .3); }
+.r-aviso::before { content: ""; width: 10px; height: 10px; border-radius: 50%; background: #2ECC71; flex: none; }
+.r-aviso.err::before { background: #E74C3C; }
+@media (prefers-reduced-motion: no-preference) { .r-aviso { animation: r-tostada .3s cubic-bezier(.2, .7, .2, 1) both; } .r-aviso.sale { animation: r-sale .25s ease-in both; } }
+@keyframes r-tostada { from { opacity: 0; transform: translateY(12px) scale(.98); } to { opacity: 1; transform: none; } }
+@keyframes r-sale { to { opacity: 0; transform: translateY(8px); } }
+
+/* ---------- botón "volver arriba" ---------- */
+.r-arriba { position: fixed; right: 18px; bottom: 18px; z-index: 80; width: 44px; height: 44px; border-radius: 50%; border: 0; cursor: pointer;
+  background: var(--r-sky-d); color: #fff; box-shadow: 0 6px 18px rgba(26, 155, 208, .35); display: grid; place-items: center;
+  opacity: 0; transform: translateY(10px); pointer-events: none; transition: opacity .2s, transform .2s, background-color .2s; }
+.r-arriba.ver { opacity: 1; transform: none; pointer-events: auto; }
+.r-arriba:hover { background: var(--r-ink); }
+.r-arriba svg { width: 20px; height: 20px; fill: none; stroke: currentColor; stroke-width: 2.2; stroke-linecap: round; stroke-linejoin: round; }
+.r-avisos:not(:empty) ~ .r-arriba { bottom: 76px; }
+
+/* elegir archivo */
+input[type="file"] { font: inherit; font-size: 13px; color: #5E6B78; }
+input[type="file"]::file-selector-button { font: inherit; font-size: 13px; font-weight: 600; margin-right: 10px; padding: 6px 14px; border: 0; border-radius: 999px; background: #EEF3F7; color: #0E2A47; cursor: pointer; transition: background-color .18s; }
+input[type="file"]::file-selector-button:hover { background: color-mix(in srgb, #29B8EC 14%, #fff); color: #1A9BD0; }

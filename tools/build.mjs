@@ -70,6 +70,7 @@ const html = `<!doctype html>
 <link rel="stylesheet" href="/erp/lato.css?v=${version}">
 <link rel="stylesheet" href="/shell.css?v=${version}">
 <link rel="stylesheet" href="/erp/app.css?v=${version}">
+<link rel="stylesheet" href="/rediseno.css?v=${version}">
 </head>
 <body>
 <div id="erp" hidden>
@@ -85,6 +86,7 @@ writeFileSync(pub('index.html'), html);
 /* ---------- archivos ---------- */
 for (const f of ['calc.js', 'app.js', 'erp.js', 'erp2.js', 'erp3.js', 'app.css', 'lato.css']) copyFileSync(src('erp', f), pub('erp', f));
 copyFileSync(src('shell', 'shell.css'), pub('shell.css'));
+copyFileSync(src('shell', 'rediseno.css'), pub('rediseno.css'));
 copyFileSync(join(raiz, 'node_modules', 'd3', 'dist', 'd3.min.js'), pub('vendor', 'd3.min.js'));
 
 // ícono: isotipo de Sala Group
