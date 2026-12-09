@@ -9,9 +9,11 @@
     "test": "npm --prefix functions test",
     "e2e": "node tests/e2e.cjs",
     "emuladores": "node tools/build.mjs && firebase emulators:start --project demo-salagroup",
-    "deploy": "node tools/build.mjs && firebase deploy"
+    "deploy": "node tools/build.mjs && firebase deploy",
+    "test:reglas": "npx --yes firebase-tools@15.37.0 emulators:exec --only firestore --project demo-reglas \"node --test tests/reglas-firestore.test.mjs\""
   },
   "devDependencies": {
+    "@firebase/rules-unit-testing": "^6.0.0",
     "d3": "7.9.0",
     "esbuild": "0.28.2",
     "firebase": "13.4.0"

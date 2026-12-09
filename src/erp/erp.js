@@ -51,7 +51,10 @@ const ICONOS = {
   editar: 'M4 20h4L19 9l-4-4L4 16zM14 6l4 4',
   borrar: 'M5 7h14M10 11v6M14 11v6M7 7l1 13h8l1-13M9 7V4h6v3',
   estado: 'M7 7h11l-3-3M17 17H6l3 3',
+  anular: 'M12 3a9 9 0 1 0 0 18a9 9 0 1 0 0-18zM5.6 5.6l12.8 12.8',
 };
+// comprobantes que no se borran: se anulan con motivo (solo Administrador puede borrarlos)
+const ANULABLES = window.ERP_ANULABLES = { facturas: 'Anulada', cheques: 'Anulado', pagos_prov: 'Anulado', egresos: 'Anulado', cuentas: 'Anulado', ordenes_compra: 'Anulada', caja: 'Anulado' };
 ERP.icono = (n) => { const s = document.createElementNS('http://www.w3.org/2000/svg', 'svg'); s.setAttribute('viewBox', '0 0 24 24'); s.setAttribute('aria-hidden', 'true'); const p = document.createElementNS('http://www.w3.org/2000/svg', 'path'); p.setAttribute('d', ICONOS[n] || ''); s.appendChild(p); return s; };
 ERP.botonIcono = (n, titulo, texto) => { const b = el('button', `gs-ico${texto ? ' gs-ico-txt' : ''}`); b.type = 'button'; b.title = titulo; b.setAttribute('aria-label', titulo); b.appendChild(ERP.icono(n)); if (texto) b.appendChild(document.createTextNode(texto)); return b; };
 ERP.quitarAdjunto = async (path, ds, fila, i) => {
@@ -304,7 +307,21 @@ ERP.tabla = (tb, rows, o) => {
         if (!x.dataset.ok) { x.dataset.ok = '1'; x.classList.add('gs-confirmar'); x.replaceChildren(ERP.icono('borrar'), document.createTextNode('¿Borrar?')); setTimeout(() => { if (x.isConnected && x.dataset.ok) volver(); }, 5000); return; }
         try { const db = await ERP.db(); await db.doc(`${o.path}/${r.id}`).delete(); await ERP.log(db, o.formDs || o.ds, r.id, 'Baja', JSON.stringify(r).slice(0, 600)); } catch { x.replaceChildren(document.createTextNode('No se pudo')); }
       };
-      ta.append(e, x);
+      const col = String(o.path || '').split('/').pop();
+      const anulado = ANULABLES[col];
+      if (anulado) {
+        if (!/^anulad/i.test(r.estado || '')) {
+          const n = ERP.botonIcono('anular', 'Anular (queda registrado con el motivo)'); n.classList.add('gs-ico-peligro');
+          n.onclick = async () => {
+            const motivo = window.prompt(`Motivo de la anulación de ${r.id}:`, '');
+            if (motivo == null) return;
+            if (motivo.trim().length < 3) { window.alert('Escribí el motivo (al menos 3 letras).'); return; }
+            try { await ERP.cambiarEstado(o.ds, r, anulado, { motivo_anulacion: motivo.trim().slice(0, 300), anulado_por: ERP.uid || '', anulado_el: new Date().toISOString() }); if (window.ERP_AVISAR) window.ERP_AVISAR(`${r.id} anulado.`); } catch (ex) { if (window.ERP_AVISAR) window.ERP_AVISAR(ERP.motivo(ex), true); }
+          };
+          ta.append(e, n);
+        } else ta.append(e);
+        if (ERP.perfil === 'Administrador') ta.append(x);
+      } else ta.append(e, x);
     }
     if (ERP.puedeEditar() && ESTADOS[o.kind] && o.kind !== 'compra') {
       const s = ERP.botonIcono('estado', 'Cambiar estado', 'Estado'); s.classList.add('gs-act-estado');

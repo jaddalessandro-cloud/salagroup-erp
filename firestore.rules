@@ -17,11 +17,35 @@ service cloud.firestore {
     function editor()   { return activo() && role() in ['admin', 'gerencia']; }
     function tamOk()    { return request.resource.data.keys().size() < 200; }
 
+    // Comprobantes: no se borran, se anulan con motivo. Solo Administrador puede borrarlos.
+    function comprobante(col) { return col in ['facturas', 'cheques', 'pagos_prov', 'egresos', 'cuentas', 'ordenes_compra', 'caja']; }
+    // Importes: número (o vacío al editar). Fechas: AAAA-MM-DD (o vacío al editar).
+    function numOk(d, f)   { return !(f in d) || d[f] == null || d[f] == '' || d[f] is number; }
+    function fechaOk(d, f) { return !(f in d) || d[f] == null || d[f] == '' || (d[f] is string && d[f].matches('^[0-9]{4}-[0-9]{2}-[0-9]{2}.*')); }
+    function datosOk(d) {
+      return numOk(d, 'importe') && numOk(d, 'total') && numOk(d, 'monto') && numOk(d, 'neto') && numOk(d, 'iva')
+        && numOk(d, 'perc_iibb') && numOk(d, 'otros_imp') && numOk(d, 'impuestos') && numOk(d, 'intereses')
+        && fechaOk(d, 'fecha') && fechaOk(d, 'vence') && fechaOk(d, 'vencimiento') && fechaOk(d, 'fecha_pago')
+        && fechaOk(d, 'fecha_emision') && fechaOk(d, 'fecha_cobro')
+        && (!('estado' in d) || d.estado is string);
+    }
+    function positivo(d, f) { return f in d && d[f] is number && d[f] > 0; }
+    function texto(d, f)    { return f in d && d[f] is string && d[f].size() > 0; }
+    // Lo mínimo para dar de alta un comprobante.
+    function altaOk(col, d) {
+      return col == 'facturas' ? texto(d, 'tercero') && texto(d, 'fecha') && positivo(d, 'total')
+        : col == 'cheques' ? texto(d, 'beneficiario') && texto(d, 'fecha_pago') && positivo(d, 'importe')
+        : col == 'pagos_prov' || col == 'egresos' ? positivo(d, 'importe')
+        : col == 'cuentas' ? texto(d, 'tercero') && positivo(d, 'monto')
+        : true;
+    }
+
     // Registros del sistema: data/erp/<colección>/<id>
     match /data/erp/{col}/{id} {
       allow read: if activo();
-      allow create, update: if editor() && tamOk() && !(col in ['historial', 'config']);
-      allow delete: if editor() && !(col in ['historial', 'config']);
+      allow create: if editor() && tamOk() && !(col in ['historial', 'config']) && datosOk(request.resource.data) && altaOk(col, request.resource.data);
+      allow update: if editor() && tamOk() && !(col in ['historial', 'config']) && datosOk(request.resource.data);
+      allow delete: if editor() && !(col in ['historial', 'config']) && (!comprobante(col) || isAdmin());
     }
 
     // Historial de operaciones: solo se agrega, a nombre de quien opera; nunca se edita ni se borra.
@@ -48,7 +72,7 @@ service cloud.firestore {
 
     // Registro de accesos y auditoría: los escribe solo el servidor; los lee Administrador.
     match /accesos/{id}   { allow read: if isAdmin(); allow write: if false; }
-    match /auditoria/{id} { allow read: if isAdmin(); allow write: if false; }
+    match /auditoria/{id} { allow read: if editor(); allow write: if false; }
     match /sistema/{id}   { allow read: if activo(); allow write: if false; }
     // Claves de servicios externos: solo las usa el servidor.
     match /privado/{id}   { allow read, write: if false; }

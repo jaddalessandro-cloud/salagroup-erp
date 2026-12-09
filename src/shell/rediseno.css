@@ -249,3 +249,25 @@ tr.chq-fila-emit > td:first-child { box-shadow: inset 3px 0 0 #F04438; } tr.chq-
 .chq-aviso { color: #B42318; background: #FDECEA; padding: 8px 12px; border-radius: 8px; font-size: 13px; }
 @media (prefers-reduced-motion: no-preference) { label.chq-mal { animation: chq-sacudir .35s; } }
 @keyframes chq-sacudir { 25% { transform: translateX(-4px); } 75% { transform: translateX(4px); } }
+
+/* ---------- antigüedad de deuda y control de datos ---------- */
+.vl-aging td.vl-mal { color: #B42318; font-weight: 600; }
+.vl-aging tr.vl-total td { font-weight: 700; border-top: 2px solid var(--r-borde); }
+.ct-ok { color: #1E7A44; background: #E3F5EA; padding: 10px 14px; border-radius: 10px; margin: 0; }
+.ct-grupo { border: 1px solid var(--r-borde); border-radius: 10px; padding: 8px 12px; margin: 8px 0; }
+.ct-grupo summary { cursor: pointer; font-weight: 600; }
+.ct-lista { margin: 8px 0 4px; padding-left: 18px; font-size: 13px; display: flex; flex-direction: column; gap: 6px; }
+
+/* ---------- tablas como tarjetas en el celular ---------- */
+@media (max-width: 760px) {
+  table.sp-table.r-tarjetas, table.sp-table.r-tarjetas tbody { display: block; width: 100%; }
+  table.sp-table.r-tarjetas thead { display: none; }
+  table.sp-table.r-tarjetas tbody tr { display: block; border: 1px solid var(--r-borde); border-radius: 12px; padding: 8px 12px; margin-bottom: 10px; background: var(--color-bg, #fff); }
+  table.sp-table.r-tarjetas tbody td { display: flex; justify-content: space-between; align-items: center; gap: 12px; border: 0 !important; padding: 4px 0 !important; min-width: 0 !important; white-space: normal !important; text-align: right; box-shadow: none !important; }
+  table.sp-table.r-tarjetas tbody td::before { content: attr(data-label); color: var(--color-fg-muted); font-size: 12px; text-align: left; flex: none; max-width: 45%; }
+  table.sp-table.r-tarjetas tbody td:not([data-label])::before, table.sp-table.r-tarjetas tbody td[data-label=""]::before { content: none; }
+  table.sp-table.r-tarjetas tbody td:empty { display: none; }
+  table.sp-table.r-tarjetas tbody td.gs-acciones { justify-content: flex-end; border-top: 1px dashed var(--r-borde) !important; margin-top: 4px; padding-top: 8px !important; }
+  table.sp-table.r-tarjetas tbody td:first-child { font-weight: 600; }
+  .sp-tw:has(> table.r-tarjetas), .sp-tw:has(table.r-tarjetas) { overflow-x: visible; }
+}

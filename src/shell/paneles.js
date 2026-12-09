@@ -3,7 +3,7 @@
  * usuarios y permisos, Google Drive, respaldos, registro de accesos, auditoría e importación de datos.
  * También conecta la cuenta del menú lateral (cambiar contraseña, cerrar sesión).
  */
-import { collection, doc, onSnapshot, query, orderBy, limit, writeBatch } from 'firebase/firestore';
+import { collection, doc, onSnapshot, query, orderBy, limit, writeBatch, setDoc } from 'firebase/firestore';
 import { COLECCIONES } from './datos.js';
 
 const PERFILES = { admin: 'Administrador', gerencia: 'Gerencia', consulta: 'Consulta' };
@@ -112,13 +112,24 @@ export function montarPaneles(ctx, datos, user, role, acciones) {
   const dibujarRespaldo = () => {
     const e = $('#resp-estado'); if (!e) return;
     const s = datos.sistema.respaldo;
-    const partes = [s && s.ultimo ? `Último respaldo: ${fecha(s.ultimo)} (${s.origen || 'automático'}). Se guardan 30 días.` : 'El respaldo automático corre todos los días a las 03:17 (hora de Buenos Aires). Todavía no hay ninguno registrado.'];
+    const partes = [s && s.ultimo ? `Último respaldo: ${fecha(s.ultimo)} (${s.origen || 'automático'})${s.registros != null ? `: ${s.registros} registros y ${s.planillas} planillas, ${s.tamano_kb} KB` : ''}. Se hace todos los días a las 03:17 y se guardan 30 días.` : 'El respaldo automático corre todos los días a las 03:17 (hora de Buenos Aires). Todavía no hay ninguno registrado.'];
     if (s && s.error && (!s.ultimo || (s.intento && s.intento.toMillis && s.ultimo.toMillis && s.intento.toMillis() > s.ultimo.toMillis()))) partes.push(`Último intento con error (${fecha(s.intento)}): ${s.error}`);
     e.textContent = partes.join(' ');
   };
   document.querySelectorAll('#resp-ahora').forEach((b) => b.addEventListener('click', async () => {
     b.disabled = true; msg('#resp-msg', 'Iniciando el respaldo…');
-    try { await ctx.llamar('respaldarAhora')({}); msg('#resp-msg', 'Respaldo iniciado: en unos minutos queda completo.', 'ok'); } catch (e) { msg('#resp-msg', textoError(e), 'err'); } finally { b.disabled = false; }
+    try { const r = await ctx.llamar('respaldarAhora')({}); msg('#resp-msg', `Respaldo guardado: ${r.registros} registros y ${r.planillas} planillas (${r.tamano_kb} KB).`, 'ok'); } catch (e) { msg('#resp-msg', textoError(e), 'err'); } finally { b.disabled = false; }
+  }));
+  document.querySelectorAll('#resp-bajar').forEach((b) => b.addEventListener('click', async () => {
+    b.disabled = true; msg('#resp-msg', 'Buscando el último respaldo…');
+    try {
+      const r = await ctx.llamar('bajarRespaldo')({});
+      const gz = Uint8Array.from(atob(r.datos), (c) => c.charCodeAt(0));
+      const texto = await new Response(new Blob([gz]).stream().pipeThrough(new DecompressionStream('gzip'))).text();
+      const dl = await window.claude.use('downloads');
+      await dl.save({ filename: `salagroup-erp_respaldo_${r.nombre.replace('.json.gz', '')}.json`, data: texto, mime: 'application/json' });
+      msg('#resp-msg', `Descargado el respaldo ${r.nombre.replace('.json.gz', '')}. Se restaura con «Importar datos», más abajo.`, 'ok');
+    } catch (e) { msg('#resp-msg', textoError(e), 'err'); } finally { b.disabled = false; }
   }));
   if (admin) {
     const nombre = (uid) => (datos.usuarios[uid] && datos.usuarios[uid].nombre) || uid || '—';
@@ -129,6 +140,34 @@ export function montarPaneles(ctx, datos, user, role, acciones) {
     onSnapshot(query(collection(ctx.fs, 'auditoria'), orderBy('fecha', 'desc'), limit(60)), (snap) => {
       const tb = $('#aud-filas'); if (!tb) return;
       tb.replaceChildren(...snap.docs.map((d) => { const x = d.data(); const tr = el('tr'); tr.append(el('td', null, fecha(x.fecha)), el('td', null, nombre(x.uid)), el('td', null, x.accion || ''), el('td', null, `${x.coleccion}/${x.registro}`), el('td', null, (x.campos || []).join(', '))); return tr; }));
+    }, () => {});
+  }
+
+  /* auditoría oficial del servidor en Historial (Administrador y Gerencia); Administrador puede recuperar una baja */
+  const histSec = document.getElementById('adm-hist');
+  if (histSec && role !== 'consulta') {
+    const card = el('div', 'sp-card sp-tw sp-gap');
+    card.append(el('h3', null, 'Auditoría del servidor (registro oficial)'), el('p', 'sp-note', 'La escribe el servidor en cada alta, cambio o baja; nadie puede modificarla. Las bajas guardan el registro completo.'));
+    const tabla = el('table', 'sp-table gs-left'); const th = el('thead'); const trh = el('tr');
+    ['Fecha', 'Persona', 'Acción', 'Registro', 'Campos', ''].forEach((t) => trh.append(el('th', null, t))); th.append(trh);
+    const tb = el('tbody'); tabla.append(th, tb); card.append(tabla); histSec.append(card);
+    const quienEs = (uid) => (datos.usuarios[uid] && datos.usuarios[uid].nombre) || (uid ? uid.slice(0, 6) : 'Servidor');
+    onSnapshot(query(collection(ctx.fs, 'auditoria'), orderBy('fecha', 'desc'), limit(100)), (snap) => {
+      tb.replaceChildren(...snap.docs.map((d) => {
+        const x = d.data(); const tr = el('tr');
+        tr.append(el('td', null, fecha(x.fecha)), el('td', null, quienEs(x.uid)), el('td', null, x.accion || ''), el('td', null, `${x.coleccion}/${x.registro}`), el('td', null, (x.campos || []).join(', ')));
+        const td = el('td');
+        if (admin && x.accion === 'Baja' && x.anterior) {
+          const b = el('button', 'gs-act', 'Recuperar'); b.type = 'button';
+          b.onclick = async () => {
+            if (!window.confirm(`¿Recuperar ${x.coleccion}/${x.registro} tal como estaba antes de la baja?`)) return;
+            b.disabled = true;
+            try { await setDoc(doc(ctx.fs, `data/erp/${x.coleccion}/${x.registro}`), JSON.parse(x.anterior)); b.textContent = 'Recuperado'; } catch (e) { b.textContent = 'No se pudo'; b.title = textoError(e); }
+          };
+          td.append(b);
+        }
+        tr.append(td); return tr;
+      }));
     }, () => {});
   }
 

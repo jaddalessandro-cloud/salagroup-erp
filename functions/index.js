@@ -166,35 +166,66 @@ export const auditar = onDocumentWrittenWithAuthContext('data/erp/{col}/{id}', a
 // Se guarda en el depósito de Storage del proyecto, carpeta respaldos/ (las reglas no la dejan leer desde la página).
 // Se conservan 30 días: los respaldos más viejos se borran solos.
 const DIAS_RESPALDO = 30;
-const respaldar = async (origen) => {
-  const modFs = await import('@google-cloud/firestore');
-  const v1 = modFs.v1 || (modFs.default && modFs.default.v1);
+const CARPETA_RESPALDOS = 'respaldos/json/';
+const bucketRespaldos = async () => {
   const { getStorage } = await import('firebase-admin/storage');
-  const cliente = new v1.FirestoreAdminClient();
   const proyecto = process.env.GCLOUD_PROJECT || process.env.GCP_PROJECT;
-  const bucket = process.env.BUCKET_RESPALDOS || `${proyecto}.firebasestorage.app`;
+  return getStorage().bucket(process.env.BUCKET_RESPALDOS || `${proyecto}.firebasestorage.app`);
+};
+// Copia completa en el mismo formato que «Importar datos» (salagroup-erp/1), comprimida, en Storage.
+// Las reglas de Storage no dejan leer la carpeta respaldos/ desde la página: se baja con bajarRespaldo.
+const json = (v) => JSON.stringify(v, (k, x) => (x && typeof x === 'object' && typeof x.toDate === 'function' ? x.toDate().toISOString() : x));
+const respaldar = async (origen) => {
+  const { gzipSync } = await import('node:zlib');
   const ahora = new Date();
   const fecha = new Intl.DateTimeFormat('sv-SE', { timeZone: ZONA }).format(ahora);
   const hora = new Intl.DateTimeFormat('es-AR', { timeZone: ZONA, hour: '2-digit', minute: '2-digit', hourCycle: 'h23' }).format(ahora).replace(':', '');
-  const destino = `gs://${bucket}/respaldos/firestore/${fecha}_${hora}`;
   try {
-    const [op] = await cliente.exportDocuments({ name: cliente.databasePath(proyecto, '(default)'), outputUriPrefix: destino, collectionIds: [] });
-    // limpieza de respaldos viejos
+    const paquete = { formato: 'salagroup-erp/1', generado: ahora.toISOString(), origen: `respaldo ${origen}`, datasets: {}, registros: {} };
+    const ds = await db.collection('datasets').get();
+    const grupos = {};
+    ds.docs.forEach((d) => { if (d.id.startsWith('drive_')) return; const x = d.data(); (grupos[x.parte_de || d.id] ??= []).push(x); });
+    Object.entries(grupos).forEach(([id, partes]) => { partes.sort((a, b) => (a.parte || 1) - (b.parte || 1)); paquete.datasets[id] = { rows: partes.flatMap((p) => p.rows || []), columns: partes[0].columns || [], fuente: partes[0].fuente || '' }; });
+    let registros = 0;
+    for (const col of await db.doc('data/erp').listCollections()) {
+      const snap = await col.get();
+      paquete.registros[col.id] = snap.docs.map((d) => ({ ...d.data(), id: d.id }));
+      registros += snap.size;
+    }
+    const cuerpo = gzipSync(Buffer.from(json(paquete)));
+    const bucket = await bucketRespaldos();
+    const nombre = `${CARPETA_RESPALDOS}${fecha}_${hora}.json.gz`;
+    await bucket.file(nombre).save(cuerpo, { contentType: 'application/gzip', resumable: false });
     let borrados = 0;
     try {
       const limite = new Date(ahora.getTime() - DIAS_RESPALDO * 86400000).toISOString().slice(0, 10);
-      const [archivos] = await getStorage().bucket(bucket).getFiles({ prefix: 'respaldos/firestore/' });
-      for (const f of archivos) { const d = f.name.split('/')[2] || ''; if (d.slice(0, 10) < limite) { await f.delete().catch(() => {}); borrados += 1; } }
+      const [archivos] = await bucket.getFiles({ prefix: CARPETA_RESPALDOS });
+      for (const f of archivos) { if (f.name.slice(CARPETA_RESPALDOS.length, CARPETA_RESPALDOS.length + 10) < limite) { await f.delete().catch(() => {}); borrados += 1; } }
     } catch (e) { logger.warn('Limpieza de respaldos', e.message); }
-    await db.doc('sistema/respaldo').set({ ultimo: FieldValue.serverTimestamp(), destino, operacion: op.name, origen, error: null, borrados }, { merge: true });
-    logger.info('Respaldo iniciado', { destino });
-    return { destino };
+    const resumen = { ultimo: FieldValue.serverTimestamp(), destino: nombre, origen, error: null, borrados, registros, planillas: Object.keys(paquete.datasets).length, tamano_kb: Math.round(cuerpo.length / 1024) };
+    await db.doc('sistema/respaldo').set(resumen, { merge: true });
+    logger.info('Respaldo guardado', { nombre, registros });
+    return { destino: nombre, registros, planillas: resumen.planillas, tamano_kb: resumen.tamano_kb };
   } catch (e) {
     const msg = String(e.message || e).slice(0, 300);
     await db.doc('sistema/respaldo').set({ error: msg, intento: FieldValue.serverTimestamp() }, { merge: true });
     throw new HttpsError('internal', `No se pudo hacer el respaldo: ${msg}`);
   }
 };
+/** Devuelve el respaldo más reciente (o el pedido), comprimido, para descargarlo desde Configuración. */
+export const bajarRespaldo = onCall({ timeoutSeconds: 120, memory: '512MiB' }, async (req) => {
+  const a = exigirAdmin(req);
+  const bucket = await bucketRespaldos();
+  const [archivos] = await bucket.getFiles({ prefix: CARPETA_RESPALDOS });
+  const lista = archivos.map((f) => f.name).sort();
+  if (!lista.length) throw new HttpsError('not-found', 'Todavía no hay respaldos guardados.');
+  const pedido = req.data && req.data.nombre;
+  const nombre = pedido && lista.includes(pedido) ? pedido : lista[lista.length - 1];
+  const [cuerpo] = await bucket.file(nombre).download();
+  if (cuerpo.length > 9e6) throw new HttpsError('resource-exhausted', 'El respaldo es demasiado grande para bajarlo desde la página.');
+  await registrarAcceso({ uid: a.uid, evento: 'Descarga de respaldo', detalle: nombre, ...origen(req) });
+  return { nombre: nombre.slice(CARPETA_RESPALDOS.length), datos: cuerpo.toString('base64'), disponibles: lista.length };
+});
 export const respaldoDiario = onSchedule({ schedule: 'every day 03:17', timeZone: ZONA, timeoutSeconds: 540 }, async () => {
   try { await respaldar('automático'); } catch (e) { logger.error('Respaldo', e.message); }
 });
@@ -266,7 +297,7 @@ const actualizarPlanillas = async () => {
         ? await drive.files.export({ fileId: id, mimeType: 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet' }, { responseType: 'arraybuffer' })
         : await drive.files.get({ fileId: id, alt: 'media', supportsAllDrives: true }, { responseType: 'arraybuffer' });
       const filas = await lector.leer(Buffer.from(res.data));
-      if (!filas.length) throw new Error('la planilla no tiene filas reconocibles');
+      if (!filas.length) throw new Error('la planilla no tiene filas reconocibles: revisá que no hayan cambiado los títulos de las columnas. Se mantienen los datos anteriores');
       const ref = new Intl.DateTimeFormat('sv-SE', { timeZone: ZONA }).format(new Date(meta.modifiedTime));
       await db.doc(`datasets/${ds}`).set({ rows: filas.map((f) => ({ ...f, ref })), columns: Object.keys(filas[0]).concat('ref'), fuente: `${meta.name} (Drive)`, origen: 'drive-planilla', archivo: id, modificado_drive: meta.modifiedTime, actualizado: FieldValue.serverTimestamp() });
       resultado[ds] = { estado: 'ok', filas: filas.length, archivo: meta.name, modificado: meta.modifiedTime };

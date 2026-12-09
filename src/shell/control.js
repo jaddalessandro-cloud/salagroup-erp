@@ -1,0 +1,105 @@
+/**
+ * Control de datos (inconsistencias que conviene corregir) y tablas legibles en el celular.
+ */
+import { clave, vincularExistentes, DONDE } from './vinculos.js';
+
+const el = (tag, cls, txt) => { const e = document.createElement(tag); if (cls) e.className = cls; if (txt != null) e.textContent = txt; return e; };
+const filas = (id) => { const d = window.dash.data(id); return d && d.status === 'ok' && Array.isArray(d.data) ? d.data : []; };
+const fecha = (s) => { const t = String(s || '').slice(0, 10); return /^\d{4}-\d{2}-\d{2}$/.test(t) ? `${t.slice(8, 10)}/${t.slice(5, 7)}/${t.slice(0, 4)}` : ''; };
+const masDias = (iso, n) => { const d = new Date(`${iso}T12:00:00`); d.setDate(d.getDate() + n); return d.toISOString().slice(0, 10); };
+
+/** CUIT/CUIL argentino: 11 dígitos con dígito verificador. */
+export const cuitValido = (s) => {
+  const d = String(s || '').replace(/\D/g, '');
+  if (d.length !== 11) return false;
+  const p = [5, 4, 3, 2, 7, 6, 5, 4, 3, 2];
+  const suma = p.reduce((a, x, i) => a + x * Number(d[i]), 0);
+  let v = 11 - (suma % 11); if (v === 11) v = 0; if (v === 10) v = 9;
+  return v === Number(d[10]);
+};
+
+/** Lista de problemas: [{ grupo, texto, abrir? }] */
+export const revisar = () => {
+  const hoy = new Date().toISOString().slice(0, 10);
+  const out = [];
+  ['clientes', 'proveedores'].forEach((p) => {
+    const vistos = {};
+    filas(p).forEach((r) => {
+      if (r.cuit && !cuitValido(r.cuit)) out.push({ grupo: 'CUIT inválido', texto: `${r.razon_social} (${r.cuit})`, abrir: [p, r.id] });
+      const k = clave(r.razon_social); if (!k) return;
+      if (vistos[k]) out.push({ grupo: `${p === 'clientes' ? 'Clientes' : 'Proveedores'} repetidos`, texto: `${r.razon_social} (${r.id}) parece el mismo que ${vistos[k].razon_social} (${vistos[k].id})`, abrir: [p, r.id] });
+      else vistos[k] = r;
+    });
+  });
+  const fac = filas('facturas').filter((r) => !/anulad/i.test(r.estado || ''));
+  const vistasF = {};
+  fac.forEach((r) => {
+    if (r.numero) { const k = `${r.tipo}|${r.comprobante}|${String(r.numero).replace(/\D/g, '')}|${clave(r.tercero)}`; if (vistasF[k]) out.push({ grupo: 'Facturas repetidas', texto: `${r.comprobante || 'Factura'} ${r.numero} de ${r.tercero}: ${vistasF[k]} y ${r.id}` }); else vistasF[k] = r.id; }
+    if (!['Pagada', 'Cobrada'].includes(r.estado) && !r.vence) out.push({ grupo: 'Facturas pendientes sin vencimiento', texto: `${r.id} · ${r.tercero || ''} · ${fecha(r.fecha)}` });
+  });
+  filas('cheques_todos').forEach((r) => {
+    if (['Emitido', 'Entregado'].includes(r.estado) && r.fecha_debito && r.fecha_debito < masDias(hoy, -2)) out.push({ grupo: 'Cheques emitidos vencidos sin confirmar el débito', texto: `${r.id} · ${r.beneficiario || ''} · ${fecha(r.fecha_debito)}` });
+    if (['Pendiente de cobro', 'Depositado'].includes(r.estado) && r.fecha_debito && r.fecha_debito < masDias(hoy, -3)) out.push({ grupo: 'Cheques recibidos vencidos sin confirmar la acreditación', texto: `${r.id} · ${r.beneficiario || ''} · ${fecha(r.fecha_debito)}` });
+  });
+  let sueltos = 0;
+  Object.entries(DONDE).forEach(([ds, donde]) => filas(ds).forEach((r) => { const [campo] = donde(r); if (r[campo] && !r.tercero_id && r.origen !== 'Archivo') sueltos += 1; }));
+  if (sueltos) out.push({ grupo: 'Comprobantes sin vincular a un cliente o proveedor', texto: `${sueltos} comprobantes tienen el nombre pero no el código. Tocá «Vincular comprobantes existentes».`, vincular: true });
+  return out;
+};
+
+export function montarControl(role) {
+  const editor = role === 'admin' || role === 'gerencia';
+  const sec = document.getElementById('adm-config');
+  if (sec && editor) {
+    const card = el('div', 'sp-card sp-gap ct-card'); card.dataset.draw = 'ct_control';
+    const h2 = el('h2', null, 'Control de datos');
+    sec.prepend(h2, card);
+    let ocupado = false;
+    window.dash.draw('ct_control', (box) => {
+      if (ocupado) return;
+      const lista = revisar();
+      box.replaceChildren();
+      if (!lista.length) { box.append(el('p', 'ct-ok', 'Sin inconsistencias: los datos cargados pasan todos los controles.')); }
+      else {
+        box.append(el('p', 'sp-take gs-take-s', `${lista.length} ${lista.length === 1 ? 'punto para revisar' : 'puntos para revisar'}. Corregirlos evita saldos y alertas equivocados.`));
+        const grupos = {}; lista.forEach((x) => { (grupos[x.grupo] ??= []).push(x); });
+        Object.entries(grupos).forEach(([g, items]) => {
+          const d = el('details', 'ct-grupo'); const s = el('summary', null, `${g} (${items.length})`); d.append(s);
+          const ul = el('ul', 'ct-lista');
+          items.slice(0, 50).forEach((x) => {
+            const li = el('li', null, x.texto);
+            if (x.abrir && window.ERP.abrirTercero) { const b = el('button', 'gs-act', 'Abrir'); b.type = 'button'; b.onclick = () => window.ERP.abrirTercero(...x.abrir); li.append(' ', b); }
+            if (x.vincular) {
+              const b = el('button', 'gs-btn', 'Vincular comprobantes existentes'); b.type = 'button';
+              b.onclick = async () => {
+                ocupado = true; b.disabled = true; b.textContent = 'Vinculando…';
+                try { const r = await vincularExistentes(); window.ERP_AVISAR && window.ERP_AVISAR(`${r.hechos} comprobantes vinculados${r.sueltos.length ? `; ${r.sueltos.length} sin cliente o proveedor con ese nombre` : ''}.`); }
+                catch (e) { window.ERP_AVISAR && window.ERP_AVISAR(window.ERP.motivo(e), true); }
+                ocupado = false; window.dash.draw('ct_control');
+              };
+              li.append(el('br'), b);
+            }
+            ul.append(li);
+          });
+          d.append(ul); box.append(d);
+        });
+      }
+      box.append(el('p', 'sp-note', 'Revisa CUIT (dígito verificador), clientes y proveedores repetidos, facturas repetidas o sin vencimiento, cheques vencidos sin confirmar y comprobantes sin vincular. Se actualiza solo.'));
+    });
+  }
+
+  /* tablas en el celular: cada celda lleva el título de su columna para mostrarse como tarjeta */
+  const etiquetar = () => document.querySelectorAll('table.sp-table').forEach((t) => {
+    const ths = [...t.querySelectorAll('thead th')].map((th) => th.textContent.trim());
+    if (ths.length < 5) return;
+    t.classList.add('r-tarjetas');
+    t.querySelectorAll('tbody tr').forEach((tr) => {
+      if (tr.dataset.etq === String(tr.children.length)) return;
+      [...tr.children].forEach((td, i) => { if (td.tagName === 'TD' && ths[i] && !td.hasAttribute('colspan')) td.dataset.label = ths[i]; });
+      tr.dataset.etq = String(tr.children.length);
+    });
+  });
+  let pend = false;
+  new MutationObserver(() => { if (pend) return; pend = true; requestAnimationFrame(() => { pend = false; etiquetar(); }); }).observe(document.body, { childList: true, subtree: true });
+  etiquetar();
+}

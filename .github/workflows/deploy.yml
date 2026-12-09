@@ -24,9 +24,9 @@ jobs:
       PROYECTO: ${{ vars.FIREBASE_PROJECT || 'erp-sala-group' }}
 
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v5
 
-      - uses: actions/setup-node@v4
+      - uses: actions/setup-node@v5
         with:
           node-version: 22
           cache: npm
@@ -44,11 +44,14 @@ jobs:
       - name: Pruebas
         run: npm test
 
+      - name: Pruebas de permisos (reglas de Firestore en el emulador)
+        run: npm run test:reglas
+
       - name: Armar
         run: npm run build
 
       - name: Autenticación Google mediante WIF
-        uses: google-github-actions/auth@v2
+        uses: google-github-actions/auth@v3
         with:
           workload_identity_provider: projects/41294063283/locations/global/workloadIdentityPools/github-pool/providers/github-provider
           service_account: github-deploy@erp-sala-group.iam.gserviceaccount.com
@@ -57,7 +60,7 @@ jobs:
         run: npx --yes firebase-tools@15.37.0 deploy --project "$PROYECTO" --only firestore,functions,hosting --non-interactive --force
 
       # Reglas de los adjuntos (Storage), publicadas por la API de reglas
-      - uses: google-github-actions/setup-gcloud@v2
+      - uses: google-github-actions/setup-gcloud@v3
       - name: Publicar reglas de adjuntos (Storage)
         run: |
           TOKEN=$(gcloud auth print-access-token) BUCKET="${PROYECTO}.firebasestorage.app" node tools/reglas-storage.mjs

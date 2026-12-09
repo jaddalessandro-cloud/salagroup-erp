@@ -38,16 +38,16 @@ export function montarCliente(datos, role) {
   /* datos del tercero: comprobantes y movimientos que llevan su nombre */
   const reunir = (ds, t) => {
     const c = CONF[ds]; const k = clave(t.razon_social);
-    const mio = (v) => k && clave(v) === k;
-    const facturas = filas('facturas').filter((r) => r.tipo === c.tipoFac && mio(r.tercero));
-    const cuentas = filas('cuentas').filter((r) => r.tipo === c.tipoCta && mio(r.tercero));
+    const mio = (v, r) => (r && r.tercero_id ? r.tercero_id === t.id : k && clave(v) === k);
+    const facturas = filas('facturas').filter((r) => r.tipo === c.tipoFac && mio(r.tercero, r));
+    const cuentas = filas('cuentas').filter((r) => r.tipo === c.tipoCta && mio(r.tercero, r));
     const comp = [
       ...facturas.map((r) => ({ ds: 'facturas', r, fecha: r.fecha, vence: r.vence, importe: num(r.total), texto: `${r.comprobante || 'Factura'} ${r.numero || ''}`.trim(), saldado: [c.ok, 'Pagada', 'Cobrada'].includes(r.estado) })),
       ...cuentas.map((r) => ({ ds: 'cuentas', r, fecha: r.fecha, vence: r.vencimiento, importe: num(r.monto), texto: r.comprobante || 'Cuenta corriente', saldado: r.estado === c.okCta })),
     ].filter((x) => !ANULADO.test(x.r.estado || ''));
     const otros = [];
     if (ds === 'proveedores') {
-      filas('egresos').filter((r) => mio(r.beneficiario)).forEach((r) => otros.push({ tipo: 'Egreso', fecha: r.fecha, importe: num(r.importe), estado: r.estado, id: r.id }));
+      filas('egresos').filter((r) => mio(r.beneficiario, r)).forEach((r) => otros.push({ tipo: 'Egreso', fecha: r.fecha, importe: num(r.importe), estado: r.estado, id: r.id }));
       filas('ordenes_compra').filter((r) => mio(r.proveedor)).forEach((r) => otros.push({ tipo: 'Orden de compra', fecha: r.fecha, importe: num(r.monto), estado: r.estado, id: r.id }));
       filas('pagos_prov').filter((r) => mio(r.proveedor)).forEach((r) => otros.push({ tipo: 'Pago', fecha: r.fecha, importe: num(r.importe), estado: r.estado, id: r.id }));
     }
