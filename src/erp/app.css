@@ -426,3 +426,12 @@ button.gs-cal-ev:hover { filter: brightness(1.1); }
 .gs-plc-acc { display: flex; gap: 8px; align-items: center; }
 .gs-dot.naranja { background: var(--st-naranja); }
 .sp-table tr.gs-fin-banc td { font-weight: 700; }
+/* globito con el total del día (calendarios) */
+.gs-globo { position: fixed; z-index: 80; min-width: 190px; max-width: 280px; padding: 10px 12px; border-radius: 12px; background: #0E2A47; color: #fff; box-shadow: 0 10px 28px rgba(14, 42, 71, .3); pointer-events: none; opacity: 0; transform: translateY(4px); transition: opacity .14s, transform .14s; font-family: var(--sp-font, inherit); }
+.gs-globo.ver { opacity: 1; transform: none; }
+.gs-globo::after { content: ""; position: absolute; left: 50%; bottom: -6px; width: 12px; height: 12px; background: #0E2A47; transform: translateX(-50%) rotate(45deg); border-radius: 2px; }
+.gs-globo.abajo::after { bottom: auto; top: -6px; }
+.gs-globo p { margin: 0; }
+.gs-globo-tit { font-size: 11px; letter-spacing: .04em; text-transform: uppercase; color: #9FB4C8; margin-bottom: 2px !important; }
+.gs-globo-tot { font-size: 17px; font-weight: 800; color: #29B8EC; font-variant-numeric: tabular-nums; margin-bottom: 4px !important; }
+.gs-globo-l { font-size: 12.5px; color: #DDE6EE; font-variant-numeric: tabular-nums; line-height: 1.5; }

@@ -398,23 +398,54 @@ ERP.calendario = (cont, mes, eventos, opts) => {
     if (evs.length > (opts.max || 3)) c.appendChild(el('span', 'gs-cal-mas', `+${evs.length - (opts.max || 3)} más`));
     if (opts.total && opts.total[iso]) c.appendChild(el('span', 'gs-cal-tot', opts.total[iso]));
     if (opts.onClick) { c.tabIndex = 0; c.setAttribute('role', 'button'); c.onclick = () => opts.onClick(iso); c.onkeydown = (ev) => { if (ev.key === 'Enter') opts.onClick(iso); }; }
+    if (opts.globo && opts.globo[iso]) {
+      const g = opts.globo[iso];
+      c.setAttribute('aria-label', `${fmtF(iso)}: ${g.lineas.join('. ')}`);
+      const ver = () => ERP.mostrarGlobo(c, fmtF(iso), g); const ocultar = () => ERP.ocultarGlobo();
+      c.addEventListener('mouseenter', ver); c.addEventListener('mouseleave', ocultar);
+      c.addEventListener('focus', ver); c.addEventListener('blur', ocultar);
+    }
     grid.appendChild(c);
   }
   cont.replaceChildren(grid);
 };
+/* globito flotante con el resumen de un día del calendario */
+ERP.mostrarGlobo = (celda, titulo, g) => {
+  let b = document.getElementById('gs-globo');
+  if (!b) { b = el('div', 'gs-globo'); b.id = 'gs-globo'; b.setAttribute('role', 'tooltip'); document.body.appendChild(b); }
+  b.replaceChildren(el('p', 'gs-globo-tit', titulo), el('p', 'gs-globo-tot', g.total), ...g.lineas.map((t) => el('p', 'gs-globo-l', t)));
+  b.classList.add('ver');
+  const r = celda.getBoundingClientRect(), w = b.offsetWidth, h = b.offsetHeight;
+  let top = r.top - h - 8, abajo = false; if (top < 8) { top = r.bottom + 8; abajo = true; }
+  b.classList.toggle('abajo', abajo);
+  b.style.top = `${top}px`; b.style.left = `${Math.max(8, Math.min(r.left + r.width / 2 - w / 2, window.innerWidth - w - 8))}px`;
+};
+ERP.ocultarGlobo = () => { const b = document.getElementById('gs-globo'); if (b) b.classList.remove('ver'); };
+window.addEventListener('scroll', () => ERP.ocultarGlobo(), true);
 const mesActual = () => dash.params().cal_mes || hoy().slice(0, 7);
 dash.draw('cal_titulo', (e) => { const [y, m] = mesActual().split('-'); e.textContent = `${['Enero', 'Febrero', 'Marzo', 'Abril', 'Mayo', 'Junio', 'Julio', 'Agosto', 'Septiembre', 'Octubre', 'Noviembre', 'Diciembre'][Number(m) - 1]} ${y}`; });
 dash.draw('cal_cheques', (cont) => {
   const d = dash.data('cheques_todos');
   if (d.status !== 'ok' || !Array.isArray(d.data)) { cont.textContent = d.status === 'error' ? 'No se pudo leer la base de cheques.' : '—'; return; }
   const mes = mesActual();
-  const ev = {}, tot = {};
+  const ev = {}, tot = {}, det = {};
   window.ERP_FILTRO_CH(d.data).filter((r) => (r.fecha_debito || '').slice(0, 7) === mes).sort((a, b) => b.importe - a.importe).forEach((r) => {
     (ev[r.fecha_debito] ??= []).push({ c: colorCheque(r), t: `${window.SP.m(r.importe).replace('$ ', '$')} ${r.beneficiario && r.beneficiario !== '(sin dato)' ? r.beneficiario : r.empresa || ''}` });
-    if (r.estado !== 'Anulado') tot[r.fecha_debito] = (tot[r.fecha_debito] || 0) + (Number(r.importe) || 0);
+    if (r.estado === 'Anulado') return;
+    const imp = Number(r.importe) || 0;
+    tot[r.fecha_debito] = (tot[r.fecha_debito] || 0) + imp;
+    const o = (det[r.fecha_debito] ??= { n: 0, pend: 0, bancos: {} });
+    o.n += 1; if (['Emitido', 'Entregado', 'Planificado', 'Pendiente de cobro'].includes(r.estado)) o.pend += imp;
+    const bk = r.banco || 'Sin banco'; o.bancos[bk] = (o.bancos[bk] || 0) + imp;
   });
+  // globito al pasar sobre el día: total, cantidad, pendiente y por banco
+  const globo = Object.fromEntries(Object.entries(det).map(([k, o]) => [k, {
+    total: `Total del día: ${window.SP.$(tot[k])}`,
+    lineas: [`${o.n} ${o.n === 1 ? 'cheque' : 'cheques'}${o.pend ? ` · pendiente de débito ${window.SP.$(o.pend)}` : ''}`,
+      ...Object.entries(o.bancos).sort((a, b) => b[1] - a[1]).slice(0, 4).map(([bk, v]) => `${bk}: ${window.SP.$(v)}`)],
+  }]));
   Object.keys(tot).forEach((k) => { tot[k] = `Total ${window.SP.m(tot[k])}`; });
-  ERP.calendario(cont, mes, ev, { sel: ERP.diaSel, total: tot, onClick: (iso) => { ERP.diaSel = iso; dash.draw('cal_cheques'); dash.draw('cal_dia'); dash.draw('cal_dia_tit'); document.querySelectorAll('#cal-dia-card').forEach((x) => x.scrollIntoView({ behavior: 'smooth', block: 'nearest' })); } });
+  ERP.calendario(cont, mes, ev, { sel: ERP.diaSel, total: tot, globo, onClick: (iso) => { ERP.diaSel = iso; dash.draw('cal_cheques'); dash.draw('cal_dia'); dash.draw('cal_dia_tit'); document.querySelectorAll('#cal-dia-card').forEach((x) => x.scrollIntoView({ behavior: 'smooth', block: 'nearest' })); } });
 });
 dash.draw('cal_dia_tit', (e) => { e.textContent = ERP.diaSel ? fmtF(ERP.diaSel) : 'Elegí un día del calendario'; });
 dash.draw('cal_dia', (ul) => {
