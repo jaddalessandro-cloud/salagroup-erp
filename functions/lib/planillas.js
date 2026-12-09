@@ -158,3 +158,40 @@ export const leerCheques = async (buffer) => {
   }
   return filas;
 };
+
+/**
+ * Lista de clientes (o proveedores) en Excel. Acepta una sola columna de nombres o una tabla con
+ * encabezados (razón social / cliente / nombre, CUIT, teléfono, email, domicilio, contacto, observaciones).
+ */
+const sinTildes = (s) => String(s || '').normalize('NFD').replace(/[̀-ͯ]/g, '').toUpperCase();
+export const claveNombre = (s) => sinTildes(s).replace(/[^A-Z0-9 ]+/g, ' ').split(/\s+/).filter(Boolean).sort().join(' ');
+export const leerListaTerceros = async (buffer) => {
+  const wb = new ExcelJS.Workbook();
+  await wb.xlsx.load(buffer);
+  const ws = wb.worksheets.find((w) => w.actualRowCount > 0) || wb.worksheets[0];
+  if (!ws) return [];
+  const filas = [];
+  ws.eachRow({ includeEmpty: false }, (row) => filas.push(row));
+  // ¿la primera fila con texto es un encabezado?
+  const campos = { razon_social: /^(razon social|cliente|clientes|nombre|apellido y nombre|denominacion|proveedor)$/, cuit: /^(cuit|cuil|dni|cuit\/dni)$/, telefono: /^(tel|telefono|celular|whatsapp)$/, email: /^(email|e-mail|mail|correo)$/, domicilio: /^(domicilio|direccion)$/, contacto: /^contacto$/, observaciones: /^(observaciones|obs|notas?)$/ };
+  let col = null, desde = 0;
+  for (let i = 0; i < Math.min(5, filas.length) && !col; i++) {
+    const m = {};
+    filas[i].eachCell((c, n) => { const t = sinTildes(txt(c.value)).toLowerCase().trim(); Object.entries(campos).forEach(([k, re]) => { if (re.test(t) && !m[k]) m[k] = n; }); });
+    if (m.razon_social) { col = m; desde = i + 1; }
+  }
+  if (!col) col = { razon_social: 1 };
+  const out = []; const vistos = new Set();
+  filas.slice(desde).forEach((row) => {
+    const v = (k) => (col[k] ? txt(row.getCell(col[k]).value) : '');
+    const nombre = v('razon_social').replace(/\s+/g, ' ').trim();
+    if (!nombre || /^[.\-_ ]+$/.test(nombre)) return;
+    const clave = claveNombre(nombre);
+    if (!clave || vistos.has(clave)) return;
+    vistos.add(clave);
+    const r = { razon_social: nombre };
+    ['cuit', 'telefono', 'email', 'domicilio', 'contacto', 'observaciones'].forEach((k) => { const x = v(k); if (x) r[k] = x; });
+    out.push(r);
+  });
+  return out;
+};

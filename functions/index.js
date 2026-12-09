@@ -18,7 +18,7 @@ import { logger } from 'firebase-functions';
 import { randomInt } from 'node:crypto';
 import { DOMINIO, PERFILES, normalizarUsuario, errorUsuario, validarClave, claveProvisoria, perfilNombre } from './lib/reglas.js';
 import { recorrerCarpeta, partirFilas } from './lib/drive.js';
-import { leerPlanesDePago, leerSituacion, leerCheques } from './lib/planillas.js';
+import { leerPlanesDePago, leerSituacion, leerCheques, leerListaTerceros, claveNombre } from './lib/planillas.js';
 import { leerComprobante, TIPOS_ADMITIDOS, MODELO } from './lib/lectura.js';
 
 initializeApp();
@@ -357,4 +357,34 @@ export const probarLecturaIA = onCall({ timeoutSeconds: 180 }, async (req) => {
     await db.doc('sistema/ia').set({ prueba_ok: false, prueba: FieldValue.serverTimestamp(), error: he.message, detalle: `${(e && e.status) || ''} ${String((e && e.message) || e)}`.slice(0, 300) }, { merge: true });
     throw he;
   }
+});
+
+/* ---------- alta masiva de clientes o proveedores desde un Excel (solo Administrador) ---------- */
+const ESTACIONES = ['Shell', 'YPF', 'Tolosa', 'Olmos', 'Grupo'];
+export const importarTerceros = onCall({ timeoutSeconds: 120, memory: '512MiB' }, async (req) => {
+  exigirAdmin(req);
+  const { datos, coleccion, estacion, archivo } = req.data || {};
+  if (!['clientes', 'proveedores'].includes(coleccion)) throw new HttpsError('invalid-argument', 'Elegí si son clientes o proveedores.');
+  if (!ESTACIONES.includes(estacion)) throw new HttpsError('invalid-argument', 'Elegí la estación.');
+  if (typeof datos !== 'string' || datos.length > 14e6) throw new HttpsError('invalid-argument', 'El archivo no es válido o es demasiado grande.');
+  let lista;
+  try { lista = await leerListaTerceros(Buffer.from(datos, 'base64')); } catch { throw new HttpsError('invalid-argument', 'No se pudo leer el Excel (tiene que ser .xlsx).'); }
+  if (!lista.length) throw new HttpsError('invalid-argument', 'El Excel no tiene nombres para cargar.');
+  const ref = db.collection('data').doc('erp').collection(coleccion);
+  const existentes = (await ref.get()).docs.map((d) => ({ id: d.id, ...d.data() }));
+  const ya = new Set(existentes.filter((r) => !r.estacion || r.estacion === estacion || estacion === 'Grupo').map((r) => claveNombre(r.razon_social)));
+  const pref = `${coleccion === 'clientes' ? 'CLI' : 'PRV'}-${claveNombre(estacion).replace(/\s+/g, '').slice(0, 8)}-`;
+  let n = existentes.reduce((m, r) => (r.id.startsWith(pref) ? Math.max(m, Number(r.id.slice(pref.length)) || 0) : m), 0);
+  const ahora = new Date().toISOString();
+  const nuevos = lista.filter((r) => !ya.has(claveNombre(r.razon_social)));
+  const nombreArch = String(archivo || 'Excel').replace(/[^\w .()-]/g, '').slice(0, 80);
+  for (let i = 0; i < nuevos.length; i += 400) {
+    const lote = db.batch();
+    nuevos.slice(i, i + 400).forEach((r) => {
+      n += 1;
+      lote.set(ref.doc(`${pref}${String(n).padStart(3, '0')}`), { ...r, estacion, ...(coleccion === 'clientes' ? { condiciones: 'Cuenta corriente' } : {}), estado: 'Activo', observaciones: r.observaciones || `Importado de ${nombreArch}`, creado: ahora, modificado: ahora });
+    });
+    await lote.commit();
+  }
+  return { leidos: lista.length, cargados: nuevos.length, repetidos: lista.length - nuevos.length };
 });

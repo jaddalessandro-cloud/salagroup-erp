@@ -119,3 +119,15 @@ test('lectura de comprobantes por Vertex AI', async () => {
   const r = await leerComprobante({ cliente, via: 'vertex', datos: 'A', tipo: 'image/jpeg', destino: 'cheques_reg' });
   assert.equal(r.datos.total, 500); assert.equal(pedido.fallbacks, undefined); assert.equal(pedido.betas, undefined);
 });
+test('lista de clientes en Excel', async () => {
+  const { default: ExcelJS } = await import('exceljs');
+  const { leerListaTerceros } = await import('../lib/planillas.js');
+  const wb = new ExcelJS.Workbook(); const ws = wb.addWorksheet('Hoja1');
+  ['..', 'PEREZ JUAN', 'JUAN PEREZ', 'Gómez Ana', '  ', 'TRANSPORTES SUR'].forEach((x) => ws.addRow([x]));
+  const r = await leerListaTerceros(await wb.xlsx.writeBuffer());
+  assert.deepEqual(r.map((x) => x.razon_social), ['PEREZ JUAN', 'Gómez Ana', 'TRANSPORTES SUR']);
+  const wb2 = new ExcelJS.Workbook(); const w2 = wb2.addWorksheet('Clientes');
+  w2.addRow(['Cliente', 'CUIT', 'Teléfono']); w2.addRow(['Acme SA', '30-11111111-1', '221 555']);
+  const r2 = await leerListaTerceros(await wb2.xlsx.writeBuffer());
+  assert.deepEqual(r2, [{ razon_social: 'Acme SA', cuit: '30-11111111-1', telefono: '221 555' }]);
+});

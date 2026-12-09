@@ -73,6 +73,17 @@
 <div class="sp-card sp-tw"><h3>Accesos</h3><table class="sp-table gs-left"><thead><tr><th>Fecha</th><th>Persona</th><th>Evento</th><th>Detalle</th><th>IP</th></tr></thead><tbody id="acc-filas"></tbody></table></div>
 <div class="sp-card sp-tw"><h3>Auditoría de cambios</h3><table class="sp-table gs-left"><thead><tr><th>Fecha</th><th>Persona</th><th>Acción</th><th>Registro</th><th>Campos</th></tr></thead><tbody id="aud-filas"></tbody></table></div>
 </div>
+<h2>Cargar clientes o proveedores desde Excel</h2>
+<form class="sp-card" id="ter-form">
+<div class="gs-fields">
+<label>Qué son<select name="coleccion"><option value="clientes">Clientes</option><option value="proveedores">Proveedores</option></select></label>
+<label>Estación<select name="estacion"><option>Shell</option><option>YPF</option><option>Tolosa</option><option>Olmos</option><option>Grupo</option></select></label>
+<label class="gs-wide">Planilla (.xlsx)<input type="file" accept=".xlsx,application/vnd.openxmlformats-officedocument.spreadsheetml.sheet" required></label>
+</div>
+<button type="submit" class="gs-btn">Cargar</button>
+<p class="us-msg" id="ter-msg" role="status" hidden></p>
+<p class="sp-note">Toma la columna de nombres (o «Razón social / Cliente / Nombre» si tiene encabezados, junto con CUIT, teléfono, email y domicilio si están). No repite nombres que ya estén cargados, aunque estén escritos al revés (por ejemplo «Barragan Abel» y «Abel Barragan»).</p>
+</form>
 <h2>Importar datos</h2>
 <form class="sp-card" id="imp-form">
 <div class="gs-fields"><label class="gs-wide">Paquete de datos (.json)<input type="file" accept="application/json,.json" required></label></div>

@@ -132,6 +132,25 @@ export function montarPaneles(ctx, datos, user, role, acciones) {
     }, () => {});
   }
 
+  /* clientes o proveedores desde un Excel */
+  document.querySelectorAll('#ter-form').forEach((f) => f.addEventListener('submit', async (ev) => {
+    ev.preventDefault();
+    const archivo = f.querySelector('input[type="file"]').files[0];
+    if (!archivo) { msg('#ter-msg', 'Elegí la planilla.', 'err'); return; }
+    if (archivo.size > 10e6) { msg('#ter-msg', 'La planilla es demasiado grande (máximo 10 MB).', 'err'); return; }
+    const b = f.querySelector('button[type="submit"]'); b.disabled = true;
+    msg('#ter-msg', 'Leyendo la planilla…');
+    try {
+      const bytes = new Uint8Array(await archivo.arrayBuffer()); let bin = '';
+      for (let i = 0; i < bytes.length; i += 0x8000) bin += String.fromCharCode(...bytes.subarray(i, i + 0x8000));
+      const col = f.elements.namedItem('coleccion').value; const est = f.elements.namedItem('estacion').value;
+      const r = await ctx.llamar('importarTerceros')({ datos: btoa(bin), coleccion: col, estacion: est, archivo: archivo.name });
+      const que = col === 'clientes' ? 'clientes' : 'proveedores';
+      msg('#ter-msg', `Listo: ${r.cargados} ${que} nuevos de ${est}${r.repetidos ? ` (${r.repetidos} ya estaban cargados)` : ''}. Los ves en Administración → ${col === 'clientes' ? 'Clientes' : 'Proveedores'}, con la estación ${est} o Grupo elegida arriba.`, 'ok');
+      f.reset();
+    } catch (e) { msg('#ter-msg', textoError(e), 'err'); } finally { b.disabled = false; }
+  }));
+
   /* importar y descargar datos (solo Administrador) */
   document.querySelectorAll('#imp-form').forEach((f) => f.addEventListener('submit', async (ev) => {
     ev.preventDefault();
