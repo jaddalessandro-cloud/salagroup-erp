@@ -151,6 +151,34 @@ export function montarPaneles(ctx, datos, user, role, acciones) {
     } catch (e) { msg('#ter-msg', textoError(e), 'err'); } finally { b.disabled = false; }
   }));
 
+  /* botón «Cargar desde Excel» dentro de Clientes y Proveedores */
+  const EST_DE = { shell: 'Shell', ypf: 'YPF', tolosa: 'Tolosa', olmos: 'Olmos' };
+  if (admin) [['form-cli', 'clientes'], ['form-prv', 'proveedores']].forEach(([id, col]) => {
+    const form = document.getElementById(id); if (!form || form.previousElementSibling?.classList.contains('gs-xls')) return;
+    const barra = el('div', 'sp-card gs-xls');
+    const sel = el('select'); ['Shell', 'YPF', 'Tolosa', 'Olmos', 'Grupo'].forEach((x) => sel.append(new Option(x, x)));
+    const inp = el('input'); inp.type = 'file'; inp.accept = '.xlsx'; inp.style.display = 'none';
+    const btn = el('button', 'gs-btn', `Cargar ${col} desde Excel`); btn.type = 'button';
+    const est = el('label', null, 'Estación '); est.append(sel);
+    const m = el('p', 'us-msg'); m.style.display = 'none';
+    const ayuda = el('span', 'sp-note', ' Subí la planilla (.xlsx) con la lista de nombres; no repite los que ya están cargados.');
+    barra.append(btn, ' ', est, ayuda, inp, m);
+    form.before(barra);
+    const decir = (t, cls) => { m.style.display = ''; m.className = `us-msg${cls ? ` ${cls}` : ''}`; m.textContent = t; };
+    btn.addEventListener('click', () => { sel.value = EST_DE[(window.dash.params() || {}).emp] || sel.value; inp.click(); });
+    inp.addEventListener('change', async () => {
+      const archivo = inp.files[0]; inp.value = ''; if (!archivo) return;
+      if (archivo.size > 10e6) { decir('La planilla es demasiado grande (máximo 10 MB).', 'err'); return; }
+      btn.disabled = true; decir(`Leyendo «${archivo.name}»…`);
+      try {
+        const bytes = new Uint8Array(await archivo.arrayBuffer()); let bin = '';
+        for (let i = 0; i < bytes.length; i += 0x8000) bin += String.fromCharCode(...bytes.subarray(i, i + 0x8000));
+        const r = await ctx.llamar('importarTerceros')({ datos: btoa(bin), coleccion: col, estacion: sel.value, archivo: archivo.name });
+        decir(`Listo: ${r.cargados} ${col} nuevos de ${sel.value}${r.repetidos ? ` (${r.repetidos} ya estaban cargados)` : ''}.`, 'ok');
+      } catch (e) { decir(textoError(e), 'err'); } finally { btn.disabled = false; }
+    });
+  });
+
   /* importar y descargar datos (solo Administrador) */
   document.querySelectorAll('#imp-form').forEach((f) => f.addEventListener('submit', async (ev) => {
     ev.preventDefault();
