@@ -137,6 +137,21 @@
       c.tabIndex = 0; c.setAttribute('role', 'button');
       const elegir = () => { diaSel = iso; abierta = null; redibujar(true); };
       c.onclick = elegir; c.onkeydown = (ev) => { if (ev.key === 'Enter') elegir(); };
+      // globito al pasar sobre el día: total, cuotas, pagado y pendiente, por empresa
+      if (evs.length && ERP.mostrarGlobo) {
+        const total = evs.reduce((a, q) => a + q.importe + q.intereses, 0);
+        const pagado = evs.reduce((a, q) => a + q.pagado + q.intereses, 0), saldo = evs.reduce((a, q) => a + q.saldo, 0);
+        const intereses = evs.reduce((a, q) => a + q.intereses, 0);
+        const porEmp = {}; evs.forEach((q) => { const k = q.empresa || q.estacion || q.acreedor || 'Otros'; porEmp[k] = (porEmp[k] || 0) + q.importe; });
+        const g = { total: `Total del día: ${$(total)}`, lineas: [
+          `${evs.length} ${evs.length === 1 ? 'cuota' : 'cuotas'}${saldo > 0 ? ` · pendiente ${$(saldo)}` : ' · todo pagado'}`,
+          ...(pagado > 0 ? [`Pagado ${$(pagado)}${intereses > 0 ? ` (intereses ${$(intereses)})` : ''}`] : []),
+          ...Object.entries(porEmp).sort((a, b) => b[1] - a[1]).slice(0, 4).map(([k, v]) => `${k}: ${$(v)}`),
+        ] };
+        const ver = () => ERP.mostrarGlobo(c, ff(iso), g);
+        c.addEventListener('mouseenter', ver); c.addEventListener('focus', ver);
+        c.addEventListener('mouseleave', () => ERP.ocultarGlobo()); c.addEventListener('blur', () => ERP.ocultarGlobo());
+      }
       grid.appendChild(c);
     }
     cont.replaceChildren(grid);
