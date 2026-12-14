@@ -11,7 +11,7 @@ ERP.diaSel = null; ERP.cumMes = null;
 
 const MODS_PERFIL = window.ERP_MODS_PERFIL = {
   Administrador: null, Gerencia: null, Consulta: null,
-  'Administración': ['dash', 'fin', 'teso', 'adm', 'docs', 'pry', 'cfg'],
+  'Administración': ['dash', 'fin', 'teso', 'adm', 'com', 'docs', 'pry', 'cfg'],
   Finanzas: ['dash', 'fin', 'teso', 'com', 'docs', 'adm', 'pry'],
   'Tesorería': ['dash', 'teso', 'fin', 'docs'],
   'Recursos Humanos': ['dash', 'rrhh', 'adm', 'docs'],

@@ -512,7 +512,7 @@ dash.calc('alertas', {
       if (!iso || iso > lim) return;
       out.push({ nivel: iso < hoy ? 'alta' : 'media', modulo, fecha: iso, u: u || uni(texto), texto: `${texto} · ${iso < hoy ? 'venció el' : 'vence el'} ${f(iso)}${extra || ''}` });
     };
-    venc.filter((r) => r.estado !== 'Cumplido').forEach((r) => fecha('Vencimientos', r.fecha, `${r.titulo} (${r.estacion || 'Grupo'})`, '', uni(r.estacion)));
+    venc.filter((r) => r.estado !== 'Cumplido').forEach((r) => fecha('Vencimientos', r.fecha, `${r.titulo || r.concepto || r.tipo || 'Vencimiento'} (${r.estacion || 'Grupo'})`, '', uni(r.estacion)));
     cuentas.filter((r) => r.estado !== 'Saldado' && !/anulad/i.test(r.estado || '') && !repite(r)).forEach((r) => fecha(r.tipo === 'Cobrar' ? 'Por cobrar' : 'Por pagar', r.vencimiento, `${r.tercero} ${r.comprobante || ''}`.trim(), '', uni(r.estacion)));
     flota.forEach((r) => { fecha('Flota', r.vto_vtv, `VTV ${r.dominio}`, '', uni(r.estacion)); fecha('Flota', r.vto_seguro, `Seguro ${r.dominio}`, '', uni(r.estacion)); });
     deudas.forEach((r) => {

@@ -119,6 +119,24 @@ test('lectura de comprobantes por Vertex AI', async () => {
   const r = await leerComprobante({ cliente, via: 'vertex', datos: 'A', tipo: 'image/jpeg', destino: 'cheques_reg' });
   assert.equal(r.datos.total, 500); assert.equal(pedido.fallbacks, undefined); assert.equal(pedido.betas, undefined);
 });
+test('lectura por Vertex AI: sin cupo en el modelo principal prueba los otros', async () => {
+  const { leerComprobante, MODELOS_VERTEX, REGIONES_VERTEX } = await import('../lib/lectura.js');
+  const pedidos = [];
+  const crear = ({ region }) => ({ messages: { create: async (p) => {
+    pedidos.push(`${p.model}@${region}`);
+    if (p.model !== MODELOS_VERTEX[1]) throw Object.assign(new Error('Quota exceeded for aiplatform base model'), { status: 429 });
+    return { stop_reason: 'end_turn', model: p.model, content: [{ type: 'text', text: '{"tipo_documento":"factura"}' }], usage: { input_tokens: 1, output_tokens: 1 } };
+  } } });
+  const r = await leerComprobante({ via: 'vertex', crear, proyecto: 'demo', datos: 'A', tipo: 'image/png', destino: 'auto' });
+  assert.equal(r.uso.modelo, MODELOS_VERTEX[1]);
+  assert.equal(pedidos.length, REGIONES_VERTEX.length + 1); // todas las regiones del principal y la primera del segundo
+  // si ninguno tiene cupo, el error que llega es el del modelo principal
+  const nada = () => ({ messages: { create: async (p) => { throw Object.assign(new Error(`Quota exceeded for aiplatform base model ${p.model}`), { status: 429 }); } } });
+  await assert.rejects(leerComprobante({ via: 'vertex', crear: nada, proyecto: 'demo', datos: 'A', tipo: 'image/png' }), (e) => e.message.includes(MODELOS_VERTEX[0]));
+  // un error que no es de cupo corta enseguida
+  let n = 0; const roto = () => ({ messages: { create: async () => { n += 1; throw Object.assign(new Error('bad request'), { status: 400 }); } } });
+  await assert.rejects(leerComprobante({ via: 'vertex', crear: roto, proyecto: 'demo', datos: 'A', tipo: 'image/png' })); assert.equal(n, 1);
+});
 test('lista de clientes en Excel', async () => {
   const { default: ExcelJS } = await import('exceljs');
   const { leerListaTerceros } = await import('../lib/planillas.js');

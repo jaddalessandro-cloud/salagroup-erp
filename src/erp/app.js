@@ -727,21 +727,6 @@ const SP_ALERTA_EN = (a) => {
   if (u === 'tolosa' || u === 'olmos') return a.u === u || a.u === 'alvemem';
   return a.u === u;
 };
-dash.draw('lst_alertas', (ul) => {
-  const d0 = dash.data('alertas');
-  const d = d0.status === 'ok' && Array.isArray(d0.data) ? { ...d0, data: d0.data.filter(SP_ALERTA_EN) } : d0;
-  if (d.status !== 'ok' || !Array.isArray(d.data)) {
-    const li = document.createElement('li'); li.textContent = d.status === 'error' ? 'No se pudieron calcular las alertas.' : '—'; ul.replaceChildren(li); return;
-  }
-  if (!d.data.length) { const li = document.createElement('li'); li.className = 'ok'; li.textContent = 'Sin alertas: no hay vencimientos en los próximos 30 días ni desvíos detectados.'; ul.replaceChildren(li); return; }
-  ul.replaceChildren(...d.data.map((r, i) => {
-    const li = document.createElement('li'); li.className = r.nivel;
-    li.setAttribute('data-source', 'alertas'); li.setAttribute('data-row', String(i)); li.setAttribute('data-field', 'texto');
-    const m = document.createElement('span'); m.className = 'm'; m.textContent = r.modulo;
-    const t = document.createElement('span'); t.textContent = r.texto;
-    li.append(m, t); return li;
-  }));
-});
 
 const spFecha = (iso) => (typeof iso === 'string' && /^\d{4}-\d{2}-\d{2}/.test(iso)) ? `${iso.slice(8, 10)}/${iso.slice(5, 7)}/${iso.slice(0, 4)}` : (iso || '');
 dash.draw('ch_embudo', (el) => {

@@ -71,7 +71,6 @@
   .gs-alerts li.media::before { background: var(--color-warn); }
   .gs-alerts li.ok::before { background: var(--color-ok); }
   .gs-alerts .m { color: var(--color-fg-muted); font-weight: 700; margin-right: 4px; }
-  .gs-quick { display: grid; grid-template-columns: repeat(auto-fill, minmax(150px, 1fr)); gap: 6px; }
   .gs-go { font: inherit; font-family: var(--sp-font); font-size: var(--cds-font-size-caption); text-align: left; padding: 10px 12px; border-radius: 8px; border: 1px solid var(--color-border-line); background: var(--color-bg); color: var(--color-fg); cursor: pointer; }
   .gs-go:hover { border-color: var(--sp-acc); background: var(--sp-acc-soft); }
 
@@ -309,10 +308,6 @@
 .gs-ubic { display: flex; align-items: center; gap: 12px; flex-wrap: wrap; }
 .gs-uni-chip { font-size: var(--cds-font-size-caption); padding: 3px 10px; border-radius: 999px; background: var(--sp-acc-soft); color: var(--color-fg); }
 .gs-uni-chip b { color: var(--sg-ink, #0B1F3A); }
-.gs-areas { display: grid; grid-template-columns: repeat(auto-fill, minmax(190px, 1fr)); gap: 8px; margin-bottom: var(--cds-gap-md); }
-.gs-area { display: flex; align-items: center; gap: 10px; text-align: left; font: inherit; font-family: var(--sp-font); font-size: 14px; font-weight: 700; padding: 12px 14px; border-radius: 10px; border: 0; background: var(--sg-ink, #0B1F3A); color: #DDE6EE; cursor: pointer; }
-.gs-area svg { width: 20px; height: 20px; fill: none; stroke: currentColor; stroke-width: 1.7; stroke-linecap: round; stroke-linejoin: round; flex: none; }
-.gs-area:hover { background: var(--sg-sky, #4FB3E8); color: #0B1F3A; }
 .gs-kpi { position: relative; text-align: left; font: inherit; font-family: var(--sp-font); color: var(--color-fg); cursor: pointer; width: 100%; }
 .gs-kpi:hover { border-color: var(--sp-acc); }
 .gs-kpi::after { background: var(--st-gris) !important; }
@@ -347,11 +342,6 @@ tbody[data-ds] td:first-child { cursor: pointer; color: var(--sp-acc); font-weig
 .gs-kpi .k { padding-right: 16px; }
 
 /* ================= etapa 3: tableros uniformes, fechas, bienvenida y saludo ================= */
-.gs-areas { grid-template-columns: repeat(3, minmax(0, 1fr)) !important; gap: 14px !important; }
-.gs-area { min-height: 112px; flex-direction: column; justify-content: center; align-items: center !important; text-align: center !important; gap: 10px !important; font-size: 16px !important; padding: 18px 14px !important; border-radius: 12px !important; }
-.gs-area svg { width: 32px !important; height: 32px !important; }
-@container (max-width: 760px) { .gs-areas { grid-template-columns: repeat(2, minmax(0, 1fr)) !important; } .gs-area { min-height: 96px; font-size: 14px !important; } }
-@container (max-width: 420px) { .gs-areas { grid-template-columns: minmax(0, 1fr) !important; } }
 .gs-todo { font-weight: 800; letter-spacing: .04em; }
 .gs-bar-nota { margin: 0 0 0 6px; }
 .gs-bar input[type="date"] { padding: 4px 8px; }

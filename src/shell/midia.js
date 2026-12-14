@@ -1,7 +1,7 @@
 /**
  * «Tu día»: panel de inicio pensado para la tarea diaria.
- * Responde tres preguntas en una mirada: ¿qué tengo que resolver?, ¿cuánta plata entra y sale en las próximas dos semanas?
- * y ¿cómo cargo lo de siempre? Solo lee datos que ya están en el sistema; no guarda nada.
+ * Responde dos preguntas en una mirada: ¿qué tengo que resolver? y ¿cuánta plata entra y sale en las próximas dos semanas?
+ Las cargas se hacen desde «Nueva operación». Solo lee datos que ya están en el sistema; no guarda nada.
  */
 const el = (tag, cls, txt) => { const e = document.createElement(tag); if (cls) e.className = cls; if (txt != null) e.textContent = txt; return e; };
 const filas = (id) => { const d = window.dash.data(id); return d && d.status === 'ok' && Array.isArray(d.data) ? d.data : []; };
@@ -25,10 +25,6 @@ const ICO = {
 const MOD_SUB = { Vencimientos: 'adm-venc', 'Por cobrar': 'fin-ctas', 'Por pagar': 'fin-ctas', Cheques: 'fin-chcal', Deuda: 'fin-deudas', Rentabilidad: 'fin-resultados', Planes: 'fin-planes', Flota: 'flota-unid' };
 
 const ir = (sub) => { const E = window.ERP; if (E && E.abrir) E.abrir((E.modDe && E.modDe(sub)) || null, sub, true); };
-const nuevo = (texto) => {
-  const op = [...document.querySelectorAll('.r-nuevo-op')].find((b) => b.textContent.trim() === texto);
-  if (op) op.click();
-};
 
 /** Movimientos pendientes (lo que entra y lo que sale) de la unidad elegida. */
 const movimientos = () => {
@@ -115,7 +111,6 @@ export function montarMiDia(role) {
   const ancla = dash.querySelector('.gs-unidad') || dash.querySelector('.gs-head');
   const box = el('section', 'md'); box.dataset.draw = 'md_dia'; box.setAttribute('aria-label', 'Tu día');
   ancla.after(box);
-  const puede = role !== 'consulta';
 
   window.dash.draw('md_dia', (box) => {
     const hoy = window.SP_HOY(), en7 = window.SP_MAS_DIAS(hoy, 7);
@@ -147,15 +142,6 @@ export function montarMiDia(role) {
     else frase.append(el('b', 'md-verde', 'Todo al día'), ': no hay nada vencido');
     tx.append(frase);
     cab.append(tx);
-    if (puede && document.querySelector('.r-nuevo-op')) {
-      const r = el('div', 'md-rapidos'); r.setAttribute('aria-label', 'Cargar rápido');
-      [['Factura', 'Factura', ICO.cobrar], ['Desde foto', 'Factura desde una foto', 'M4 8h3l2-3h6l2 3h3v11H4zM12 16a3 3 0 100-6 3 3 0 000 6'], ['Cheque', 'Cheque', ICO.cheque], ['Pago', 'Pago a proveedor', ICO.pagar], ['Cliente', 'Cliente', 'M4 21v-2a4 4 0 014-4h4a4 4 0 014 4v2M10 11a4 4 0 100-8 4 4 0 000 8']].forEach(([t, op, ico]) => {
-        const b = el('button', 'md-rap'); b.type = 'button'; b.title = `Cargar ${op.toLowerCase()}`; b.innerHTML = `${SVG(ico)}<span></span>`; b.querySelector('span').textContent = t;
-        b.addEventListener('click', () => nuevo(op)); r.append(b);
-      });
-      cab.append(r);
-    }
-
     /* cuatro tarjetas de acción */
     const tiles = el('div', 'md-tiles');
     tiles.append(
@@ -204,8 +190,8 @@ export function montarMiDia(role) {
     });
     lista.append(ul);
     if (alertas.length > orden.length) {
-      const b = el('button', 'md-todas', `Ver las ${alertas.length} alertas →`); b.type = 'button';
-      b.addEventListener('click', () => document.getElementById('alertas')?.scrollIntoView({ behavior: 'smooth', block: 'start' }));
+      const b = el('button', 'md-todas', 'Ver todos los avisos →'); b.type = 'button';
+      b.addEventListener('click', () => ir('adm-notif'));
       lista.append(b);
     }
 

@@ -363,7 +363,7 @@ const errorIA = (e) => {
   logger.warn('Lectura de comprobante', { status: st, msg: txt.slice(0, 300) });
   if (st === 401) return new HttpsError('failed-precondition', 'La clave de la API de Claude no es válida. Cargá una nueva en Configuración, o quitala para usar Google Cloud.');
   if (/quota/i.test(txt) && /aiplatform|base model/i.test(txt)) {
-    return new HttpsError('resource-exhausted', `Google Cloud todavía no le asignó cupo a Claude en este proyecto. Pedí el aumento (una sola vez) en ${ENLACE_CUPO()} (en el filtro escribí «anthropic-claude-opus», marcá la fila de la región global, tocá «Editar cuotas» y pedí 10 por minuto). Google suele aprobarlo en horas.`);
+    return new HttpsError('resource-exhausted', `Google Cloud todavía no le asignó cupo a Claude en este proyecto. Pedí el aumento (una sola vez) en ${ENLACE_CUPO()} (en el filtro escribí «anthropic-claude-opus», marcá la fila de la región global, tocá «Editar cuotas» y pedí 10 por minuto). Google suele aprobarlo en horas. Para usarla ya mismo sin esperar a Google, cargá una clave propia de la API de Claude en Configuración → Lectura de comprobantes con IA.`);
   }
   if (st === 429) return new HttpsError('resource-exhausted', 'El servicio de lectura está ocupado. Probá de nuevo en un minuto.');
   if (/credit|billing|balance/i.test(txt)) return new HttpsError('failed-precondition', 'La cuenta de la API de Claude no tiene saldo.');
@@ -381,8 +381,8 @@ export const probarLecturaIA = onCall({ timeoutSeconds: 180 }, async (req) => {
   exigirAdmin(req);
   try {
     const r = await leerConIA({ datos: PIXEL, tipo: 'image/png', destino: '' });
-    await db.doc('sistema/ia').set({ prueba_ok: true, prueba: FieldValue.serverTimestamp(), via: r.via, error: null }, { merge: true });
-    return { ok: true, via: r.via };
+    await db.doc('sistema/ia').set({ prueba_ok: true, prueba: FieldValue.serverTimestamp(), via: r.via, modelo_usado: r.uso.modelo || null, error: null }, { merge: true });
+    return { ok: true, via: r.via, modelo: r.uso.modelo || null };
   } catch (e) {
     const he = errorIA(e);
     await db.doc('sistema/ia').set({ prueba_ok: false, prueba: FieldValue.serverTimestamp(), error: he.message, detalle: `${(e && e.status) || ''} ${String((e && e.message) || e)}`.slice(0, 300) }, { merge: true });

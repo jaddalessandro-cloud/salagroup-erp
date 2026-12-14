@@ -39,3 +39,44 @@ seguridad del sitio no admite recursos externos. Inter y Plus Jakarta Sans tiene
   «Unidad de negocio» repetidas en cada módulo.
 - Pestañas duplicadas ocultas con el menú desplegado.
 - Sin cambios en datos, cálculos, permisos ni funciones del servidor.
+
+## Simplificación (diciembre 2026)
+
+Objetivo: que cada cosa esté en un solo lugar y que el inicio sea un resumen corto.
+
+**Resumen (antes «Centro de control»).** Queda en cuatro bloques: la frase del día, cuatro tarjetas de acción
+(cheques a cubrir, cobros atrasados, pagos de la semana, vencimientos), el flujo de 14 días con «Para resolver primero»
+y cuatro indicadores del período (ventas netas, EBITDA, resultado neto, deuda bancaria). La barra de fechas no se muestra
+en el Resumen: el período se cambia desde Finanzas → Resultados y balance.
+
+Lo que salió del inicio no se eliminó del sistema; ya estaba (o pasó) a su módulo:
+
+| Salió del inicio | Dónde está |
+|---|---|
+| Botones «Tableros de gestión» | Menú lateral (eran un duplicado) |
+| «Accesos rápidos» | Menú lateral y buscador (Ctrl+K) |
+| Botones Factura / Desde foto / Cheque / Pago / Cliente | «Nueva operación» (barra superior) |
+| «Alertas y vencimientos» y «Avisos pendientes» | Campana y Configuración → Notificaciones (eran la misma lista tres veces) |
+| Cumpleaños | Recursos humanos → Cumpleaños y la campana |
+| Margen bruto | Finanzas → Resultados y balance |
+| Calificación bancaria disponible | Finanzas → Deudas y financiamiento |
+| Cheques pendientes de débito | Tesorería → Tablero y Cheques |
+| Planes ARCA y ARBA | Finanzas → Planes de pago |
+| EBITDA por empresa (dos gráficos) | Finanzas → Tablero |
+| Ventas netas por mes y empresa | Operativo → Operación del período |
+
+**Secciones que cambiaron de módulo** (mismas pantallas y datos, otra ubicación en el menú):
+
+- Cheques: de Finanzas a **Tesorería**.
+- Clientes: de Administración a **Comercial**, junto a Oportunidades (el CRM queda en un solo módulo).
+- Efecto en los perfiles de pantalla: «Administración» ahora incluye el módulo Comercial para conservar Clientes;
+  «Recursos Humanos» deja de ver Clientes. Los permisos del servidor (reglas) no cambiaron.
+
+**Subir un documento.** Una sola entrada para cargar desde una foto o PDF: «Nueva operación → Subir un documento»,
+arrastrar el archivo a cualquier parte de la pantalla o pegar una captura (Ctrl+V). El sistema lee el archivo con IA,
+reconoce el tipo (factura, cheque, orden de compra, comprobante de pago, recibo) y abre el formulario que corresponde
+ya completado, con el archivo adjunto. Nunca guarda solo: la persona revisa y toca Guardar. Si no reconoce el tipo,
+pregunta dónde cargarlo. El botón «Completar desde una foto o PDF» de cada formulario sigue igual.
+
+**Lectura con IA.** En Google Cloud (Vertex AI) se prueba primero `claude-opus-5-5` y, solo si Google no le asignó cupo,
+`claude-sonnet-5-5` y `claude-haiku-5-5`. Con clave propia de la API de Claude se usa siempre `claude-opus-5-5`.

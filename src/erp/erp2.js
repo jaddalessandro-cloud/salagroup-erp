@@ -76,7 +76,7 @@ dash.calc('drive_docs', {
       [/PRESTAMOS/, 'Deudas y financiamiento', 'Finanzas', 'fin-deudas'], [/PLANES AFIP|PLANES DE PAGO/, 'Planes de pago', 'Finanzas', 'fin-planes'], [/BANCO SANTA FE REQUISITOS/, 'Bancos', 'Finanzas', 'fin-deudas'],
       [/BALANCES|DDJJ|IVA|ESTATUTO|ESCRITURA|CESION/, 'Documentación societaria e impositiva', 'Administración', 'adm-soc'], [/BMW|MERCEDES/, 'Vehículos', 'Flota', 'flota-unid'],
       [/CARPETAS MEDICAS|DATOS PERSONALES|CUOTA ALIMENTARIA|CARTAS DOCUMENTO/, 'RRHH · confidencial', 'RRHH', 'rrhh-leg'], [/SUELDOS|FRANCOS|VACACIONES|ALTAS Y BAJAS|FONDOS FAL|PEDIDOS DE ROPA|EMPLEADOS/, 'Recursos humanos', 'RRHH', 'rrhh-leg'],
-      [/CUENTAS CORRIENTES MAYORISTAS|RECIBOS/, 'Clientes', 'Administración', 'adm-cli'], [/PROVEEDORES|BELPE|ANDREANI|FACTURAS/, 'Proveedores y facturas', 'Administración', 'adm-prov'], [/GASTOS FIJOS/, 'Egresos', 'Finanzas', 'fin-egresos'],
+      [/CUENTAS CORRIENTES MAYORISTAS|RECIBOS/, 'Clientes', 'Comercial', 'adm-cli'], [/PROVEEDORES|BELPE|ANDREANI|FACTURAS/, 'Proveedores y facturas', 'Administración', 'adm-prov'], [/GASTOS FIJOS/, 'Egresos', 'Finanzas', 'fin-egresos'],
       [/SECRETARIA DE ENERGIA|SEGURIDAD Y AMBIENTE/, 'Trámites y habilitaciones', 'Administración', 'adm-tra'], [/TIENDA/, 'Tienda', 'Comercial', 'com-tienda'], [/VENTAS COMB/, 'Ventas', 'Comercial', 'com-ventas'],
       [/YPF EN RUTA|CAMPUS|INCIDENCIAS|NLP|SISTEMA UNICO/, 'Operaciones', 'Operativo', 'ope-ot'],
     ];
@@ -695,7 +695,6 @@ dash.calc('kpis', {
     k('fin', 'Concepto con más gasto', (egr || [])[0] ? (egr || [])[0].total : 0, 'm', 'azul', 'fin-egresos', (egr || [])[0] ? `${egr[0].categoria} · ${window.SP.p(egr[0].participacion)}` : '', (egr || []).length);
     k('fin', 'Deuda financiera', tot.deuda_total || 0, 'm', tot.proximo_vto && dias(tot.proximo_vto) <= 30 ? 'amarillo' : 'azul', 'fin-deudas', tot.proximo_vto ? `próximo vencimiento ${tot.proximo_vto.split('-').reverse().join('/')}` : '', tot.operaciones || 0);
     k('fin', 'Compromisos próximos 90 días', p.compromisos_90 || 0, 'm', 'azul', 'teso-flujo', '', p.compromisos_90_n || 0);
-    k('fin', 'Cheques emitidos pendientes', d3.sum(chPend, (r) => n2(r.importe)), 'm', chVenc.length ? 'rojo' : ch7.length ? 'amarillo' : 'azul', 'fin-cheques', `${chPend.length} cheques · ${ch7.length} en 7 días`, chPend.length);
     /* Tesorería */
     k('teso', 'Saldos bancarios', p.bancos || 0, 'm', 'verde', 'teso-bancos', `${p.bancos_n || 0} cuentas`, p.bancos_n || 0);
     k('teso', 'Caja disponible', p.efectivo || 0, 'm', (p.efectivo || 0) < 0 ? 'rojo' : 'verde', 'teso-caja', '', p.efectivo_n || 0);
@@ -707,7 +706,7 @@ dash.calc('kpis', {
     const fU = (fac || []).filter((r) => U.enUnidad(r)); const fV = venceCol(fU, 'vence', ['Pagada', 'Cobrada']);
     k('adm', 'Facturas pendientes', fU.filter((r) => !['Pagada', 'Cobrada', 'Anulada'].includes(r.estado)).length, 'n', fV.color, 'adm-fac', `${fV.venc} vencidas · ${fV.prox} por vencer`, fU.length);
     k('adm', 'Proveedores registrados', (prov || []).length, 'n', 'azul', 'adm-prov', '', (prov || []).length);
-    k('adm', 'Clientes registrados', (cli || []).length, 'n', 'azul', 'adm-cli', '', (cli || []).length);
+    k('com', 'Clientes registrados', (cli || []).length, 'n', 'azul', 'adm-cli', '', (cli || []).length);
     const cV = venceCol((con || []).filter((r) => U.enUnidad(r)), 'fin', ['Renovado', 'Finalizado']);
     k('adm', 'Contratos por vencer o vencidos', cV.venc + cV.prox, 'n', cV.color, 'adm-con', `${cV.venc} vencidos`, (con || []).length);
     const vV = venceCol([...(venc || []), ...(seg || []).map((r) => ({ ...r, fecha: r.vigencia_hasta })), ...(soc || []).map((r) => ({ ...r, fecha: r.vence })), ...(tra || []).map((r) => ({ ...r, fecha: r.vence }))].filter((r) => U.enUnidad(r)), 'fecha', ['Cumplido', 'Renovada', 'Presentado', 'Finalizado']);
@@ -1159,7 +1158,7 @@ dash.draw('saludo', (el) => {
     if (!ext || !file) { err.forEach((m) => { m.hidden = false; }); return; }
     try { await E2.importarCSV(await file.text(), ext); form.reset(); ok.forEach((m) => { m.hidden = false; }); dash.setParams({ conc_ext: ext }); } catch { err.forEach((m) => { m.hidden = false; }); }
   }));
-  document.querySelectorAll('#btn-nuevo-cheque').forEach((b) => b.addEventListener('click', () => { E2.abrir('fin', 'fin-chcal', true); setTimeout(() => document.querySelectorAll('#form-cheque').forEach((f) => { f.reset(); f.scrollIntoView({ behavior: 'smooth', block: 'start' }); const s = f.elements.namedItem('estado'); if (s) s.value = 'Emitido'; }), 50); }));
+  document.querySelectorAll('#btn-nuevo-cheque').forEach((b) => b.addEventListener('click', () => { E2.abrir('teso', 'fin-chcal', true); setTimeout(() => document.querySelectorAll('#form-cheque').forEach((f) => { f.reset(); f.scrollIntoView({ behavior: 'smooth', block: 'start' }); const s = f.elements.namedItem('estado'); if (s) s.value = 'Emitido'; }), 50); }));
   /* ficha individual: clic en el código de cualquier tabla de registros */
   document.addEventListener('click', (ev) => {
     const td = ev.target.closest && ev.target.closest('tbody[data-ds] tr td:first-child');

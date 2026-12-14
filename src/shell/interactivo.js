@@ -12,8 +12,8 @@ const svg = (d) => `<svg viewBox="0 0 24 24" aria-hidden="true"><path d="${d}"/>
 const norm = (s) => String(s || '').normalize('NFD').replace(/[̀-ͯ]/g, '').toLowerCase();
 
 const NUEVOS = [
+  ['Subir un documento (foto o PDF)', null, null, 'M12 16V4M7 9l5-5 5 5M4 16v3a1 1 0 001 1h14a1 1 0 001-1v-3', 'subir'],
   ['Factura', 'adm-fac', 'facturas', 'M7 3h10v18l-2-1.5L13 21l-2-1.5L9 21l-2-1.5zM9 8h6M9 12h6'],
-  ['Factura desde una foto', 'adm-fac', 'facturas', 'M4 8h3l2-3h6l2 3h3v11H4zM12 16a3 3 0 100-6 3 3 0 000 6', 'foto'],
   ['Egreso', 'fin-egresos', 'egresos', 'M12 3v18M17 8l-5-5-5 5'],
   ['Cheque', 'fin-chcal', 'cheques_reg', 'M3 7h18v10H3zM6 13h6M15 11h3'],
   ['Orden de compra', 'compras-oc', 'ordenes_compra', 'M4 5h2l2 10h10l2-7H7M9 19a1 1 0 100 .1M17 19a1 1 0 100 .1'],
@@ -24,12 +24,12 @@ const NUEVOS = [
 ];
 
 const ir = (sub) => { const E = window.ERP; if (!E || !E.abrir) return; E.abrir((E.modDe && E.modDe(sub)) || null, sub, true); };
-const abrirFormulario = (sub, ds, foto) => {
+const abrirFormulario = (sub, ds, modo) => {
+  if (modo === 'subir') { if (window.ERP_SUBIR) window.ERP_SUBIR(); return; }
   ir(sub);
   setTimeout(() => {
     const f = document.querySelector(`form.gs-form[data-ds="${ds}"]`); if (!f) return;
     f.scrollIntoView({ behavior: 'smooth', block: 'start' });
-    if (foto) { const b = f.querySelector('.gs-ocr-btn'); if (b) b.click(); return; }
     const x = [...f.elements].find((e) => e.name && !e.name.startsWith('_') && e.type !== 'hidden' && !e.readOnly && e.offsetParent !== null);
     if (x) setTimeout(() => { if (!document.querySelector('.r-paleta:not([hidden])')) x.focus({ preventScroll: true }); }, 350);
   }, 160);
@@ -128,7 +128,7 @@ const montarBarra = (abrirBuscador, puedeCargar) => {
     const nuevo = el('button', 'gs-btn r-nuevo'); nuevo.type = 'button'; nuevo.innerHTML = `${svg('M12 5v14M5 12h14')}<span>Nueva operación</span>`;
     nuevo.setAttribute('aria-haspopup', 'menu'); nuevo.setAttribute('aria-expanded', 'false');
     const menu = el('div', 'r-nuevo-menu'); menu.hidden = true; menu.setAttribute('role', 'menu');
-    NUEVOS.forEach(([t, sub, ds, ico, foto]) => { const b = el('button', 'r-nuevo-op'); b.type = 'button'; b.setAttribute('role', 'menuitem'); b.innerHTML = `${svg(ico)}<span></span>`; b.querySelector('span').textContent = t; b.addEventListener('click', () => { menu.hidden = true; nuevo.setAttribute('aria-expanded', 'false'); abrirFormulario(sub, ds, foto); }); menu.appendChild(b); });
+    NUEVOS.filter(([, , , , modo]) => modo !== 'subir' || window.ERP_SUBIR).forEach(([t, sub, ds, ico, foto]) => { const b = el('button', 'r-nuevo-op'); b.type = 'button'; b.setAttribute('role', 'menuitem'); b.innerHTML = `${svg(ico)}<span></span>`; b.querySelector('span').textContent = t; if (foto === 'subir') b.classList.add('r-nuevo-dest'); b.addEventListener('click', () => { menu.hidden = true; nuevo.setAttribute('aria-expanded', 'false'); abrirFormulario(sub, ds, foto); }); menu.appendChild(b); });
     nuevo.addEventListener('click', (e) => { e.stopPropagation(); menu.hidden = !menu.hidden; nuevo.setAttribute('aria-expanded', String(!menu.hidden)); });
     document.addEventListener('click', () => { if (!menu.hidden) { menu.hidden = true; nuevo.setAttribute('aria-expanded', 'false'); } });
     w.append(nuevo, menu); zona.appendChild(w);

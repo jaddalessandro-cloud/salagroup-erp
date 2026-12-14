@@ -45,31 +45,36 @@ const PROMPT_DESTINO = {
   egresos: 'El documento debería ser un comprobante de un gasto o pago (factura, ticket, recibo o transferencia).',
   cheques_reg: 'El documento debería ser un cheque o e-cheq; el emisor es quien libra el cheque y el receptor el beneficiario.',
   pagos_prov: 'El documento debería ser un comprobante de pago a un proveedor (transferencia, recibo o cheque).',
+  auto: 'No se sabe de antemano qué documento es: identificá el tipo con cuidado en tipo_documento (un comprobante de transferencia o de pago es comprobante_pago; un ticket o recibo de un gasto es recibo).',
 };
 
 export const TIPOS_ADMITIDOS = ['image/jpeg', 'image/png', 'image/webp', 'image/gif', 'application/pdf'];
 
-/** En Google Cloud el cupo es por región: si una no tiene cupo (o no ofrece el modelo) se prueba la siguiente. */
+/** En Google Cloud el cupo es por modelo y por región: si una combinación no tiene cupo (o no ofrece el modelo) se prueba la siguiente. */
 export const REGIONES_VERTEX = ['global', 'us-east5', 'europe-west1', 'asia-southeast1'];
-const sinCupo = (e) => e && (e.status === 429 || e.status === 404 || /quota|not found|not servable/i.test(String(e.message)));
-const pedirEnVertex = async (pedido, { cliente, proyecto }) => {
+// Primero el modelo principal; los otros dos solo se usan si Google Cloud no le dio cupo al principal.
+export const MODELOS_VERTEX = [MODELO, 'claude-sonnet-5-5', 'claude-haiku-5-5'];
+const sinCupo = (e) => e && (e.status === 429 || e.status === 404 || e.status === 403 || /quota|not found|not servable|not enabled|permission/i.test(String(e.message)));
+const pedirEnVertex = async (pedido, { cliente, proyecto, crear = (o) => new AnthropicVertex(o) }) => {
   if (cliente) return cliente.messages.create(pedido);
-  let ultimo;
-  for (const region of REGIONES_VERTEX) {
-    try {
-      return await new AnthropicVertex({ projectId: proyecto, region, timeout: 120000, maxRetries: 1 }).messages.create(pedido);
-    } catch (e) {
-      if (!sinCupo(e)) throw e;
-      ultimo = e;
+  let primero;
+  for (const model of MODELOS_VERTEX) {
+    for (const region of REGIONES_VERTEX) {
+      try {
+        return await crear({ projectId: proyecto, region, timeout: 120000, maxRetries: 1 }).messages.create({ ...pedido, model });
+      } catch (e) {
+        if (!sinCupo(e)) throw e;
+        primero = primero || e; // el aviso a la persona habla del modelo principal
+      }
     }
   }
-  throw ultimo;
+  throw primero;
 };
 
 /** Lee un comprobante. `datos` es el contenido en base64 (sin encabezado data:). */
 // Dos caminos: con una clave propia de la API de Claude (via 'api'), o a través de Google Cloud
 // Vertex AI con la cuenta del proyecto (via 'vertex'), que se factura en el mismo proyecto de Firebase.
-export const leerComprobante = async ({ clave, datos, tipo, destino, cliente, via = clave ? 'api' : 'vertex', proyecto }) => {
+export const leerComprobante = async ({ clave, datos, tipo, destino, cliente, via = clave ? 'api' : 'vertex', proyecto, crear }) => {
   const client = cliente || (via === 'api' ? new Anthropic({ apiKey: clave, timeout: 120000, maxRetries: 2 }) : null);
   const bloque = tipo === 'application/pdf'
     ? { type: 'document', source: { type: 'base64', media_type: 'application/pdf', data: datos } }
@@ -84,7 +89,7 @@ export const leerComprobante = async ({ clave, datos, tipo, destino, cliente, vi
   // en la API de Claude, si el modelo declina se reintenta solo con otro modelo (no disponible en Vertex)
   const resp = via === 'api'
     ? await client.beta.messages.create({ ...pedido, betas: ['server-side-fallback-2026-07-01'], fallbacks: 'default' })
-    : await pedirEnVertex(pedido, { cliente, proyecto });
+    : await pedirEnVertex(pedido, { cliente, proyecto, crear });
   if (resp.stop_reason === 'refusal') throw Object.assign(new Error('El servicio de lectura no procesó este documento.'), { code: 'rechazo' });
   if (resp.stop_reason === 'max_tokens') throw Object.assign(new Error('La lectura quedó incompleta.'), { code: 'incompleto' });
   const texto = resp.content.filter((b) => b.type === 'text').map((b) => b.text).join('');

@@ -282,7 +282,7 @@ export function montarPaneles(ctx, datos, user, role, acciones) {
     const e = $('#ia-estado'); if (!e) return;
     const s = datos.sistema.ia;
     const via = s && s.configurada ? `clave propia de la API de Claude (terminada en …${s.termina})` : 'Google Cloud (Vertex AI) del proyecto';
-    const prueba = !s || !s.prueba ? ' Todavía no se probó.' : s.prueba_ok ? ` Última prueba: funcionando (${fecha(s.prueba)}).` : ` Última prueba con error (${fecha(s.prueba)}): ${s.error}`;
+    const prueba = !s || !s.prueba ? ' Todavía no se probó.' : s.prueba_ok ? ` Última prueba: funcionando (${fecha(s.prueba)}${s.modelo_usado ? `, modelo ${s.modelo_usado}` : ''}).` : ` Última prueba con error (${fecha(s.prueba)}): ${s.error}`;
     e.textContent = `Usa ${via}.${prueba}`;
     e.style.color = s && s.prueba && !s.prueba_ok ? 'var(--color-bad)' : '';
   };
