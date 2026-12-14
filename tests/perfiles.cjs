@@ -50,7 +50,15 @@ const ALTA = {
     await p.waitForSelector('#erp:not([hidden])', { timeout: 30000 });
     await p.waitForTimeout(1200);
 
+    /* 0 · lo que se pide a demanda (índice de Drive, historial) no se pidió para mostrar el inicio; se pide ahora, para comprobarlo abajo */
+    const demanda = await p.evaluate(() => { const d = window.__sg.aDemanda(); d.disponibles.forEach((id) => window.dash.data(id)); return d; });
+    ver(demanda.pedidos.length === 0, 'el inicio no pide el índice de Drive ni el historial', demanda.pedidos.join(' '));
+    ver(igual([...demanda.disponibles].sort(), general ? ['drive_archivos', 'drive_carpetas', 'historial'] : ['drive_archivos', 'drive_carpetas']), 'conjuntos a demanda según perfil', demanda.disponibles.join(' '));
+    await p.waitForTimeout(1200);
+
     /* 1 · lo que el navegador recibió */
+    const hist = await p.evaluate(() => { const d = window.dash.data('historial'); return { st: d.status, n: d.data.length }; });
+    ver(general ? hist.st === 'ok' && hist.n >= 1 : hist.st === 'restringido' && hist.n === 0, `historial ${general ? 'llega al pedirlo' : 'no llega'}`, JSON.stringify(hist));
     const estados = await p.evaluate(({ colecciones, planillas }) => {
       const ds = (c) => (c === 'cheques' ? 'cheques_reg' : c);
       const uno = (id) => { const d = window.dash.data(id); return { st: d.status, n: Array.isArray(d.data) ? d.data.length : 0 }; };

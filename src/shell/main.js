@@ -38,10 +38,18 @@ const ver = (sel, si) => document.querySelectorAll(sel).forEach((e) => { e.hidde
 
 const local = ['localhost', '127.0.0.1'].includes(location.hostname);
 
+/* El código del ERP se baja por adelantado, todo junto, mientras la persona escribe su usuario y contraseña.
+ * Al ingresar ya está en la memoria del navegador y solo queda ejecutarlo, en orden. */
+const ERP_ARCHIVOS = ['/vendor/d3.min.js', ...['prestamos', 'calc', 'app', 'erp', 'erp2', 'erp3', 'erp4'].map((f) => `/erp/${f}.js`)].map((u) => `${u}?v=__VERSION__`);
+let adelantado = null;
+const adelantar = () => { adelantado = adelantado || Promise.all(ERP_ARCHIVOS.map((u) => fetch(u).then((r) => (r.ok ? r.arrayBuffer() : null)).catch(() => null))); return adelantado; };
+
 const arrancar = async () => {
+  adelantar();
   let config;
   try {
-    const r = await fetch('/__/firebase/init.json', { cache: 'no-store' });
+    // la página ya lo pidió por adelantado (<link rel="preload">); el servidor lo manda con «no-cache», así que siempre se revalida
+    const r = await fetch('/__/firebase/init.json');
     if (!r.ok) throw new Error(String(r.status));
     config = await r.json();
   } catch {
@@ -200,12 +208,14 @@ const cargarScript = (src) => new Promise((ok, mal) => {
 async function iniciarERP(ctx, user, role) {
   const permisos = crearPermisos(role, COLECCIONES); // qué lee y qué edita el perfil; lo usan los datos y toda la pantalla
   const datos = crearDatos(ctx.fs, permisos);
+  window.ERP_AMPLIAR = (id) => datos.ampliar(id); // «traer anteriores» del historial
+  ctx.aDemanda = () => datos.aDemanda(); // diagnóstico y pruebas
   await datos.listo;
   const dash = instalarDash(datos);
   instalarClaude(ctx, datos, user, role);
   document.body.dataset.rol = role;
-  await cargarScript('/vendor/d3.min.js');
-  for (const f of ['prestamos.js', 'calc.js', 'app.js', 'erp.js', 'erp2.js', 'erp3.js', 'erp4.js']) await cargarScript(`/erp/${f}?v=__VERSION__`);
+  await adelantar(); // si la descarga anticipada falló, cada archivo se pide de nuevo acá abajo
+  for (const u of ERP_ARCHIVOS) await cargarScript(u);
   montarPaneles(ctx, datos, user, role, { abrirCambioClave: () => abrirCambioClave(ctx, false) });
   montarLectura(ctx, role);
   montarPulido();

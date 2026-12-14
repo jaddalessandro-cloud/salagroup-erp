@@ -9,7 +9,7 @@ import { readFileSync, writeFileSync, mkdirSync, rmSync, copyFileSync, cpSync } 
 import { execSync } from 'node:child_process';
 import { dirname, join } from 'node:path';
 import { fileURLToPath } from 'node:url';
-import { build } from 'esbuild';
+import { build, transform } from 'esbuild';
 
 const raiz = join(dirname(fileURLToPath(import.meta.url)), '..');
 const src = (...p) => join(raiz, 'src', ...p);
@@ -67,6 +67,7 @@ const html = `<!doctype html>
 <meta name="theme-color" content="#0B1F3A">
 <title>Sala Group — Sistema de información y gestión</title>
 <link rel="icon" type="image/svg+xml" href="/favicon.svg">
+<link rel="preload" href="/__/firebase/init.json" as="fetch" crossorigin>
 <script src="/tema.js?v=${version}"></script>
 <link rel="stylesheet" href="/shell.css?v=${version}">
 <link rel="stylesheet" href="/erp/app.css?v=${version}">
@@ -86,7 +87,12 @@ ${leer(src('shell', 'acceso.html'))}
 writeFileSync(pub('index.html'), html);
 
 /* ---------- archivos ---------- */
-for (const f of ['prestamos.js', 'calc.js', 'app.js', 'erp.js', 'erp2.js', 'erp3.js', 'erp4.js', 'app.css']) copyFileSync(src('erp', f), pub('erp', f));
+// el código del ERP se publica compactado (mismos nombres y mismo orden de carga; solo sin espacios ni comentarios)
+for (const f of ['prestamos.js', 'calc.js', 'app.js', 'erp.js', 'erp2.js', 'erp3.js', 'erp4.js']) {
+  const r = await transform(leer(src('erp', f)), { minify: true, target: 'es2020', legalComments: 'none', logLevel: 'error' });
+  writeFileSync(pub('erp', f), r.code);
+}
+copyFileSync(src('erp', 'app.css'), pub('erp', 'app.css'));
 copyFileSync(src('shell', 'shell.css'), pub('shell.css'));
 copyFileSync(src('shell', 'rediseno.css'), pub('rediseno.css'));
 copyFileSync(src('shell', 'sistema.css'), pub('sistema.css'));
@@ -106,6 +112,8 @@ await build({
   entryPoints: [src('shell', 'main.js')],
   bundle: true, format: 'esm', minify: true, target: 'es2020', sourcemap: false,
   outfile: pub('main.js'), define: { __VERSION__: JSON.stringify(version) }, legalComments: 'none',
+  // el SDK de Firestore arrastra un motor de expresiones regulares que este sistema no usa (ver src/shell/sin-re2.js)
+  alias: { re2js: src('shell', 'sin-re2.js') },
 });
 writeFileSync(pub('main.js'), leer(pub('main.js')).replaceAll('__VERSION__', version));
 console.log(`public/ listo (versión ${version})`);

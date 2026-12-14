@@ -636,9 +636,9 @@ dash.draw('notif_res', (e) => {
 /* ---------- historial de operaciones ---------- */
 dash.draw('tb_hist', (tb) => {
   const d = dash.data('historial');
-  if (d.status !== 'ok' || !Array.isArray(d.data)) return window.spVacia(tb, 5, d.status === 'error' ? 'No se pudo leer el historial.' : '—');
+  if (d.status !== 'ok' || !Array.isArray(d.data)) return window.spVacia(tb, 5, d.status === 'error' ? 'No se pudo leer el historial.' : d.status === 'loading' ? 'Cargando el historial…' : '—');
   const q = norm((ERP.f.historial || {}).q);
-  const rows = d.data.filter((r) => !q || norm(`${r.coleccion} ${r.registro} ${r.accion} ${r.detalle} ${ERP.nombre(r.usuario)}`).includes(q)).sort((a, b) => String(b.fecha).localeCompare(String(a.fecha))).slice(0, 300);
+  const rows = d.data.filter((r) => !q || norm(`${r.coleccion} ${r.registro} ${r.accion} ${r.detalle} ${ERP.nombre(r.usuario)}`).includes(q)).sort((a, b) => String(b.fecha).localeCompare(String(a.fecha)));
   if (!rows.length) return window.spVacia(tb, 5, 'Todavía no hay operaciones registradas.');
   ERP.pedirNombres(rows.map((r) => r.usuario), 'tb_hist');
   tb.replaceChildren(...rows.map((r) => {
@@ -647,6 +647,14 @@ dash.draw('tb_hist', (tb) => {
     tr.append(el('td', null, fmtFH(r.fecha)), el('td', null, ERP.nombre(r.usuario)), el('td', null, `${ETIQ_DS[r.coleccion] || r.coleccion} · ${r.registro}`), el('td', null, r.accion), det);
     return tr;
   }));
+  // el historial se trae de a tramos (lo más reciente primero): si hay operaciones anteriores, se ofrece traerlas
+  if (d.meta && d.meta.hayMas) {
+    const tr = el('tr', 'gs-mas'); const td = el('td'); td.colSpan = 5;
+    const b = el('button', 'gs-act', 'Traer operaciones anteriores'); b.type = 'button';
+    b.onclick = () => { b.disabled = true; b.textContent = 'Trayendo…'; window.ERP_AMPLIAR('historial'); };
+    td.append(el('span', null, `Se muestran las últimas ${window.SP.n(d.meta.tope)} operaciones${q ? ' (la búsqueda abarca solo esas)' : ''}. `), b);
+    tr.append(td); tb.append(tr);
+  }
 });
 
 /* ---------- perfiles ---------- */

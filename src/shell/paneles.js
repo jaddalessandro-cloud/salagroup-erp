@@ -266,7 +266,9 @@ export function montarPaneles(ctx, datos, user, role, acciones) {
   }));
   document.querySelectorAll('#exp-todo').forEach((b) => b.addEventListener('click', async () => {
     const paquete = { formato: 'salagroup-erp/1', generado: new Date().toISOString(), datasets: {}, registros: {} };
-    Object.entries(COLECCIONES).forEach(([col, id]) => { const t = datos.leer(id); if (col !== 'config' && t && t.status === 'ok') paquete.registros[col] = t.data; });
+    Object.entries(COLECCIONES).forEach(([col, id]) => { if (col === 'historial') return; const t = datos.leer(id); if (col !== 'config' && t && t.status === 'ok') paquete.registros[col] = t.data; });
+    // el historial se muestra de a tramos: para la copia se trae entero
+    try { paquete.registros.historial = await datos.todo('historial'); } catch (e) { msg('#imp-msg', 'No se pudo leer el historial completo; la copia no se generó.', 'err'); return; }
     const cfg = window.dash.data('config'); paquete.registros.config = (cfg.data || []).filter((r) => r.id !== 'perfiles');
     datos.planillas().forEach((id) => { const t = datos.leer(id); if (t && t.status === 'ok') paquete.datasets[id] = { rows: t.data, columns: t.columns }; });
     const dl = await window.claude.use('downloads');

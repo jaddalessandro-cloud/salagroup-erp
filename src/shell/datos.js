@@ -4,7 +4,7 @@
  *  - data/erp/<colección>/<id> registros cargados en el sistema
  *  - usuarios/<uid>           personas (nombre y perfil), escritas solo por el servidor
  */
-import { collection, doc, onSnapshot, setDoc, updateDoc, deleteDoc, addDoc } from 'firebase/firestore';
+import { collection, doc, onSnapshot, getDocs, setDoc, updateDoc, deleteDoc, addDoc, query, where, orderBy, limit, documentId } from 'firebase/firestore';
 
 // colección de Firestore → nombre del conjunto de datos en el ERP
 export const COLECCIONES = {
@@ -23,6 +23,12 @@ import { perfilNombre } from '../../functions/lib/permisos.js';
 // lo que el perfil no tiene permitido leer: no se pide al servidor y la pantalla lo recibe vacío, marcado como restringido
 const RESTRINGIDO = Object.freeze({ status: 'restringido', data: Object.freeze([]) });
 
+/* A demanda: lo que solo usan algunas pantallas no se pide al entrar, sino la primera vez que una lo lee.
+ *  - el índice de Google Drive (drive_*): la mitad del peso de las planillas, y crece con la carpeta;
+ *  - el historial de operaciones: crece con cada operación, así que además se pide de a tramos (los más recientes). */
+const A_DEMANDA = (id) => id.startsWith('drive_');
+export const HISTORIAL_TRAMO = 500;
+
 /** @param permisos lo que puede el perfil que ingresó (src/shell/permisos.js) */
 export function crearDatos(fs, permisos) {
   const tablas = {};       // id del ERP → { status, data, columns }
@@ -34,9 +40,28 @@ export function crearDatos(fs, permisos) {
   const pendientes = [];
   const primera = () => { let r; const p = new Promise((ok) => { r = ok; }); pendientes.push(p); return r; };
 
+  // a demanda: id → función que abre la suscripción; se llama una sola vez, al primer `leer`
+  const perezosas = {}; const abiertas = new Set(); const ampliar = {};
+  const cargando = (id) => { tablas[id] = { status: 'loading', data: [] }; };
+
   // registros del sistema
   Object.entries(COLECCIONES).forEach(([col, id]) => {
     if (!permisos.leeColeccion(col)) { tablas[id] = RESTRINGIDO; return; }
+    if (col === 'historial') {
+      let tope = HISTORIAL_TRAMO; let baja = null;
+      const abrir = () => {
+        if (baja) baja(); else cargando(id);
+        baja = onSnapshot(query(collection(fs, 'data/erp/historial'), orderBy('fecha', 'desc'), limit(tope)), (snap) => {
+          const filas = snap.docs.map((d) => ({ ...d.data(), id: d.id }));
+          // hayMas: llegó el tramo completo, así que puede haber operaciones anteriores sin traer
+          tablas[id] = { status: 'ok', data: filas, columns: filas[0] ? Object.keys(filas[0]) : [], meta: { tope, hayMas: filas.length >= tope } };
+          avisar();
+        }, (e) => { console.warn(col, e.code); tablas[id] = { status: 'error', data: [], error: e.code }; avisar(); });
+      };
+      perezosas[id] = abrir;
+      ampliar[id] = () => { tope += HISTORIAL_TRAMO; abrir(); };
+      return;
+    }
     const listo = primera();
     tablas[id] = { status: 'loading', data: [] };
     onSnapshot(collection(fs, `data/erp/${col}`), (snap) => {
@@ -54,39 +79,59 @@ export function crearDatos(fs, permisos) {
     tablas[id] = { status: 'ok', data: filas, columns: partes[0].columns || (filas[0] ? Object.keys(filas[0]) : []), meta: { actualizado: partes[0].actualizado || null, fuente: partes[0].fuente || '' } };
     conjuntos.add(id);
   };
-  if (permisos.general) {
-    // los perfiles generales leen la colección entera
-    const listoDs = primera();
-    onSnapshot(collection(fs, 'datasets'), (snap) => {
+  const quitar = (id) => { delete tablas[id]; conjuntos.delete(id); };
+  // un grupo de planillas que llega por una misma consulta: lo que deja de venir se quita
+  const oirConsulta = (q, nombre, alLlegar) => {
+    const propios = new Set();
+    onSnapshot(q, (snap) => {
       const grupos = {};
       snap.docs.forEach((d) => {
         const x = d.data(); const id = x.parte_de || d.id;
         (grupos[id] = grupos[id] || []).push(x);
       });
-      conjuntos.forEach((id) => { if (!grupos[id]) delete tablas[id]; });
-      conjuntos.clear();
-      Object.entries(grupos).forEach(([id, partes]) => armar(id, partes));
-      listoDs(); avisar();
-    }, (e) => { console.warn('datasets', e.code); listoDs(); avisar(); });
+      propios.forEach((id) => { if (!grupos[id]) quitar(id); });
+      propios.clear();
+      Object.entries(grupos).forEach(([id, partes]) => { armar(id, partes); propios.add(id); });
+      alLlegar(propios); avisar();
+    }, (e) => { console.warn(nombre, e.code); alLlegar(propios); avisar(); });
+  };
+  // una planilla pedida por su nombre (y sus partes), para los perfiles que no pueden listar la colección
+  const oirPlanilla = (id, listo) => {
+    const partes = {}; const bajas = {}; let total = 1;
+    const juntar = () => {
+      const lista = []; for (let i = 1; i <= total; i++) { if (!partes[i]) return; lista.push(partes[i]); }
+      armar(id, lista); avisar();
+    };
+    onSnapshot(doc(fs, `datasets/${id}`), (d) => {
+      if (!d.exists()) { quitar(id); listo(); avisar(); return; }
+      partes[1] = d.data(); total = Math.max(1, Number(partes[1].partes) || 1);
+      Object.keys(bajas).filter((k) => Number(k) > total).forEach((k) => { bajas[k](); delete bajas[k]; delete partes[k]; });
+      for (let i = 2; i <= total; i++) {
+        if (bajas[i]) continue;
+        bajas[i] = onSnapshot(doc(fs, `datasets/${id}__${i}`), (x) => { if (x.exists()) { partes[i] = x.data(); juntar(); } }, (e) => console.warn(`${id}__${i}`, e.code));
+      }
+      juntar(); listo();
+    }, (e) => { console.warn(id, e.code); quitar(id); listo(); avisar(); });
+  };
+  if (permisos.general) {
+    // los perfiles generales leen la colección entera, menos el índice de Drive, que queda a demanda.
+    // Los nombres van en orden alfabético: lo anterior a «drive_» y lo posterior («`» es el carácter que sigue a «_»).
+    const planillas = collection(fs, 'datasets');
+    const l1 = primera(), l2 = primera();
+    oirConsulta(query(planillas, where(documentId(), '<', 'drive_')), 'datasets (a–d)', l1);
+    oirConsulta(query(planillas, where(documentId(), '>=', 'drive`')), 'datasets (d–z)', l2);
+    const DRIVE = ['drive_archivos', 'drive_carpetas'];
+    const abrirDrive = () => {
+      DRIVE.forEach((id) => { abiertas.add(id); cargando(id); });
+      // lo que no exista en la base deja de figurar como «cargando»
+      oirConsulta(query(planillas, where(documentId(), '>=', 'drive_'), where(documentId(), '<', 'drive`')), 'datasets (drive)', (llegaron) => DRIVE.forEach((id) => { if (!llegaron.has(id)) quitar(id); }));
+    };
+    DRIVE.forEach((id) => { perezosas[id] = abrirDrive; });
   } else {
     // los perfiles por área piden solo las planillas de sus áreas, de a una
     permisos.planillas().forEach((id) => {
-      const listo = primera();
-      const partes = {}; const bajas = {}; let total = 1;
-      const juntar = () => {
-        const lista = []; for (let i = 1; i <= total; i++) { if (!partes[i]) return; lista.push(partes[i]); }
-        armar(id, lista); avisar();
-      };
-      onSnapshot(doc(fs, `datasets/${id}`), (d) => {
-        if (!d.exists()) { delete tablas[id]; conjuntos.delete(id); listo(); avisar(); return; }
-        partes[1] = d.data(); total = Math.max(1, Number(partes[1].partes) || 1);
-        Object.keys(bajas).filter((k) => Number(k) > total).forEach((k) => { bajas[k](); delete bajas[k]; delete partes[k]; });
-        for (let i = 2; i <= total; i++) {
-          if (bajas[i]) continue;
-          bajas[i] = onSnapshot(doc(fs, `datasets/${id}__${i}`), (x) => { if (x.exists()) { partes[i] = x.data(); juntar(); } }, (e) => console.warn(`${id}__${i}`, e.code));
-        }
-        juntar(); listo();
-      }, (e) => { console.warn(id, e.code); listo(); avisar(); });
+      if (A_DEMANDA(id)) { perezosas[id] = () => { cargando(id); oirPlanilla(id, () => {}); }; return; }
+      oirPlanilla(id, primera());
     });
   }
 
@@ -108,6 +153,7 @@ export function crearDatos(fs, permisos) {
       const asignaciones = Object.fromEntries(Object.values(usuarios).filter((u) => u.activo !== false).map((u) => [u.uid, perfilNombre(u.perfil) || 'Consulta']));
       return { status: 'ok', data: [...base, { id: 'perfiles', asignaciones }], columns: ['id'] };
     }
+    if (perezosas[id] && !abiertas.has(id)) { abiertas.add(id); perezosas[id](); }
     if (tablas[id]) return tablas[id];
     // una planilla conocida que el perfil no lee: restringida (lo demás es un cálculo o todavía no se importó)
     return permisos.esPlanilla(id) && !permisos.leePlanilla(id) ? RESTRINGIDO : undefined;
@@ -119,6 +165,12 @@ export function crearDatos(fs, permisos) {
     usuarios,
     sistema,
     planillas: () => [...conjuntos].filter((id) => !id.startsWith('drive_')),
+    /** diagnóstico: qué conjuntos son a demanda y cuáles ya se pidieron */
+    aDemanda: () => ({ disponibles: Object.keys(perezosas), pedidos: [...abiertas] }),
+    /** todos los registros de una colección, de una vez y sin tope (para la copia completa) */
+    todo: async (col) => (await getDocs(collection(fs, `data/erp/${col}`))).docs.map((d) => ({ ...d.data(), id: d.id })),
+    /** trae un tramo más de un conjunto acotado (el historial) */
+    ampliar: (id) => { if (ampliar[id]) ampliar[id](); },
     version: () => version,
     alCambiar: (f) => { oyentes.add(f); return () => oyentes.delete(f); },
     // escrituras con la misma forma que la base del tablero original

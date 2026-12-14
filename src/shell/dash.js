@@ -14,6 +14,8 @@ export function instalarDash(datos) {
   let params = { ...PARAMS_INICIALES };
   try { Object.assign(params, JSON.parse(localStorage.getItem(CLAVE_PARAMS) || '{}')); } catch { /* sin almacenamiento */ }
   let cache = {}, cacheVer = -1;
+  // los filtros en texto, para la clave de la memoria de cálculos: se arma al cambiarlos y no en cada lectura
+  let clave = JSON.stringify(params);
 
   // Perfiles por área: un cálculo que mezcla datos que el perfil no lee da un número incompleto.
   // Se anota qué dibujo visible usó datos incompletos (dash.parciales()) para comprobar que ninguna
@@ -34,13 +36,15 @@ export function instalarDash(datos) {
     const c = calcs[id];
     if (!c) return { status: 'missing', data: [] };
     if (cacheVer !== datos.version()) { cache = {}; cacheVer = datos.version(); }
-    const key = `${id}|${JSON.stringify(params)}`;
+    const key = `${id}|${clave}`;
     if (!(key in cache)) {
       const falta = new Set();
       pila.push(falta);
       try {
-        const ins = (c.inputs || []).map((i) => { const d = data(i); return d && d.status === 'ok' ? d.data : []; });
-        try { cache[key] = { status: 'ok', data: c.fn(...ins) }; } catch (e) {
+        let llegando = false; // una entrada que se pide a demanda y todavía no llegó
+        const ins = (c.inputs || []).map((i) => { const d = data(i); if (d && d.status === 'loading') llegando = true; return d && d.status === 'ok' ? d.data : []; });
+        if (llegando) cache[key] = { status: 'loading', data: [] }; // se recalcula al llegar: no se muestra un resultado armado con datos a medias
+        else try { cache[key] = { status: 'ok', data: c.fn(...ins) }; } catch (e) {
           // sin datos de entrada el cálculo no puede dar nada: no es una falla del sistema y la pantalla muestra «—»
           if (ins.every((x) => Array.isArray(x) && x.length)) console.error(`cálculo ${id}:`, e);
           cache[key] = { status: 'error', data: null, error: String(e.message || e) };
@@ -85,11 +89,11 @@ export function instalarDash(datos) {
     onData: (f) => { ons.push(f); try { f(); } catch (e) { console.error('onData:', e); } },
     params: () => ({ ...params }),
     setParams: (p) => {
-      params = { ...params, ...p };
+      params = { ...params, ...p }; clave = JSON.stringify(params);
       try { localStorage.setItem(CLAVE_PARAMS, JSON.stringify(params)); } catch { /* */ }
       correr();
     },
-    resetParams: () => { params = { ...PARAMS_INICIALES }; correr(); },
+    resetParams: () => { params = { ...PARAMS_INICIALES }; clave = JSON.stringify(params); correr(); },
     setLink: (x) => { try { history.replaceState(null, '', x ? `#${encodeURIComponent(x)}` : location.pathname); } catch { /* */ } },
     refresh: () => correr(),
     colors: ['var(--sp-c0)', 'var(--sp-c1)', 'var(--sp-c2)', 'var(--sp-c3)', 'var(--sp-c4)'],
