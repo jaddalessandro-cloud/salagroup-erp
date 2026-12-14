@@ -1,0 +1,121 @@
+# Procedimiento de despliegue y recuperación
+
+Cómo se publica el sistema, cómo se comprueba que quedó bien y cómo se vuelve atrás o se recuperan datos.
+Este documento no contiene claves ni datos de la empresa.
+
+## Publicar una versión
+
+La publicación es automática: cada cambio que entra a la rama `main` dispara el flujo **Publicar** de GitHub Actions.
+
+1. Corre las pruebas del servidor (`npm test`) y las de permisos sobre el emulador (`npm run test:reglas`).
+   Si alguna falla, no se publica nada.
+2. Arma el sitio (`npm run build`). La versión es el código corto del último cambio y se ve al pie del sistema.
+3. Publica reglas de la base, funciones del servidor y sitio; después, las reglas de los adjuntos.
+
+No hay claves guardadas: GitHub entra a Google con identidad federada como la cuenta `github-deploy`.
+
+Para publicar a mano sin cambios: GitHub → Actions → **Publicar** → *Run workflow*.
+
+### Antes de publicar
+
+```bash
+npm ci && npm ci --prefix functions
+```
+
+```bash
+npm test
+```
+
+```bash
+npm run test:reglas
+```
+
+Con los emuladores levantados (`npm run emuladores`), las pruebas de pantalla:
+
+```bash
+npm run integral
+```
+
+```bash
+npm run perfiles:sembrar && npm run perfiles
+```
+
+`npm run integral` deja el emulador vacío, crea un Administrador de prueba y recorre los 25 puntos del plan con datos
+inventados. Tiene que terminar con `INTEGRAL OK`.
+
+### Después de publicar
+
+1. En GitHub → Actions, el flujo **Publicar** tiene que terminar en verde.
+2. Abrir el sitio y comprobar que el pie muestra la versión nueva.
+3. Control de integridad, de solo lectura, con un usuario Administrador (la contraseña va por variable de entorno, nunca en un archivo):
+
+```bash
+SITIO=https://erp-sala-group.web.app/ USUARIO=… CL=… npm run integridad
+```
+
+Tiene que terminar con `INTEGRIDAD OK`. Revisa que ninguna factura tenga dos egresos, que ningún pago de cuota quede sin
+su egreso, que no haya vínculos rotos y el estado del respaldo y de la sincronización de Drive. Solo imprime cantidades.
+
+4. Si el cambio toca cálculos, comparar la foto de resultados de antes y de después (`npm run resultados -- foto.json`):
+   solo pueden diferir los valores que el cambio se propuso modificar.
+
+## Volver atrás una versión
+
+| Qué falló | Cómo se vuelve |
+|---|---|
+| El sitio (pantalla) | Firebase → Hosting → historial de versiones → *Revertir* a la anterior. Es inmediato y no toca datos |
+| Sitio, reglas o funciones | `git revert <cambio>` y subirlo a `main`: el flujo **Publicar** vuelve a publicar la versión anterior completa |
+| Una regla de permisos | Igual que arriba. Las reglas se generan de `functions/lib/permisos.js` (`npm run permisos`): no se editan a mano |
+
+Volver atrás el código no cambia los datos. Si la versión fallada llegó a guardar datos mal, se recuperan como sigue.
+
+## Respaldos
+
+- **Automático:** todos los días a las 03:17 (hora de Buenos Aires) el servidor guarda una copia completa de los registros
+  y las planillas, comprimida, en el depósito del proyecto (`respaldos/json/<fecha>_<hora>.json.gz`). Se conservan 30 días.
+- **Manual:** Configuración → Respaldos → *Hacer un respaldo ahora*.
+- El archivo no se puede leer desde la página, ni siquiera con sesión de Administrador: se baja con el botón
+  *Bajar el último respaldo*, que deja registro en accesos.
+- **Copia desde la pantalla:** Configuración → *Descargar copia completa (JSON)* baja lo mismo, con el historial completo.
+- El estado del último respaldo (fecha, cantidad de registros, error si lo hubo) se ve en Configuración.
+- El índice de Google Drive no entra en el respaldo: se vuelve a armar con *Sincronizar ahora*. Los originales de Drive
+  nunca se modifican.
+
+## Recuperar datos
+
+### Un registro dado de baja por error
+
+Historial → Auditoría del servidor → en la fila de la baja, **Recuperar**. Vuelve tal como estaba. Solo Administrador.
+
+Los comprobantes (facturas, egresos, cheques, pagos, órdenes de compra, cuentas y movimientos de caja) no se borran:
+se **anulan** con motivo y quedan guardados. Para revertir una anulación, se cambia el estado del registro.
+
+### Pérdida o daño de muchos registros
+
+1. Configuración → Respaldos → **Bajar el último respaldo** (o pedir uno anterior, de los últimos 30 días).
+2. Configuración → **Importar datos** → elegir ese archivo.
+3. Comprobar con el control de integridad y mirando Tesorería › Posición y flujo.
+
+La importación escribe cada registro con su mismo código: restaura lo que falta y repone lo dañado, sin duplicar.
+Importar dos veces el mismo respaldo deja todo igual. Lo cargado **después** del respaldo no se pierde, salvo que sea
+un registro que el respaldo también trae: en ese caso queda la versión del respaldo.
+
+La prueba integral ensaya este procedimiento completo: borra siete colecciones, restaura el respaldo y compara que
+la cantidad de registros, el flujo de fondos, la posición y los egresos den exactamente lo mismo que antes.
+
+### Un usuario que no puede entrar
+
+Configuración → Usuarios → **Contraseña provisoria**. La persona entra con ella y el sistema la obliga a cambiarla.
+Si se quedó sin acceso el único Administrador, se vuelve a correr el flujo *Preparar proyecto* de GitHub Actions.
+
+### El sitio no abre
+
+1. Revisar en GitHub → Actions si la última publicación falló.
+2. Revertir la versión en Firebase → Hosting (arriba).
+3. El flujo **Diagnóstico** de GitHub Actions revisa permisos de las cuentas del servidor sin modificar nada.
+
+## Qué no hace falta respaldar aparte
+
+- Las contraseñas: las guarda Firebase Authentication, cifradas.
+- El código: está en el repositorio, con todo su historial.
+- Los adjuntos: quedan en el depósito del proyecto; borrar un registro no borra su adjunto salvo que se quite a propósito.

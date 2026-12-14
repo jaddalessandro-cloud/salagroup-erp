@@ -29,6 +29,9 @@
   ERP.antes = ERP.antes || {};
   ERP.antes.prestamos = (fila, prev, edicion) => {
     const m = PMO.validar({ ...prev, ...fila }); if (m) throw rechazo(m);
+    // fechas: no se puede cargar (ni cambiar a) un primer vencimiento anterior al desembolso; un préstamo ya cargado así se puede seguir editando
+    const l = { ...prev, ...fila };
+    if (l.desembolso && l.primer_vencimiento && l.primer_vencimiento < l.desembolso && (!edicion || l.desembolso !== prev.desembolso || l.primer_vencimiento !== prev.primer_vencimiento)) throw rechazo('El primer vencimiento no puede ser anterior a la fecha de desembolso.');
     if (!edicion) { fila.tasas = []; fila.eventos = []; fila.pagos = []; }
   };
   ERP.antes.lineas_credito = (fila, prev) => {

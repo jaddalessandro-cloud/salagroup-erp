@@ -103,6 +103,18 @@ Prueba de los nueve perfiles (usuarios y registros inventados, solo en el emulad
 npm run perfiles:sembrar && npm run perfiles
 ```
 
+Prueba integral de los 25 puntos del plan de pruebas (vacía el emulador y usa datos inventados; ver [docs/pruebas.md](docs/pruebas.md)):
+
+```bash
+NODE_PATH=$(npm root -g) npm run integral
+```
+
+Control de integridad de los datos cargados (solo lectura; sirve contra el emulador o contra el sitio publicado):
+
+```bash
+SITIO=… USUARIO=… CL=… NODE_PATH=$(npm root -g) npm run integridad
+```
+
 Rendimiento y resultados (solo lectura; ver [docs/rendimiento.md](docs/rendimiento.md)):
 
 ```bash
@@ -112,6 +124,21 @@ SITIO=… USUARIO=… CL=… npm run resultados -- foto.json # foto de todos los
 
 ## Respaldos
 
-- Automático: exportación completa de Firestore todos los días a las 03:17 (Buenos Aires) a `gs://<proyecto>-respaldos`, con 30 días de retención.
-- Manual: Administración → Configuración → *Descargar copia completa (JSON)*; se puede volver a importar.
-- Restaurar un respaldo automático: `gcloud firestore import gs://<proyecto>-respaldos/firestore/<fecha>`.
+- Automático: todos los días a las 03:17 (Buenos Aires) el servidor guarda una copia completa de registros y planillas,
+  comprimida, en el depósito del proyecto (`respaldos/json/`), con 30 días de retención.
+- Manual: Administración → Configuración → *Hacer un respaldo ahora*, *Bajar el último respaldo* o *Descargar copia completa (JSON)*.
+- Restaurar: Administración → Configuración → *Importar datos* con el archivo bajado. Repone lo que falta sin duplicar.
+- El paso a paso de publicación, vuelta atrás y recuperación está en [docs/despliegue-y-recuperacion.md](docs/despliegue-y-recuperacion.md).
+
+## Documentación
+
+| Documento | Contenido |
+|---|---|
+| [docs/auditoria-inicial.md](docs/auditoria-inicial.md) | Diagnóstico de los dos sistemas antes de unificarlos |
+| [docs/modificaciones.md](docs/modificaciones.md) | Cambios por etapa, fórmulas modificadas e inventario de funciones |
+| [docs/pruebas.md](docs/pruebas.md) | Plan de pruebas de 25 puntos y resultados |
+| [docs/permisos.md](docs/permisos.md) | Qué lee y qué carga cada perfil |
+| [docs/deuda-bancaria.md](docs/deuda-bancaria.md) | Legajo de préstamos y líneas |
+| [docs/rendimiento.md](docs/rendimiento.md) | Mediciones de carga y con volumen |
+| [docs/despliegue-y-recuperacion.md](docs/despliegue-y-recuperacion.md) | Publicación, vuelta atrás y recuperación de datos |
+| [docs/sistema-de-diseno.md](docs/sistema-de-diseno.md) | Colores, tipografía y componentes |

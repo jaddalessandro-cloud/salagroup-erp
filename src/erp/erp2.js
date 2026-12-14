@@ -149,14 +149,14 @@ dash.calc('egresos_todos', {
   inputs: ['egresos', 'ordenes_compra', 'facturas', 'gastos_fijos', 'gastos_empresas', 'pagos_prov'],
   fn: (egr, oc, fac, gf, ge, pagos) => {
     const vinc = new Set((egr || []).map((r) => r.origen_id).filter(Boolean));
-    const a = (egr || []).filter((r) => r.estado !== 'Anulado').map((r) => ({ id: r.id, fecha: r.fecha, concepto: r.concepto, categoria: r.categoria || 'Otros conceptos', beneficiario: r.beneficiario || '', importe: n2(r.importe), estacion: r.estacion || 'Grupo', estado: r.estado, medio: r.medio || '', origen: 'Egresos' }));
+    const a = (egr || []).filter((r) => r.estado !== 'Anulado').map((r) => ({ id: r.id, fecha: r.fecha, concepto: r.concepto, categoria: r.categoria || 'Otros conceptos', beneficiario: r.beneficiario || '', importe: n2(r.importe), estacion: r.estacion || 'Grupo', estado: r.estado, medio: r.medio || '', origen: 'Egresos', ...(r.origen_id ? { vinculo: r.origen_id } : {}) }));
     const pag = (pagos || []).filter((p) => p.estado !== 'Anulado');
     const ocs = (oc || []).filter((r) => !vinc.has(r.id) && !['Anulada'].includes(r.estado));
     const porOC = d3.rollup(pag, (a) => d3.sum(a, (p) => n2(p.importe)), (p) => p.oc_id);
     const catOC = (r) => (r && r.categoria === 'Mantenimiento' ? 'Mantenimiento' : 'Compras');
     const b = [
       ...ocs.filter((r) => n2(r.monto) - (porOC.get(r.id) || 0) > 0.005).map((r) => ({ id: r.id, fecha: r.fecha_pago || r.fecha, concepto: r.concepto || r.proveedor, categoria: catOC(r), beneficiario: r.proveedor || '', importe: n2(r.monto) - (porOC.get(r.id) || 0), estacion: r.estacion || 'Grupo', estado: 'Pendiente', medio: '', banco: '', origen: 'Compras (saldo de OC)' })),
-      ...pag.map((p) => { const o = (oc || []).find((x) => x.id === p.oc_id); return { id: p.id, fecha: p.fecha, concepto: `Pago ${o ? o.numero || o.id : p.oc_id}${o && o.concepto ? ' · ' + o.concepto : ''}`, categoria: catOC(o), beneficiario: o ? o.proveedor : '', importe: n2(p.importe), estacion: o ? o.estacion || 'Grupo' : 'Grupo', estado: 'Pagado', medio: p.medio || '', banco: p.banco || '', origen: 'Pago a proveedores' }; }),
+      ...pag.map((p) => { const o = (oc || []).find((x) => x.id === p.oc_id); return { id: p.id, fecha: p.fecha, concepto: `Pago ${o ? o.numero || o.id : p.oc_id}${o && o.concepto ? ' · ' + o.concepto : ''}`, categoria: catOC(o), beneficiario: o ? o.proveedor : '', importe: n2(p.importe), estacion: o ? o.estacion || 'Grupo' : 'Grupo', estado: 'Pagado', medio: p.medio || '', banco: p.banco || '', origen: 'Pago a proveedores', ...(p.factura_id ? { vinculo: p.factura_id } : {}) }; }),
     ];
     const c = (fac || []).filter((r) => r.tipo === 'Recibida' && !vinc.has(r.id) && !(r.oc_id && (oc || []).some((o) => o.id === r.oc_id)) && !['Anulada'].includes(r.estado)).map((r) => ({ id: r.id, fecha: r.vence || r.fecha, concepto: `${r.comprobante || 'Factura'} ${r.numero || ''}`.trim(), categoria: r.categoria || 'Proveedores', beneficiario: r.tercero || '', importe: n2(r.total), estacion: r.estacion || 'Grupo', estado: r.estado === 'Pagada' ? 'Pagado' : 'Pendiente', medio: '', origen: 'Facturación' }));
     const cat = { energia: 'Servicios', servicios: 'Servicios', honorarios: 'Honorarios', cargas_sociales: 'Sueldos y cargas sociales', iibb_pagado: 'Impuestos', iva: 'Impuestos', ganancias_anticipo: 'Impuestos', tarjeta: 'Gastos bancarios', prestamos: 'Deudas y préstamos', planes_fiscales: 'Impuestos', costo_gnc: 'Compras', alquiler: 'Alquileres', seguros: 'Seguros', otros_excluidos: 'Otros conceptos' };
@@ -370,15 +370,15 @@ dash.calc('caja_saldos', {
   description: 'Suma con signo de los movimientos de caja de cada estación: saldo inicial, ingresos y depósitos recibidos suman; egresos, retiros y depósitos en banco restan; transferencias y ajustes según su sentido.',
   inputs: ['caja'],
   fn: (caja) => {
-    const g = d3.rollups(caja || [], (a) => { const s = [...a].sort((x, y) => x.fecha.localeCompare(y.fecha)); return { saldo: d3.sum(a, (r) => signoCaja(r) * n2(r.importe)), ingresos: d3.sum(a.filter((r) => signoCaja(r) > 0 && r.tipo !== 'Saldo inicial'), (r) => n2(r.importe)), egresos: d3.sum(a.filter((r) => signoCaja(r) < 0), (r) => n2(r.importe)), ultimo: s[s.length - 1].fecha, n: a.length }; }, (r) => r.estacion || 'Grupo');
+    const g = d3.rollups((caja || []).filter((r) => r.estado !== 'Anulado'), (a) => { const s = [...a].sort((x, y) => x.fecha.localeCompare(y.fecha)); return { saldo: d3.sum(a, (r) => signoCaja(r) * n2(r.importe)), ingresos: d3.sum(a.filter((r) => signoCaja(r) > 0 && r.tipo !== 'Saldo inicial'), (r) => n2(r.importe)), egresos: d3.sum(a.filter((r) => signoCaja(r) < 0), (r) => n2(r.importe)), ultimo: s[s.length - 1].fecha, n: a.length }; }, (r) => r.estacion || 'Grupo');
     return g.map(([estacion, o]) => ({ estacion, ...o }));
   },
 });
 dash.calc('posicion', {
   title: 'Posición financiera',
   description: 'Para la unidad elegida: efectivo (saldos de caja), bancos (último saldo disponible de cada cuenta), cheques recibidos en cartera, cheques emitidos pendientes, deuda financiera (legajo de préstamos y líneas, o la planilla Situación si el legajo está vacío, más planes propios), pagos y cobros pendientes, compromisos de los próximos 90 días y la disponibilidad neta. "n" cuenta los registros que respaldan cada cifra.',
-  inputs: ['caja_saldos', 'cuentas_banco', 'cheques_todos', 'deuda_bancos', 'cuentas', 'egresos_todos', 'facturas', 'planes_pago', 'planes_fin'],
-  fn: (caja, bancos, ch, deuda, cuentas, egr, fac, planes, pfin) => {
+  inputs: ['caja_saldos', 'cuentas_banco', 'cheques_todos', 'deuda_bancos', 'cuentas', 'egresos_todos', 'facturas', 'planes_pago', 'planes_fin', 'plan_cuotas'],
+  fn: (caja, bancos, ch, deuda, cuentas, egr, fac, planes, pfin, pcuotas) => {
     const U = window.ERP;
     const hoy = window.SP_HOY(), lim = (() => { const [y, m, d] = hoy.split('-').map(Number); return new Date(Date.UTC(y, m - 1, d + 90)).toISOString().slice(0, 10); })();
     const cj = (caja || []).filter((r) => U.enUnidad(r));
@@ -395,7 +395,8 @@ dash.calc('posicion', {
     const eg = (egr || []).filter((r) => U.enUnidad(r) && r.estado !== 'Pagado' && r.estado !== 'Anulado' && r.origen !== 'Planilla gastos fijos');
     const fe = (fac || []).filter((r) => U.enUnidad(r) && r.tipo === 'Emitida' && !['Cobrada', 'Anulada'].includes(r.estado));
     const pl = (planes || []).filter((r) => r.tipo === 'Plan' && r.estado !== 'Caduco' && r.cuotas_pendientes > 0 && U.enUnidad({ empresa: r.empresa }));
-    const cuotas90 = d3.sum(pl, (r) => { let s = window.SP_PROX_DEBITO(r.fecha_debito || hoy, hoy), k = 0, t = 0; while (s <= lim && k < r.cuotas_pendientes) { t += r.importe_cuota; k += 1; const [y, m, d] = s.split('-').map(Number); s = new Date(Date.UTC(y, m, d)).toISOString().slice(0, 10); } return t; })
+    const pagadas = window.SP_PLAN_PAGADAS(pcuotas);
+    const cuotas90 = d3.sum(pl, (r) => d3.sum(window.SP_CUOTAS_A_PAGAR(r, hoy, pagadas).filter((q) => q.fecha <= lim), (q) => q.importe))
       + d3.sum((pfin || []).filter((p) => U.enUnidad(p)), (p) => d3.sum((p.cuotas || []).filter((x) => x.vence <= lim && n2(x.pagado) < n2(x.importe)), (x) => n2(x.importe) - n2(x.pagado)));
     const r = {
       efectivo: d3.sum(cj, (x) => x.saldo), efectivo_n: cj.length,
@@ -425,8 +426,8 @@ dash.draw('pos', (el) => {
 dash.calc('flujo', {
   title: 'Flujo de fondos',
   description: 'Por período (día, semana o mes, según la vista elegida) desde hoy: ingresos y egresos proyectados (cheques, cuotas de planes y préstamos, cuentas, facturas, órdenes de compra y egresos pendientes con fecha) y realizados (caja, egresos pagados y cheques cumplidos), con el saldo inicial de caja y bancos. Las cuotas de préstamos salen del cuadro de cada préstamo del legajo; si el legajo está vacío se estiman con la planilla Situación (día 1 de cada mes cuando no informa el día).',
-  inputs: ['cheques_todos', 'planes_pago', 'planes_fin', 'lineas_bancarias', 'cuentas', 'facturas', 'egresos_todos', 'caja', 'posicion', 'prestamos', 'lineas_credito'],
-  fn: (ch, planes, pfin, lineas, cuentas, fac, egr, caja, pos, prest, lcred) => {
+  inputs: ['cheques_todos', 'planes_pago', 'planes_fin', 'lineas_bancarias', 'cuentas', 'facturas', 'egresos_todos', 'caja', 'posicion', 'prestamos', 'lineas_credito', 'plan_cuotas'],
+  fn: (ch, planes, pfin, lineas, cuentas, fac, egr, caja, pos, prest, lcred, pcuotas) => {
     const U = window.ERP, p = dash.params();
     const g = p.flujo_g || 'semana';
     const hoy = window.SP_HOY();
@@ -445,9 +446,12 @@ dash.calc('flujo', {
       if (['Acreditado', 'Debitado / Pagado'].includes(r.estado)) add(r.fecha_cobro || r.fecha_debito, rec ? 'ing_real' : 'egr_real', n2(r.importe));
       else if (!['Anulado', 'Rechazado'].includes(r.estado)) add(r.fecha_debito, rec ? 'ing_proy' : 'egr_proy', n2(r.importe));
     });
+    /* planes de la planilla: las cuotas que ya figuran pagadas en el sistema no se proyectan otra vez; lo pagado entra como realizado en su fecha */
+    const pagadas = window.SP_PLAN_PAGADAS(pcuotas);
+    const delPlan = new Set((planes || []).filter((r) => U.enUnidad({ empresa: r.empresa })).map((r) => r.plan));
+    (pcuotas || []).filter((q) => delPlan.has(q.plan_id) && n2(q.pagado) > 0 && q.fecha_pago).forEach((q) => add(q.fecha_pago, 'egr_real', n2(q.pagado)));
     (planes || []).filter((r) => r.tipo === 'Plan' && r.estado !== 'Caduco' && r.cuotas_pendientes > 0 && U.enUnidad({ empresa: r.empresa })).forEach((r) => {
-      let s = window.SP_PROX_DEBITO(r.fecha_debito || hoy, hoy), k = 0;
-      while (s <= fin && k < r.cuotas_pendientes) { add(s, 'egr_proy', r.importe_cuota); k += 1; const [y, m, d] = s.split('-').map(Number); s = new Date(Date.UTC(y, m, d)).toISOString().slice(0, 10); }
+      window.SP_CUOTAS_A_PAGAR(r, hoy, pagadas).forEach((q) => { if (q.fecha <= fin) add(q.fecha, 'egr_proy', q.importe); });
       if (r.tipo !== 'Plan' && r.fecha_debito) add(r.fecha_debito, 'egr_proy', r.importe_cuota);
     });
     (pfin || []).filter((x) => U.enUnidad(x)).forEach((x) => (x.cuotas || []).forEach((q) => { const s = n2(q.importe) - n2(q.pagado); if (s > 0) add(q.vence, 'egr_proy', s); if (n2(q.pagado) > 0 && q.fecha_pago) add(q.fecha_pago, 'egr_real', n2(q.pagado)); }));
@@ -462,10 +466,15 @@ dash.calc('flujo', {
     const repite = window.SP_CTA_REPITE(fac);
     (cuentas || []).filter((r) => U.enUnidad(r) && !['Saldado', 'Anulado'].includes(r.estado) && !repite(r)).forEach((r) => add(r.vencimiento, r.tipo === 'Cobrar' ? 'ing_proy' : 'egr_proy', n2(r.monto)));
     (fac || []).filter((r) => U.enUnidad(r) && r.tipo === 'Emitida' && !['Cobrada', 'Anulada'].includes(r.estado)).forEach((r) => add(r.vence, 'ing_proy', n2(r.total)));
-    (egr || []).filter((r) => U.enUnidad(r) && r.origen !== 'Planilla gastos fijos').forEach((r) => add(r.fecha, r.estado === 'Pagado' ? 'egr_real' : 'egr_proy', r.importe));
-    (caja || []).filter((r) => U.enUnidad(r) && r.tipo !== 'Saldo inicial').forEach((r) => { if (['Ingreso', 'Depósito recibido'].includes(r.tipo) || (r.sentido === 'Entrada' && !['Egreso', 'Retiro', 'Depósito en banco'].includes(r.tipo))) add(r.fecha, 'ing_real', n2(r.importe)); else if (['Egreso', 'Retiro'].includes(r.tipo)) add(r.fecha, 'egr_real', n2(r.importe)); });
+    /* una factura pagada con cheque deja un egreso y un cheque emitido: es un solo movimiento y cuenta el cheque, en la fecha en que debita */
+    const conCheque = new Set((ch || []).filter((r) => r.factura_id && r.direccion !== 'Recibido' && !['Anulado', 'Rechazado'].includes(r.estado)).map((r) => r.factura_id));
+    (egr || []).filter((r) => U.enUnidad(r) && r.origen !== 'Planilla gastos fijos' && !(r.vinculo && conCheque.has(r.vinculo))).forEach((r) => add(r.fecha, r.estado === 'Pagado' ? 'egr_real' : 'egr_proy', r.importe));
+    /* los movimientos de caja de estos períodos ya están dentro del saldo de caja: se muestran como realizados y se descuentan del saldo de partida, para no contarlos dos veces */
+    let enCaja = 0;
+    const deCaja = (r, campo, signo) => { add(r.fecha, campo, n2(r.importe)); if (r.fecha && r.fecha >= ini && r.fecha <= fin && o[clave(r.fecha)]) enCaja += signo * n2(r.importe); };
+    (caja || []).filter((r) => U.enUnidad(r) && r.tipo !== 'Saldo inicial' && r.estado !== 'Anulado').forEach((r) => { if (['Ingreso', 'Depósito recibido'].includes(r.tipo) || (r.sentido === 'Entrada' && !['Egreso', 'Retiro', 'Depósito en banco'].includes(r.tipo))) deCaja(r, 'ing_real', 1); else if (['Egreso', 'Retiro'].includes(r.tipo)) deCaja(r, 'egr_real', -1); });
     const p0 = (pos || [])[0] || {};
-    let saldo = n2(p0.efectivo) + n2(p0.bancos);
+    let saldo = n2(p0.efectivo) + n2(p0.bancos) - enCaja;
     return per.map((k) => { const r = o[k]; const neto = r.ing_proy + r.ing_real - r.egr_proy - r.egr_real; const si = saldo; saldo += neto; return { ...r, saldo_inicial: si, neto, saldo_final: saldo }; });
   },
 });

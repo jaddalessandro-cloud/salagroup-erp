@@ -6,7 +6,9 @@ const el = (tag, cls, txt) => { const e = document.createElement(tag); if (cls) 
 const filas = (id) => { const d = window.dash.data(id); return d && d.status === 'ok' && Array.isArray(d.data) ? d.data : []; };
 const num = (v) => { const n = typeof v === 'number' ? v : Number(String(v ?? '').replace(/\./g, '').replace(',', '.')); return Number.isFinite(n) ? n : 0; };
 const plata = (v) => (window.SP && window.SP.$ ? window.SP.$(v) : `$ ${Math.round(v).toLocaleString('es-AR')}`);
-export const clave = (s) => String(s || '').normalize('NFD').replace(/[̀-ͯ]/g, '').toUpperCase().replace(/[^A-Z0-9 ]+/g, ' ').split(/\s+/).filter(Boolean).sort().join(' ');
+/* «S.A.», «S. A.» y «SA» son la misma sigla: se juntan antes de comparar (igual que en la carga desde Excel del servidor) */
+const sinPuntosSocietarios = (t) => t.replace(/\bS\.\s?(A\.\s?S|R\.\s?L|A|H|C)\.?(?=\s|$)/g, (m) => m.replace(/[.\s]/g, ''));
+export const clave = (s) => sinPuntosSocietarios(String(s || '').normalize('NFD').replace(/[̀-ͯ]/g, '').toUpperCase()).replace(/[^A-Z0-9 ]+/g, ' ').split(/\s+/).filter(Boolean).sort().join(' ');
 
 /** Qué campo tiene el nombre y en qué padrón buscarlo, según el comprobante. */
 export const DONDE = {

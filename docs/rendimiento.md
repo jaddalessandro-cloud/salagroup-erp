@@ -67,6 +67,25 @@ en el registro de accesos y en el historial.
 - *Cálculos con datos que están llegando.* El motor no arma un resultado con una entrada a medio llegar: lo marca
   «cargando» y lo recalcula cuando llega (`src/shell/dash.js`).
 
+## Con volumen (etapa 6)
+
+La prueba integral (`tests/integral.cjs`, punto 25) agrega de una vez 2.000 registros inventados a una base de prueba
+—1.500 egresos, 300 cheques y 200 facturas— con la página abierta, y mide. Copia local, 14/12/2026.
+
+| | Medido | Límite de la prueba |
+|---|---|---|
+| Los totales después de la carga | Exactos, al centavo | Exactos |
+| Recalcular todos los resultados | 0,01 s | 1,5 s |
+| Abrir Egresos (1.500 filas más) | 0,08 s | 2 s |
+| Abrir Posición y flujo | 0,04 s | 2 s |
+| Abrir Calendario financiero | 0,03 s | 2 s |
+| Volver a entrar al sistema con todo cargado | 2,1 s | 15 s |
+| Filas que la tabla dibuja de entrada | 51 (el resto, al avanzar) | menos de 300 |
+| Memoria usada por la página | 25 MB | — |
+| El servidor audita las 2.000 altas | 11 s, sin perder ninguna | 240 s |
+
+El volumen de hoy es mucho menor (unos pocos cientos de registros). Con diez veces lo que hay, el sistema responde igual.
+
 ## Qué no se cambió, y por qué
 
 - **Partir el código por módulo.** Ejecutar todo el código del ERP lleva 0,13 s (0,5 s en una computadora lenta);

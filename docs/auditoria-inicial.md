@@ -59,7 +59,8 @@ Ningún dato histórico se borró: se migró o se conserva como referencia.
 - Respaldo diario y copia completa descargable.
 - Sincronización de solo lectura con Google Drive y planillas vinculadas.
 - Circuito factura → pago → egreso y orden de compra → factura.
-- Fórmulas financieras: no se cambió ninguna. La etapa 5 lo comprobó comparando todos los cálculos antes y después.
+- Fórmulas financieras: hasta la etapa 5 no se cambió ninguna, y se comprobó comparando todos los cálculos antes y después.
+  La etapa 6 corrigió seis cálculos que contaban dos veces un mismo movimiento; están detallados en [modificaciones.md](modificaciones.md).
 
 ## Límites del diagnóstico
 

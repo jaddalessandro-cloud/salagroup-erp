@@ -1,7 +1,7 @@
 /**
  * Control de datos (inconsistencias que conviene corregir) y tablas legibles en el celular.
  */
-import { clave, vincularExistentes, DONDE } from './vinculos.js';
+import { clave, buscarTercero, vincularExistentes, DONDE } from './vinculos.js';
 
 const el = (tag, cls, txt) => { const e = document.createElement(tag); if (cls) e.className = cls; if (txt != null) e.textContent = txt; return e; };
 const filas = (id) => { const d = window.dash.data(id); return d && d.status === 'ok' && Array.isArray(d.data) ? d.data : []; };
@@ -43,8 +43,21 @@ export const revisar = () => {
   });
   const repite = window.SP_CTA_REPITE ? window.SP_CTA_REPITE(filas('facturas')) : () => null;
   filas('cuentas').filter((r) => !['Saldado'].includes(r.estado) && !/anulad/i.test(r.estado || '')).forEach((r) => { const f = repite(r); if (f) out.push({ grupo: 'Cuentas corrientes que repiten una factura (no se suman)', texto: `${r.id} · ${r.tercero || ''} · ${r.comprobante || ''} repite ${f}. Conviene anularla: el saldo ya está en la factura.` }); });
+  /* cargas a mano que podrían ser el mismo movimiento: no tienen vínculo entre sí y el flujo de fondos las contaría dos veces */
+  const vivo = (r) => !/anulad/i.test(r.estado || '');
+  const mismo = (a, b) => Math.abs((Number(a) || 0) - (Number(b) || 0)) < 0.01 && (Number(a) || 0) > 0;
+  const egr = filas('egresos').filter(vivo), chq = filas('cheques_reg').filter(vivo), caja = filas('caja').filter(vivo);
+  egr.filter((e) => !e.origen_id && /cheq/i.test(e.medio || '')).forEach((e) => {
+    const c = chq.find((x) => x.direccion !== 'Recibido' && !x.factura_id && mismo(x.importe, e.importe));
+    if (c) out.push({ grupo: 'Egresos pagados con cheque que coinciden con un cheque emitido', texto: `${e.id} · ${e.concepto || ''} y el cheque ${c.id}${c.numero ? ` n.º ${c.numero}` : ''} tienen el mismo importe. Si son el mismo pago, el flujo de fondos lo cuenta dos veces.` });
+  });
+  egr.filter((e) => e.estado === 'Pagado' && /efectivo/i.test(e.medio || '')).forEach((e) => {
+    const c = caja.find((x) => ['Egreso', 'Retiro'].includes(x.tipo) && x.fecha === e.fecha && mismo(x.importe, e.importe));
+    if (c) out.push({ grupo: 'Egresos en efectivo que coinciden con un movimiento de caja', texto: `${e.id} · ${e.concepto || ''} y el movimiento de caja ${c.id} son del ${fecha(e.fecha)} y del mismo importe. Si son el mismo pago, el flujo de fondos lo cuenta dos veces.` });
+  });
   let sueltos = 0;
-  Object.entries(DONDE).forEach(([ds, donde]) => filas(ds).forEach((r) => { const [campo] = donde(r); if (r[campo] && !r.tercero_id && r.origen !== 'Archivo') sueltos += 1; }));
+  // solo los que se pueden vincular: el nombre coincide con un cliente o proveedor cargado (un nombre libre, como el banco de una cuota, no es un error)
+  Object.entries(DONDE).forEach(([ds, donde]) => filas(ds).forEach((r) => { const [campo, padron] = donde(r); if (r[campo] && !r.tercero_id && r.origen !== 'Archivo' && vivo(r) && buscarTercero(filas(padron), r[campo])) sueltos += 1; }));
   if (sueltos) out.push({ grupo: 'Comprobantes sin vincular a un cliente o proveedor', texto: `${sueltos} comprobantes tienen el nombre pero no el código. Tocá «Vincular comprobantes existentes».`, vincular: true });
   return out;
 };

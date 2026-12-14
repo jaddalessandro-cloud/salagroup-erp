@@ -47,7 +47,7 @@ const ALTA = {
     await p.goto(SITIO);
     await p.waitForSelector('#ac-login:not([hidden])');
     await p.fill('#l-usuario', `prueba.${perfil}`); await p.fill('#l-clave', CLAVE); await p.click('#l-btn');
-    await p.waitForSelector('#erp:not([hidden])', { timeout: 30000 });
+    await p.waitForSelector('#erp:not([hidden])', { timeout: 90000 }); // el primer ingreso después de levantar los emuladores tarda
     await p.waitForTimeout(1200);
 
     /* 0 · lo que se pide a demanda (índice de Drive, historial) no se pidió para mostrar el inicio; se pide ahora, para comprobarlo abajo */

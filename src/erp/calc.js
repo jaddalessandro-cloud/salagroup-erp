@@ -486,12 +486,12 @@ dash.calc('deuda_resumen', {
 
 dash.calc('ctas_resumen', {
   title: 'Cuentas por cobrar y por pagar',
-  description: 'Suma los comprobantes cargados que no están saldados; vencido = con vencimiento anterior a hoy.',
+  description: 'Suma los comprobantes cargados de la unidad elegida que no están saldados ni anulados; vencido = con vencimiento anterior a hoy.',
   inputs: ['cuentas'],
   fn: (cuentas) => {
     const hoy = window.SP_HOY();
     return ['Cobrar', 'Pagar'].map((tipo) => {
-      const v = cuentas.filter((r) => r.tipo === tipo && r.estado !== 'Saldado');
+      const v = cuentas.filter((r) => r.tipo === tipo && r.estado !== 'Saldado' && !/anulad/i.test(r.estado || '') && (!window.ERP || window.ERP.enUnidad(r)));
       return { tipo, pendiente: d3.sum(v, (r) => Number(r.monto) || 0), vencido: d3.sum(v.filter((r) => (r.vencimiento || '') < hoy), (r) => Number(r.monto) || 0), n: v.length };
     });
   },
@@ -500,8 +500,8 @@ dash.calc('ctas_resumen', {
 dash.calc('alertas', {
   title: 'Alertas',
   description: 'Bancos con más del 85% de la calificación usada, empresas con EBITDA negativo en el período elegido, cheques que debitan en 7 días o vencidos sin confirmar, planes de pago caducos, débitos de planes y préstamos de los próximos 30 días, y vencimientos, comprobantes, VTV y seguros cargados.',
-  inputs: ['deudas_bancarias', 'pl_empresas_rangos', 'vencimientos', 'cuentas', 'flota', 'cheques_todos', 'planes_pago', 'lineas_bancarias', 'facturas', 'clientes', 'prestamos', 'lineas_credito'],
-  fn: (deudas, rangos, venc, cuentas, flota, cheques, planes, lineas, facturas, clientes, prest, lcred) => {
+  inputs: ['deudas_bancarias', 'pl_empresas_rangos', 'vencimientos', 'cuentas', 'flota', 'cheques_todos', 'planes_pago', 'lineas_bancarias', 'facturas', 'clientes', 'prestamos', 'lineas_credito', 'plan_cuotas'],
+  fn: (deudas, rangos, venc, cuentas, flota, cheques, planes, lineas, facturas, clientes, prest, lcred, pcuotas) => {
     const repite = window.SP_CTA_REPITE(facturas);
     const hoy = window.SP_HOY(), lim = window.SP_MAS_DIAS(hoy, 30);
     const f = (iso) => `${iso.slice(8, 10)}/${iso.slice(5, 7)}/${iso.slice(0, 4)}`;
@@ -534,8 +534,11 @@ dash.calc('alertas', {
     pl.filter((r) => r.tipo === 'Plan' && r.estado === 'Caduco').forEach((r) => out.push({ nivel: 'alta', modulo: 'Planes', fecha: '', u: uni(r.empresa), texto: `${r.empresa}: plan ${r.organismo} ${r.plan} caduco${r.nota.replace(/caduco/i, '').trim() ? ': ' + r.nota.replace(/caduco/i, '').trim().toLowerCase() : ''}` }));
     pl.filter((r) => r.tipo !== 'Plan').forEach((r) => fecha('Planes', r.fecha_debito, `${r.empresa}: pago "sí o sí" plan ${r.plan} por ${m(r.importe_cuota)}`));
     const prox = {};
+    const pagadas = window.SP_PLAN_PAGADAS(pcuotas);
     pl.filter((r) => r.tipo === 'Plan' && r.estado !== 'Caduco' && r.cuotas_pendientes > 0 && r.fecha_debito).forEach((r) => {
-      const n = window.SP_PROX_DEBITO(r.fecha_debito, hoy);
+      const sig = window.SP_CUOTAS_A_PAGAR(r, hoy, pagadas)[0]; // la próxima cuota sin pagar
+      if (!sig) return;
+      const n = sig.fecha;
       if (n > lim) return;
       const o = (prox[r.empresa] ??= { total: 0, n: 0, fecha: n });
       o.total += r.importe_cuota; o.n += 1; if (n < o.fecha) o.fecha = n;
@@ -555,6 +558,29 @@ window.SP_PROX_DEBITO = (iso, hoy) => {
   let s = iso;
   while (s < hoy) { mo += 1; if (mo > 12) { mo = 1; y += 1; } const dim = new Date(Date.UTC(y, mo, 0)).getUTCDate(); s = `${y}-${String(mo).padStart(2, '0')}-${String(Math.min(d, dim)).padStart(2, '0')}`; }
   return s;
+};
+/* Cuotas que faltan pagar de un plan de la planilla, desde el próximo débito. La planilla informa cuántas quedan; las que ya
+   figuran pagadas en el sistema (plan_cuotas) no se proyectan otra vez: una ya vencida acorta el plan en una cuota y una
+   adelantada deja libre su mes. Sin pagos registrados da lo mismo que contar las cuotas pendientes de la planilla. */
+window.SP_PLAN_PAGADAS = (pagos) => {
+  const o = {};
+  (Array.isArray(pagos) ? pagos : []).forEach((q) => { const imp = Number(q.importe) || 0; if (imp > 0 && (Number(q.pagado) || 0) >= imp - 0.005) (o[q.plan_id] ??= []).push(q); });
+  return o;
+};
+window.SP_CUOTAS_A_PAGAR = (r, hoy, pagadas) => {
+  const pend = Number(r.cuotas_pendientes) || 0;
+  if (pend <= 0) return [];
+  let s = window.SP_PROX_DEBITO(r.fecha_debito || hoy, hoy);
+  const desde = (Number(r.cuotas_total) || 0) - pend + 1;
+  const mias = ((pagadas && pagadas[r.plan]) || []).filter((q) => Number(q.n) >= desde);
+  const meses = new Set(mias.filter((q) => String(q.vence || '') >= s).map((q) => String(q.vence).slice(0, 7)));
+  const quedan = pend - mias.filter((q) => String(q.vence || '') < s).length;
+  const out = [];
+  for (let k = 0; k < quedan; k++) {
+    if (!meses.has(s.slice(0, 7))) out.push({ fecha: s, importe: r.importe_cuota });
+    const [y, m, d] = s.split('-').map(Number); s = new Date(Date.UTC(y, m, d)).toISOString().slice(0, 10);
+  }
+  return out;
 };
 const SP_EMP_CH = { shell: ['Shell (DSB)'], ypf: ['YPF (Comb. Magdalena)'], alvemem: ['Alvemem'], tolosa: ['Alvemem'], olmos: ['Alvemem'] };
 window.SP_EMP_CH = SP_EMP_CH;
@@ -599,16 +625,18 @@ dash.calc('cheques_semana', {
 
 dash.calc('planes_resumen', {
   title: 'Planes de pago ARCA y ARBA por empresa',
-  description: 'Cuota mensual = suma de la cuota de los planes vigentes con cuotas pendientes; saldo nominal = cuotas pendientes × cuota, sin intereses futuros. Los pagos "sí o sí" se cuentan aparte.',
-  inputs: ['planes_pago'],
-  fn: (planes) => {
+  description: 'Cuota mensual = suma de la cuota de los planes vigentes con cuotas pendientes; saldo nominal = cuotas pendientes × cuota, sin intereses futuros. Las cuotas que ya figuran pagadas en el sistema no se cuentan como pendientes. Los pagos "sí o sí" se cuentan aparte.',
+  inputs: ['planes_pago', 'plan_cuotas'],
+  fn: (planes, pcuotas) => {
     const g = {};
+    const hoy = window.SP_HOY(), pagadas = window.SP_PLAN_PAGADAS(pcuotas);
     const add = (e, r) => {
       const o = (g[e] ??= { empresa: e, planes: 0, caducos: 0, cuota_mensual: 0, saldo_nominal: 0, pagos_puntuales: 0 });
       if (r.tipo !== 'Plan') { o.pagos_puntuales += r.importe_cuota; return; }
       o.planes += 1;
       if (r.estado === 'Caduco') o.caducos += 1;
-      if (r.cuotas_pendientes > 0) { o.saldo_nominal += r.cuotas_pendientes * r.importe_cuota; if (r.estado !== 'Caduco') o.cuota_mensual += r.importe_cuota; }
+      const faltan = r.cuotas_pendientes > 0 ? window.SP_CUOTAS_A_PAGAR(r, hoy, pagadas).length : 0;
+      if (faltan > 0) { o.saldo_nominal += faltan * r.importe_cuota; if (r.estado !== 'Caduco') o.cuota_mensual += r.importe_cuota; }
     };
     planes.forEach((r) => { add(r.empresa, r); add('Total', r); });
     return Object.values(g);
