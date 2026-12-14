@@ -15,6 +15,7 @@ export const COLECCIONES = {
   planes_fin: 'planes_fin', clientes: 'clientes', proveedores: 'proveedores', facturas: 'facturas', contratos: 'contratos',
   societaria: 'societaria', seguros: 'seguros', tramites: 'tramites', ventas_fisicas: 'ventas_fisicas', precios: 'precios',
   tienda: 'tienda', proyectos: 'proyectos', pagos_prov: 'pagos_prov', plan_cuotas: 'plan_cuotas',
+  prestamos: 'prestamos', lineas_credito: 'lineas_credito', bancos: 'bancos',
 };
 
 const PERFIL_ERP = { admin: 'Administrador', gerencia: 'Gerencia', consulta: 'Consulta' };

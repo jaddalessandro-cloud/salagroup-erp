@@ -17,13 +17,14 @@ service cloud.firestore {
     function editor()   { return activo() && role() in ['admin', 'gerencia']; }
     function tamOk()    { return request.resource.data.keys().size() < 200; }
 
-    // Comprobantes: no se borran, se anulan con motivo. Solo Administrador puede borrarlos.
-    function comprobante(col) { return col in ['facturas', 'cheques', 'pagos_prov', 'egresos', 'cuentas', 'ordenes_compra', 'caja']; }
+    // Comprobantes, préstamos y líneas de crédito: no se borran, se anulan con motivo. Solo Administrador puede borrarlos.
+    function comprobante(col) { return col in ['facturas', 'cheques', 'pagos_prov', 'egresos', 'cuentas', 'ordenes_compra', 'caja', 'prestamos', 'lineas_credito']; }
     // Importes: número (o vacío al editar). Fechas: AAAA-MM-DD (o vacío al editar).
     function numOk(d, f)   { return !(f in d) || d[f] == null || d[f] == '' || d[f] is number; }
     function fechaOk(d, f) { return !(f in d) || d[f] == null || d[f] == '' || (d[f] is string && d[f].matches('^[0-9]{4}-[0-9]{2}-[0-9]{2}.*')); }
     function datosOk(d) {
-      return numOk(d, 'importe') && numOk(d, 'total') && numOk(d, 'monto') && numOk(d, 'neto') && numOk(d, 'iva')
+      return numOk(d, 'capital') && numOk(d, 'autorizado') && numOk(d, 'utilizado') && numOk(d, 'corte_saldo') && fechaOk(d, 'primer_vencimiento')
+        && numOk(d, 'importe') && numOk(d, 'total') && numOk(d, 'monto') && numOk(d, 'neto') && numOk(d, 'iva')
         && numOk(d, 'perc_iibb') && numOk(d, 'otros_imp') && numOk(d, 'impuestos') && numOk(d, 'intereses')
         && fechaOk(d, 'fecha') && fechaOk(d, 'vence') && fechaOk(d, 'vencimiento') && fechaOk(d, 'fecha_pago')
         && fechaOk(d, 'fecha_emision') && fechaOk(d, 'fecha_cobro')
@@ -37,6 +38,8 @@ service cloud.firestore {
         : col == 'cheques' ? texto(d, 'beneficiario') && texto(d, 'fecha_pago') && positivo(d, 'importe')
         : col == 'pagos_prov' || col == 'egresos' ? positivo(d, 'importe')
         : col == 'cuentas' ? texto(d, 'tercero') && positivo(d, 'monto')
+        : col == 'prestamos' ? texto(d, 'banco') && positivo(d, 'capital')
+        : col == 'lineas_credito' ? texto(d, 'banco') && texto(d, 'tipo') && d.get('autorizado', 0) is number
         : true;
     }
 

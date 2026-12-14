@@ -86,7 +86,7 @@ ${leer(src('shell', 'acceso.html'))}
 writeFileSync(pub('index.html'), html);
 
 /* ---------- archivos ---------- */
-for (const f of ['calc.js', 'app.js', 'erp.js', 'erp2.js', 'erp3.js', 'app.css']) copyFileSync(src('erp', f), pub('erp', f));
+for (const f of ['prestamos.js', 'calc.js', 'app.js', 'erp.js', 'erp2.js', 'erp3.js', 'erp4.js', 'app.css']) copyFileSync(src('erp', f), pub('erp', f));
 copyFileSync(src('shell', 'shell.css'), pub('shell.css'));
 copyFileSync(src('shell', 'rediseno.css'), pub('rediseno.css'));
 copyFileSync(src('shell', 'sistema.css'), pub('sistema.css'));

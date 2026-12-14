@@ -20,6 +20,7 @@ import { DOMINIO, PERFILES, normalizarUsuario, errorUsuario, validarClave, clave
 import { recorrerCarpeta, partirFilas } from './lib/drive.js';
 import { leerPlanesDePago, leerSituacion, leerCheques, leerListaTerceros, claveNombre, repartirTerceros } from './lib/planillas.js';
 import { leerComprobante, TIPOS_ADMITIDOS, MODELO } from './lib/lectura.js';
+import { ORIGEN as ORIGEN_GSALA, COLECCIONES_GSALA, DESTINOS as DESTINOS_GSALA, documentosRest, convertir as convertirGsala } from './lib/gsala.js';
 
 initializeApp();
 setGlobalOptions({ region: 'southamerica-east1', maxInstances: 5 });
@@ -423,4 +424,77 @@ export const importarTerceros = onCall({ timeoutSeconds: 120, memory: '512MiB' }
     await lote.commit();
   }
   return { leidos: lista.length, cargados: nuevos.length, repetidos: lista.length - nuevos.length, completados: cambios.length, distintos };
+});
+
+/* ---------- traspaso de GSala Finanzas al ERP (solo Administrador) ----------
+ * GSala Finanzas se lee por su API pública, solo lectura: nunca se escribe ni se borra nada allá.
+ *   vista    → devuelve lo que se traería, ya convertido, y qué códigos ya existen en el ERP (no escribe nada)
+ *   traer    → crea los registros que faltan; lo que ya existe no se pisa (salvo lo anulado por un «deshacer»)
+ *   deshacer → anula lo traído que nadie modificó después; lo modificado se conserva y se informa
+ */
+const GSALA_BASE = process.env.GSALA_BASE || 'https://firestore.googleapis.com/v1/projects/gsala-finanzas/databases/(default)/documents';
+const leerGsala = async () => {
+  const g = {};
+  for (const c of COLECCIONES_GSALA) {
+    const lista = []; let token = '';
+    do {
+      let r;
+      try { r = await fetch(`${GSALA_BASE}/${c}?pageSize=300${token ? `&pageToken=${encodeURIComponent(token)}` : ''}`); } catch { throw new HttpsError('unavailable', 'No se pudo conectar con GSala Finanzas.'); }
+      if (!r.ok) throw new HttpsError('unavailable', `GSala Finanzas no dejó leer «${c}» (respuesta ${r.status}). Si ya se cerró su acceso, el traspaso no se puede repetir.`);
+      const j = await r.json(); lista.push(...documentosRest(j)); token = j.nextPageToken || '';
+    } while (token && lista.length < 5000);
+    g[c] = lista;
+  }
+  return g;
+};
+export const migrarGsala = onCall({ timeoutSeconds: 180, memory: '512MiB' }, async (req) => {
+  const quien = exigirAdmin(req);
+  const modo = String((req.data || {}).modo || '');
+  if (!['vista', 'traer', 'deshacer'].includes(modo)) throw new HttpsError('invalid-argument', 'Indicá qué hacer: vista, traer o deshacer.');
+  const col = (c) => db.collection('data').doc('erp').collection(c);
+  const estadoRef = db.collection('sistema').doc('migracion_gsala');
+  const ahora = new Date().toISOString();
+  const cuenta = (o) => Object.fromEntries(Object.entries(o).map(([k, v]) => [k, v.length]));
+
+  if (modo === 'deshacer') {
+    const anulados = {}, conservados = [];
+    for (const c of DESTINOS_GSALA) {
+      const docs = (await col(c).where('origen', '==', ORIGEN_GSALA).get()).docs.filter((d) => d.get('estado') !== 'Anulado');
+      const intactos = docs.filter((d) => d.get('modificado') === d.get('migrado'));
+      docs.filter((d) => d.get('modificado') !== d.get('migrado')).forEach((d) => conservados.push(d.id));
+      for (let i = 0; i < intactos.length; i += 400) {
+        const lote = db.batch();
+        intactos.slice(i, i + 400).forEach((d) => lote.update(d.ref, { estado: 'Anulado', estado_previo: d.get('estado') || '', deshecho: ahora, motivo_anulacion: 'Traspaso de GSala Finanzas deshecho', anulado_por: quien.uid, anulado_el: ahora }));
+        await lote.commit();
+      }
+      anulados[c] = intactos.length;
+    }
+    await estadoRef.set({ estado: 'deshecho', fecha: ahora, por: quien.uid, anulados, conservados: conservados.slice(0, 200) });
+    return { anulados, conservados };
+  }
+
+  const convertido = convertirGsala(await leerGsala(), ahora, quien.uid);
+  const ya = {};
+  for (const c of DESTINOS_GSALA) {
+    const refs = convertido[c].map((r) => col(c).doc(r.id));
+    const snaps = refs.length ? await db.getAll(...refs) : [];
+    // lo que ya está no se pisa; lo anulado por «deshacer» sí se vuelve a traer
+    ya[c] = snaps.filter((s) => s.exists && !s.get('deshecho')).map((s) => s.id);
+  }
+  if (modo === 'vista') {
+    const previo = await estadoRef.get();
+    return { registros: convertido, ya, leidos: cuenta(convertido), anterior: previo.exists ? previo.data() : null };
+  }
+  const cargados = {}, salteados = {};
+  for (const c of DESTINOS_GSALA) {
+    const nuevos = convertido[c].filter((r) => !ya[c].includes(r.id));
+    for (let i = 0; i < nuevos.length; i += 400) {
+      const lote = db.batch();
+      nuevos.slice(i, i + 400).forEach(({ id, ...datos }) => lote.set(col(c).doc(id), datos));
+      await lote.commit();
+    }
+    cargados[c] = nuevos.length; salteados[c] = ya[c].length;
+  }
+  await estadoRef.set({ estado: 'traído', fecha: ahora, por: quien.uid, cargados, salteados });
+  return { cargados, salteados };
 });

@@ -36,7 +36,11 @@ E2.antes.planes_fin = (fila, prev, edicion) => {
   const ini = fila.primer_vencimiento || h2();
   fila.cuotas = Array.from({ length: n }, (_, i) => ({ n: i + 1, vence: paso ? addDias(ini, paso * i) : addMeses(ini, i), capital: Math.round((cap / n) * 100) / 100, interes: Math.round((int / n) * 100) / 100, importe: imp, pagado: 0, fecha_pago: '' }));
 };
-E2.antes.cuentas_banco = (fila) => { if (!fila.fecha_actualizacion) fila.fecha_actualizacion = h2(); };
+E2.antes.cuentas_banco = (fila, prev) => {
+  if (!fila.fecha_actualizacion) fila.fecha_actualizacion = h2();
+  // una cuenta traída sin saldo pasa a vigente cuando se le carga el primero
+  if (prev && prev.estado === 'Sin saldo cargado' && typeof fila.saldo_disponible === 'number') fila.estado = 'Vigente';
+};
 
 /* ---------- Google Drive: carpeta ESTACIONES (en vivo) ---------- */
 const DRIVE_RAIZ = '1tS741373VbJ-Gl39qvAm5n2EdYrOZeFR';
@@ -225,12 +229,18 @@ const bancoNorm = (b) => { const s = String(b || '').replace(/^Banco\s+/i, '').t
 window.ERP_BANCO = bancoNorm;
 dash.calc('deuda_bancos', {
   title: 'Deuda por banco',
-  description: 'Por entidad: calificación y saldo usado de acuerdos y valores negociados, capital original, saldo, cuota y cuotas pagadas y pendientes de préstamos (planilla Situación), más las financiaciones cargadas en el sistema con ese banco. Filtra por la unidad elegida.',
-  inputs: ['lineas_bancarias', 'planes_fin'],
-  fn: (lineas, planes) => {
+  description: 'Por entidad: calificación y saldo usado de acuerdos y valores negociados, y capital original, saldo de capital, cuota y cuotas pagadas y pendientes de los préstamos. Sale del legajo cargado en el sistema (préstamos y líneas); mientras el legajo esté vacío sale de la planilla Situación. Nunca suma las dos fuentes. Agrega las financiaciones propias cargadas con ese banco. Filtra por la unidad elegida.',
+  inputs: ['lineas_bancarias', 'planes_fin', 'prestamos', 'lineas_credito'],
+  fn: (lineas, planes, prest, lcred) => {
     const g = {};
-    const o = (b) => (g[b] ??= { banco: b, calificacion: 0, saldo_lineas: 0, capital_original: 0, saldo_prestamos: 0, cuota_mensual: 0, cuotas_pagadas: 0, cuotas_pendientes: 0, intereses_pendientes: 0, proximo_vto: '', operaciones: 0 });
-    (lineas || []).filter((r) => window.ERP.enUnidad(r)).forEach((r) => {
+    const o = (b) => (g[b] ??= { banco: b, calificacion: 0, calificacion_prestamos: 0, saldo_lineas: 0, capital_original: 0, saldo_prestamos: 0, cuota_mensual: 0, cuotas_pagadas: 0, cuotas_pendientes: 0, cuotas_vencidas: 0, intereses_pendientes: 0, proximo_vto: '', operaciones: 0, a_confirmar: 0 });
+    const leg = window.PMO.legajo(prest, lcred);
+    const enU = (r) => window.ERP.enUnidad(r);
+    if (leg.activo) {
+      window.PMO.porBanco(leg.prestamos.filter(enU).map((p) => ({ ...p, banco: bancoNorm(p.banco) })), leg.lineas.filter(enU).map((l) => ({ ...l, banco: bancoNorm(l.banco) })), h2())
+        .forEach((x) => { const y = o(x.banco); Object.keys(y).forEach((k) => { if (k !== 'banco' && x[k] != null) y[k] = x[k]; }); });
+    }
+    (leg.activo ? [] : (lineas || [])).filter((r) => window.ERP.enUnidad(r)).forEach((r) => {
       const x = o(bancoNorm(r.banco)); x.operaciones += 1;
       if (r.tipo === 'Línea') { x.calificacion += n2(r.calificacion); x.saldo_lineas += n2(r.saldo); return; }
       x.capital_original += n2(r.monto); x.saldo_prestamos += n2(r.saldo); x.cuota_mensual += n2(r.cuota);
@@ -248,9 +258,9 @@ dash.calc('deuda_bancos', {
       x.intereses_pendientes += d3.sum(pend, (c) => n2(c.interes));
       if (pend[0]) { x.cuota_mensual += n2(pend[0].importe); if (!x.proximo_vto || pend[0].vence < x.proximo_vto) x.proximo_vto = pend[0].vence; }
     });
-    const rows = Object.values(g).map((x) => ({ ...x, deuda_total: x.saldo_lineas + x.saldo_prestamos }));
+    const rows = Object.values(g).map((x) => ({ ...x, deuda_total: x.saldo_lineas + x.saldo_prestamos, fuente: leg.activo ? 'legajo' : 'planilla' }));
     rows.sort((a, b) => b.deuda_total - a.deuda_total);
-    if (rows.length) rows.push(rows.reduce((t, r) => { Object.keys(r).forEach((k) => { if (typeof r[k] === 'number') t[k] = (t[k] || 0) + r[k]; }); if (r.proximo_vto && (!t.proximo_vto || r.proximo_vto < t.proximo_vto)) t.proximo_vto = r.proximo_vto; return t; }, { banco: 'Total' }));
+    if (rows.length) rows.push(rows.reduce((t, r) => { Object.keys(r).forEach((k) => { if (typeof r[k] === 'number') t[k] = (t[k] || 0) + r[k]; }); if (r.proximo_vto && (!t.proximo_vto || r.proximo_vto < t.proximo_vto)) t.proximo_vto = r.proximo_vto; return t; }, { banco: 'Total', fuente: leg.activo ? 'legajo' : 'planilla' }));
     return rows;
   },
 });
@@ -278,9 +288,15 @@ dash.draw('tb_deuda_bancos', (tb) => {
   }));
 });
 dash.draw('tb_banco_ops', (tb) => {
-  const lin = rows2('lineas_bancarias').filter((r) => E2.enUnidad(r) && (!E2.bancoSel || bancoNorm(r.banco) === E2.bancoSel));
+  const leg = window.PMO.legajo(rows2('prestamos'), rows2('lineas_credito'));
+  const delBanco = (r) => E2.enUnidad(r) && (!E2.bancoSel || bancoNorm(r.banco) === E2.bancoSel);
+  const lin = leg.activo ? [] : rows2('lineas_bancarias').filter(delBanco);
+  const delLegajo = !leg.activo ? [] : [
+    ...leg.lineas.filter(delBanco).map((l) => ({ origen: 'Legajo', empresa: l.estacion, banco: bancoNorm(l.banco), op: window.PMO.TIPOS_LINEA[l.tipo] || l.tipo, cal: window.PMO.enPesos(l.autorizado, l), orig: null, saldo: l.tipo === 'PMO' ? null : window.PMO.enPesos(l.utilizado, l), cuota: null, plazo: '', tasa: null, vto: l.vencimiento || '' })),
+    ...leg.prestamos.filter((p) => window.PMO.VIVO(p) && delBanco(p)).map((p) => { const m = window.PMO.metricas(p, h2()); const sig = m.filas.find((f) => f.estado !== 'Pagada' && f.fecha >= h2()) || m.proxima; return { origen: 'Legajo', empresa: p.estacion, banco: bancoNorm(p.banco), op: p.descripcion, cal: null, orig: window.PMO.enPesos(p.capital, p), saldo: m.saldo_pesos, cuota: m.proxima && p.sistema !== 'Bullet' ? window.PMO.enPesos(m.proxima.pagar, p) : null, plazo: m.completo ? `${m.pagadas} de ${m.filas.length} pagas` : (m.pagadas != null && p.cuotas_n ? `${m.pagadas} de ${p.cuotas_n} pagas` : 'sin cuadro'), tasa: p.tna === '' || p.tna == null ? null : n2(p.tna) / 100, vto: sig ? sig.fecha : '' }; }),
+  ];
   const pl = rows2('planes_fin').filter((p) => E2.enUnidad(p) && (p.tipo === 'Préstamo bancario' || p.banco) && (!E2.bancoSel || bancoNorm(p.banco || p.acreedor) === E2.bancoSel));
-  const rows = [...lin.map((r) => ({ origen: 'Planilla Situación', empresa: r.empresa, banco: bancoNorm(r.banco), op: r.linea, cal: r.calificacion, orig: r.monto, saldo: r.saldo, cuota: r.cuota, plazo: r.plazo, tasa: r.tasa, vto: r.vencimiento })),
+  const rows = [...delLegajo, ...lin.map((r) => ({ origen: 'Planilla Situación', empresa: r.empresa, banco: bancoNorm(r.banco), op: r.linea, cal: r.calificacion, orig: r.monto, saldo: r.saldo, cuota: r.cuota, plazo: r.plazo, tasa: r.tasa, vto: r.vencimiento })),
     ...pl.map((p) => { const cu = Array.isArray(p.cuotas) ? p.cuotas : []; const pend = cu.filter((c) => n2(c.pagado) < n2(c.importe)); return { origen: 'Cargado en el sistema', empresa: p.estacion, banco: bancoNorm(p.banco || p.acreedor), op: p.nombre, cal: null, orig: n2(p.capital), saldo: d3.sum(pend, (c) => n2(c.importe) - n2(c.pagado)), cuota: pend[0] ? n2(pend[0].importe) : null, plazo: `${cu.length - pend.length} de ${cu.length} pagas`, tasa: p.tasa ? n2(p.tasa) / 100 : null, vto: pend[0] ? pend[0].vence : '' }; })];
   if (!rows.length) return window.spVacia(tb, 10, 'Sin operaciones para el banco y la unidad elegidos.');
   tb.replaceChildren(...rows.map((r) => { const tr = e2('tr'); tr.append(e2('td', null, r.empresa), e2('td', null, r.banco), e2('td', null, r.op), e2('td', 'gs-num', r.cal == null ? '' : window.SP.m(r.cal)), e2('td', 'gs-num', r.orig == null ? '' : window.SP.m(r.orig)), e2('td', 'gs-num', r.saldo == null ? '' : window.SP.m(r.saldo)), e2('td', 'gs-num', r.cuota == null ? '' : window.SP.m(r.cuota)), e2('td', null, r.plazo || ''), e2('td', 'gs-num', r.tasa == null ? '' : window.SP.p(r.tasa)), e2('td', null, f2(r.vto)), e2('td', null, r.origen)); return tr; }));
@@ -360,13 +376,14 @@ dash.calc('caja_saldos', {
 });
 dash.calc('posicion', {
   title: 'Posición financiera',
-  description: 'Para la unidad elegida: efectivo (saldos de caja), bancos (último saldo disponible de cada cuenta), cheques recibidos en cartera, cheques emitidos pendientes, deuda financiera (planilla Situación más planes propios), pagos y cobros pendientes, compromisos de los próximos 90 días y la disponibilidad neta. "n" cuenta los registros que respaldan cada cifra.',
+  description: 'Para la unidad elegida: efectivo (saldos de caja), bancos (último saldo disponible de cada cuenta), cheques recibidos en cartera, cheques emitidos pendientes, deuda financiera (legajo de préstamos y líneas, o la planilla Situación si el legajo está vacío, más planes propios), pagos y cobros pendientes, compromisos de los próximos 90 días y la disponibilidad neta. "n" cuenta los registros que respaldan cada cifra.',
   inputs: ['caja_saldos', 'cuentas_banco', 'cheques_todos', 'deuda_bancos', 'cuentas', 'egresos_todos', 'facturas', 'planes_pago', 'planes_fin'],
   fn: (caja, bancos, ch, deuda, cuentas, egr, fac, planes, pfin) => {
     const U = window.ERP;
     const hoy = window.SP_HOY(), lim = (() => { const [y, m, d] = hoy.split('-').map(Number); return new Date(Date.UTC(y, m - 1, d + 90)).toISOString().slice(0, 10); })();
     const cj = (caja || []).filter((r) => U.enUnidad(r));
-    const bc = (bancos || []).filter((r) => U.enUnidad(r));
+    /* solo cuentas con un saldo cargado: las que se dieron de alta sin saldo no cuentan como dato */
+    const bc = (bancos || []).filter((r) => U.enUnidad(r) && typeof r.saldo_disponible === 'number' && r.estado !== 'Anulado');
     const ultimos = Object.values(bc.reduce((o, r) => { const k = `${r.banco}|${r.cuenta}`; if (!o[k] || (r.fecha_actualizacion || '') > (o[k].fecha_actualizacion || '')) o[k] = r; return o; }, {}));
     const c = (ch || []).filter((r) => U.enUnidad(r));
     const cart = c.filter((r) => r.direccion === 'Recibido' && ['Emitido', 'Entregado', 'Pendiente de cobro', 'Depositado'].includes(r.estado));
@@ -407,9 +424,9 @@ dash.draw('pos', (el) => {
 /* flujo de fondos */
 dash.calc('flujo', {
   title: 'Flujo de fondos',
-  description: 'Por período (día, semana o mes, según la vista elegida) desde hoy: ingresos y egresos proyectados (cheques, cuotas de planes y préstamos, cuentas, facturas, órdenes de compra y egresos pendientes con fecha) y realizados (caja, egresos pagados y cheques cumplidos), con el saldo inicial de caja y bancos. Las cuotas de préstamos sin día informado se ubican el día 1 de cada mes.',
-  inputs: ['cheques_todos', 'planes_pago', 'planes_fin', 'lineas_bancarias', 'cuentas', 'facturas', 'egresos_todos', 'caja', 'posicion'],
-  fn: (ch, planes, pfin, lineas, cuentas, fac, egr, caja, pos) => {
+  description: 'Por período (día, semana o mes, según la vista elegida) desde hoy: ingresos y egresos proyectados (cheques, cuotas de planes y préstamos, cuentas, facturas, órdenes de compra y egresos pendientes con fecha) y realizados (caja, egresos pagados y cheques cumplidos), con el saldo inicial de caja y bancos. Las cuotas de préstamos salen del cuadro de cada préstamo del legajo; si el legajo está vacío se estiman con la planilla Situación (día 1 de cada mes cuando no informa el día).',
+  inputs: ['cheques_todos', 'planes_pago', 'planes_fin', 'lineas_bancarias', 'cuentas', 'facturas', 'egresos_todos', 'caja', 'posicion', 'prestamos', 'lineas_credito'],
+  fn: (ch, planes, pfin, lineas, cuentas, fac, egr, caja, pos, prest, lcred) => {
     const U = window.ERP, p = dash.params();
     const g = p.flujo_g || 'semana';
     const hoy = window.SP_HOY();
@@ -434,7 +451,10 @@ dash.calc('flujo', {
       if (r.tipo !== 'Plan' && r.fecha_debito) add(r.fecha_debito, 'egr_proy', r.importe_cuota);
     });
     (pfin || []).filter((x) => U.enUnidad(x)).forEach((x) => (x.cuotas || []).forEach((q) => { const s = n2(q.importe) - n2(q.pagado); if (s > 0) add(q.vence, 'egr_proy', s); if (n2(q.pagado) > 0 && q.fecha_pago) add(q.fecha_pago, 'egr_real', n2(q.pagado)); }));
-    (lineas || []).filter((r) => U.enUnidad(r) && r.tipo === 'Préstamo').forEach((r) => {
+    /* préstamos: con el legajo cargado, cada cuota sin pagar va en su fecha (los pagos ya registrados entran como egresos); si no, la estimación de la planilla */
+    const leg = window.PMO.legajo(prest, lcred);
+    if (leg.activo) window.PMO.cuotasPendientes(leg.prestamos.filter((x) => U.enUnidad(x)), hoy).forEach((q) => add(q.fecha, 'egr_proy', q.importe));
+    (leg.activo ? [] : (lineas || [])).filter((r) => U.enUnidad(r) && r.tipo === 'Préstamo').forEach((r) => {
       const m = /(\d+)\s*de\s*(\d+)/.exec(r.plazo || '');
       if (r.vencimiento) add(r.vencimiento, 'egr_proy', n2(r.saldo));
       else if (m && r.cuota) { const rest = Number(m[2]) - Number(m[1]) + 1; let s = `${hoy.slice(0, 7)}-01`; if (s < hoy) { const [y, mm] = hoy.split('-').map(Number); s = new Date(Date.UTC(y, mm, 1)).toISOString().slice(0, 10); } for (let i = 0; i < rest && s <= fin; i++) { add(s, 'egr_proy', n2(r.cuota)); const [y, mm] = s.split('-').map(Number); s = new Date(Date.UTC(y, mm, 1)).toISOString().slice(0, 10); } }
@@ -748,8 +768,8 @@ dash.calc('kpis', {
     k('pry', 'Inversión ejecutada', d3.sum(pr, (r) => r.ejecutado), 'm', d3.sum(pr, (r) => r.ejecutado) > d3.sum(pr, (r) => r.presupuesto) ? 'rojo' : 'verde', 'pry-tablero', '', pr.length);
     k('pry', 'Avance promedio', pr.length ? d3.mean(pr, (r) => r.avance) : 0, 'p', 'azul', 'pry-tablero', '', pr.length);
     /* Deudas y financiamiento */
-    k('deudas', 'Deuda total', tot.deuda_total || 0, 'm', 'azul', 'fin-deudas', '', tot.operaciones || 0);
-    k('deudas', 'Cuotas pendientes (préstamos y planes propios)', tot.cuotas_pendientes || 0, 'n', 'azul', 'fin-deudas', '', tot.operaciones || 0);
+    k('deudas', 'Deuda total', tot.deuda_total || 0, 'm', 'azul', 'fin-deudas', tot.fuente === 'legajo' ? 'según el legajo cargado' : tot.fuente === 'planilla' ? 'según la planilla Situación' : '', tot.operaciones || 0);
+    k('deudas', 'Cuotas pendientes (préstamos y planes propios)', tot.cuotas_pendientes || 0, 'n', 'azul', 'fin-deudas', tot.cuotas_vencidas ? `${tot.cuotas_vencidas} ${tot.cuotas_vencidas === 1 ? 'vencida' : 'vencidas'} sin pago registrado` : '', tot.operaciones || 0);
     k('deudas', 'Próximo vencimiento', tot.proximo_vto ? dias(tot.proximo_vto) : 0, 'dias', tot.proximo_vto && dias(tot.proximo_vto) <= 7 ? 'amarillo' : 'azul', 'fin-deudas', tot.proximo_vto ? tot.proximo_vto.split('-').reverse().join('/') : '', tot.proximo_vto ? 1 : 0);
     const plU = (planes || []).filter((r) => r.tipo === 'Plan' && U.enUnidad({ empresa: r.empresa }));
     k('deudas', 'Planes ARCA/ARBA caducos', plU.filter((r) => r.estado === 'Caduco').length, 'n', plU.some((r) => r.estado === 'Caduco') ? 'rojo' : 'verde', 'fin-planes', `${plU.length} planes en la planilla`, plU.length);

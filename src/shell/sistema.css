@@ -225,3 +225,35 @@ html, body { background: var(--su-fondo); font-size: 15px; }
 /* estados «requiere gestión» y «sin datos»: texto blanco con contraste suficiente */
 .gs-st.naranja, .gs-cal-ev.naranja, .gs-prio.p-alta { background: #B85A12; }
 .gs-st.gris, .gs-cal-ev.gris, .gs-prio.p-informativa { background: #67727E; }
+
+/* ================= etapa 3 · legajo de deuda bancaria ================= */
+.pm-fuente-caja { display: flex; align-items: center; justify-content: space-between; gap: 12px 20px; flex-wrap: wrap; padding: 12px 16px; border-radius: var(--su-radio, 12px); border: 1px solid var(--su-linea, #DCE3EC); border-left: 4px solid var(--su-ok, #1E9E61); background: var(--su-tarjeta, #fff); }
+.pm-fuente-caja.pm-fuente-pla { border-left-color: var(--su-aviso, #C58A00); }
+.pm-fuente-t { margin: 0; font-weight: 700; font-size: 14.5px; color: var(--su-tinta, #1B2733); }
+.pm-fuente-s { margin: 2px 0 0; font-size: 13px; color: var(--su-suave, #5B6875); max-width: 92ch; }
+.pm-ficha .gs-ficha-cab { align-items: flex-start; }
+.pm-ficha .gs-ficha-cab h3 { margin: 0; }
+.pm-ficha .gs-ficha-cab .sp-note { margin: 2px 0 0; }
+.pm-acc { display: flex; flex-wrap: wrap; gap: 8px; margin: 12px 0 4px; }
+.pm-aviso { margin: 10px 0; padding: 9px 12px; border-radius: 10px; font-size: 13px; background: #FEF3D7; color: #6B4700; }
+.pm-cuadro { max-height: 460px; overflow: auto; }
+.pm-cuadro thead th { position: sticky; top: 0; z-index: 1; background: var(--su-tarjeta, #fff); }
+tr.pm-paga td { color: var(--su-suave, #5B6875); }
+tr.pm-anulado td { color: var(--su-suave, #5B6875); text-decoration: line-through; }
+tr.pm-anulado td:nth-last-child(2) { text-decoration: none; }
+tr.pm-sel td { background: var(--su-celeste-s, #E3F3FC); }
+td.pm-dif { font-weight: 700; color: var(--su-mal, #B42318); }
+.ci-form label.ci-ancho { grid-column: 1 / -1; }
+.ci-dlg.pm-dlg { width: min(860px, calc(100vw - 24px)); }
+.pm-cuerpo { padding: 6px 20px 20px; display: flex; flex-direction: column; gap: 10px; }
+.pm-cuerpo h4 { margin: 8px 0 0; font-size: 14px; }
+.pm-cuerpo .ci-pie { display: flex; gap: 8px; flex-wrap: wrap; }
+.pm-mini td, .pm-mini th { font-size: 13px; padding: 6px 10px; }
+.pm-ref { border-top: 1px solid var(--su-linea, #DCE3EC); padding-top: 14px; }
+@media (max-width: 640px) { .pm-acc .gs-act, .pm-acc .gs-btn { flex: 1 1 46%; } }
+
+/* etapa 3 · calendario financiero */
+.pm-ag-tipos { display: flex; flex-wrap: wrap; gap: 6px; margin: 0 0 12px; }
+#ag-lista-card h3 { margin-top: 0; }
+td.pm-det { max-width: 190px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+#ag-lista-card td:nth-child(3) { max-width: 300px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }

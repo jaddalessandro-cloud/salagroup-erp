@@ -77,3 +77,8 @@
 /* ---------- logos de las empresas: siempre sobre una plaquita clara ---------- */
 [data-tema="oscuro"] .su-unit img { background: #fff; border-radius: 5px; box-shadow: 0 0 0 3px #fff; }
 [data-tema="oscuro"] .dv-foot img { background: #fff; }
+
+/* etapa 3 · legajo de deuda bancaria */
+[data-tema="oscuro"] .pm-aviso { background: var(--osc-av-s); color: var(--osc-av-t); }
+[data-tema="oscuro"] tr.pm-sel td { background: var(--osc-sel); }
+[data-tema="oscuro"] td.pm-dif { color: var(--osc-mal-t); }

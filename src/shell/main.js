@@ -4,7 +4,7 @@
  * 1. Ingreso con usuario y contraseña (Firebase Authentication).
  * 2. Cambio obligatorio de la contraseña provisoria.
  * 3. Carga de datos con permisos controlados por el servidor (reglas de Firestore).
- * 4. Ejecuta el código del ERP (calc.js, app.js, erp.js, erp2.js) sobre el adaptador `dash`.
+ * 4. Ejecuta el código del ERP (prestamos.js, calc.js, app.js, erp.js, erp2.js, erp3.js, erp4.js) sobre el adaptador `dash`.
  */
 import { initializeApp } from 'firebase/app';
 import {
@@ -202,7 +202,7 @@ async function iniciarERP(ctx, user, role) {
   instalarClaude(ctx, datos, user, role);
   document.body.dataset.rol = role;
   await cargarScript('/vendor/d3.min.js');
-  for (const f of ['calc.js', 'app.js', 'erp.js', 'erp2.js', 'erp3.js']) await cargarScript(`/erp/${f}?v=__VERSION__`);
+  for (const f of ['prestamos.js', 'calc.js', 'app.js', 'erp.js', 'erp2.js', 'erp3.js', 'erp4.js']) await cargarScript(`/erp/${f}?v=__VERSION__`);
   montarPaneles(ctx, datos, user, role, { abrirCambioClave: () => abrirCambioClave(ctx, false) });
   montarLectura(ctx, role);
   montarPulido();

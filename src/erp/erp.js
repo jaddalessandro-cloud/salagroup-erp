@@ -67,6 +67,7 @@ ERP.quitarAdjunto = async (path, ds, fila, i) => {
 };
 ERP.motivo = (ex) => {
   const c = String((ex && ex.code) || '');
+  if (c === 'validacion') return ex.message;
   if (/permission-denied/.test(c)) return 'No se guardó: tu perfil no tiene permiso para cargar o modificar este registro. Si te cambiaron el perfil, cerrá sesión y volvé a ingresar.';
   if (/unavailable|network|deadline/.test(c)) return 'No se guardó: sin conexión con el servidor. Revisá internet y volvé a intentar.';
   return `No se guardó: ${(ex && ex.message) || 'error inesperado'}. Volvé a intentar.`;

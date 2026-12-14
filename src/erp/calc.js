@@ -500,8 +500,8 @@ dash.calc('ctas_resumen', {
 dash.calc('alertas', {
   title: 'Alertas',
   description: 'Bancos con más del 85% de la calificación usada, empresas con EBITDA negativo en el período elegido, cheques que debitan en 7 días o vencidos sin confirmar, planes de pago caducos, débitos de planes y préstamos de los próximos 30 días, y vencimientos, comprobantes, VTV y seguros cargados.',
-  inputs: ['deudas_bancarias', 'pl_empresas_rangos', 'vencimientos', 'cuentas', 'flota', 'cheques_todos', 'planes_pago', 'lineas_bancarias', 'facturas', 'clientes'],
-  fn: (deudas, rangos, venc, cuentas, flota, cheques, planes, lineas, facturas, clientes) => {
+  inputs: ['deudas_bancarias', 'pl_empresas_rangos', 'vencimientos', 'cuentas', 'flota', 'cheques_todos', 'planes_pago', 'lineas_bancarias', 'facturas', 'clientes', 'prestamos', 'lineas_credito'],
+  fn: (deudas, rangos, venc, cuentas, flota, cheques, planes, lineas, facturas, clientes, prest, lcred) => {
     const repite = window.SP_CTA_REPITE(facturas);
     const hoy = window.SP_HOY(), lim = window.SP_MAS_DIAS(hoy, 30);
     const f = (iso) => `${iso.slice(8, 10)}/${iso.slice(5, 7)}/${iso.slice(0, 4)}`;
@@ -541,7 +541,10 @@ dash.calc('alertas', {
       o.total += r.importe_cuota; o.n += 1; if (n < o.fecha) o.fecha = n;
     });
     Object.entries(prox).forEach(([e, o]) => out.push({ nivel: 'media', modulo: 'Planes', fecha: o.fecha, u: uni(e), texto: `${e}: ${o.n} cuotas de planes por ${m(o.total)} en los próximos 30 días (primera el ${f(o.fecha)})` }));
-    (Array.isArray(lineas) ? lineas : []).filter((r) => r.vencimiento).forEach((r) => fecha('Préstamos', r.vencimiento, `${r.empresa} · ${r.banco}: ${r.linea} por ${m(r.saldo)}`));
+    /* préstamos: con el legajo cargado avisa cada cuota sin pagar (vencida o de los próximos 30 días); si no, los vencimientos de la planilla */
+    const leg = window.PMO.legajo(Array.isArray(prest) ? prest : [], Array.isArray(lcred) ? lcred : []);
+    if (leg.activo) window.PMO.cuotasPendientes(leg.prestamos, hoy).forEach((q) => fecha('Préstamos', q.fecha, `${q.estacion} · ${q.banco}: ${q.bullet ? 'cancelación' : `cuota ${q.n} de ${q.de}`} de ${q.descripcion} por ${m(q.importe)}`, q.fecha_estimada ? ' (día estimado)' : '', uni(q.estacion)));
+    else (Array.isArray(lineas) ? lineas : []).filter((r) => r.vencimiento).forEach((r) => fecha('Préstamos', r.vencimiento, `${r.empresa} · ${r.banco}: ${r.linea} por ${m(r.saldo)}`));
     const orden = { alta: 0, media: 1 };
     return out.sort((p, q) => (orden[p.nivel] - orden[q.nivel]) || (p.fecha || '9').localeCompare(q.fecha || '9'));
   },

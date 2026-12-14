@@ -166,3 +166,17 @@ redefine los valores del sistema de diseño bajo `html[data-tema="oscuro"]`:
 Los logos de las empresas quedan sobre una plaquita blanca. Un componente nuevo debe usar los valores `--su-*`
 para funcionar en los dos modos sin reglas propias.
 
+## Etapa 3 · deuda bancaria unificada (diciembre 2026)
+
+El detalle de datos y cálculos está en `docs/deuda-bancaria.md`. En lo visual:
+
+- **Finanzas › Deudas y financiamiento** ordena la pantalla en: indicadores, aviso de fuente (legajo o planilla),
+  bancos, préstamos, acuerdos y calificación, control cruzado, y al final las dos planillas anteriores como
+  referencia.
+- **Legajo de un préstamo** (`.pm-ficha`): indicadores, acciones (`.pm-acc`), cuadro de cuotas (`.pm-cuadro`),
+  pagos e historial. Las cuotas pagas van atenuadas (`tr.pm-paga`) y los pagos anulados tachados (`tr.pm-anulado`).
+- Los diálogos de pago, adelanto, tasa y traspaso reutilizan `.ci-dlg`; el de traspaso es más ancho (`.pm-dlg`).
+- **Tesorería › Calendario financiero**: botones de tipo (`.sp-chip`), el calendario mensual compartido
+  (`ERP.calendario`) y la lista del mes o del día. Colores de estado: los mismos del resto del sistema.
+- **Tesorería › Bancos y conciliación** suma el registro único de bancos y el estado de cada cuenta.
+- Un importe que no coincide entre legajo y planilla se marca con `td.pm-dif`.

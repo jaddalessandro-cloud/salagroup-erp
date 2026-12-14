@@ -54,6 +54,39 @@ test('Gerencia anula pero no borra comprobantes; Administrador sí puede borrar'
   await assertSucceeds(deleteDoc(doc(como('admin'), 'data/erp/facturas/F2')));
 });
 
+test('préstamos y líneas de crédito: alta con lo mínimo, importes numéricos, se anulan y solo Administrador borra', async () => {
+  const g = como('gerencia');
+  const pmo = { banco: 'Banco Uno', estacion: 'Shell', capital: 1200000, cuotas_n: 12, tna: 60, primer_vencimiento: '2026-02-15', estado: 'Vigente', pagos: [] };
+  await assertSucceeds(setDoc(doc(g, 'data/erp/prestamos/P1'), pmo));
+  await assertFails(setDoc(doc(g, 'data/erp/prestamos/P2'), { ...pmo, capital: 0 }));
+  await assertFails(setDoc(doc(g, 'data/erp/prestamos/P3'), { ...pmo, capital: '1200000' }));
+  await assertFails(setDoc(doc(g, 'data/erp/prestamos/P4'), { ...pmo, banco: '' }));
+  await assertFails(setDoc(doc(g, 'data/erp/prestamos/P5'), { ...pmo, primer_vencimiento: '15/02/2026' }));
+  await assertFails(setDoc(doc(como('consulta'), 'data/erp/prestamos/P6'), pmo));
+  // registrar un pago o el saldo al corte es una edición; el saldo en texto se rechaza
+  await assertSucceeds(updateDoc(doc(g, 'data/erp/prestamos/P1'), { pagos: [{ id: 'a', n: 1, importe: 135390.49, fecha: '2026-02-15', estado: 'Pagado' }], corte_saldo: '' }));
+  await assertFails(updateDoc(doc(g, 'data/erp/prestamos/P1'), { corte_saldo: 'setecientos mil' }));
+  await assertFails(updateDoc(doc(como('consulta'), 'data/erp/prestamos/P1'), { estado: 'Cancelado' }));
+  await assertSucceeds(updateDoc(doc(g, 'data/erp/prestamos/P1'), { estado: 'Anulado', motivo_anulacion: 'cargado dos veces' }));
+  await assertFails(deleteDoc(doc(g, 'data/erp/prestamos/P1')));
+  await assertSucceeds(deleteDoc(doc(como('admin'), 'data/erp/prestamos/P1')));
+
+  const lin = { banco: 'Banco Uno', estacion: 'Shell', tipo: 'VN', autorizado: 1000000, utilizado: 250000 };
+  await assertSucceeds(setDoc(doc(g, 'data/erp/lineas_credito/L1'), lin));
+  await assertFails(setDoc(doc(g, 'data/erp/lineas_credito/L2'), { ...lin, tipo: '' }));
+  await assertFails(setDoc(doc(g, 'data/erp/lineas_credito/L3'), { ...lin, autorizado: 'un millón' }));
+  await assertFails(updateDoc(doc(g, 'data/erp/lineas_credito/L1'), { utilizado: '250000' }));
+  await assertSucceeds(updateDoc(doc(g, 'data/erp/lineas_credito/L1'), { utilizado: 300000 }));
+  await assertFails(deleteDoc(doc(g, 'data/erp/lineas_credito/L1')));
+  await assertSucceeds(deleteDoc(doc(como('admin'), 'data/erp/lineas_credito/L1')));
+});
+
+test('datos del traspaso y de respaldo: los escribe solo el servidor', async () => {
+  await env.withSecurityRulesDisabled((c) => setDoc(doc(c.firestore(), 'sistema/migracion_gsala'), { cargados: {} }));
+  await assertSucceeds(getDoc(doc(como('consulta'), 'sistema/migracion_gsala')));
+  await assertFails(setDoc(doc(como('admin'), 'sistema/migracion_gsala'), { cargados: {} }));
+});
+
 test('Gerencia sigue pudiendo borrar registros que no son comprobantes', async () => {
   const g = como('gerencia');
   await assertSucceeds(setDoc(doc(g, 'data/erp/clientes/K1'), { razon_social: 'Cliente' }));

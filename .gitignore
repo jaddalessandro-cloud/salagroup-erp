@@ -11,3 +11,4 @@ service-account*.json
 
 # capturas de pruebas locales
 vis/
+.env.local
