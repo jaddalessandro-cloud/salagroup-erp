@@ -466,10 +466,10 @@ dash.draw('ch_emp_ventas', (el) => {
   if (!SP.status(el, 'pl_empresas')) return;
   const [a, b] = SP.rango();
   const all = dash.data('pl_empresas').data.filter((r) => r.mes >= a && r.mes <= b);
-  const meses = [...new Set(all.filter((r) => r.empresa === 'grupo').map((r) => r.mes))].sort();
+  const meses = [...new Set(all.filter((r) => r.empresa === 'grupo' && Number.isFinite(r.ventas_netas)).map((r) => r.mes))].sort();
   el.replaceChildren();
   if (!meses.length) return;
-  const rows = meses.map((m) => { const o = { mes: m }; SP_EMP.forEach(([k]) => { const f = all.find((r) => r.empresa === k && r.mes === m); o[k] = f ? f.ventas_netas : 0; }); return o; });
+  const rows = meses.map((m) => { const o = { mes: m }; SP_EMP.forEach(([k]) => { const f = all.find((r) => r.empresa === k && r.mes === m); o[k] = f && Number.isFinite(f.ventas_netas) ? f.ventas_netas : 0; }); return o; });
   const st = d3.stack().keys(SP_EMP.map((e) => e[0]))(rows);
   const width = el.clientWidth || 500, height = 280;
   const y = d3.scaleLinear().domain([0, d3.max(st[st.length - 1], (d) => d[1]) || 1]).nice();
@@ -515,7 +515,7 @@ dash.draw('ch_emp_barras', (el) => {
 dash.draw('ch_emp_ebitda_mes', (el) => {
   if (!SP.status(el, 'pl_empresas')) return;
   const [a, b] = SP.rango();
-  const all = dash.data('pl_empresas').data.filter((r) => r.mes >= a && r.mes <= b && SP_EMP.some((e) => e[0] === r.empresa));
+  const all = dash.data('pl_empresas').data.filter((r) => r.mes >= a && r.mes <= b && SP_EMP.some((e) => e[0] === r.empresa) && Number.isFinite(r.ebitda));
   el.replaceChildren();
   if (!all.length) return;
   const meses = [...new Set(all.map((r) => r.mes))].sort();

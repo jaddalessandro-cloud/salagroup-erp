@@ -67,10 +67,12 @@ const html = `<!doctype html>
 <meta name="theme-color" content="#0B1F3A">
 <title>Sala Group — Sistema de información y gestión</title>
 <link rel="icon" type="image/svg+xml" href="/favicon.svg">
+<script src="/tema.js?v=${version}"></script>
 <link rel="stylesheet" href="/shell.css?v=${version}">
 <link rel="stylesheet" href="/erp/app.css?v=${version}">
 <link rel="stylesheet" href="/rediseno.css?v=${version}">
 <link rel="stylesheet" href="/sistema.css?v=${version}">
+<link rel="stylesheet" href="/oscuro.css?v=${version}">
 </head>
 <body>
 <div id="erp" hidden>
@@ -88,6 +90,8 @@ for (const f of ['calc.js', 'app.js', 'erp.js', 'erp2.js', 'erp3.js', 'app.css']
 copyFileSync(src('shell', 'shell.css'), pub('shell.css'));
 copyFileSync(src('shell', 'rediseno.css'), pub('rediseno.css'));
 copyFileSync(src('shell', 'sistema.css'), pub('sistema.css'));
+copyFileSync(src('shell', 'oscuro.css'), pub('oscuro.css'));
+copyFileSync(src('shell', 'tema.js'), pub('tema.js'));
 // tipografías y logos, servidos desde el mismo sitio (la política de seguridad no admite fuentes externas)
 cpSync(src('shell', 'fuentes'), pub('fuentes'), { recursive: true });
 cpSync(src('shell', 'logos'), pub('logos'), { recursive: true });

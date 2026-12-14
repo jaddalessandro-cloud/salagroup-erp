@@ -97,9 +97,10 @@ dash.draw('tb_drive', (tb) => {
   if (d.status === 'error') return window.spVacia(tb, 7, 'No se pudo leer la carpeta ESTACIONES de Google Drive.');
   if (d.status !== 'ok') return window.spVacia(tb, 7, 'Leyendo Google Drive…');
   const cat = tb.dataset.cat || E2.dq.cat;
-  const lim = Number(tb.dataset.max || 400);
-  const rows = docsFiltrados(cat, tb.dataset.cat ? '' : E2.dq.q).slice(0, lim);
-  if (!rows.length) return window.spVacia(tb, 7, 'No hay documentos de esta categoría para la unidad elegida.');
+  const lim = Number(tb.dataset.max || 0);
+  const todas = docsFiltrados(cat, tb.dataset.cat ? '' : E2.dq.q);
+  if (!todas.length) return window.spVacia(tb, 7, 'No hay documentos de esta categoría para la unidad elegida.');
+  const rows = lim ? todas.slice(0, lim) : E2.tramo(tb, todas);
   tb.replaceChildren(...rows.map((r) => {
     const tr = e2('tr'); tr.dataset.key = encodeURIComponent(r.id);
     const td = e2('td'); const a = e2('a', null, r.nombre); if (/^https:\/\//.test(r.url)) { a.href = r.url; a.target = '_blank'; a.rel = 'noopener'; } td.appendChild(a); td.style.whiteSpace = 'normal'; td.style.minWidth = '220px';
@@ -108,6 +109,7 @@ dash.draw('tb_drive', (tb) => {
     tr.append(td, e2('td', null, r.categoria), e2('td', null, r.unidad), ru, e2('td', null, f2(r.modificado.slice(0, 10))), e2('td', null, f2(r.creado.slice(0, 10))), ir);
     return tr;
   }));
+  if (!lim) E2.tramoPie(tb, rows.length, todas.length, 7);
 });
 dash.draw('drive_res', (el) => {
   const d = dash.data('drive_docs');
@@ -188,7 +190,7 @@ dash.draw('tb_egr_todos', (tb) => {
   const cols = tb.dataset.cols.split(',').map((c) => c.split(':'));
   const d = dash.data('egresos_todos');
   if (d.status !== 'ok') return window.spVacia(tb, cols.length + 1, d.status === 'error' ? 'No se pudieron calcular los egresos.' : '—');
-  const rows = E2.filtrar('egresos_todos', d.data.filter((r) => enRango(r.fecha)), 'pago', 'fecha').sort((a, b) => b.fecha.localeCompare(a.fecha)).slice(0, 500);
+  const rows = E2.filtrar('egresos_todos', d.data.filter((r) => enRango(r.fecha)), 'pago', 'fecha').sort((a, b) => b.fecha.localeCompare(a.fecha));
   E2.tabla(tb, rows, { cols, kind: 'pago', ds: 'egresos_todos', stfecha: 'fecha', editable: false, anchas: ['concepto', 'beneficiario'] });
   tb.querySelectorAll('.gs-st').forEach((b) => { b.disabled = true; });
 });

@@ -118,3 +118,51 @@ Comercial → Clientes pasa de ser un padrón a una cartera para trabajar todos 
 - **Código.** `repartirTerceros` y `claveNombre` en `functions/lib/planillas.js`; `importarTerceros` en
   `functions/index.js`; mensajes en `src/shell/paneles.js`. Pruebas en `functions/test/reglas.test.js`.
 
+## Etapa 2 · repaso visual y modo oscuro (diciembre 2026)
+
+Se midieron las 43 pantallas (títulos, botones, campos, tablas, tarjetas, tipografías, desbordes) con datos reales
+y se corrigió lo que no era uniforme. No cambian datos, cálculos, permisos ni funciones del servidor.
+
+**Barra de fechas solo donde sirve.** Antes aparecía en las 42 secciones; ahora solo en las 11 que usan el rango
+(marcadas con `data-fechas` en `src/erp/index.html`): Finanzas → Tablero, Resultados y balance, Egresos;
+Operativo → Tablero, Operación del período, Volúmenes y día puntual; Comercial → Tablero, Ventas, Tienda, Estaciones;
+Recursos humanos → Costo laboral. Se determinó con una prueba (cambiar el rango y ver si cambia la pantalla) y con la
+lectura del código (cálculos que usan el rango aunque hoy no tengan datos). Una sección nueva que use fechas debe
+llevar `data-fechas`.
+
+**Un título por pantalla.** Antes había tres (ruta, módulo y sección). Ahora el título grande es el de la sección y
+el módulo queda en la ruta y en el menú. Lo arma el dibujo `migas` de `src/erp/erp.js`: toma el primer `h2` de la
+sección (y lo oculta), o el atributo `data-titulo`, o el nombre del menú.
+
+**Tablas largas por tramos.** `ERP.tabla` y la tabla de Google Drive muestran 50 filas y un pie «Mostrando N de M»
+con «Mostrar 50 más» y «Mostrar todos». La búsqueda, los filtros y la exportación siguen tomando todos los registros.
+Egresos ya no corta en 500 registros sin avisar (hoy hay 671) ni Drive (552).
+
+**Otros ajustes.**
+- Indicadores a todo el ancho; el texto largo baja de renglón en vez de cortarse.
+- Tablas anchas: sombra en el borde cuando hay más columnas hacia el costado.
+- Campos de formulario a 36 px y barras de búsqueda a 34 px (había tres medidas mezcladas).
+- Piso de tamaño de letra de 11,5 px (calendarios y notificaciones usaban 9 a 10,5 px).
+- Estados «requiere gestión» (naranja) y «sin datos» (gris) con contraste suficiente para el texto blanco.
+- Celular: sin desborde horizontal en Configuración, Historial y Google Drive; la ruta muestra el módulo.
+- Gráficos sin datos: dicen «Sin datos para mostrar en este período»; se corrigieron cuatro errores de consola que
+  aparecían con la base vacía (dos gráficos y dos cálculos).
+
+**Modo oscuro.** Botón «Modo oscuro / Modo claro» en el pie del menú. La elección queda en el navegador de cada
+persona (`localStorage`, clave `sg_tema`) y `src/shell/tema.js` la aplica antes de pintar. `src/shell/oscuro.css`
+redefine los valores del sistema de diseño bajo `html[data-tema="oscuro"]`:
+
+| Uso | Claro | Oscuro |
+|---|---|---|
+| Fondo de página | `#EEF2F7` | `#0A1422` |
+| Tarjetas | `#FFFFFF` | `#111E31` |
+| Borde | `#DDE4EE` | `#26374F` |
+| Texto | `#0C1A2C` | `#E7EEF7` |
+| Texto secundario | `#5A6A80` | `#9DAEC4` |
+| Botón principal | `#1F5FBF` | `#3D7FE0` |
+| Enlaces | `#1F5FBF` | `#7FB2F5` |
+| Al día / atención / vencido | `#148A55` / `#B37D00` / `#CC3232` | `#3CC98A` / `#E2B03A` / `#F27A7A` |
+
+Los logos de las empresas quedan sobre una plaquita blanca. Un componente nuevo debe usar los valores `--su-*`
+para funcionar en los dos modos sin reglas propias.
+

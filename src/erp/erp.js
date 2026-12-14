@@ -259,10 +259,24 @@ const modoEdicion = (form, on) => {
   form.querySelectorAll('.gs-btn-edit, .gs-btn-cancel, .gs-editando').forEach((b) => { b.hidden = !on; });
   form.classList.toggle('gs-form-edit', on);
 };
+/* tablas largas: se muestran de a tramos (la búsqueda, los filtros y la exportación siguen tomando todos los registros) */
+const TRAMO = 50;
+ERP.tramo = (tb, rows) => { const lim = Math.max(TRAMO, tb.__lim || 0); return rows.length > lim + 10 ? rows.slice(0, lim) : rows; };
+ERP.tramoPie = (tb, vistos, total, cols) => {
+  if (vistos >= total) return;
+  const tr = el('tr', 'gs-mas'); const td = el('td'); td.colSpan = cols;
+  const mas = el('button', 'gs-act', `Mostrar ${Math.min(TRAMO, total - vistos)} más`); mas.type = 'button';
+  const todo = el('button', 'gs-act', 'Mostrar todos'); todo.type = 'button';
+  const ir = (lim) => { tb.__lim = lim; dash.draw(tb.dataset.draw); };
+  mas.onclick = () => ir(vistos + TRAMO); todo.onclick = () => ir(total);
+  td.append(el('span', 'gs-mas-t', `Mostrando ${vistos} de ${total}`), mas, todo);
+  tr.appendChild(td); tb.appendChild(tr);
+};
 ERP.tabla = (tb, rows, o) => {
   const cols = o.cols;
   const n = cols.length + 1;
   if (!rows.length) return window.spVacia(tb, n, o.vacio || 'No hay registros que coincidan.');
+  const todas = rows; rows = ERP.tramo(tb, todas);
   tb.replaceChildren(...rows.map((r) => {
     const tr = el('tr');
     tr.dataset.key = encodeURIComponent(r.id);
@@ -331,6 +345,7 @@ ERP.tabla = (tb, rows, o) => {
     tr.appendChild(ta);
     return tr;
   }));
+  ERP.tramoPie(tb, rows.length, todas.length, n);
 };
 // algunas tablas agregan datos calculados o un filtro propio antes de mostrarse (ERP.preparar[ds])
 ERP.prep = (ds, rows) => (ERP.preparar && ERP.preparar[ds] ? ERP.preparar[ds](rows) : rows);
@@ -676,6 +691,17 @@ dash.draw('migas', (nav) => {
   if (ERP.nav.mod !== 'dash' && tab) { parts.push(el('span', 'gs-miga-sep', '›')); const m = el('button', 'gs-miga', tab.textContent); m.type = 'button'; m.onclick = () => ERP.abrir(ERP.nav.mod, null, true); parts.push(m); }
   if (sub) { parts.push(el('span', 'gs-miga-sep', '›')); parts.push(el('span', 'gs-miga act', sub.textContent)); }
   nav.replaceChildren(...parts);
+  // un solo título por pantalla: el de la sección (el módulo ya figura en la ruta y en el menú)
+  const panel = document.querySelector(`[data-panel="${ERP.nav.mod}"]`);
+  const h1 = panel && ERP.nav.mod !== 'dash' ? panel.querySelector(':scope > .gs-head h1') : null;
+  if (h1) {
+    if (!h1.dataset.modulo) h1.dataset.modulo = h1.textContent.trim();
+    const sp = ERP.nav.sub ? panel.querySelector(`[data-subpanel="${ERP.nav.sub}"]`) : null;
+    const h2 = sp && !sp.dataset.titulo && sp.firstElementChild && sp.firstElementChild.tagName === 'H2' ? sp.firstElementChild : null;
+    if (h2) h2.classList.add('su-tit-rep');
+    const etq = sub ? sub.textContent.trim() : '';
+    h1.textContent = (sp && (sp.dataset.titulo || (h2 ? h2.textContent.trim() : (etq === 'Tablero' ? `Tablero de ${h1.dataset.modulo}` : etq)))) || h1.dataset.modulo;
+  }
 });
 (() => {
   const app = document.querySelector('#app');

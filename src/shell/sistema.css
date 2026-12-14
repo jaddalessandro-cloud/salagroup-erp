@@ -14,7 +14,7 @@
   --su-tinta: #0C1A2C; --su-suave: #5A6A80;
   --su-marino: #0B1F3A; --su-marino2: #12305A; --su-azul: #1F5FBF; --su-azul-h: #184C9A; --su-celeste: #4FB3E8; --su-celeste-s: #E3F3FC;
   --su-ok: #148A55; --su-aviso: #B37D00; --su-mal: #CC3232;
-  --su-radio: 14px; --su-radio-s: 10px;
+  --su-radio: 14px; --su-radio-s: 10px; --su-sombra-borde: rgba(11, 31, 58, .18);
   --cds-radius: 12px; --cds-font-size-body: 14.5px; --cds-font-size-caption: 12.5px; --cds-font-size-heading: 19px; --cds-font-size-title: 30px;
   --color-panel: var(--su-tarjeta);
 }
@@ -126,7 +126,8 @@ html, body { background: var(--su-fondo); font-size: 15px; }
 @media print { .su-units { display: none !important; } }
 
 /* ---------- resumen (tablero general): corto y sin repetir lo que ya está en cada módulo ---------- */
-#filtros:has(~ #dash:not([hidden])) { display: none; }
+/* la barra de fechas solo aparece en las secciones que la usan (marcadas con data-fechas) */
+#filtros:not(:has(~ [data-panel]:not([hidden]) [data-subpanel][data-fechas]:not([hidden]))) { display: none; }
 #dash .gs-head { margin-bottom: 4px; }
 .su-periodo { display: flex; flex-wrap: wrap; align-items: baseline; justify-content: space-between; gap: 4px 16px; margin: 26px 0 10px; }
 .su-periodo h2 { margin: 0; }
@@ -168,3 +169,59 @@ html, body { background: var(--su-fondo); font-size: 15px; }
 .cf-seg-i em { font-style: normal; }
 .cf-seg-i.mal { border-color: #F3B6B6; background: #FDF1F1; } .cf-seg-i.mal strong { color: var(--su-mal); }
 .cf-seg-i.pend { border-color: #EBD38A; background: #FFF8E1; }
+
+/* ============ etapa 2 · repaso visual ============ */
+/* un solo título por pantalla: el h1 lleva el nombre de la sección y el h2 que lo repetía no se muestra */
+.sp h2.su-tit-rep { display: none; }
+.sp [data-subpanel] > h2:first-child, .sp [data-subpanel] > .su-tit-rep + h2 { margin-top: 0; }
+
+/* indicadores: ocupan todo el ancho disponible y el texto largo baja de renglón en vez de cortarse */
+.sp-tiles { grid-template-columns: repeat(auto-fit, minmax(190px, 1fr)); }
+.sp-tile .v { white-space: normal; overflow-wrap: anywhere; text-wrap: balance; }
+
+/* tablas anchas: una sombra en el borde avisa que hay más columnas hacia el costado */
+.sp-card.sp-tw {
+  background:
+    linear-gradient(to right, var(--su-tarjeta) 40%, transparent) left center / 36px 100% no-repeat local,
+    linear-gradient(to left, var(--su-tarjeta) 40%, transparent) right center / 36px 100% no-repeat local,
+    radial-gradient(farthest-side at 0 50%, var(--su-sombra-borde), transparent) left center / 14px 100% no-repeat scroll,
+    radial-gradient(farthest-side at 100% 50%, var(--su-sombra-borde), transparent) right center / 14px 100% no-repeat scroll,
+    var(--su-tarjeta);
+}
+.sp-card.sp-tw .sp-table thead th { background: transparent; }
+/* tablas largas: pie «Mostrando N de M» */
+.sp-table tr.gs-mas td { text-align: left !important; padding: 12px 10px; border-bottom: 0; white-space: normal; }
+.sp-table tr.gs-mas:hover td { background: transparent; }
+.gs-mas-t { color: var(--su-suave); margin-right: 12px; }
+.gs-mas .gs-act + .gs-act { margin-left: 8px; }
+
+/* piso de tamaño de letra: nada por debajo de 11,5 px */
+.gs-notif-meta, .gs-pop-s, .gs-pop-file, .gs-pop-file input, .gs-pop-err, .gs-adj, .gs-ley-t, .md-est, .md-eje, .md-mod, .ci-rep, .r-op-s,
+.gs-globo-tit, .gs-cal-head span, .gs-pend .gs-pend-k { font-size: 12px; }
+.gs-lab, .gs-exp-lab, .gs-eyebrow, .gs-prio, .gs-st, .gs-estado, .gs-chip-mini, .gs-cal-ev, button.gs-cal-ev, .gs-cal-mas, .gs-cal-tot, .sp-chart text { font-size: 11.5px; }
+
+/* gráfico sin datos: lo dice en vez de dejar la tarjeta en blanco */
+.sp-chart:empty { display: grid; place-items: center; min-height: 120px; border: 1px dashed var(--su-linea); border-radius: var(--su-radio-s); }
+.sp-chart:empty::after { content: "Sin datos para mostrar en este período"; color: var(--su-suave); font-size: 13px; }
+
+/* campos: una sola altura y tamaño de letra en formularios y barras de búsqueda */
+.sp .gs-fields input:not([type="checkbox"]):not([type="radio"]):not([type="file"]):not([type="range"]), .sp .gs-fields select, .sp .gs-fields .dash-select,
+.sp .gs-form input:not([type="checkbox"]):not([type="radio"]):not([type="file"]):not([type="range"]), .sp .gs-form select { height: 36px; min-height: 36px; font-size: 14px; box-sizing: border-box; }
+.sp .gs-fields textarea { font-size: 14px; }
+.sp .gs-tools input[type="search"], .sp .gs-tools select, .sp .gs-tools .dash-select, .sp .gs-tools .gs-act, .sp .gs-bar input, .sp .gs-bar select { height: 34px; min-height: 34px; box-sizing: border-box; }
+
+/* celular: en las tablas en modo tarjeta, los valores largos y las casillas bajan de renglón en vez de salirse */
+@media (max-width: 760px) {
+  table.sp-table.r-tarjetas tbody td { flex-wrap: wrap; overflow-wrap: anywhere; }
+  table.sp-table.r-tarjetas tbody td > * { min-width: 0; max-width: 100%; }
+}
+
+/* celular: la ruta muestra el módulo (la sección ya es el título) */
+@media (max-width: 760px) {
+  .gs-migas > * { display: none !important; }
+  .gs-migas > .gs-miga:nth-child(3) { display: inline !important; }
+}
+
+/* estados «requiere gestión» y «sin datos»: texto blanco con contraste suficiente */
+.gs-st.naranja, .gs-cal-ev.naranja, .gs-prio.p-alta { background: #B85A12; }
+.gs-st.gris, .gs-cal-ev.gris, .gs-prio.p-informativa { background: #67727E; }

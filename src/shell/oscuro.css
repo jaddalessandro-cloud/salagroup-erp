@@ -1,0 +1,79 @@
+/* =====================================================================================
+   Modo oscuro · Sala Group
+   Se activa con <html data-tema="oscuro"> (botón del menú). Solo redefine los valores del
+   sistema de diseño; ningún módulo declara colores propios.
+   ===================================================================================== */
+:root[data-tema="oscuro"] {
+  color-scheme: dark;
+  --su-fondo: #0A1422; --su-tarjeta: #111E31; --su-tarjeta2: #172840; --su-linea: #26374F;
+  --su-tinta: #E7EEF7; --su-suave: #9DAEC4;
+  --su-azul: #3D7FE0; --su-azul-h: #5C97EC; --su-celeste: #5FBDEE; --su-celeste-s: #15324D;
+  --su-ok: #3CC98A; --su-aviso: #E2B03A; --su-mal: #F27A7A;
+  --su-sombra-borde: rgba(95, 189, 238, .22);
+  --color-fg: #E7EEF7; --color-fg-muted: #9DAEC4; --color-bg: #111E31; --color-panel: #111E31;
+  --color-border-line: #26374F; --color-ok: #3CC98A; --color-warn: #E2B03A; --color-bad: #F27A7A;
+  --cds-chart-muted: #3A4C66; --cds-chart-grid: #1E2E45; --cds-chart-axis: #4A5D78; --cds-chart-reference: #8395AD;
+  --cds-chart-status-critical: #F27A7A; --cds-text-secondary: #9DAEC4;
+  --cds-surface-popover: #172840; --cds-border: #26374F; --cds-shadow-popover: 0 8px 28px rgba(0, 0, 0, .55);
+  --r-ink: #E7EEF7; --r-borde: #26374F; --r-suave: #15324D; --r-sky-d: #5C97EC;
+  --sg-sky-d: #5C97EC;
+  --md-atr: #F27A7A; --md-entra: #3CC98A; --md-sale: #F27A7A;
+}
+:root[data-tema="oscuro"] .sp { --sp-c0: #5C97EC; --sp-c1: #F2A65A; --sp-c2: #A397F8; --sp-c3: #DE7AA0; --sp-c4: #45C9AE; }
+:root[data-tema="oscuro"], :root[data-tema="oscuro"] body { background: var(--su-fondo); color: var(--su-tinta); }
+
+/* ---------- valores de apoyo ---------- */
+:root[data-tema="oscuro"] {
+  --osc-chip: #1B2C44; --osc-chip-h: #24395A; --osc-sel: #15324D; --osc-enlace: #7FB2F5;
+  --osc-ok-s: #11301F; --osc-ok-t: #5BD9A0; --osc-av-s: #3A2D0D; --osc-av-t: #F0C45A; --osc-mal-s: #3B1A1D; --osc-mal-t: #FF9C9C;
+}
+[data-tema="oscuro"] .sp { --sg-sky-d: #5C97EC; --sp-acc: #7FB2F5; --sp-acc-soft: #15324D; }
+
+/* ---------- superficies que tenían blanco fijo ---------- */
+[data-tema="oscuro"] .r-buscar, [data-tema="oscuro"] .r-nuevo-menu, [data-tema="oscuro"] .r-paleta-caja, [data-tema="oscuro"] .cf-panel,
+[data-tema="oscuro"] .chq-op, [data-tema="oscuro"] table.sp-table.r-tarjetas tbody tr, [data-tema="oscuro"] .gs-xls select,
+[data-tema="oscuro"] .sp details.ct-grupo, [data-tema="oscuro"] .md-tile, [data-tema="oscuro"] .ci-form input, [data-tema="oscuro"] .ci-form select,
+[data-tema="oscuro"] .cf-limite, [data-tema="oscuro"] .cf-seg-i, [data-tema="oscuro"] .sd-caja { background: var(--su-tarjeta); color: var(--su-tinta); border-color: var(--su-linea); }
+[data-tema="oscuro"] .r-partes { background: color-mix(in srgb, var(--su-tarjeta) 92%, transparent); }
+[data-tema="oscuro"] .ct-grupo summary:hover { background: var(--su-tarjeta2); }
+
+/* ---------- botones secundarios, fichas y meses ---------- */
+[data-tema="oscuro"] .gs-act, [data-tema="oscuro"] .sp .gs-act, [data-tema="oscuro"] .gs-ico.gs-ico-txt, [data-tema="oscuro"] .sp-chip, [data-tema="oscuro"] .sp .sp-chip,
+[data-tema="oscuro"] .sp-mes, [data-tema="oscuro"] .sp .sp-mes, [data-tema="oscuro"] .r-anio, [data-tema="oscuro"] .r-buscar kbd, [data-tema="oscuro"] .cf-limite-b,
+[data-tema="oscuro"] input[type="file"]::file-selector-button { background: var(--osc-chip); color: var(--su-tinta); border-color: var(--su-linea); }
+[data-tema="oscuro"] .gs-act:hover, [data-tema="oscuro"] .sp-chip:hover, [data-tema="oscuro"] .sp-mes:hover, [data-tema="oscuro"] .r-anio-flecha:hover, [data-tema="oscuro"] .sd-x:hover,
+[data-tema="oscuro"] input[type="file"]::file-selector-button:hover { background: var(--osc-chip-h); color: var(--su-tinta); }
+[data-tema="oscuro"] .sp-chip.on, [data-tema="oscuro"] .sp .sp-chip.on, [data-tema="oscuro"] .sp-mes.on, [data-tema="oscuro"] .sp .sp-mes.on, [data-tema="oscuro"] .gs-act.gs-act-on { background: #2B63C4; color: #fff; border-color: #2B63C4; }
+[data-tema="oscuro"] .r-mes, [data-tema="oscuro"] .r-parte, [data-tema="oscuro"] .r-anio-flecha, [data-tema="oscuro"] .gs-ico, [data-tema="oscuro"] .r-buscar,
+[data-tema="oscuro"] input[type="file"], [data-tema="oscuro"] .sd-x { color: var(--su-suave); }
+[data-tema="oscuro"] .r-nuevo-op { color: var(--su-tinta); }
+[data-tema="oscuro"] .r-mes:hover, [data-tema="oscuro"] .r-mes.dentro, [data-tema="oscuro"] .r-parte:hover, [data-tema="oscuro"] .r-nuevo-op:hover, [data-tema="oscuro"] .r-nuevo-op:focus-visible,
+[data-tema="oscuro"] .r-op.sel { background: var(--osc-sel); color: var(--osc-enlace); }
+[data-tema="oscuro"] .r-op.sel .r-op-s, [data-tema="oscuro"] .gs-form > h3.gs-form-tit:hover, [data-tema="oscuro"] .md-eje-hoy { color: var(--osc-enlace); fill: var(--osc-enlace); }
+[data-tema="oscuro"] .gs-empty td, [data-tema="oscuro"] .sp-table td a, [data-tema="oscuro"] .sp a { color: var(--osc-enlace); }
+[data-tema="oscuro"] .md-eje { fill: var(--su-suave); } [data-tema="oscuro"] .md-eje-n { fill: var(--su-tinta); }
+
+/* ---------- estados suaves (verde, ámbar, rojo) ---------- */
+[data-tema="oscuro"] .cf-chip.ok, [data-tema="oscuro"] .chq-op.rec .chq-flecha, [data-tema="oscuro"] .chq-tag.rec, [data-tema="oscuro"] .ct-ok, [data-tema="oscuro"] .md-ok { background: var(--osc-ok-s); color: var(--osc-ok-t); }
+[data-tema="oscuro"] .ci-pagar { background: var(--osc-ok-s) !important; color: var(--osc-ok-t) !important; }
+[data-tema="oscuro"] .md-aviso, [data-tema="oscuro"] .ci-rep, [data-tema="oscuro"] .cf-seg-i.pend, [data-tema="oscuro"] .us-chip.temp { background: var(--osc-av-s); color: var(--osc-av-t); }
+[data-tema="oscuro"] .gs-ocr-lleno { background-color: var(--osc-av-s) !important; }
+[data-tema="oscuro"] .cf-chip.mal, [data-tema="oscuro"] .cf-kpi.mal, [data-tema="oscuro"] .chq-op.emit .chq-flecha, [data-tema="oscuro"] .chq-tag.emit, [data-tema="oscuro"] .chq-aviso,
+[data-tema="oscuro"] .md-urgente, [data-tema="oscuro"] .md-mod, [data-tema="oscuro"] .ci-err, [data-tema="oscuro"] .cf-seg-i.mal, [data-tema="oscuro"] .gs-ico.gs-ico-peligro:hover { background: var(--osc-mal-s); color: var(--osc-mal-t); }
+[data-tema="oscuro"] .gs-act-warn, [data-tema="oscuro"] .gs-act.gs-act-warn { background: var(--osc-mal-s) !important; color: var(--osc-mal-t) !important; }
+[data-tema="oscuro"] .cf-kpi.mal strong, [data-tema="oscuro"] .cf-item-s.mal, [data-tema="oscuro"] .vl-aging td.vl-mal, [data-tema="oscuro"] .md-rojo, [data-tema="oscuro"] .md-c-neg b { color: var(--osc-mal-t); }
+[data-tema="oscuro"] .cf-kpi.pend strong { color: var(--osc-av-t); }
+[data-tema="oscuro"] .md-verde, [data-tema="oscuro"] .md-c-pos b, [data-tema="oscuro"] .md-ul li.md-nada, [data-tema="oscuro"] .gs-ocr-estado b { color: var(--osc-ok-t); }
+[data-tema="oscuro"] .us-chip { background: var(--osc-sel); color: var(--su-tinta); }
+[data-tema="oscuro"] .us-chip.off, [data-tema="oscuro"] .cf-chip.off { background: var(--osc-chip); color: var(--su-suave); }
+[data-tema="oscuro"] .gs-ocr { background: color-mix(in srgb, var(--su-celeste) 8%, var(--su-tarjeta)); }
+
+/* ---------- resumen del día y gráfico de 14 días ---------- */
+[data-tema="oscuro"] .md { --md-entra: #3CC98A; --md-sale: #F27A7A; --md-atr: #FF9C9C; }
+[data-tema="oscuro"] .md-base { stroke: #3A4C66; } [data-tema="oscuro"] .md-sep { stroke: var(--su-linea); }
+[data-tema="oscuro"] .md-finde { fill: #16263B; }
+[data-tema="oscuro"] .md-hit:hover, [data-tema="oscuro"] .md-hit:focus { fill: rgba(255, 255, 255, .05); }
+
+/* ---------- logos de las empresas: siempre sobre una plaquita clara ---------- */
+[data-tema="oscuro"] .su-unit img { background: #fff; border-radius: 5px; box-shadow: 0 0 0 3px #fff; }
+[data-tema="oscuro"] .dv-foot img { background: #fff; }

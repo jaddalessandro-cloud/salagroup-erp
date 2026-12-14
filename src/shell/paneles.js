@@ -40,6 +40,16 @@ export function montarPaneles(ctx, datos, user, role, acciones) {
   const quien = () => { const q = $('#cta-quien'); if (q) q.textContent = `${yo().nombre || ''} · ${PERFILES[role]}`; };
   quien();
   document.querySelectorAll('#btn-salir').forEach((b) => b.addEventListener('click', () => ctx.salir()));
+  /* modo claro / oscuro: la elección queda en este navegador (tema.js la aplica al abrir) */
+  const raiz = document.documentElement;
+  const pintarTema = () => { const osc = raiz.dataset.tema === 'oscuro'; document.querySelectorAll('#btn-tema').forEach((b) => { b.setAttribute('aria-pressed', String(osc)); const t = b.querySelector('span'); if (t) t.textContent = osc ? 'Modo claro' : 'Modo oscuro'; }); };
+  document.querySelectorAll('#btn-tema').forEach((b) => b.addEventListener('click', () => {
+    const osc = raiz.dataset.tema !== 'oscuro';
+    if (osc) raiz.dataset.tema = 'oscuro'; else delete raiz.dataset.tema;
+    try { if (osc) localStorage.setItem('sg_tema', 'oscuro'); else localStorage.removeItem('sg_tema'); } catch { /* sin almacenamiento */ }
+    pintarTema(); if (window.dash) window.dash.refresh();
+  }));
+  pintarTema();
   document.querySelectorAll('#btn-clave').forEach((b) => b.addEventListener('click', () => acciones.abrirCambioClave()));
 
   /* usuarios */

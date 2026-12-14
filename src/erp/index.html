@@ -62,7 +62,7 @@
 <button class="gs-subtab" role="tab" data-sub="fin-planes" aria-selected="false">Planes de pago</button>
 <button class="gs-subtab" role="tab" data-sub="fin-ctas" aria-selected="false">Cuentas corrientes</button>
 </div>
-<div id="fin-tablero" data-subpanel="fin-tablero">
+<div id="fin-tablero" data-subpanel="fin-tablero" data-fechas>
 <h2>Tablero de Finanzas</h2>
 <div class="sp-tiles gs-tiles4 gs-kpis" data-draw="kpi_area" data-area="fin" data-source="kpis"></div>
 <div class="sp-card sp-gap"><h3>Egresos por mes</h3><div class="sp-legend"><span><i style="background: var(--sp-c0)"></i>Pagado</span><span><i style="background: var(--sp-c1)"></i>Pendiente</span></div><div class="sp-chart" data-draw="ch_egr_mes" data-source="egresos_mes"></div></div>
@@ -79,7 +79,7 @@
 </div>
 </div>
 </div>
-<div id="fin-resultados" data-subpanel="fin-resultados" hidden>
+<div id="fin-resultados" data-subpanel="fin-resultados" data-fechas hidden>
 <div class="gs-parte" id="parte-fin-resultados">
 <div data-solo="shell">
 <h2>Estado de resultados del período</h2>
@@ -193,7 +193,7 @@
 </div>
 </div>
 </div>
-<div id="fin-egresos" data-subpanel="fin-egresos" hidden>
+<div id="fin-egresos" data-subpanel="fin-egresos" data-fechas hidden>
 <h2>Egresos consolidados</h2>
 <div class="sp-grid2">
 <div class="sp-card sp-tw"><h3>Gastos por concepto</h3><table class="sp-table gs-left" data-source="egresos_resumen" data-row-key="categoria"><thead><tr><th data-field="categoria">Concepto</th><th class="gs-num" data-field="total">Total</th><th class="gs-num" data-field="pagado">Pagado</th><th class="gs-num" data-field="pendiente">Pendiente</th><th class="gs-num" data-field="participacion">% del total</th></tr></thead><tbody data-draw="tb_egr_cat"></tbody></table></div>
@@ -880,11 +880,11 @@
 <section id="ope" data-panel="ope" hidden>
 <header class="gs-head"><h1>Operativo</h1></header>
 <div class="gs-subtabs" role="tablist" aria-label="Submódulos de Operativo"><button class="gs-subtab" role="tab" data-sub="ope-tablero" aria-selected="true">Tablero</button><button class="gs-subtab" role="tab" data-sub="ope-per" aria-selected="false">Operación del período</button><button class="gs-subtab" role="tab" data-sub="ope-res" aria-selected="false">Volúmenes y día puntual</button><button class="gs-subtab" role="tab" data-sub="ope-ot" aria-selected="false">Órdenes de trabajo</button><button class="gs-subtab" role="tab" data-sub="flota-unid" aria-selected="false">Flota</button></div>
-<div id="ope-tablero" data-subpanel="ope-tablero">
+<div id="ope-tablero" data-subpanel="ope-tablero" data-fechas>
 <h2>Tablero de Operaciones</h2>
 <div class="sp-tiles gs-tiles4 gs-kpis" data-draw="kpi_area" data-area="ope" data-source="kpis"></div>
 </div>
-<div id="ope-per" data-subpanel="ope-per" hidden>
+<div id="ope-per" data-subpanel="ope-per" data-fechas hidden>
 <h2>Operación del período · cantidades físicas</h2>
 <div class="sp-card"><h3>Evolución diaria por producto</h3><div class="sp-legend" data-draw="lg_vf" data-source="vf_dia"></div><div class="sp-chart" data-draw="ch_vf_dia" data-source="vf_dia"></div></div>
 <div class="sp-card sp-tw sp-gap"><h3>Acumulado del período por estación y producto</h3><table class="sp-table gs-left" data-source="vf_resumen" data-row-key="estacion,producto"><thead><tr><th data-field="estacion">Estación</th><th data-field="producto">Producto</th><th class="gs-num" data-field="cantidad">Cantidad</th><th data-field="unidad">Unidad</th><th class="gs-num" data-field="dias">Días con carga</th><th class="gs-num" data-field="promedio_diario">Promedio diario</th></tr></thead><tbody data-draw="tb_vf_res"></tbody></table></div>
@@ -907,7 +907,7 @@
 </table>
 </div>
 </div>
-<div id="ope-res" data-subpanel="ope-res" hidden>
+<div id="ope-res" data-subpanel="ope-res" data-fechas hidden>
 <div class="gs-parte" id="parte-ope-res">
 <div data-solo="shell">
 <p class="sp-take" id="shell-frase">Entre <b data-draw="lbl_desde">—</b> y <b data-draw="lbl_hasta">—</b> la Shell facturó <b data-draw="rk" data-source="pl_rangos" data-field="ventas_netas" data-fmt="m">—</b> netos, con un EBITDA de <b data-draw="rk" data-source="pl_rangos" data-field="ebitda" data-fmt="m">—</b> (<span data-draw="rk" data-source="pl_rangos" data-field="ebitda_pct" data-fmt="p">—</span> de las ventas) y un resultado neto estimado de <b data-draw="rk" data-source="pl_rangos" data-field="resultado_neto" data-fmt="m" data-signo="1">—</b> después de intereses. <span class="sp-warn" data-draw="aviso_est"></span></p>
@@ -1151,7 +1151,7 @@
 <section id="com" data-panel="com" hidden>
 <header class="gs-head"><h1>Comercial</h1></header>
 <div class="gs-subtabs" role="tablist" aria-label="Submódulos de Comercial"><button class="gs-subtab" role="tab" data-sub="com-tablero" aria-selected="true">Tablero</button><button class="gs-subtab" role="tab" data-sub="adm-cli" aria-selected="false">Clientes</button><button class="gs-subtab" role="tab" data-sub="com-opor" aria-selected="false">Oportunidades</button><button class="gs-subtab" role="tab" data-sub="com-ventas" aria-selected="false">Ventas</button><button class="gs-subtab" role="tab" data-sub="com-precios" aria-selected="false">Precios y costos</button><button class="gs-subtab" role="tab" data-sub="com-tienda" aria-selected="false">Tienda</button><button class="gs-subtab" role="tab" data-sub="est-comp" aria-selected="false">Estaciones</button></div>
-<div id="com-tablero" data-subpanel="com-tablero">
+<div id="com-tablero" data-subpanel="com-tablero" data-fechas>
 <h2>Tablero Comercial</h2>
 <div class="sp-tiles gs-tiles4 gs-kpis" data-draw="kpi_area" data-area="com" data-source="kpis"></div>
 </div>
@@ -1237,7 +1237,7 @@
 <div class="gs-pend sp-gap"><p class="gs-pend-k">Pendiente de información</p><p>Recepción, stock e inventarios: no hay registros. Las órdenes de compra y sus pagos se cargan en la solapa Órdenes de compra.</p></div>
 </div>
 </div>
-<div id="com-tienda" data-subpanel="com-tienda" hidden>
+<div id="com-tienda" data-subpanel="com-tienda" data-fechas hidden>
 <h2>Tienda</h2>
 <div class="sp-card"><h3>Ventas diarias de tienda</h3><div class="sp-chart" data-draw="ch_tienda_dia" data-source="tienda"></div></div>
 <div class="sp-card sp-tw sp-gap"><h3>Por estación y categoría</h3><table class="sp-table gs-left" data-source="tienda_res" data-row-key="estacion,categoria"><thead><tr><th data-field="estacion">Estación</th><th data-field="categoria">Categoría</th><th class="gs-num" data-field="importe">Ventas</th><th class="gs-num" data-field="dias">Días</th><th class="gs-num" data-field="participacion">Participación</th></tr></thead><tbody data-draw="tb_tienda_res"></tbody></table></div>
@@ -1260,7 +1260,7 @@
 </div>
 <div class="sp-card sp-tw sp-gap gs-drive-mod" data-draw="drive_mod" data-cat="Tienda" data-tit="Tienda Full y relevamientos en Google Drive" data-source="drive_docs"></div>
 </div>
-<div id="com-ventas" data-subpanel="com-ventas" hidden>
+<div id="com-ventas" data-subpanel="com-ventas" data-fechas hidden>
 <div class="gs-parte" id="parte-com-ventas">
 <h2>Ventas netas por estación</h2>
 <div class="sp-tiles">
@@ -1288,7 +1288,7 @@
 <p class="sp-note">Venta en pesos = cantidad vendida (Operación del período) × precio vigente en la fecha de la operación (Precios).</p></div>
 </div>
 </div>
-<div id="est-comp" data-subpanel="est-comp" hidden>
+<div id="est-comp" data-subpanel="est-comp" data-fechas hidden>
 <div class="gs-parte" id="parte-est-comp">
 <h2>Las estaciones lado a lado</h2>
 <div class="sp-card sp-tw sp-gap" id="tabla-empresas">
@@ -1367,7 +1367,7 @@
 <div class="sp-card sp-tw sp-gap"><h3>Empleados por tipo de contratación y estación</h3><table class="sp-table gs-left" data-source="legajos_contr" data-row-key="contratacion"><thead><tr><th data-field="contratacion">Tipo de contratación</th><th class="gs-num" data-field="Shell">Shell</th><th class="gs-num" data-field="YPF">YPF</th><th class="gs-num" data-field="Tolosa">Tolosa</th><th class="gs-num" data-field="Olmos">Olmos</th><th class="gs-num" data-field="Grupo">Grupo (sin estación)</th><th class="gs-num" data-field="total">Total</th></tr></thead><tbody data-draw="tb_contr"></tbody></table></div>
 <div class="sp-card sp-tw sp-gap gs-drive-mod" data-draw="drive_mod" data-cat="Recursos humanos" data-tit="Documentación de empleados en Google Drive" data-source="drive_docs"></div>
 </div>
-<div id="rrhh-costo" data-subpanel="rrhh-costo" hidden>
+<div id="rrhh-costo" data-subpanel="rrhh-costo" data-fechas hidden>
 <h2>Costo laboral del período</h2>
 <div class="sp-card sp-tw" id="tabla-personal">
 <table class="sp-table">
@@ -1576,7 +1576,7 @@
 <div class="sp-card sp-gap"><h3>Categorías</h3><ul class="gs-cats" data-draw="drive_cats" data-source="drive_docs"></ul></div>
 <div class="sp-card sp-tw sp-gap" id="tabla-drive">
 <div class="gs-tools"><label class="gs-sel gs-q-wrap">Buscar<input type="search" id="drive-q" placeholder="Nombre o carpeta"></label></div>
-<table class="sp-table gs-left" data-source="drive_docs" data-row-key="id"><thead><tr><th data-field="nombre">Archivo</th><th data-field="categoria">Categoría</th><th data-field="unidad">Unidad</th><th data-field="ruta">Ubicación en Drive</th><th data-field="modificado">Última actualización</th><th data-field="creado">Incorporado</th><th>Módulo</th></tr></thead><tbody data-draw="tb_drive" data-max="500"></tbody></table>
+<table class="sp-table gs-left" data-source="drive_docs" data-row-key="id"><thead><tr><th data-field="nombre">Archivo</th><th data-field="categoria">Categoría</th><th data-field="unidad">Unidad</th><th data-field="ruta">Ubicación en Drive</th><th data-field="modificado">Última actualización</th><th data-field="creado">Incorporado</th><th>Módulo</th></tr></thead><tbody data-draw="tb_drive"></tbody></table>
 </div>
 <div class="sp-card sp-gap"><h3>Estructura de carpetas</h3><ul class="gs-arbol" data-draw="drive_arbol" data-source="drive_carpetas"></ul></div>
 <p class="sp-note">La carpeta se lee en vivo cada vez que se abre el tablero, con el acceso a Google Drive de quien lo abre: si alguien no tiene permiso sobre ESTACIONES, no ve estos documentos. Muestra los 500 archivos modificados más recientemente; las carpetas completas se abren desde la estructura. La clasificación por unidad y categoría sale de los nombres de carpetas y archivos. El sistema no mueve, modifica ni borra nada en Drive.</p>
@@ -1606,7 +1606,7 @@
 <section id="cfg" data-panel="cfg" hidden>
 <header class="gs-head"><p class="gs-eyebrow">Sistema</p><h1>Configuración</h1></header>
 <div class="gs-subtabs" role="tablist" aria-label="Submódulos de Configuración"><button class="gs-subtab" role="tab" data-sub="adm-config" aria-selected="true">Usuarios y sistema</button><button class="gs-subtab" role="tab" data-sub="adm-notif" aria-selected="false">Notificaciones</button><button class="gs-subtab" role="tab" data-sub="adm-hist" aria-selected="false">Historial de operaciones</button></div>
-<div id="adm-config" data-subpanel="adm-config">
+<div id="adm-config" data-subpanel="adm-config" data-titulo="Usuarios y sistema">
 <h2>Configuración de avisos</h2>
 <form class="sp-card gs-form-cfg" id="form-avisos">
 <div class="gs-fields">

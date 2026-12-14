@@ -24,7 +24,11 @@ export function instalarDash(datos) {
     const key = `${id}|${JSON.stringify(params)}`;
     if (!(key in cache)) {
       const ins = (c.inputs || []).map((i) => { const d = data(i); return d && d.status === 'ok' ? d.data : []; });
-      try { cache[key] = { status: 'ok', data: c.fn(...ins) }; } catch (e) { console.error(`cálculo ${id}:`, e); cache[key] = { status: 'error', data: null, error: String(e.message || e) }; }
+      try { cache[key] = { status: 'ok', data: c.fn(...ins) }; } catch (e) {
+        // sin datos de entrada el cálculo no puede dar nada: no es una falla del sistema y la pantalla muestra «—»
+        if (ins.every((x) => Array.isArray(x) && x.length)) console.error(`cálculo ${id}:`, e);
+        cache[key] = { status: 'error', data: null, error: String(e.message || e) };
+      }
     }
     return cache[key];
   };
