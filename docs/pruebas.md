@@ -1,0 +1,192 @@
+# Informe de pruebas integrales (etapa 6)
+
+Los 25 puntos del plan de pruebas, con foco en que ningún movimiento se compute dos veces.
+Este documento no contiene datos de la empresa: todas las cifras de las pruebas son inventadas.
+
+## Resumen
+
+- **25 puntos, 562 comprobaciones automáticas, todas bien**, sin errores en la página.
+- La prueba encontró **ocho defectos**; los ocho se corrigieron y la prueba ahora los vigila
+  ([modificaciones.md](modificaciones.md)). Cinco eran de doble cómputo o de importes que seguían contando después de anulados.
+- Quedan **cinco observaciones** que no son errores de programa sino decisiones de criterio; se dejan anotadas sin cambiar nada.
+- Las pruebas que cargan, modifican o borran se hicieron en una copia local del sistema con datos inventados.
+  En el sitio publicado solo se leyó.
+
+## Cómo se probó
+
+**Con el sistema de verdad, no con una maqueta.** `tests/integral.cjs` levanta el sistema completo en la computadora
+(página, base de datos, funciones del servidor, depósito de archivos y sus reglas de acceso, los mismos que se publican)
+y lo maneja con un navegador real, como lo haría una persona: completa cada formulario, toca cada botón, confirma cada aviso.
+
+**No alcanza con que se vea bien.** Cada operación se comprueba en tres lugares:
+
+1. *en la pantalla*: el mensaje, la fila en la tabla, el estado;
+2. *en la base*: el registro quedó guardado con el dato cargado, quién lo cargó y cuándo;
+3. *en los resultados*: cuánto cambió cada total.
+
+**La «foto» de resultados.** Antes y después de cada operación la prueba guarda todos los cálculos del sistema
+(flujo de fondos, posición, saldos de caja y bancos, deuda, consolidado de egresos, cuentas por cobrar y por pagar)
+y compara la diferencia con la que corresponde. Si una factura de 100 se paga, el flujo tiene que moverse 100: ni 0 ni 200.
+Así se detecta un doble cómputo aunque la pantalla se vea correcta.
+
+**Los permisos se prueban contra el servidor.** Además de mirar qué botones ve cada perfil, la prueba intenta leer y
+escribir directo en la base con la credencial de esa persona, salteando la pantalla. Lo que no le corresponde tiene que
+ser rechazado por el servidor.
+
+## Resultado por punto
+
+| # | Punto | Qué se comprobó | Comprobaciones | Resultado |
+|---|---|---|---|---|
+| 1 | Inicio y cierre de sesión | Usuario o contraseña incorrectos se rechazan sin decir cuál falló; ingreso; cierre; después de cerrar no se puede leer nada | 9 | Bien |
+| 2 | Cambio de contraseña | La contraseña provisoria obliga a cambiarla antes de ver datos; se rechazan las cortas, las que no mezclan letras y números y las que contienen el nombre; la vieja deja de servir | 11 | Bien |
+| 3 | Permisos por perfil | Gerencia, Tesorería y Consulta: qué menú ven, qué pueden cargar y qué rechaza el servidor cuando se intenta por fuera de la pantalla; cambio de perfil y baja de un usuario con efecto inmediato | 24 | Bien |
+| 4 | Navegación entre módulos | Los diez módulos y sus secciones abren con su título, sin errores y sin pantallas vacías; las direcciones viejas llevan al lugar nuevo | 20 | Bien |
+| 5 | Filtros por empresa | Al elegir una empresa, tablas, indicadores y totales muestran solo lo de esa empresa, y la suma de las empresas da el total del grupo | 10 | Bien |
+| 6 | Carga de registros | Alta por formulario en 19 tipos de registro: queda en la base con el dato, el estado inicial, quién y cuándo | 82 | Bien |
+| 7 | Edición de registros | Editar cambia solo lo que se tocó; guardar sin cambios no modifica nada; cancelar no guarda; los totales se mueven por la diferencia | 26 | Bien |
+| 8 | Eliminación autorizada | Borrar pide confirmación y se puede recuperar desde el historial; los comprobantes no se borran, se anulan con motivo; lo anulado deja de sumar | 20 | Bien |
+| 9 | Validación de campos | Faltantes, importes en cero o negativos, fechas imposibles: los rechaza el formulario y también el servidor; no queda nada guardado a medias | 21 | Bien |
+| 10 | Prevención de duplicados | Cliente o proveedor repetido (con otra escritura), factura repetida, cheque repetido: el sistema avisa; cargar dos veces el mismo Excel no duplica | 23 | Bien |
+| 11 | Cálculos financieros | Total de la factura, cuota de los sistemas francés, alemán y americano contra la fórmula | 6 | Bien |
+| 12 | Calendarios de vencimientos | Cheques, cuotas de préstamos, cuotas de planes y vencimientos aparecen una vez, en su fecha, y salen al pagarse | 13 | Bien |
+| 13 | Cheques | Emitidos y recibidos, serie de cheques, depósito, débito, rechazo y anulación; cada estado mueve la cartera y el banco una sola vez | 20 | Bien |
+| 14 | Planes de pago | Préstamos (cuadro de cuotas, pago, anulación del pago, tasa variable), líneas de crédito y planes de la planilla: saldo, cuotas pagadas y pendientes | 47 | Bien |
+| 15 | Caja | Ingresos y egresos, saldo = inicial + ingresos − egresos, anulación | 19 | Bien |
+| 16 | Bancos | Saldos, movimientos y su efecto en la posición | 11 | Bien |
+| 17 | Conciliaciones | Importar un extracto, emparejar cada línea con su registro del mismo banco, sin emparejar dos veces el mismo | 9 | Bien |
+| 18 | Flujo de fondos | Cada operación del circuito medida por lo que cambia en el flujo (ver «Doble cómputo») | 73 | Bien |
+| 19 | Reportes | Los totales de cada reporte coinciden con la suma de sus filas y entre sí | 9 | Bien |
+| 20 | Exportaciones | Excel y PDF: mismas filas y mismos totales que la pantalla, respetando la empresa elegida | 8 | Bien |
+| 21 | Documentación | Adjuntar, abrir y quitar un archivo; sin sesión el archivo no se puede bajar | 14 | Bien |
+| 22 | Google Drive | La carpeta se lee y se busca; desde el sistema no se puede escribir el índice, y el servidor solo pide permiso de lectura a Drive | 9 | Bien |
+| 23 | Auditoría | Cada alta, cambio, baja y anulación queda en el historial y en la auditoría del servidor; nadie puede modificar ni borrar esos registros | 58 | Bien |
+| 24 | Respaldos | Respaldo manual, descarga, borrado de siete tipos de registro y restauración: vuelven todos y los resultados quedan iguales; restaurar dos veces no duplica | 14 | Bien |
+| 25 | Rendimiento | Con 2.000 registros más: totales exactos, recálculo y cambio de sección en menos de un segundo ([rendimiento.md](rendimiento.md)) | 6 | Bien |
+
+Las comprobaciones se cuentan en el punto al que más aportan; muchas operaciones sirven a varios puntos a la vez
+(pagar una factura con cheque prueba carga, cheques, flujo y auditoría).
+
+## Doble cómputo
+
+Lo que la prueba mide, operación por operación. «Una vez» quiere decir que el total se mueve exactamente por el importe.
+
+| Operación | Qué tiene que pasar | Resultado |
+|---|---|---|
+| Cargar una factura de proveedor | Suma en cuentas por pagar y en el flujo proyectado, una vez | Bien |
+| Pagarla por transferencia | Sale de lo proyectado y entra en lo realizado: un solo egreso por el total | Bien |
+| Pagarla con cheque | Queda el egreso y el cheque, vinculados; el flujo cuenta **solo el cheque**, en la fecha en que debita | Corregido |
+| Pagar la factura de una orden de compra | Un solo pago de la orden; la orden queda sin saldo | Bien |
+| Cobrar una cuenta con cheque | El cheque queda en cartera y no genera además un ingreso | Bien |
+| Depositar, debitar o rechazar un cheque | Se mueve del proyectado al banco una vez; el rechazado vuelve a la deuda | Bien |
+| Pagar una cuota de préstamo | Un solo egreso vinculado a la cuota; baja la deuda por el capital y la cuota sale del calendario | Bien |
+| Anular ese pago | Todo vuelve exactamente al estado anterior | Bien |
+| Pagar una cuota de un plan de la planilla | Deja de proyectarse y entra como egreso realizado | Corregido |
+| Movimiento de caja | El saldo final del flujo lo cuenta una vez | Corregido |
+| Anular un egreso, un cheque, una factura o un movimiento de caja | Deja de sumar en todos los totales | Corregido (caja y cuentas) |
+| Conciliar un movimiento del banco | Se empareja con un solo registro; no crea otro | Bien |
+| Restaurar un respaldo dos veces | No agrega nada la segunda vez | Bien |
+| Cargar dos veces el mismo Excel de clientes | No duplica | Bien |
+
+## Defectos encontrados y corregidos
+
+La misma prueba se corrió contra la versión anterior del sistema (la publicada al terminar la etapa 5) y contra la
+versión corregida, las dos en una copia local recién levantada:
+
+| | Versión anterior | Versión corregida |
+|---|---|---|
+| Comprobaciones bien | 541 | 562 |
+| Comprobaciones mal | 21 | 0 |
+
+Las 21 que fallaban corresponden a estos ocho defectos (cheque: 1; cuota de plan: 7; caja: 5; cuentas: 2; fechas del
+préstamo: 3; repetidos y avisos: 3). No falló ninguna otra: lo demás ya funcionaba bien y sigue igual.
+
+| # | Defecto | Efecto | Corrección |
+|---|---|---|---|
+| 1 | Una factura pagada con cheque entraba dos veces en el flujo: como egreso del pago y como cheque emitido | El flujo mostraba el doble de salida | El flujo cuenta el cheque y no su egreso |
+| 2 | La cuota de un plan de la planilla, marcada como pagada en el sistema, seguía proyectándose | Flujo, compromisos a 90 días, saldo de planes y alertas la mostraban como pendiente | Deja de proyectarse y entra como egreso realizado |
+| 3 | Los movimientos de caja del período estaban en el saldo de caja y además se sumaban como movimientos | El saldo final del flujo quedaba corrido por ese importe | Se descuentan del saldo de partida |
+| 4 | Un movimiento de caja anulado seguía contando | Saldo de caja y flujo equivocados | No suma |
+| 5 | Los indicadores de cuentas por cobrar y por pagar sumaban las anuladas e ignoraban la empresa elegida | El número de arriba no coincidía con la tabla de abajo | Sin anuladas y solo de la empresa elegida |
+| 6 | Se aceptaba un préstamo con el primer vencimiento anterior al desembolso | Cuadro de cuotas con fechas imposibles | Se rechaza al cargar |
+| 7 | «S.A.» y «SA» se tomaban como nombres distintos | No avisaba de un cliente o proveedor repetido, y un comprobante podía no encontrar a su tercero | Se reconocen como la misma sigla |
+| 8 | El control de datos avisaba «comprobantes sin vincular» por pagos de cuotas, cuyo beneficiario es el banco | Un aviso que no se podía resolver | Cuenta solo los que se pueden vincular |
+
+En los datos reales ninguno de estos defectos estaba produciendo un número equivocado (`tests/integridad.cjs`): no hay
+facturas pagadas con cheque, movimientos de caja ni cuentas anuladas cargados todavía. Hay una cuota de un plan de la
+planilla registrada como pagada en el sistema, pero la planilla ya la da por pagada (el plan va por una cuota posterior),
+así que no se contaba dos veces. Los defectos se corrigieron antes de que llegaran a afectar un resultado.
+
+## Observaciones para decidir
+
+No se cambió nada de esto: son criterios, no errores de programa.
+
+1. **Saldo de bancos y pagos del período.** El flujo parte del saldo de bancos de hoy y además resta los pagos ya
+   hechos en el período en curso. Si el saldo cargado ya incluye esos pagos, se restan dos veces.
+   *Recomendación:* tomar como regla que lo realizado hasta la fecha del saldo ya está adentro del saldo, y que el
+   flujo reste solo lo posterior. Necesita que cada saldo de banco tenga su fecha al día.
+2. **Intereses de los planes de la planilla.** El flujo proyecta el capital de cada cuota, no el interés.
+3. **Cobranza por transferencia.** Marcar una cuenta como cobrada por transferencia no deja un ingreso realizado en el
+   flujo (sí lo deja el cobro con cheque, por el cheque).
+4. **Cargas a mano sin vínculo.** Un egreso pagado con cheque y, aparte, el mismo cheque cargado a mano; o un egreso en
+   efectivo y, aparte, el mismo movimiento en caja. El sistema no puede saber que son lo mismo: ahora lo avisa en
+   Control de datos, pero no lo corrige solo. Usando «Pagar» desde la factura esto no ocurre.
+5. **Ingresos anotados dos veces.** Cada ingreso al sistema queda en el registro de accesos y en el historial de operaciones.
+   No afecta importes; hace más largo el historial.
+
+## Regresión
+
+Lo que ya funcionaba se volvió a probar con las correcciones puestas.
+
+| Prueba | Qué cubre | Resultado |
+|---|---|---|
+| `npm test` | Funciones del servidor: permisos, importación de planillas, traspaso de GSala, validaciones | 53 de 53 |
+| `npm run test:reglas` | Reglas de acceso de la base, perfil por perfil | 39 de 39 |
+| `node tools/permisos-reglas.mjs --revisar` | Las reglas publicadas salen de la tabla de permisos y están al día | Al día |
+| `npm run perfiles` | Los nueve perfiles en la pantalla y contra el servidor | 2.670 comprobaciones, 0 con problemas |
+| `npm run e2e` | Recorrido de punta a punta de la etapa 1 a la 5 | Bien, sin errores en la página |
+| Foto de resultados, sitio publicado | Los cálculos con los datos reales, antes y después de publicar | 192 cálculos iguales; cambian solo dos textos esperados (abajo) |
+
+## Verificación en el sitio publicado
+
+Solo lectura, con el perfil Administrador.
+
+Versión publicada: `2396d07`. La publicación corrió sola al subir los cambios (pruebas rápidas, reglas, armado y despliegue).
+
+| Control | Resultado |
+|---|---|
+| Foto de resultados antes y después de publicar (`tests/resultados.cjs`) | Los 192 cálculos (por empresa) dan igual. De las 43 secciones cambian dos textos: Control de datos pasa de 9 a 8 puntos (desaparece el aviso de «comprobantes sin vincular» que no se podía resolver) y el historial muestra los ingresos de esta verificación |
+| Integridad de los datos (`tests/integridad.cjs`) | Bien: ningún movimiento registrado dos veces, ningún vínculo roto, nada para revisar salvo la cuota de plan ya explicada |
+| Errores en la página | Ninguno |
+| Respaldo automático | El último tiene menos de un día, sin errores |
+| Índice de Google Drive y planillas | Actualizados hace pocas horas, sin errores |
+| Auditoría del servidor | Los cambios hechos por personas figuran con el nombre de quien los hizo; los traspasos automáticos, con la cuenta del servidor |
+
+No se cargó, modificó ni borró ningún dato en el sitio publicado. Lo único que queda escrito son los tres ingresos al
+sistema de esta verificación, que el propio sistema anota.
+
+## Límites de la prueba
+
+Lo que la prueba local no puede cubrir, y cómo se cubrió:
+
+- **Autor en la auditoría del servidor.** En la copia local el servidor no recibe la identidad de quien hizo el cambio;
+  se comprobó en el sitio publicado con registros ya existentes.
+- **Sincronización con Google Drive.** Local se prueba con un índice de muestra. Que el servidor lea la carpeta real
+  se verificó en la etapa 1 y no se tocó; la prueba revisa en el código que solo pida permiso de lectura.
+- **Lectura de documentos con IA.** Necesita la clave del servicio, que todavía no está cargada. La pantalla se prueba
+  hasta el aviso de que falta la clave.
+- **Respaldo diario programado.** Local se prueba el respaldo manual, que usa el mismo código. El programado se
+  verifica en el sitio publicado mirando la fecha del último respaldo.
+- **Perfiles en el sitio publicado.** Crear usuarios de prueba en el sistema real es una decisión del dueño; los nueve
+  perfiles se probaron en la copia local, que usa las mismas reglas.
+
+## Cómo repetir
+
+```bash
+npx firebase-tools emulators:exec --project demo-salagroup "npm run integral"   # los 25 puntos, unos 15 minutos
+BLOQUES=circuito,planes npm run integral                                        # solo algunos bloques
+INFORME=resultado.json npm run integral                                         # guarda el resultado por punto
+SITIO=https://… USUARIO=… CL=… npm run integridad                               # control de solo lectura sobre los datos reales
+```
+
+La prueba integral no corre en cada publicación porque tarda; corre a pedido y antes de cambios que toquen cálculos.
+Las pruebas rápidas (`npm test`, `npm run test:reglas`) sí corren en cada publicación.
