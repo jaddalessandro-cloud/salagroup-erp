@@ -8,3 +8,6 @@ datos/
 *.datos.json
 service-account*.json
 .env
+
+# capturas de pruebas locales
+vis/
