@@ -103,6 +103,13 @@ Prueba de los nueve perfiles (usuarios y registros inventados, solo en el emulad
 npm run perfiles:sembrar && npm run perfiles
 ```
 
+Rendimiento y resultados (solo lectura; ver [docs/rendimiento.md](docs/rendimiento.md)):
+
+```bash
+SITIO=… USUARIO=… CL=… npm run medir                  # carga, ingreso, lecturas y cambio de sección
+SITIO=… USUARIO=… CL=… npm run resultados -- foto.json # foto de todos los cálculos, para comparar antes y después
+```
+
 ## Respaldos
 
 - Automático: exportación completa de Firestore todos los días a las 03:17 (Buenos Aires) a `gs://<proyecto>-respaldos`, con 30 días de retención.
