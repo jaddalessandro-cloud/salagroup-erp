@@ -5,7 +5,7 @@
  *   public/erp/*        código del ERP sin cambios (calc, app, erp, erp2, estilos)
  *   public/vendor/d3    biblioteca de gráficos
  */
-import { readFileSync, writeFileSync, mkdirSync, rmSync, copyFileSync } from 'node:fs';
+import { readFileSync, writeFileSync, mkdirSync, rmSync, copyFileSync, cpSync } from 'node:fs';
 import { execSync } from 'node:child_process';
 import { dirname, join } from 'node:path';
 import { fileURLToPath } from 'node:url';
@@ -64,13 +64,13 @@ const html = `<!doctype html>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <meta name="robots" content="noindex, nofollow">
-<meta name="theme-color" content="#0E2A47">
+<meta name="theme-color" content="#0B1F3A">
 <title>Sala Group — Sistema de información y gestión</title>
 <link rel="icon" type="image/svg+xml" href="/favicon.svg">
-<link rel="stylesheet" href="/erp/lato.css?v=${version}">
 <link rel="stylesheet" href="/shell.css?v=${version}">
 <link rel="stylesheet" href="/erp/app.css?v=${version}">
 <link rel="stylesheet" href="/rediseno.css?v=${version}">
+<link rel="stylesheet" href="/sistema.css?v=${version}">
 </head>
 <body>
 <div id="erp" hidden>
@@ -84,15 +84,19 @@ ${leer(src('shell', 'acceso.html'))}
 writeFileSync(pub('index.html'), html);
 
 /* ---------- archivos ---------- */
-for (const f of ['calc.js', 'app.js', 'erp.js', 'erp2.js', 'erp3.js', 'app.css', 'lato.css']) copyFileSync(src('erp', f), pub('erp', f));
+for (const f of ['calc.js', 'app.js', 'erp.js', 'erp2.js', 'erp3.js', 'app.css']) copyFileSync(src('erp', f), pub('erp', f));
 copyFileSync(src('shell', 'shell.css'), pub('shell.css'));
 copyFileSync(src('shell', 'rediseno.css'), pub('rediseno.css'));
+copyFileSync(src('shell', 'sistema.css'), pub('sistema.css'));
+// tipografías y logos, servidos desde el mismo sitio (la política de seguridad no admite fuentes externas)
+cpSync(src('shell', 'fuentes'), pub('fuentes'), { recursive: true });
+cpSync(src('shell', 'logos'), pub('logos'), { recursive: true });
 copyFileSync(join(raiz, 'node_modules', 'd3', 'dist', 'd3.min.js'), pub('vendor', 'd3.min.js'));
 
 // ícono: isotipo de Sala Group
 const iso = erp.match(/<svg class="gs-logo-iso"[^>]*viewBox="([^"]+)"[^>]*>([\s\S]*?)<\/svg>/);
 if (!iso) throw new Error('build: no se encontró el isotipo');
-writeFileSync(pub('favicon.svg'), `<svg xmlns="http://www.w3.org/2000/svg" viewBox="${iso[1]}"><rect x="160" y="160" width="880" height="880" rx="160" fill="#0E2A47"/>${iso[2].replace(/var\(--sg-sky\)/g, '#29B8EC').replace(/var\(--sg-side\)/g, '#0E2A47')}</svg>`);
+writeFileSync(pub('favicon.svg'), `<svg xmlns="http://www.w3.org/2000/svg" viewBox="${iso[1]}"><rect x="160" y="160" width="880" height="880" rx="160" fill="#0B1F3A"/>${iso[2].replace(/var\(--sg-sky\)/g, '#4FB3E8').replace(/var\(--sg-side\)/g, '#0B1F3A')}</svg>`);
 
 await build({
   entryPoints: [src('shell', 'main.js')],

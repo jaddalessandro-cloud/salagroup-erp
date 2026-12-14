@@ -1,0 +1,128 @@
+/* ================= Sistema de diseño Sala Group =================
+   Lenguaje visual unificado del ERP (el de Sala Group Finanzas): tipografías, superficies,
+   menú lateral, barra superior con el selector de empresa y componentes comunes.
+   Se carga al final. Los colores base se definen una sola vez acá y en los tokens de
+   shell.css / app.css; ningún módulo declara colores propios. */
+
+/* ---------- tipografías (servidas desde el mismo sitio) ---------- */
+@font-face { font-family: Inter; font-style: normal; font-weight: 100 900; font-display: swap; src: url(/fuentes/inter-latin.woff2) format("woff2"); }
+@font-face { font-family: "Plus Jakarta Sans"; font-style: normal; font-weight: 200 800; font-display: swap; src: url(/fuentes/plus-jakarta-sans-latin.woff2) format("woff2"); }
+
+:root {
+  --su-tit: "Plus Jakarta Sans", Inter, "Segoe UI", system-ui, sans-serif;
+  --su-fondo: #EEF2F7; --su-tarjeta: #FFFFFF; --su-tarjeta2: #F6F8FB; --su-linea: #DDE4EE;
+  --su-tinta: #0C1A2C; --su-suave: #5A6A80;
+  --su-marino: #0B1F3A; --su-marino2: #12305A; --su-azul: #1F5FBF; --su-azul-h: #184C9A; --su-celeste: #4FB3E8; --su-celeste-s: #E3F3FC;
+  --su-ok: #148A55; --su-aviso: #B37D00; --su-mal: #CC3232;
+  --su-radio: 14px; --su-radio-s: 10px;
+  --cds-radius: 12px; --cds-font-size-body: 14.5px; --cds-font-size-caption: 12.5px; --cds-font-size-heading: 19px; --cds-font-size-title: 30px;
+  --color-panel: var(--su-tarjeta);
+}
+html, body { background: var(--su-fondo); font-size: 15px; }
+.sp { --sp-c0: #1F5FBF; --sp-c1: #F29A3B; --sp-c2: #8B7CF6; --sp-c3: #C4577E; --sp-c4: #2FB59A; line-height: 1.45; }
+
+/* ---------- títulos y cifras ---------- */
+.sp h1, .sp h2, .sp h3, .sp-tile .v, .gs-area, .md-tit, .ac-box h1 { font-family: var(--su-tit); }
+.sp h1 { font-weight: 800; letter-spacing: -.02em; line-height: 1.1; }
+.sp h2 { font-size: 19px; letter-spacing: -.01em; }
+.sp h2::after { content: none; }
+.sp h3 { font-size: 15.5px; }
+.gs-eyebrow { display: none; }
+.sp-sub { font-size: 13.5px; }
+
+/* ---------- estructura ---------- */
+@container (min-width: 821px) {
+  .gs-app { grid-template-columns: 248px minmax(0, 1fr); }
+  .gs-app.gs-min { grid-template-columns: 72px minmax(0, 1fr); }
+  .gs-side { padding: 18px 12px; gap: 6px; }
+}
+.gs-main { padding: 0 clamp(14px, 2.2vw, 28px) 40px; background: var(--su-fondo); }
+
+/* ---------- menú lateral ---------- */
+.gs-side { background: var(--su-marino); border-right: 0; }
+.gs-logo { padding: 4px 10px 8px; }
+.gs-saludo { margin: 0 10px 6px; font-size: 13px; color: #8FB6E6; }
+.gs-saludo b, .gs-saludo strong { color: #fff; }
+.gs-search { background: #FFFFFF10; border-color: #FFFFFF22; border-radius: 10px; padding: 8px 10px; margin-bottom: 6px; }
+.gs-collapse { border-color: #FFFFFF22; background: #FFFFFF10; border-radius: 9px; width: 32px; height: 32px; }
+.gs-collapse:hover { background: #FFFFFF22; }
+.sp-tab { font-size: 14.5px; font-weight: 500; color: #C6D6EC; border-radius: 10px; padding: 10px 12px; gap: 12px; transition: background-color .15s, color .15s; }
+.sp-tab:hover { padding-left: 12px; background: #FFFFFF12; color: #fff; }
+.sp-tab[aria-selected="true"] { background: var(--su-azul); color: #fff; font-weight: 600; box-shadow: 0 4px 14px rgba(31, 95, 191, .35); }
+.sp-tab svg { opacity: .9; }
+.gs-subnav { margin: 2px 0 8px 22px; border-left-color: #FFFFFF22; }
+.gs-subnav-btn { font-size: 13.5px; color: #A9BCD6; border-radius: 8px; padding: 7px 10px; }
+.gs-subnav-btn.on { background: #FFFFFF14; color: #fff; font-weight: 600; box-shadow: inset 2px 0 0 var(--su-celeste); }
+.gs-side-foot { color: #6F86A6; font-size: 11.5px; }
+.gs-cuenta { border-top-color: #FFFFFF1A; }
+
+/* una sola navegación: con el menú desplegado, las pestañas que repiten el submenú no se muestran.
+   Siguen disponibles con el menú achicado y en pantallas angostas, donde el submenú lateral no está. */
+@container (min-width: 821px) { .gs-app:not(.gs-min) .gs-subtabs { display: none; } }
+
+/* ---------- barra superior: empresa, buscar, nueva operación ---------- */
+.gs-topbar { position: sticky; top: 0; z-index: 8; margin: 0 calc(-1 * clamp(14px, 2.2vw, 28px)) 18px; padding: 10px clamp(14px, 2.2vw, 28px); min-height: 64px;
+  background: color-mix(in srgb, var(--su-tarjeta) 92%, transparent); backdrop-filter: blur(8px); border-bottom: 1px solid var(--su-linea); gap: 12px; }
+.su-units { display: flex; align-items: center; gap: 8px; flex: 1 1 auto; min-width: 0; overflow-x: auto; scrollbar-width: none; padding: 3px; }
+.su-units::-webkit-scrollbar { display: none; }
+.sp .su-unit, .su-unit { display: inline-flex; align-items: center; gap: 8px; flex: none; min-height: 44px; padding: 6px 14px; border-radius: 12px; cursor: pointer;
+  font: 800 13.5px/1 var(--su-tit); letter-spacing: .02em; color: var(--su-tinta); background: var(--su-tarjeta); border: 1px solid var(--su-linea);
+  transition: border-color .15s, box-shadow .15s, background-color .15s; }
+.su-unit img { display: block; width: auto; }
+.su-unit .su-bn { font: 600 12px/1 Inter, sans-serif; letter-spacing: 0; color: var(--su-suave); }
+.su-unit:hover { border-color: var(--su-celeste); }
+.sp .su-unit.on, .su-unit[aria-pressed="true"] { background: var(--su-tarjeta); color: var(--su-tinta); border-color: var(--su-celeste); box-shadow: 0 0 0 3px color-mix(in srgb, var(--su-celeste) 45%, transparent); }
+.su-grp { display: inline-flex; align-items: center; flex: none; gap: 4px; padding: 0; }
+.sp .su-unit.su-sub, .su-unit.su-sub { min-height: 34px; padding: 4px 11px; font: 600 12.5px/1 Inter, sans-serif; letter-spacing: 0; color: var(--su-suave); background: var(--su-tarjeta2); }
+.su-unit.su-sub[aria-pressed="true"] { color: var(--su-tinta); }
+.gs-migas { margin: 0 0 6px; font-size: 12.5px; }
+.r-buscar { border-radius: 12px; min-height: 44px; min-width: 0; border-color: var(--su-linea); }
+.r-acciones { flex: none; }
+@media (max-width: 1500px) { .r-buscar kbd { display: none; } }
+@media (max-width: 1280px) { .r-buscar span { display: none; } .r-buscar { padding: 7px 12px; } }
+.sp .r-nuevo, .r-nuevo { min-height: 44px; border-radius: 12px; padding: 9px 18px; font-size: 14.5px; }
+.gs-bell { width: 44px; height: 44px; border-radius: 12px; background: var(--su-tarjeta); }
+
+/* ---------- botones ---------- */
+.sp .gs-btn, .gs-btn { background: var(--su-azul); border-radius: 10px; font-weight: 600; box-shadow: 0 1px 2px rgba(11, 31, 58, .12); }
+.gs-btn:hover { background: var(--su-azul-h); box-shadow: 0 3px 10px rgba(31, 95, 191, .28); }
+.sp .gs-act, .gs-act { border-radius: 9px; background: var(--su-tarjeta); border: 1px solid var(--su-linea); color: var(--su-tinta); }
+.gs-act:hover { background: var(--su-celeste-s); border-color: var(--su-celeste); color: var(--su-azul); }
+.gs-act-on { background: var(--su-azul) !important; border-color: var(--su-azul) !important; }
+
+/* ---------- superficies ---------- */
+.sp-card { background: var(--su-tarjeta); border-color: var(--su-linea); border-radius: var(--su-radio); }
+.sp-tile { padding: 16px 18px; }
+.sp-tile .k { font-size: 12.5px; letter-spacing: 0; text-transform: none; font-weight: 600; }
+.sp-tile .v { font-size: 26px; font-weight: 800; letter-spacing: -.02em; }
+.gs-bar { background: var(--su-tarjeta); border-color: var(--su-linea); border-radius: var(--su-radio); position: static; backdrop-filter: none; }
+.gs-lab { font-size: 12px; letter-spacing: 0; text-transform: none; font-weight: 600; }
+.gs-area { background: var(--su-marino) !important; border-radius: var(--su-radio) !important; font-weight: 700; box-shadow: none; }
+.gs-area:hover { background: var(--su-marino2) !important; }
+
+/* ---------- tablas ---------- */
+.sp-table thead th { font-size: 12.5px; letter-spacing: 0; text-transform: none; font-weight: 600; background: var(--su-tarjeta); border-bottom: 1.5px solid var(--su-linea); }
+.sp-table th, .sp-table td { padding: 9px 10px; }
+.sp-table tbody tr:hover td { background: var(--su-tarjeta2); }
+
+/* ---------- campos ---------- */
+.sp input:not([type="checkbox"]):not([type="radio"]):not([type="range"]):not([type="file"]), .sp select, .sp textarea { border-radius: 10px; }
+.sp input:focus-visible, .sp select:focus-visible, .sp textarea:focus-visible { outline: 0; border-color: var(--su-celeste); box-shadow: 0 0 0 3px color-mix(in srgb, var(--su-celeste) 35%, transparent); }
+
+/* ---------- ingreso ---------- */
+.ac { background: radial-gradient(1100px 560px at 18% -10%, #1A4C8F 0%, transparent 60%), var(--su-marino); }
+.ac-btn { background: var(--su-azul); color: #fff; border-radius: 12px; font-family: var(--su-tit); }
+.ac-btn:hover { background: #2A6FD6; }
+.ac-in { border-radius: 12px; }
+.ac-lab { letter-spacing: 0; font-weight: 600; font-size: 13px; }
+
+/* ---------- pantallas angostas ---------- */
+@media (max-width: 760px) {
+  .gs-topbar { position: static; min-height: 0; padding-top: 8px; padding-bottom: 8px; margin-bottom: 12px; flex-wrap: wrap; }
+  .su-units { order: 2; flex-basis: 100%; }
+  .su-unit { min-height: 40px; padding: 5px 11px; }
+  .su-unit .su-bn { display: none; }
+  .r-acciones { margin-left: auto; }
+  .gs-main { padding-bottom: 28px; }
+}
+@media print { .su-units { display: none !important; } }

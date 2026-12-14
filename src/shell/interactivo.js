@@ -119,13 +119,13 @@ const montarBuscador = () => {
 const montarBarra = (abrirBuscador, puedeCargar) => {
   const top = document.querySelector('.gs-topbar'); if (!top) return;
   const zona = el('div', 'r-acciones');
-  const buscar = el('button', 'r-buscar'); buscar.type = 'button';
-  buscar.innerHTML = `${svg('M11 18a7 7 0 100-14 7 7 0 000 14zM20 20l-4-4')}<span>Buscar o ir a…</span><kbd>Ctrl K</kbd>`;
+  const buscar = el('button', 'r-buscar'); buscar.type = 'button'; buscar.title = 'Buscar o ir a una sección (Ctrl K)'; buscar.setAttribute('aria-label', 'Buscar o ir a una sección');
+  buscar.innerHTML = `${svg('M11 18a7 7 0 100-14 7 7 0 000 14zM20 20l-4-4')}<span>Buscar</span><kbd>Ctrl K</kbd>`;
   buscar.addEventListener('click', abrirBuscador);
   zona.appendChild(buscar);
   if (puedeCargar) {
     const w = el('div', 'r-nuevo-w');
-    const nuevo = el('button', 'gs-btn r-nuevo'); nuevo.type = 'button'; nuevo.innerHTML = `${svg('M12 5v14M5 12h14')}<span>Nuevo</span>`;
+    const nuevo = el('button', 'gs-btn r-nuevo'); nuevo.type = 'button'; nuevo.innerHTML = `${svg('M12 5v14M5 12h14')}<span>Nueva operación</span>`;
     nuevo.setAttribute('aria-haspopup', 'menu'); nuevo.setAttribute('aria-expanded', 'false');
     const menu = el('div', 'r-nuevo-menu'); menu.hidden = true; menu.setAttribute('role', 'menu');
     NUEVOS.forEach(([t, sub, ds, ico, foto]) => { const b = el('button', 'r-nuevo-op'); b.type = 'button'; b.setAttribute('role', 'menuitem'); b.innerHTML = `${svg(ico)}<span></span>`; b.querySelector('span').textContent = t; b.addEventListener('click', () => { menu.hidden = true; nuevo.setAttribute('aria-expanded', 'false'); abrirFormulario(sub, ds, foto); }); menu.appendChild(b); });
