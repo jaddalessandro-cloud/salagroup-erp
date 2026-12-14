@@ -500,8 +500,8 @@ dash.calc('ctas_resumen', {
 dash.calc('alertas', {
   title: 'Alertas',
   description: 'Bancos con más del 85% de la calificación usada, empresas con EBITDA negativo en el período elegido, cheques que debitan en 7 días o vencidos sin confirmar, planes de pago caducos, débitos de planes y préstamos de los próximos 30 días, y vencimientos, comprobantes, VTV y seguros cargados.',
-  inputs: ['deudas_bancarias', 'pl_empresas_rangos', 'vencimientos', 'cuentas', 'flota', 'cheques_todos', 'planes_pago', 'lineas_bancarias', 'facturas'],
-  fn: (deudas, rangos, venc, cuentas, flota, cheques, planes, lineas, facturas) => {
+  inputs: ['deudas_bancarias', 'pl_empresas_rangos', 'vencimientos', 'cuentas', 'flota', 'cheques_todos', 'planes_pago', 'lineas_bancarias', 'facturas', 'clientes'],
+  fn: (deudas, rangos, venc, cuentas, flota, cheques, planes, lineas, facturas, clientes) => {
     const repite = window.SP_CTA_REPITE(facturas);
     const hoy = window.SP_HOY(), lim = window.SP_MAS_DIAS(hoy, 30);
     const f = (iso) => `${iso.slice(8, 10)}/${iso.slice(5, 7)}/${iso.slice(0, 4)}`;
@@ -512,6 +512,8 @@ dash.calc('alertas', {
       if (!iso || iso > lim) return;
       out.push({ nivel: iso < hoy ? 'alta' : 'media', modulo, fecha: iso, u: u || uni(texto), texto: `${texto} · ${iso < hoy ? 'venció el' : 'vence el'} ${f(iso)}${extra || ''}` });
     };
+    // seguimiento comercial: contactos agendados con clientes activos
+    (Array.isArray(clientes) ? clientes : []).filter((r) => r.proximo_contacto && (r.estado || 'Activo') !== 'Inactivo').forEach((r) => fecha('Clientes', String(r.proximo_contacto).slice(0, 10), `Contactar a ${r.razon_social}${r.proximo_motivo ? `: ${r.proximo_motivo}` : ''}`, '', uni(r.estacion)));
     venc.filter((r) => r.estado !== 'Cumplido').forEach((r) => fecha('Vencimientos', r.fecha, `${r.titulo || r.concepto || r.tipo || 'Vencimiento'} (${r.estacion || 'Grupo'})`, '', uni(r.estacion)));
     cuentas.filter((r) => r.estado !== 'Saldado' && !/anulad/i.test(r.estado || '') && !repite(r)).forEach((r) => fecha(r.tipo === 'Cobrar' ? 'Por cobrar' : 'Por pagar', r.vencimiento, `${r.tercero} ${r.comprobante || ''}`.trim(), '', uni(r.estacion)));
     flota.forEach((r) => { fecha('Flota', r.vto_vtv, `VTV ${r.dominio}`, '', uni(r.estacion)); fecha('Flota', r.vto_seguro, `Seguro ${r.dominio}`, '', uni(r.estacion)); });
@@ -770,11 +772,11 @@ dash.calc('notificaciones', {
       if (estado !== 'Resuelta' && n.limite && n.limite < hoy) estado = estado === 'Pendiente' ? 'Vencida' : estado;
       out.push({ id, evento: ev, destinatarios: cfg.destinatarios || [], obligatoria: !!cfg.obligatoria, ...n, prioridad: cfg.prioridad && cfg.prioridad !== 'Automática' ? cfg.prioridad : n.prioridad, estado, gestion_fecha: e.fecha || '', gestion_usuario: e.usuario || '' });
     };
-    const mapa = { Vencimientos: ['venc', 'adm-venc'], 'Por cobrar': ['cuentas', 'fin-ctas'], 'Por pagar': ['cuentas', 'fin-ctas'], Flota: ['flota', 'flota-unid'], Deuda: ['deuda', 'fin-deudas'], Rentabilidad: ['rentabilidad', 'est-comp'], Planes: ['planes', 'fin-planes'], 'Préstamos': ['prestamos', 'fin-deudas'] };
+    const mapa = { Vencimientos: ['venc', 'adm-venc'], 'Por cobrar': ['cuentas', 'fin-ctas'], 'Por pagar': ['cuentas', 'fin-ctas'], Flota: ['flota', 'flota-unid'], Deuda: ['deuda', 'fin-deudas'], Rentabilidad: ['rentabilidad', 'est-comp'], Planes: ['planes', 'fin-planes'], 'Préstamos': ['prestamos', 'fin-deudas'], Clientes: ['venc', 'adm-cli'] };
     (Array.isArray(alertas) ? alertas : []).filter((a) => a.modulo !== 'Cheques').forEach((a) => {
       const [ev, ir] = mapa[a.modulo] || ['venc', 'adm-venc'];
       const pasado = a.fecha && a.fecha < hoy;
-      push(ev, { titulo: a.modulo === 'Deuda' ? 'Uso alto de la calificación bancaria' : a.modulo === 'Rentabilidad' ? 'EBITDA negativo' : `${a.modulo}: ${pasado ? 'vencido' : 'próximo vencimiento'}`, descripcion: a.texto, modulo: a.modulo, ir, fecha: a.fecha || hoy, limite: a.fecha || '', prioridad: pasado ? 'Crítica' : a.nivel === 'alta' ? 'Alta' : (a.fecha && window.ERP_DIAS(hoy, a.fecha) <= C.alta_dias ? 'Alta' : 'Media'), clave: a.texto });
+      push(ev, { titulo: a.modulo === 'Deuda' ? 'Uso alto de la calificación bancaria' : a.modulo === 'Rentabilidad' ? 'EBITDA negativo' : a.modulo === 'Clientes' ? (pasado ? 'Contacto con cliente atrasado' : 'Contacto con cliente agendado') : `${a.modulo}: ${pasado ? 'vencido' : 'próximo vencimiento'}`, descripcion: a.texto, modulo: a.modulo, ir, fecha: a.fecha || hoy, limite: a.fecha || '', prioridad: pasado ? 'Crítica' : a.nivel === 'alta' ? 'Alta' : (a.fecha && window.ERP_DIAS(hoy, a.fecha) <= C.alta_dias ? 'Alta' : 'Media'), clave: a.texto });
     });
     const maxCh = Math.max(0, ...C.cheque_dias);
     (cheques || []).forEach((r) => {

@@ -22,7 +22,7 @@ const ICO = {
   ok: 'M5 12l4 4 10-10',
   alerta: 'M12 4l9 16H3zM12 10v4M12 17h.01',
 };
-const MOD_SUB = { Vencimientos: 'adm-venc', 'Por cobrar': 'fin-ctas', 'Por pagar': 'fin-ctas', Cheques: 'fin-chcal', Deuda: 'fin-deudas', Rentabilidad: 'fin-resultados', Planes: 'fin-planes', Flota: 'flota-unid' };
+const MOD_SUB = { Clientes: 'adm-cli', Vencimientos: 'adm-venc', 'Por cobrar': 'fin-ctas', 'Por pagar': 'fin-ctas', Cheques: 'fin-chcal', Deuda: 'fin-deudas', Rentabilidad: 'fin-resultados', Planes: 'fin-planes', Flota: 'flota-unid' };
 
 const ir = (sub) => { const E = window.ERP; if (E && E.abrir) E.abrir((E.modDe && E.modDe(sub)) || null, sub, true); };
 
@@ -52,12 +52,12 @@ const estado = (nivel) => {
   const s = el('span', `md-est md-${nivel}`); s.innerHTML = SVG(t[1]); s.append(t[0]); return s;
 };
 
-const tarjeta = ({ ico, titulo, valor, detalle, nivel, sub, accion }) => {
+const tarjeta = ({ ico, titulo, valor, detalle, nivel, sub, accion, seg }) => {
   const b = el('button', `md-tile md-t-${nivel}`); b.type = 'button';
   const cab = el('div', 'md-tile-cab'); const i = el('span', 'md-ico'); i.innerHTML = SVG(ico);
   cab.append(i, el('span', 'md-tile-tit', titulo), estado(nivel));
   b.append(cab, el('p', 'md-tile-v', valor), el('p', 'md-tile-d', detalle), el('span', 'md-tile-ir', `${accion} →`));
-  b.addEventListener('click', () => ir(sub));
+  b.addEventListener('click', () => { if (seg && window.ERP.crmElegir) window.ERP.crmElegir(seg); ir(sub); });
   return b;
 };
 
@@ -147,7 +147,7 @@ export function montarMiDia(role) {
     tiles.append(
       tarjeta({ ico: ICO.cheque, titulo: 'Cheques a cubrir · 7 días', valor: corto(suma(chq)), nivel: chqAtr.length ? 'urgente' : chq.length ? 'aviso' : 'ok', sub: 'fin-chcal', accion: 'Ver cheques',
         detalle: chq.length ? `${chq.length} ${chq.length === 1 ? 'cheque' : 'cheques'}${chqAtr.length ? ` · ${chqAtr.length} sin confirmar el débito` : prox(chq) ? ` · el próximo ${prox(chq)}` : ''}` : 'Ningún cheque debita esta semana' }),
-      tarjeta({ ico: ICO.cobrar, titulo: 'Cobros atrasados', valor: corto(suma(cobAtr)), nivel: cobAtr.length ? 'urgente' : 'ok', sub: 'adm-cli', accion: 'Ver clientes',
+      tarjeta({ ico: ICO.cobrar, titulo: 'Cobros atrasados', valor: corto(suma(cobAtr)), nivel: cobAtr.length ? 'urgente' : 'ok', sub: 'adm-cli', seg: cobAtr.length ? 'vencida' : null, accion: 'Ver clientes',
         detalle: cobAtr.length ? `${quienes(cobAtr)} ${quienes(cobAtr) === 1 ? 'cliente' : 'clientes'} con comprobantes vencidos` : 'Nadie debe nada vencido' }),
       tarjeta({ ico: ICO.pagar, titulo: 'Pagos de la semana', valor: corto(suma(pag)), nivel: pagAtr.length ? 'urgente' : pag.length ? 'aviso' : 'ok', sub: 'adm-fac', accion: 'Ver facturas',
         detalle: pag.length ? `${pag.length} ${pag.length === 1 ? 'pago' : 'pagos'}${pagAtr.length ? ` · ${pagAtr.length} ${pagAtr.length === 1 ? 'vencido' : 'vencidos'}` : prox(pag) ? ` · el próximo ${prox(pag)}` : ''}` : 'No hay facturas a pagar esta semana' }),

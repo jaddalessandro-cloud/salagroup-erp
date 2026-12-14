@@ -332,6 +332,8 @@ ERP.tabla = (tb, rows, o) => {
     return tr;
   }));
 };
+// algunas tablas agregan datos calculados o un filtro propio antes de mostrarse (ERP.preparar[ds])
+ERP.prep = (ds, rows) => (ERP.preparar && ERP.preparar[ds] ? ERP.preparar[ds](rows) : rows);
 const colsDe = (tb) => tb.dataset.cols.split(',').map((c) => c.split(':'));
 dash.draw('tb_store', (tb) => {
   const ds = tb.dataset.ds, kind = tb.dataset.st || null, stfecha = tb.dataset.stfecha || null;
@@ -341,7 +343,7 @@ dash.draw('tb_store', (tb) => {
   if (d.status !== 'ok') return window.spVacia(tb, cols.length + 1, '—');
   if (!d.data.length) return window.spVacia(tb, cols.length + 1, 'Todavía no hay registros. Cargá el primero con el formulario.');
   const orden = tb.dataset.orden;
-  const rows = ERP.filtrar(ds, [...d.data], kind, stfecha).sort((p, q) => String(p[orden] || '9').localeCompare(String(q[orden] || '9')));
+  const rows = ERP.filtrar(ds, ERP.prep(ds, [...d.data]), kind, stfecha).sort((p, q) => String(p[orden] || '9').localeCompare(String(q[orden] || '9')));
   ERP.pedirNombres(rows.map((r) => r.modificado_por).filter(Boolean), 'tb_store');
   ERP.tabla(tb, rows, { cols, kind, ds, stfecha, path: tb.dataset.path, anchas: ['titulo', 'tercero', 'cliente', 'servicio', 'descripcion', 'concepto', 'observaciones', 'proveedor'] });
 });
@@ -364,7 +366,7 @@ ERP.exportar = async (ds, btn, soloPreparar) => {
   const ths = [...tb.closest('table').querySelectorAll('thead th')].map((t) => t.textContent.trim());
   let rows = dash.data(ds).data || [];
   if (ds === 'cheques_todos') rows = window.ERP_FILTRO_CH(rows);
-  rows = ERP.filtrar(ds, rows, tb.dataset.st || (ds === 'cheques_todos' ? 'cheque' : null), tb.dataset.stfecha);
+  rows = ERP.filtrar(ds, ERP.prep(ds, rows), tb.dataset.st || (ds === 'cheques_todos' ? 'cheque' : null), tb.dataset.stfecha);
   const kind = tb.dataset.st || (ds === 'cheques_todos' ? 'cheque' : null);
   ERP.ultimaExport = { ds, cols, ths: ths.slice(0, cols.length), rows, kind, stfecha: tb.dataset.stfecha };
   if (soloPreparar) return;
@@ -702,6 +704,7 @@ dash.draw('migas', (nav) => {
   ERP.abrir = (mod, sub, link) => {
     let parte = null;
     if (sub && ALIAS[sub]) { parte = sub; sub = ALIAS[sub]; mod = modDe(sub) || mod; }
+    if (sub) mod = modDe(sub) || mod; // el módulo sale de la sección: quien llama no necesita saber dónde está
     if (mod === 'compras') mod = 'adm';
     if (!sub) sub = subActual(mod);
     // la unidad de negocio elegida se mantiene al cambiar de módulo

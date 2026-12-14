@@ -19,6 +19,36 @@ const CONF = {
 
 const numWa = (tel) => (tel.startsWith('+') ? tel.slice(1) : tel.startsWith('54') ? tel : `549${tel.replace(/^0/, '').replace(/^(\d{2,4})15/, '$1')}`);
 
+/* datos del tercero: comprobantes y movimientos que llevan su nombre */
+export const reunir = (ds, t) => {
+  const c = CONF[ds]; const k = clave(t.razon_social);
+  const mio = (v, r) => (r && r.tercero_id ? r.tercero_id === t.id : k && clave(v) === k);
+  const facturas = filas('facturas').filter((r) => r.tipo === c.tipoFac && mio(r.tercero, r));
+  const repite = window.SP_CTA_REPITE(filas('facturas'));
+  const cuentas = filas('cuentas').filter((r) => r.tipo === c.tipoCta && mio(r.tercero, r) && !repite(r));
+  const comp = [
+    ...facturas.map((r) => ({ ds: 'facturas', r, fecha: r.fecha, vence: r.vence, importe: num(r.total), texto: `${r.comprobante || 'Factura'} ${r.numero || ''}`.trim(), saldado: [c.ok, 'Pagada', 'Cobrada'].includes(r.estado) })),
+    ...cuentas.map((r) => ({ ds: 'cuentas', r, fecha: r.fecha, vence: r.vencimiento, importe: num(r.monto), texto: r.comprobante || 'Cuenta corriente', saldado: r.estado === c.okCta })),
+  ].filter((x) => !ANULADO.test(x.r.estado || ''));
+  const otros = [];
+  filas('oportunidades').filter((r) => ds === 'clientes' && mio(r.cliente)).forEach((r) => otros.push({ tipo: `Oportunidad${r.servicio ? ` · ${r.servicio}` : ''}`, fecha: r.fecha, importe: num(r.monto), estado: r.etapa, id: r.id }));
+  if (ds === 'proveedores') {
+    filas('egresos').filter((r) => mio(r.beneficiario, r)).forEach((r) => otros.push({ tipo: 'Egreso', fecha: r.fecha, importe: num(r.importe), estado: r.estado, id: r.id }));
+    filas('ordenes_compra').filter((r) => mio(r.proveedor)).forEach((r) => otros.push({ tipo: 'Orden de compra', fecha: r.fecha, importe: num(r.monto), estado: r.estado, id: r.id }));
+    filas('pagos_prov').filter((r) => mio(r.proveedor)).forEach((r) => otros.push({ tipo: 'Pago', fecha: r.fecha, importe: num(r.importe), estado: r.estado, id: r.id }));
+  }
+  filas('contratos').filter((r) => mio(r.contraparte)).forEach((r) => otros.push({ tipo: 'Contrato', fecha: r.inicio, importe: num(r.monto), estado: r.estado, id: r.id }));
+  const h = hoy();
+  const total = comp.reduce((a, x) => a + x.importe, 0);
+  const saldado = comp.filter((x) => x.saldado).reduce((a, x) => a + x.importe, 0);
+  const pend = comp.filter((x) => !x.saldado);
+  const vencido = pend.filter((x) => x.vence && String(x.vence).slice(0, 10) < h).reduce((a, x) => a + x.importe, 0);
+  const ultimo = comp.map((x) => String(x.fecha || '').slice(0, 10)).filter(Boolean).sort().pop() || '';
+  return { comp, pend, otros, total, saldado, saldo: total - saldado, vencido, ultimo };
+};
+
+const GESTIONES = ['Llamada', 'WhatsApp', 'Visita', 'Correo', 'Reunión', 'Nota'];
+
 export function montarCliente(datos, role) {
   const editor = role === 'admin' || role === 'gerencia';
   let abierto = null; // { ds, id }
@@ -37,31 +67,6 @@ export function montarCliente(datos, role) {
     await window.ERP.log(db, ds, fila.id, accion, detalle);
   };
 
-  /* datos del tercero: comprobantes y movimientos que llevan su nombre */
-  const reunir = (ds, t) => {
-    const c = CONF[ds]; const k = clave(t.razon_social);
-    const mio = (v, r) => (r && r.tercero_id ? r.tercero_id === t.id : k && clave(v) === k);
-    const facturas = filas('facturas').filter((r) => r.tipo === c.tipoFac && mio(r.tercero, r));
-    const repite = window.SP_CTA_REPITE(filas('facturas'));
-    const cuentas = filas('cuentas').filter((r) => r.tipo === c.tipoCta && mio(r.tercero, r) && !repite(r));
-    const comp = [
-      ...facturas.map((r) => ({ ds: 'facturas', r, fecha: r.fecha, vence: r.vence, importe: num(r.total), texto: `${r.comprobante || 'Factura'} ${r.numero || ''}`.trim(), saldado: [c.ok, 'Pagada', 'Cobrada'].includes(r.estado) })),
-      ...cuentas.map((r) => ({ ds: 'cuentas', r, fecha: r.fecha, vence: r.vencimiento, importe: num(r.monto), texto: r.comprobante || 'Cuenta corriente', saldado: r.estado === c.okCta })),
-    ].filter((x) => !ANULADO.test(x.r.estado || ''));
-    const otros = [];
-    if (ds === 'proveedores') {
-      filas('egresos').filter((r) => mio(r.beneficiario, r)).forEach((r) => otros.push({ tipo: 'Egreso', fecha: r.fecha, importe: num(r.importe), estado: r.estado, id: r.id }));
-      filas('ordenes_compra').filter((r) => mio(r.proveedor)).forEach((r) => otros.push({ tipo: 'Orden de compra', fecha: r.fecha, importe: num(r.monto), estado: r.estado, id: r.id }));
-      filas('pagos_prov').filter((r) => mio(r.proveedor)).forEach((r) => otros.push({ tipo: 'Pago', fecha: r.fecha, importe: num(r.importe), estado: r.estado, id: r.id }));
-    }
-    filas('contratos').filter((r) => mio(r.contraparte)).forEach((r) => otros.push({ tipo: 'Contrato', fecha: r.inicio, importe: num(r.monto), estado: r.estado, id: r.id }));
-    const h = hoy();
-    const total = comp.reduce((a, x) => a + x.importe, 0);
-    const saldado = comp.filter((x) => x.saldado).reduce((a, x) => a + x.importe, 0);
-    const pend = comp.filter((x) => !x.saldado);
-    const vencido = pend.filter((x) => x.vence && String(x.vence).slice(0, 10) < h).reduce((a, x) => a + x.importe, 0);
-    return { comp, pend, otros, total, saldado, saldo: total - saldado, vencido };
-  };
 
   /* formulario chico para cobrar o pagar un comprobante */
   const formSaldar = (ds, x, c, li) => {
@@ -158,12 +163,26 @@ export function montarCliente(datos, role) {
       }
     }
 
+    /* seguimiento comercial (clientes): último contacto y próximo contacto agendado */
+    let seg = null;
+    if (ds === 'clientes') {
+      seg = el('div', 'cf-seg');
+      const h0 = hoy(); const px = String(t.proximo_contacto || '').slice(0, 10); const ul0 = String(t.ultimo_contacto || '').slice(0, 10);
+      const a1 = el('div', `cf-seg-i${px && px < h0 ? ' mal' : px === h0 ? ' pend' : ''}`);
+      a1.append(el('span', null, 'Próximo contacto'), el('strong', null, px ? `${px === h0 ? 'Hoy' : fecha(px)}${px < h0 ? ' (atrasado)' : ''}` : 'Sin agendar'));
+      if (px && t.proximo_motivo) a1.append(el('em', null, t.proximo_motivo));
+      const a2 = el('div', 'cf-seg-i');
+      a2.append(el('span', null, 'Último contacto'), el('strong', null, ul0 ? fecha(ul0) : 'Sin registrar'));
+      if (ul0 && t.ultimo_contacto_tipo) a2.append(el('em', null, t.ultimo_contacto_tipo));
+      seg.append(a1, a2);
+    }
+
     /* acciones */
     const acc = el('div', 'cf-acciones');
     const accion = (txt, fn, cls) => { const b = el('button', cls || 'gs-btn', txt); b.type = 'button'; b.onclick = fn; acc.append(b); return b; };
     if (editor) {
       accion(ds === 'clientes' ? 'Nueva factura' : 'Cargar factura', () => nuevaFactura(ds, t));
-      accion('Agregar nota', () => abrirNota(ds, t), 'gs-btn gs-btn-sec');
+      accion('Registrar gestión', () => abrirNota(ds, t), 'gs-btn gs-btn-sec');
       const adj = el('input'); adj.type = 'file'; adj.hidden = true;
       adj.onchange = async () => {
         const f = adj.files[0]; adj.value = ''; if (!f) return;
@@ -211,8 +230,8 @@ export function montarCliente(datos, role) {
     const notas = Array.isArray(t.notas) ? t.notas.slice().reverse() : [];
     secNotas.append(el('h3', null, `Notas y gestiones (${notas.length})`));
     const ul3 = el('ul', 'cf-lista');
-    notas.forEach((n) => { const li = el('li', 'cf-item cf-nota'); li.append(el('p', null, n.texto), el('span', 'cf-item-s', `${fecha(n.fecha)} ${String(n.fecha || '').slice(11, 16)} · ${window.ERP.nombre(n.usuario) || ''}${n.recordar ? ` · recordar el ${fecha(n.recordar)}` : ''}`)); ul3.append(li); });
-    if (!notas.length) ul3.append(el('li', 'gs-vacio', 'Sin notas. Usá «Agregar nota» para registrar llamadas, acuerdos o reclamos.'));
+    notas.forEach((n) => { const li = el('li', 'cf-item cf-nota'); li.append(el('p', null, n.tipo && n.tipo !== 'Nota' ? `${n.tipo}: ${n.texto}` : n.texto), el('span', 'cf-item-s', `${fecha(n.fecha)} ${String(n.fecha || '').slice(11, 16)} · ${window.ERP.nombre(n.usuario) || ''}${n.recordar ? ` · recordar el ${fecha(n.recordar)}` : ''}`)); ul3.append(li); });
+    if (!notas.length) ul3.append(el('li', 'gs-vacio', 'Sin gestiones. Usá «Registrar gestión» para anotar llamadas, visitas, acuerdos o reclamos.'));
     secNotas.append(ul3);
 
     /* documentos */
@@ -225,32 +244,43 @@ export function montarCliente(datos, role) {
     secDoc.append(dv);
 
     const cuerpo = el('div', 'cf-cuerpo');
-    cuerpo.append(cont, kpis, ...(limite ? [limite] : []), acc, secPend, secNotas, secMov, secDoc);
+    cuerpo.append(cont, kpis, ...(seg ? [seg] : []), ...(limite ? [limite] : []), acc, secPend, secNotas, secMov, secDoc);
     if (datosL.length) { const sd = el('section', 'cf-sec'); sd.append(el('h3', null, 'Datos'), dl); cuerpo.append(sd); }
     panel.replaceChildren(cab, cuerpo);
     panel.setAttribute('aria-label', `${c.titulo} ${t.razon_social || ''}`);
     cuerpo.scrollTop = scroll;
   };
 
+  /* gestión: qué se hizo (llamada, visita, nota…) y, si hace falta, cuándo volver a contactar */
   const abrirNota = (ds, t) => {
     const sec = panel.querySelector('.cf-notas'); if (!sec || sec.querySelector('.cf-nota-form')) return;
+    const cli = ds === 'clientes';
     const f = el('form', 'cf-nota-form');
+    const lt = el('label', null, 'Tipo de gestión'); const tipo = el('select', 'dash-select'); GESTIONES.forEach((g) => tipo.add(new Option(g, g))); if (!cli) tipo.value = 'Nota'; lt.append(tipo);
     const ta = el('textarea'); ta.rows = 3; ta.maxLength = 600; ta.required = true; ta.placeholder = 'Ej.: llamé, se comprometió a pagar el viernes';
-    const lr = el('label', null, 'Recordar el (opcional)'); const rec = el('input'); rec.type = 'date'; lr.append(rec);
-    const ok = el('button', 'gs-btn', 'Guardar nota'); ok.type = 'submit';
+    const lr = el('label', null, cli ? 'Próximo contacto (opcional)' : 'Recordar el (opcional)'); const rec = el('input'); rec.type = 'date'; rec.min = hoy(); lr.append(rec);
+    const lm = el('label', null, 'Para qué (opcional)'); const mot = el('input'); mot.maxLength = 100; mot.placeholder = 'Ej.: confirmar el pago'; lm.append(mot);
+    const ok = el('button', 'gs-btn', 'Guardar gestión'); ok.type = 'submit';
     const no = el('button', 'gs-act', 'Cancelar'); no.type = 'button'; no.onclick = () => { f.remove(); dibujar(); };
-    f.append(ta, lr, ok, no);
+    f.append(lt, ta, lr, ...(cli ? [lm] : []), ok, no);
     f.addEventListener('submit', async (e) => {
       e.preventDefault(); ok.disabled = true;
-      const nota = { texto: ta.value.trim().slice(0, 600), fecha: new Date().toISOString(), usuario: window.ERP.uid || '', ...(rec.value ? { recordar: rec.value } : {}) };
+      const nota = { texto: ta.value.trim().slice(0, 600), tipo: tipo.value, fecha: new Date().toISOString(), usuario: window.ERP.uid || '', ...(rec.value ? { recordar: rec.value } : {}) };
+      const cambios = { notas: [...(Array.isArray(t.notas) ? t.notas : []), nota].slice(-60) };
+      if (cli) {
+        const contacto = tipo.value !== 'Nota';
+        if (contacto) { cambios.ultimo_contacto = hoy(); cambios.ultimo_contacto_tipo = tipo.value; }
+        if (rec.value) { cambios.proximo_contacto = rec.value; cambios.proximo_motivo = mot.value.trim().slice(0, 100); }
+        else if (contacto && t.proximo_contacto && String(t.proximo_contacto).slice(0, 10) <= hoy()) { cambios.proximo_contacto = ''; cambios.proximo_motivo = ''; } // el contacto agendado ya se hizo
+      }
       try {
-        await actualizar(ds, t, { notas: [...(Array.isArray(t.notas) ? t.notas : []), nota].slice(-60) }, 'Nota', nota.texto);
-        if (rec.value) {
+        await actualizar(ds, t, cambios, cli && tipo.value !== 'Nota' ? `Gestión: ${tipo.value}` : 'Nota', nota.texto);
+        if (rec.value && !cli) {
           const db = await window.ERP.db();
           const idv = `VEN-${Date.now().toString(36).toUpperCase()}`;
           await db.doc(`data/erp/vencimientos/${idv}`).set({ titulo: `Seguimiento ${t.razon_social}: ${nota.texto}`.slice(0, 140), tipo: 'Otro', fecha: rec.value, estacion: t.estacion || 'Grupo', prioridad: 'Media', responsable: window.ERP.nombre(nota.usuario) || '', estado: 'Pendiente', creado: nota.fecha, modificado: nota.fecha, modificado_por: nota.usuario });
         }
-        f.remove(); avisar(rec.value ? `Nota guardada. Te lo recuerda el ${fecha(rec.value)} en Vencimientos.` : 'Nota guardada.'); dibujar();
+        f.remove(); avisar(rec.value ? (cli ? `Gestión guardada. Próximo contacto: ${fecha(rec.value)}.` : `Nota guardada. Te lo recuerda el ${fecha(rec.value)} en Vencimientos.`) : 'Gestión guardada.'); dibujar();
       } catch (er) { avisar(motivo(er), true); ok.disabled = false; }
     });
     sec.querySelector('h3').after(f); ta.focus();
@@ -267,8 +297,8 @@ export function montarCliente(datos, role) {
     if (tel) window.open(`https://wa.me/${numWa(tel)}?text=${encodeURIComponent(txt)}`, '_blank', 'noopener');
     else { try { await navigator.clipboard.writeText(txt); avisar('No tiene teléfono cargado: el mensaje quedó copiado para pegarlo donde quieras.'); } catch { window.prompt('Copiá el mensaje:', txt); } }
     if (editor) {
-      const nota = { texto: `Recordatorio de deuda por WhatsApp: ${lista.length} ${lista.length === 1 ? 'comprobante' : 'comprobantes'}, total ${plata(total)}.`, fecha: new Date().toISOString(), usuario: window.ERP.uid || '' };
-      try { await actualizar('clientes', t, { notas: [...(Array.isArray(t.notas) ? t.notas : []), nota].slice(-60) }, 'Nota', nota.texto); } catch { /* el mensaje ya salió */ }
+      const nota = { texto: `Recordatorio de deuda: ${lista.length} ${lista.length === 1 ? 'comprobante' : 'comprobantes'}, total ${plata(total)}.`, tipo: 'WhatsApp', fecha: new Date().toISOString(), usuario: window.ERP.uid || '' };
+      try { await actualizar('clientes', t, { notas: [...(Array.isArray(t.notas) ? t.notas : []), nota].slice(-60), ultimo_contacto: hoy(), ultimo_contacto_tipo: 'WhatsApp' }, 'Gestión: WhatsApp', nota.texto); } catch { /* el mensaje ya salió */ }
     }
   };
 

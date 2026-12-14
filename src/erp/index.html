@@ -1155,7 +1155,7 @@
 <h2>Tablero Comercial</h2>
 <div class="sp-tiles gs-tiles4 gs-kpis" data-draw="kpi_area" data-area="com" data-source="kpis"></div>
 </div>
-<div id="adm-cli" data-subpanel="adm-cli" hidden><h2>Clientes</h2><form class="sp-card gs-form" data-ds="clientes" data-estado="Activo" id="form-cli">
+<div id="adm-cli" data-subpanel="adm-cli" hidden><h2>Clientes</h2><div class="crm" data-draw="crm_panel" data-source="clientes"></div><form class="sp-card gs-form" data-ds="clientes" data-estado="Activo" id="form-cli">
 <h3>Cliente</h3>
 <div class="gs-fields">
 <label class="gs-wide">Razón social<input name="razon_social" required maxlength="140"></label>
@@ -1168,8 +1168,8 @@
 </form><div class="sp-card sp-tw sp-gap" id="tabla-cli">
 <div class="gs-tools" data-draw="tools" data-for="clientes" data-col="0"></div>
 <table class="sp-table gs-left" data-source="clientes" data-row-key="id">
-<thead><tr><th data-field="id">Código</th><th data-field="razon_social">Razón social</th><th data-field="cuit">CUIT</th><th data-field="contacto">Contacto</th><th data-field="telefono">Teléfono</th><th data-field="estacion">Estación</th><th data-field="condiciones">Condiciones</th><th>Documentos</th><th></th></tr></thead>
-<tbody data-draw="tb_store" data-ds="clientes" data-path="data/erp/clientes" data-cols="id:t,razon_social:t,cuit:t,contacto:t,telefono:t,estacion:t,condiciones:t,adjuntos:adj" data-orden="razon_social"></tbody>
+<thead><tr><th data-field="id">Código</th><th data-field="razon_social">Razón social</th><th data-field="cuit">CUIT</th><th data-field="telefono">Teléfono</th><th data-field="estacion">Estación</th><th class="gs-num">Saldo a cobrar</th><th class="gs-num">Vencido</th><th data-field="ultimo_contacto">Último contacto</th><th data-field="proximo_contacto">Próximo contacto</th><th></th></tr></thead>
+<tbody data-draw="tb_store" data-ds="clientes" data-path="data/erp/clientes" data-cols="id:t,razon_social:t,cuit:t,telefono:t,estacion:t,_saldo:m,_vencido:m,ultimo_contacto:d,proximo_contacto:d" data-orden="razon_social"></tbody>
 </table>
 </div><div class="sp-card sp-tw sp-gap gs-drive-mod" data-draw="drive_mod" data-cat="Clientes" data-tit="Cuentas corrientes de mayoristas en Google Drive" data-source="drive_docs"></div></div>
 <div id="com-opor" data-subpanel="com-opor" hidden>

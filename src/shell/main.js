@@ -22,6 +22,7 @@ import { montarLectura } from './lectura.js';
 import { montarPulido } from './pulido.js';
 import { montarInteractivo } from './interactivo.js';
 import { montarCliente } from './cliente.js';
+import { montarCRM } from './crm.js';
 import { montarCheques } from './cheques.js';
 import { montarVinculos } from './vinculos.js';
 import { montarControl } from './control.js';
@@ -207,6 +208,7 @@ async function iniciarERP(ctx, user, role) {
   montarPulido();
   montarInteractivo(role);
   montarCliente(datos, role);
+  montarCRM(datos);
   montarCheques();
   montarVinculos(role);
   montarControl(role);

@@ -80,3 +80,23 @@ pregunta dónde cargarlo. El botón «Completar desde una foto o PDF» de cada f
 
 **Lectura con IA.** En Google Cloud (Vertex AI) se prueba primero `claude-opus-5-5` y, solo si Google no le asignó cupo,
 `claude-sonnet-5-5` y `claude-haiku-5-5`. Con clave propia de la API de Claude se usa siempre `claude-opus-5-5`.
+
+## Cartera de clientes (CRM) · diciembre 2026
+
+Comercial → Clientes pasa de ser un padrón a una cartera para trabajar todos los días.
+
+- **Segmentos** (un toque filtra la lista): Todos · A contactar (contacto agendado para hoy o atrasado) ·
+  Con deuda vencida · Con saldo a cobrar · Sin movimientos en 90 días · Sin teléfono ni correo.
+- **Lista**: suma Saldo a cobrar, Vencido, Último contacto y Próximo contacto. Contacto, Condiciones y Documentos
+  siguen en la ficha. Los importes salen de la misma cuenta que usa la ficha (`reunir` en `src/shell/cliente.js`):
+  facturas emitidas y cuentas a cobrar no anuladas del cliente; no se cambió ninguna fórmula.
+- **Ficha**: bloque de seguimiento (próximo y último contacto) y «Registrar gestión» en lugar de «Agregar nota»:
+  tipo (Llamada, WhatsApp, Visita, Correo, Reunión, Nota), detalle y, opcional, fecha y motivo del próximo contacto.
+  Una gestión que no es «Nota» actualiza el último contacto y da por hecho el contacto agendado si ya había vencido.
+  El recordatorio de deuda por WhatsApp también queda como gestión.
+- **Avisos**: el próximo contacto aparece en la campana y en «Para resolver primero» (módulo Clientes). En clientes ya
+  no se crea un registro aparte en Vencimientos; en proveedores el recordatorio sigue como antes.
+- **Oportunidades** del cliente se ven entre los movimientos de su ficha.
+- Campos nuevos en `data/erp/clientes`: `ultimo_contacto`, `ultimo_contacto_tipo`, `proximo_contacto`, `proximo_motivo`
+  y `tipo` dentro de cada nota. No hay migración: los clientes existentes aparecen sin seguimiento hasta la primera gestión.
+- `ERP.abrir` toma el módulo de la sección pedida, así un acceso viejo no abre el módulo equivocado.
