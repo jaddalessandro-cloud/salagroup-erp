@@ -58,6 +58,7 @@ export function montarVinculos(role) {
   /* antigüedad de la deuda de clientes, en Clientes */
   const tabla = document.getElementById('tabla-cli');
   if (!tabla) return;
+  if (window.ERP_PERMISOS && !window.ERP_PERMISOS.leeArea('pagos')) return; // se arma con facturas y cuentas: solo para quien las lee
   const card = el('div', 'sp-card sp-tw sp-gap vl-aging'); card.dataset.draw = 'vl_aging';
   tabla.after(card);
   const TRAMOS = [['por_vencer', 'Por vencer'], ['d30', '1 a 30 días'], ['d60', '31 a 60'], ['d90', '61 a 90'], ['mas', 'Más de 90']];

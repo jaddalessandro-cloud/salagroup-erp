@@ -5,8 +5,7 @@
  */
 import { collection, doc, onSnapshot, query, orderBy, limit, writeBatch, setDoc } from 'firebase/firestore';
 import { COLECCIONES } from './datos.js';
-
-const PERFILES = { admin: 'Administrador', gerencia: 'Gerencia', consulta: 'Consulta' };
+import { NOMBRES as PERFILES, AREAS, tabla as tablaPermisos } from '../../functions/lib/permisos.js';
 const $ = (s) => document.querySelector(s);
 const el = (tag, cls, txt) => { const e = document.createElement(tag); if (cls) e.className = cls; if (txt != null) e.textContent = txt; return e; };
 const fecha = (t) => {
@@ -51,6 +50,21 @@ export function montarPaneles(ctx, datos, user, role, acciones) {
   }));
   pintarTema();
   document.querySelectorAll('#btn-clave').forEach((b) => b.addEventListener('click', () => acciones.abrirCambioClave()));
+
+  /* qué puede cada perfil: la misma tabla que aplica el servidor */
+  const tp = $('#us-permisos');
+  if (tp) {
+    const areas = Object.entries(AREAS);
+    const th = el('thead'); const trh = el('tr'); trh.append(el('th', null, 'Perfil')); areas.forEach(([, n]) => trh.append(el('th', null, n))); th.append(trh);
+    const tb = el('tbody');
+    tablaPermisos().forEach((f) => {
+      const tr = el('tr'); if (f.perfil === role) tr.className = 'us-mio';
+      tr.append(el('th', null, f.nombre));
+      areas.forEach(([a]) => { const v = f.areas[a]; const td = el('td'); td.append(el('span', `us-perm ${v === 'edita' ? 'ed' : v === 'lee' ? 'le' : 'no'}`, v === 'edita' ? 'Carga' : v === 'lee' ? 'Ve' : '—')); tr.append(td); });
+      tb.append(tr);
+    });
+    tp.replaceChildren(th, tb);
+  }
 
   /* usuarios */
   const dibujarUsuarios = () => {
@@ -163,7 +177,7 @@ export function montarPaneles(ctx, datos, user, role, acciones) {
 
   /* auditoría oficial del servidor en Historial (Administrador y Gerencia); Administrador puede recuperar una baja */
   const histSec = document.getElementById('adm-hist');
-  if (histSec && role !== 'consulta') {
+  if (histSec && ['admin', 'gerencia'].includes(role)) {
     const card = el('div', 'sp-card sp-tw sp-gap');
     card.append(el('h3', null, 'Auditoría del servidor (registro oficial)'), el('p', 'sp-note', 'La escribe el servidor en cada alta, cambio o baja; nadie puede modificarla. Las bajas guardan el registro completo.'));
     const tabla = el('table', 'sp-table gs-left'); const th = el('thead'); const trh = el('tr');

@@ -69,8 +69,7 @@ Lo que salió del inicio no se eliminó del sistema; ya estaba (o pasó) a su m�
 
 - Cheques: de Finanzas a **Tesorería**.
 - Clientes: de Administración a **Comercial**, junto a Oportunidades (el CRM queda en un solo módulo).
-- Efecto en los perfiles de pantalla: «Administración» ahora incluye el módulo Comercial para conservar Clientes;
-  «Recursos Humanos» deja de ver Clientes. Los permisos del servidor (reglas) no cambiaron.
+- Qué ve cada perfil lo define la tabla de permisos, que se aplica en el servidor: ver [permisos.md](permisos.md).
 
 **Subir un documento.** Una sola entrada para cargar desde una foto o PDF: «Nueva operación → Subir un documento»,
 arrastrar el archivo a cualquier parte de la pantalla o pegar una captura (Ctrl+V). El sistema lee el archivo con IA,

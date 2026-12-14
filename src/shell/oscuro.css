@@ -82,3 +82,8 @@
 [data-tema="oscuro"] .pm-aviso { background: var(--osc-av-s); color: var(--osc-av-t); }
 [data-tema="oscuro"] tr.pm-sel td { background: var(--osc-sel); }
 [data-tema="oscuro"] td.pm-dif { color: var(--osc-mal-t); }
+
+/* etapa 4 · permisos por perfil */
+[data-tema="oscuro"] .us-perm.ed { background: var(--osc-ok-s); color: var(--osc-ok-t); }
+[data-tema="oscuro"] .us-perm.le { background: var(--osc-sel); color: var(--su-tinta); }
+[data-tema="oscuro"] .us-perm.no { color: var(--su-suave); }

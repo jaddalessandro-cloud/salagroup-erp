@@ -23,6 +23,7 @@ Dirección: `https://erp-sala-group.web.app` (HTTPS, la da Firebase Hosting).
 | **Administrador** | Todo: registros, configuración, usuarios, importación de datos, Drive, registro de accesos y auditoría |
 | **Gerencia** | Ver todo; dar de alta, modificar y dar de baja registros. No administra usuarios ni configuración |
 | **Consulta** | Solo lectura |
+| **Administración, Finanzas, Tesorería, Recursos Humanos, Operaciones, Comercial** | Ven y cargan solo las áreas que les asigna la tabla de permisos ([docs/permisos.md](docs/permisos.md)) |
 
 Hernán, Javier y Christian se crean como **Administrador**.
 
@@ -32,6 +33,8 @@ Hernán, Javier y Christian se crean como **Administrador**.
   sin el usuario ni el nombre.
 - Contraseña provisoria → cambio obligatorio en el primer ingreso; hasta entonces las reglas no dejan leer ningún dato.
 - El perfil viaja en la credencial firmada (custom claim) y solo lo cambian las funciones del servidor.
+- Permisos por área aplicados en el servidor: lo que un perfil no puede ver no sale de la base. La tabla está en
+  `functions/lib/permisos.js` y las reglas se generan de ella (`npm run permisos`).
 - Sesión por pestaña del navegador y cierre automático tras 30 minutos sin actividad.
 - Registro de accesos (`accesos`) y auditoría de cada alta, modificación y baja con la persona que la hizo (`auditoria`);
   en una baja se guarda el registro completo.
@@ -92,6 +95,12 @@ cd functions && FIREBASE_PROJECT=demo-salagroup GCLOUD_PROJECT=demo-salagroup FI
 
 ```bash
 CLAVE_INICIAL=Provisoria2026x DATOS=/ruta/salagroup-datos.json npm run e2e
+```
+
+Prueba de los nueve perfiles (usuarios y registros inventados, solo en el emulador):
+
+```bash
+npm run perfiles:sembrar && npm run perfiles
 ```
 
 ## Respaldos

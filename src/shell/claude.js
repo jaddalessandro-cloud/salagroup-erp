@@ -4,13 +4,13 @@
  */
 import { ref, uploadBytes, getDownloadURL, deleteObject } from 'firebase/storage';
 
-const PERFIL_ERP = { admin: 'Administrador', gerencia: 'Gerencia', consulta: 'Consulta' };
+import { perfilNombre } from '../../functions/lib/permisos.js';
 const limpio = (s) => String(s || 'archivo').normalize('NFD').replace(/[̀-ͯ]/g, '').replace(/[^\w.-]+/g, '_').slice(-120);
 
 export function instalarClaude(ctx, datos, user, role) {
   const nombreDe = (uid) => (datos.usuarios[uid] && datos.usuarios[uid].nombre) || (uid === 'instalación' ? 'Instalación' : '');
   const usuario = {
-    me: async () => ({ name: nombreDe(user.uid) || 'Usuario', perfil: PERFIL_ERP[role] }),
+    me: async () => ({ name: nombreDe(user.uid) || 'Usuario', perfil: perfilNombre(role) }),
     id: async () => user.uid,
     // "editor del tablero" = Administrador (configuración y perfiles); el resto lo controla el servidor
     canEdit: async () => role === 'admin',

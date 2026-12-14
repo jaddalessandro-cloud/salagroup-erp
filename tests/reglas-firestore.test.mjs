@@ -9,6 +9,7 @@ let env;
 const como = (role, uid = role) => env.authenticatedContext(uid, { role }).firestore();
 before(async () => {
   env = await initializeTestEnvironment({ projectId: 'demo-reglas', firestore: { rules: readFileSync('firestore.rules', 'utf8'), host: '127.0.0.1', port: 8080 } });
+  await env.clearFirestore(); // cada corrida empieza con la base vacía
 });
 after(async () => { await env.cleanup(); });
 
@@ -108,4 +109,84 @@ test('configuración y claves privadas', async () => {
   await assertSucceeds(setDoc(doc(como('admin'), 'data/erp/config/avisos'), { a: 1 }));
   await assertFails(getDoc(doc(como('admin'), 'privado/ia')));
   assert.ok(true);
+});
+
+/* ---------- los nueve perfiles: cada uno contra cada colección, según functions/lib/permisos.js ---------- */
+const { PERFILES, GENERALES, COLECCION_AREA, PLANILLA_AREAS, puedeLeer, puedeEditar, puedeLeerPlanilla } = await import('../functions/lib/permisos.js');
+const sinReglas = (f) => env.withSecurityRulesDisabled((c) => f(c.firestore()));
+// lo mínimo que piden las reglas para dar de alta en cada colección
+const ALTA = {
+  facturas: factura,
+  cheques: { beneficiario: 'X', importe: 500, fecha_pago: '2026-12-20', direccion: 'Emitido' },
+  pagos_prov: { importe: 100 }, egresos: { importe: 100 },
+  cuentas: { tercero: 'X', monto: 100 },
+  prestamos: { banco: 'Banco Uno', capital: 1000 },
+  lineas_credito: { banco: 'Banco Uno', tipo: 'VN', autorizado: 1000 },
+};
+const ejemplo = (col) => ALTA[col] || { nombre: 'registro de prueba' };
+const COMPROBANTES = ['facturas', 'cheques', 'pagos_prov', 'egresos', 'cuentas', 'ordenes_compra', 'caja', 'prestamos', 'lineas_credito'];
+const debe = (ok, p) => (ok ? assertSucceeds(p) : assertFails(p));
+
+for (const perfil of PERFILES) {
+  test(`${perfil}: lee y escribe solo las colecciones de sus áreas`, async () => {
+    const db = como(perfil, `u-${perfil}`);
+    for (const col of Object.keys(COLECCION_AREA)) {
+      await sinReglas((f) => setDoc(doc(f, `data/erp/${col}/base`), ejemplo(col)));
+      const lee = puedeLeer(perfil, col), edita = puedeEditar(perfil, col);
+      await debe(lee, getDoc(doc(db, `data/erp/${col}/base`)));
+      await debe(lee, getDocs(collection(db, `data/erp/${col}`)));
+      await debe(edita, setDoc(doc(db, `data/erp/${col}/nuevo-${perfil}`), ejemplo(col)));
+      await debe(edita, updateDoc(doc(db, `data/erp/${col}/base`), { observaciones: 'editado' }));
+      // los comprobantes los borra solo Administrador; el resto, quien edita el área
+      await debe(edita && (!COMPROBANTES.includes(col) || perfil === 'admin'), deleteDoc(doc(db, `data/erp/${col}/base`)));
+      await sinReglas((f) => deleteDoc(doc(f, `data/erp/${col}/nuevo-${perfil}`)));
+    }
+  });
+
+  test(`${perfil}: configuración, avisos, historial y registros del servidor`, async () => {
+    const uid = `u-${perfil}`, db = como(perfil, uid), general = GENERALES.includes(perfil);
+    await sinReglas(async (f) => {
+      await setDoc(doc(f, 'data/erp/config/avisos'), { amarillo_dias: 7 });
+      await setDoc(doc(f, 'data/erp/historial/h0'), { usuario: 'otro', accion: 'Alta' });
+      await setDoc(doc(f, 'sistema/respaldo'), { ok: true });
+      await setDoc(doc(f, `usuarios/${uid}`), { nombre: 'Prueba', perfil });
+    });
+    await assertSucceeds(getDoc(doc(db, 'data/erp/config/avisos')));
+    await debe(perfil === 'admin', setDoc(doc(db, 'data/erp/config/avisos'), { amarillo_dias: 5 }));
+    await debe(perfil !== 'consulta', setDoc(doc(db, `data/erp/notif_estado/n-${perfil}`), { estado: 'Leída', usuario: uid }));
+    await assertSucceeds(getDocs(collection(db, 'data/erp/notif_estado')));
+    await debe(general, getDocs(collection(db, 'data/erp/historial')));
+    await debe(perfil !== 'consulta', setDoc(doc(db, `data/erp/historial/h-${perfil}`), { usuario: uid, accion: 'Alta' }));
+    await assertFails(setDoc(doc(db, `data/erp/historial/h2-${perfil}`), { usuario: 'otra-persona', accion: 'Alta' }));
+    await assertFails(updateDoc(doc(db, 'data/erp/historial/h0'), { accion: 'cambiada' }));
+    await assertFails(deleteDoc(doc(db, 'data/erp/historial/h0')));
+    await debe(general, getDoc(doc(db, 'sistema/respaldo')));
+    await debe(perfil === 'admin' || perfil === 'gerencia', getDocs(collection(db, 'auditoria')));
+    await debe(perfil === 'admin', getDocs(collection(db, 'accesos')));
+    await assertSucceeds(getDocs(collection(db, 'usuarios')));
+    await assertFails(setDoc(doc(db, `usuarios/${uid}`), { perfil: 'admin' }));
+    await assertFails(getDoc(doc(db, 'privado/ia')));
+    // una colección que no está en la tabla queda cerrada para los perfiles por área
+    await debe(general, getDocs(collection(db, 'data/erp/coleccion_nueva')));
+    await debe(perfil === 'admin' || perfil === 'gerencia', setDoc(doc(db, `data/erp/coleccion_nueva/x-${perfil}`), { a: 1 }));
+  });
+
+  test(`${perfil}: planillas de sus áreas, también las que vienen partidas`, async () => {
+    const db = como(perfil, `u-${perfil}`), general = GENERALES.includes(perfil);
+    for (const id of [...Object.keys(PLANILLA_AREAS), 'planilla_sin_clasificar']) {
+      await sinReglas(async (f) => { await setDoc(doc(f, `datasets/${id}`), { rows: [], partes: 2 }); await setDoc(doc(f, `datasets/${id}__2`), { rows: [], parte_de: id, parte: 2 }); });
+      const lee = puedeLeerPlanilla(perfil, id);
+      await debe(lee, getDoc(doc(db, `datasets/${id}`)));
+      await debe(lee, getDoc(doc(db, `datasets/${id}__2`)));
+      await debe(perfil === 'admin' && !id.startsWith('drive_'), setDoc(doc(db, `datasets/${id}`), { rows: [] }));
+    }
+    await debe(general, getDocs(collection(db, 'datasets')));
+  });
+}
+
+test('con contraseña provisoria un perfil por área tampoco lee nada', async () => {
+  const db = env.authenticatedContext('t2', { role: 'rrhh', temp: true }).firestore();
+  await assertFails(getDoc(doc(db, 'data/erp/legajos/base')));
+  await assertFails(getDoc(doc(db, 'datasets/drive_archivos')));
+  await assertFails(getDoc(doc(env.authenticatedContext('t3', { role: 'inventado' }).firestore(), 'data/erp/config/avisos')));
 });

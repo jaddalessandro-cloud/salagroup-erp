@@ -245,7 +245,7 @@
   dash.draw('pmo_ficha', (div) => {
     const p = legajo().prestamos.find((x) => x.id === sel);
     if (!p) { div.replaceChildren(); return; }
-    const m = PMO.metricas(p, hoy()); const vivo = PMO.VIVO(p); const edita = ERP.puedeEditar();
+    const m = PMO.metricas(p, hoy()); const vivo = PMO.VIVO(p); const edita = ERP.puedeEditar('prestamos');
     const card = el('div', 'sp-card pm-ficha');
     const cab = el('div', 'gs-ficha-cab'); const tit = el('div');
     tit.append(el('h3', null, nombre(p)), el('p', 'sp-note', [p.estacion, p.tipo, p.sistema, p.tna === '' || p.tna == null ? 'sin tasa cargada' : `TNA ${pct(p.tna)} (TEA ${pct(PMO.tea(N(p.tna)))})`, p.sistema !== 'Bullet' ? (p.frecuencia || 'Mensual') : '', p.base || '', p.moneda && p.moneda !== 'ARS' ? `${p.moneda} a ${plata(p.cotizacion)}` : ''].filter(Boolean).join(' · ')));
@@ -326,7 +326,7 @@
   dash.draw('tb_lineas_credito', (tb) => {
     const todos = legajo().prestamos; const ls = lineasU();
     if (!ls.length) return window.spVacia(tb, 12, legajo().activo ? 'No hay líneas cargadas para la unidad elegida.' : 'Todavía no hay acuerdos ni calificaciones cargados.');
-    const orden = { ACC: 0, VN: 1, PMO: 2 }; const edita = ERP.puedeEditar();
+    const orden = { ACC: 0, VN: 1, PMO: 2 }; const edita = ERP.puedeEditar('lineas_credito');
     const sub = {};
     const trs = [...ls].sort((a, b) => (orden[a.tipo] ?? 9) - (orden[b.tipo] ?? 9) || banco(a.banco).localeCompare(banco(b.banco))).map((l) => {
       const aut = PMO.enPesos(l.autorizado, l), uso = usoDe(l, todos), e = PMO.estadoLinea({ ...l, banco: banco(l.banco) }, todos.map((p) => ({ ...p, banco: banco(p.banco) })), hoy());

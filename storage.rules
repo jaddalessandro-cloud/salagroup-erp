@@ -1,19 +1,23 @@
 rules_version = '2';
 
-// Adjuntos y comprobantes: solo personas activas los leen; Administrador y Gerencia los suben.
+// Adjuntos y comprobantes. Los abre una persona activa que ya conoce la ruta (figura en el registro al que pertenece,
+// y los registros se leen según el perfil); listar carpetas es solo de los perfiles generales.
+// Los sube cualquier perfil que cargue datos, en su propia carpeta. Los borra quien los subió, Administrador o Gerencia.
 service firebase.storage {
   match /b/{bucket}/o {
-    function activo() {
-      return request.auth != null && request.auth.token.get('temp', false) != true
-        && request.auth.token.get('role', '') in ['admin', 'gerencia', 'consulta'];
-    }
-    function editor() { return activo() && request.auth.token.role in ['admin', 'gerencia']; }
+    // >>> permisos (bloque generado por tools/permisos-reglas.mjs desde functions/lib/permisos.js: no editar a mano)
+    function perfilOk() { return request.auth.token.get('role', '') in ['admin', 'gerencia', 'consulta', 'administracion', 'finanzas', 'tesoreria', 'rrhh', 'operaciones', 'comercial']; }
+    function general()  { return request.auth.token.get('role', '') in ['admin', 'gerencia', 'consulta']; }
+    // <<< permisos
+    function activo() { return request.auth != null && request.auth.token.get('temp', false) != true && perfilOk(); }
+    function rol()    { return request.auth.token.get('role', ''); }
 
     match /adjuntos/{uid}/{archivo} {
-      allow read: if activo();
-      allow create: if editor() && request.auth.uid == uid && request.resource.size < 20 * 1024 * 1024;
+      allow get: if activo();
+      allow list: if activo() && general();
+      allow create: if activo() && rol() != 'consulta' && request.auth.uid == uid && request.resource.size < 20 * 1024 * 1024;
       allow update: if false;
-      allow delete: if editor();
+      allow delete: if activo() && (rol() in ['admin', 'gerencia'] || (rol() != 'consulta' && request.auth.uid == uid));
     }
     match /{otros=**} {
       allow read, write: if false;

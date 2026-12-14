@@ -15,33 +15,53 @@ export function instalarDash(datos) {
   try { Object.assign(params, JSON.parse(localStorage.getItem(CLAVE_PARAMS) || '{}')); } catch { /* sin almacenamiento */ }
   let cache = {}, cacheVer = -1;
 
+  // Perfiles por área: un cálculo que mezcla datos que el perfil no lee da un número incompleto.
+  // Se anota qué dibujo visible usó datos incompletos (dash.parciales()) para comprobar que ninguna
+  // sección a la vista los muestre. Los tres cálculos de varias áreas se filtran por sección al dibujar.
+  const DE_VARIAS_AREAS = new Set(['kpis', 'alertas', 'notificaciones']);
+  const pila = []; let actual = null; const parciales = new Map();
+  const anotar = (id, falta) => {
+    if (!falta || !falta.length) return;
+    if (pila.length) { falta.forEach((x) => pila[pila.length - 1].add(x)); return; }
+    if (!actual || DE_VARIAS_AREAS.has(id)) return;
+    const s = actual.el.closest('[data-subpanel]'), m = actual.el.closest('[data-panel]');
+    parciales.set(`${actual.n}|${id}`, { dibujo: actual.n, datos: id, falta: [...falta], seccion: s ? s.dataset.subpanel : m ? m.dataset.panel : '' });
+  };
+
   const data = (id) => {
     const t = datos.leer(id);
-    if (t) return t;
+    if (t) { if (t.status === 'restringido') anotar(id, [id]); return t; }
     const c = calcs[id];
     if (!c) return { status: 'missing', data: [] };
     if (cacheVer !== datos.version()) { cache = {}; cacheVer = datos.version(); }
     const key = `${id}|${JSON.stringify(params)}`;
     if (!(key in cache)) {
-      const ins = (c.inputs || []).map((i) => { const d = data(i); return d && d.status === 'ok' ? d.data : []; });
-      try { cache[key] = { status: 'ok', data: c.fn(...ins) }; } catch (e) {
-        // sin datos de entrada el cálculo no puede dar nada: no es una falla del sistema y la pantalla muestra «—»
-        if (ins.every((x) => Array.isArray(x) && x.length)) console.error(`cálculo ${id}:`, e);
-        cache[key] = { status: 'error', data: null, error: String(e.message || e) };
-      }
+      const falta = new Set();
+      pila.push(falta);
+      try {
+        const ins = (c.inputs || []).map((i) => { const d = data(i); return d && d.status === 'ok' ? d.data : []; });
+        try { cache[key] = { status: 'ok', data: c.fn(...ins) }; } catch (e) {
+          // sin datos de entrada el cálculo no puede dar nada: no es una falla del sistema y la pantalla muestra «—»
+          if (ins.every((x) => Array.isArray(x) && x.length)) console.error(`cálculo ${id}:`, e);
+          cache[key] = { status: 'error', data: null, error: String(e.message || e) };
+        }
+      } finally { pila.pop(); }
+      if (falta.size) cache[key].restringidos = [...falta];
     }
+    anotar(id, cache[key].restringidos);
     return cache[key];
   };
 
   const dibujar = (n, el) => {
     const f = draws[n];
-    if (!f || el.closest('[hidden]')) return;
+    if (!f || el.closest('[hidden], [data-sin-permiso]')) return; // lo oculto y lo que no corresponde al perfil no se dibuja
+    const antes = actual; actual = { n, el };
     try {
       if (typeof f === 'object' && f.mount) {
         if (!el.__montado) { el.replaceChildren(); el.__montado = f.mount(el) || true; }
         if (f.update) f.update(el, el.__montado);
       } else f(el);
-    } catch (e) { console.error(`dibujo ${n}:`, e); }
+    } catch (e) { console.error(`dibujo ${n}:`, e); } finally { actual = antes; }
   };
   const nombres = new Set(); let todo = false, pedido = false;
   const programar = () => { if (pedido) return; pedido = true; queueMicrotask(() => setTimeout(correrPendientes, 0)); };
@@ -74,6 +94,9 @@ export function instalarDash(datos) {
     refresh: () => correr(),
     colors: ['var(--sp-c0)', 'var(--sp-c1)', 'var(--sp-c2)', 'var(--sp-c3)', 'var(--sp-c4)'],
     correr,
+    /** dibujos a la vista que usaron datos que el perfil no lee (tiene que estar vacío) */
+    parciales: () => [...parciales.values()],
+    limpiarParciales: () => parciales.clear(),
   };
   window.dash = dash;
 

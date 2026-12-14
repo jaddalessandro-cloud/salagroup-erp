@@ -20,37 +20,48 @@ const CONF = {
 const numWa = (tel) => (tel.startsWith('+') ? tel.slice(1) : tel.startsWith('54') ? tel : `549${tel.replace(/^0/, '').replace(/^(\d{2,4})15/, '$1')}`);
 
 /* datos del tercero: comprobantes y movimientos que llevan su nombre */
+/* Cada parte se arma solo si el perfil lee el área de donde sale: sin «pagos» no hay comprobantes ni saldos
+ * (conPagos = false, y quien dibuja los oculta en vez de mostrar ceros); las oportunidades son de Comercial y
+ * los contratos de Administración. */
 export const reunir = (ds, t) => {
   const c = CONF[ds]; const k = clave(t.razon_social);
+  const P = window.ERP_PERMISOS; const lee = (a) => !P || P.leeArea(a);
+  const conPagos = lee('pagos');
   const mio = (v, r) => (r && r.tercero_id ? r.tercero_id === t.id : k && clave(v) === k);
-  const facturas = filas('facturas').filter((r) => r.tipo === c.tipoFac && mio(r.tercero, r));
-  const repite = window.SP_CTA_REPITE(filas('facturas'));
-  const cuentas = filas('cuentas').filter((r) => r.tipo === c.tipoCta && mio(r.tercero, r) && !repite(r));
+  const todasFac = conPagos ? filas('facturas') : [];
+  const facturas = todasFac.filter((r) => r.tipo === c.tipoFac && mio(r.tercero, r));
+  const repite = window.SP_CTA_REPITE(todasFac);
+  const cuentas = (conPagos ? filas('cuentas') : []).filter((r) => r.tipo === c.tipoCta && mio(r.tercero, r) && !repite(r));
   const comp = [
     ...facturas.map((r) => ({ ds: 'facturas', r, fecha: r.fecha, vence: r.vence, importe: num(r.total), texto: `${r.comprobante || 'Factura'} ${r.numero || ''}`.trim(), saldado: [c.ok, 'Pagada', 'Cobrada'].includes(r.estado) })),
     ...cuentas.map((r) => ({ ds: 'cuentas', r, fecha: r.fecha, vence: r.vencimiento, importe: num(r.monto), texto: r.comprobante || 'Cuenta corriente', saldado: r.estado === c.okCta })),
   ].filter((x) => !ANULADO.test(x.r.estado || ''));
   const otros = [];
-  filas('oportunidades').filter((r) => ds === 'clientes' && mio(r.cliente)).forEach((r) => otros.push({ tipo: `Oportunidad${r.servicio ? ` · ${r.servicio}` : ''}`, fecha: r.fecha, importe: num(r.monto), estado: r.etapa, id: r.id }));
-  if (ds === 'proveedores') {
+  if (ds === 'clientes' && lee('com')) filas('oportunidades').filter((r) => mio(r.cliente)).forEach((r) => otros.push({ tipo: `Oportunidad${r.servicio ? ` · ${r.servicio}` : ''}`, fecha: r.fecha, importe: num(r.monto), estado: r.etapa, id: r.id }));
+  if (ds === 'proveedores' && conPagos) {
     filas('egresos').filter((r) => mio(r.beneficiario, r)).forEach((r) => otros.push({ tipo: 'Egreso', fecha: r.fecha, importe: num(r.importe), estado: r.estado, id: r.id }));
     filas('ordenes_compra').filter((r) => mio(r.proveedor)).forEach((r) => otros.push({ tipo: 'Orden de compra', fecha: r.fecha, importe: num(r.monto), estado: r.estado, id: r.id }));
     filas('pagos_prov').filter((r) => mio(r.proveedor)).forEach((r) => otros.push({ tipo: 'Pago', fecha: r.fecha, importe: num(r.importe), estado: r.estado, id: r.id }));
   }
-  filas('contratos').filter((r) => mio(r.contraparte)).forEach((r) => otros.push({ tipo: 'Contrato', fecha: r.inicio, importe: num(r.monto), estado: r.estado, id: r.id }));
+  if (lee('adm')) filas('contratos').filter((r) => mio(r.contraparte)).forEach((r) => otros.push({ tipo: 'Contrato', fecha: r.inicio, importe: num(r.monto), estado: r.estado, id: r.id }));
   const h = hoy();
   const total = comp.reduce((a, x) => a + x.importe, 0);
   const saldado = comp.filter((x) => x.saldado).reduce((a, x) => a + x.importe, 0);
   const pend = comp.filter((x) => !x.saldado);
   const vencido = pend.filter((x) => x.vence && String(x.vence).slice(0, 10) < h).reduce((a, x) => a + x.importe, 0);
   const ultimo = comp.map((x) => String(x.fecha || '').slice(0, 10)).filter(Boolean).sort().pop() || '';
-  return { comp, pend, otros, total, saldado, saldo: total - saldado, vencido, ultimo };
+  return { comp, pend, otros, total, saldado, saldo: total - saldado, vencido, ultimo, conPagos };
 };
 
 const GESTIONES = ['Llamada', 'WhatsApp', 'Visita', 'Correo', 'Reunión', 'Nota'];
 
 export function montarCliente(datos, role) {
-  const editor = role === 'admin' || role === 'gerencia';
+  void role;
+  // edición según la tabla de permisos: la ficha (clientes o proveedores) y los comprobantes (pagos y cobros) son áreas distintas
+  const P = window.ERP_PERMISOS;
+  const editaFicha = (ds) => P.edita(ds);
+  const editaPagos = P.edita('facturas') && P.edita('pagos_prov');
+  const editaVenc = P.edita('vencimientos');
   let abierto = null; // { ds, id }
   const fondo = el('div', 'cf-fondo'); fondo.hidden = true;
   const panel = el('aside', 'cf-panel'); panel.setAttribute('role', 'dialog'); panel.setAttribute('aria-modal', 'true'); panel.hidden = true;
@@ -134,7 +145,7 @@ export function montarCliente(datos, role) {
 
     /* indicadores */
     const kpis = el('div', 'cf-kpis');
-    [[c.kpi[0], d.total], [c.kpi[1], d.saldado], [c.kpi[2], d.saldo], [c.kpi[3], d.vencido]].forEach(([k, v], i) => {
+    if (d.conPagos) [[c.kpi[0], d.total], [c.kpi[1], d.saldado], [c.kpi[2], d.saldo], [c.kpi[3], d.vencido]].forEach(([k, v], i) => {
       const b = el('div', `cf-kpi${i === 3 && v > 0 ? ' mal' : i === 2 && v > 0 ? ' pend' : ''}`); b.append(el('span', null, k), el('strong', null, plata(v))); kpis.append(b);
     });
 
@@ -144,14 +155,14 @@ export function montarCliente(datos, role) {
       const lim = num(t.limite_credito);
       limite = el('div', 'cf-limite');
       const txt = el('div', 'cf-limite-t');
-      if (lim > 0) {
+      if (lim > 0 && !d.conPagos) { txt.append(el('span', null, 'Límite de crédito'), el('strong', null, plata(lim))); limite.append(txt); } else if (lim > 0) {
         const uso = d.saldo / lim; const pct = Math.round(uso * 100);
         txt.append(el('span', null, 'Límite de crédito'), el('strong', null, `${plata(lim)} · usado ${pct}%`));
         const barra = el('div', `cf-limite-b${uso > 1 ? ' mal' : uso > 0.8 ? ' pend' : ''}`); const ll = el('i'); ll.style.width = `${Math.min(100, Math.max(0, pct))}%`; barra.append(ll);
         limite.append(txt, barra);
         if (uso > 1) chips.append(el('span', 'cf-chip mal', 'Supera el límite'));
       } else { txt.append(el('span', null, 'Límite de crédito'), el('strong', null, 'Sin definir')); limite.append(txt); }
-      if (editor) {
+      if (editaFicha(ds)) {
         const b = el('button', 'gs-act cf-mini', lim > 0 ? 'Cambiar' : 'Definir'); b.type = 'button';
         b.onclick = async () => {
           const v = window.prompt(`Límite de crédito para ${t.razon_social} (en pesos, 0 para quitarlo):`, lim > 0 ? String(lim) : '');
@@ -180,8 +191,8 @@ export function montarCliente(datos, role) {
     /* acciones */
     const acc = el('div', 'cf-acciones');
     const accion = (txt, fn, cls) => { const b = el('button', cls || 'gs-btn', txt); b.type = 'button'; b.onclick = fn; acc.append(b); return b; };
-    if (editor) {
-      accion(ds === 'clientes' ? 'Nueva factura' : 'Cargar factura', () => nuevaFactura(ds, t));
+    if (editaPagos) accion(ds === 'clientes' ? 'Nueva factura' : 'Cargar factura', () => nuevaFactura(ds, t));
+    if (editaFicha(ds)) {
       accion('Registrar gestión', () => abrirNota(ds, t), 'gs-btn gs-btn-sec');
       const adj = el('input'); adj.type = 'file'; adj.hidden = true;
       adj.onchange = async () => {
@@ -196,7 +207,7 @@ export function montarCliente(datos, role) {
       }, 'gs-act');
     }
     if (ds === 'clientes' && d.pend.length) accion('Recordar deuda por WhatsApp', () => recordar(t, d), 'gs-btn gs-btn-wa');
-    accion('Estado de cuenta (PDF)', () => estadoCuenta(ds, t, d), 'gs-act');
+    if (d.conPagos) accion('Estado de cuenta (PDF)', () => estadoCuenta(ds, t, d), 'gs-act');
 
     /* comprobantes pendientes */
     const secPend = el('section', 'cf-sec');
@@ -207,7 +218,7 @@ export function montarCliente(datos, role) {
       const venc = x2.vence && String(x2.vence).slice(0, 10) < hoy();
       const izq = el('div', 'cf-item-t'); izq.append(el('strong', null, x2.texto), el('span', `cf-item-s${venc ? ' mal' : ''}`, `${x2.fecha ? fecha(x2.fecha) : ''}${x2.vence ? ` · vence ${fecha(x2.vence)}${venc ? ' (vencido)' : ''}` : ''} · ${x2.r.estado || 'Pendiente'}`));
       const der = el('div', 'cf-item-d'); der.append(el('strong', null, plata(x2.importe)));
-      if (editor) { const b = el('button', 'gs-btn cf-mini', c.verbo); b.type = 'button'; b.onclick = () => formSaldar(ds, x2, c, li); der.append(b); }
+      if (editaPagos) { const b = el('button', 'gs-btn cf-mini', c.verbo); b.type = 'button'; b.onclick = () => formSaldar(ds, x2, c, li); der.append(b); }
       li.append(izq, der); ul.append(li);
     });
     if (!d.pend.length) ul.append(el('li', 'gs-vacio', ds === 'clientes' ? 'No tiene comprobantes pendientes de cobro.' : 'No tiene comprobantes pendientes de pago.'));
@@ -244,7 +255,9 @@ export function montarCliente(datos, role) {
     secDoc.append(dv);
 
     const cuerpo = el('div', 'cf-cuerpo');
-    cuerpo.append(cont, kpis, ...(seg ? [seg] : []), ...(limite ? [limite] : []), acc, secPend, secNotas, secMov, secDoc);
+    // sin el área de pagos y cobros no hay saldos ni comprobantes: se dice, en vez de mostrar ceros
+    const sinPagos = d.conPagos ? null : el('p', 'cf-nota-s', `Los comprobantes y el saldo de este ${ds === 'clientes' ? 'cliente' : 'proveedor'} los ve el área de pagos y cobros; tu perfil no los incluye.`);
+    cuerpo.append(cont, ...(d.conPagos ? [kpis] : []), ...(seg ? [seg] : []), ...(limite ? [limite] : []), acc, ...(d.conPagos ? [secPend] : [sinPagos]), secNotas, ...(d.conPagos || d.otros.length ? [secMov] : []), secDoc);
     if (datosL.length) { const sd = el('section', 'cf-sec'); sd.append(el('h3', null, 'Datos'), dl); cuerpo.append(sd); }
     panel.replaceChildren(cab, cuerpo);
     panel.setAttribute('aria-label', `${c.titulo} ${t.razon_social || ''}`);
@@ -259,6 +272,7 @@ export function montarCliente(datos, role) {
     const lt = el('label', null, 'Tipo de gestión'); const tipo = el('select', 'dash-select'); GESTIONES.forEach((g) => tipo.add(new Option(g, g))); if (!cli) tipo.value = 'Nota'; lt.append(tipo);
     const ta = el('textarea'); ta.rows = 3; ta.maxLength = 600; ta.required = true; ta.placeholder = 'Ej.: llamé, se comprometió a pagar el viernes';
     const lr = el('label', null, cli ? 'Próximo contacto (opcional)' : 'Recordar el (opcional)'); const rec = el('input'); rec.type = 'date'; rec.min = hoy(); lr.append(rec);
+    if (!cli && !editaVenc) lr.hidden = true; // el recordatorio de un proveedor se guarda como vencimiento: solo si el perfil los carga
     const lm = el('label', null, 'Para qué (opcional)'); const mot = el('input'); mot.maxLength = 100; mot.placeholder = 'Ej.: confirmar el pago'; lm.append(mot);
     const ok = el('button', 'gs-btn', 'Guardar gestión'); ok.type = 'submit';
     const no = el('button', 'gs-act', 'Cancelar'); no.type = 'button'; no.onclick = () => { f.remove(); dibujar(); };
@@ -296,7 +310,7 @@ export function montarCliente(datos, role) {
     const tel = String(t.telefono || '').replace(/[^\d+]/g, '');
     if (tel) window.open(`https://wa.me/${numWa(tel)}?text=${encodeURIComponent(txt)}`, '_blank', 'noopener');
     else { try { await navigator.clipboard.writeText(txt); avisar('No tiene teléfono cargado: el mensaje quedó copiado para pegarlo donde quieras.'); } catch { window.prompt('Copiá el mensaje:', txt); } }
-    if (editor) {
+    if (editaFicha('clientes')) {
       const nota = { texto: `Recordatorio de deuda: ${lista.length} ${lista.length === 1 ? 'comprobante' : 'comprobantes'}, total ${plata(total)}.`, tipo: 'WhatsApp', fecha: new Date().toISOString(), usuario: window.ERP.uid || '' };
       try { await actualizar('clientes', t, { notas: [...(Array.isArray(t.notas) ? t.notas : []), nota].slice(-60), ultimo_contacto: hoy(), ultimo_contacto_tipo: 'WhatsApp' }, 'Gestión: WhatsApp', nota.texto); } catch { /* el mensaje ya salió */ }
     }

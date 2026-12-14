@@ -22,14 +22,20 @@ const ICO = {
   ok: 'M5 12l4 4 10-10',
   alerta: 'M12 4l9 16H3zM12 10v4M12 17h.01',
 };
-const MOD_SUB = { Clientes: 'adm-cli', Vencimientos: 'adm-venc', 'Por cobrar': 'fin-ctas', 'Por pagar': 'fin-ctas', Cheques: 'fin-chcal', Deuda: 'fin-deudas', Rentabilidad: 'fin-resultados', Planes: 'fin-planes', Flota: 'flota-unid' };
+const MOD_SUB = { Clientes: 'adm-cli', Vencimientos: 'adm-venc', 'Por cobrar': 'fin-ctas', 'Por pagar': 'fin-ctas', Cheques: 'fin-chcal', Deuda: 'fin-deudas', Rentabilidad: 'fin-resultados', Planes: 'fin-planes', 'Préstamos': 'fin-deudas', Flota: 'flota-unid' };
 
 const ir = (sub) => { const E = window.ERP; if (E && E.abrir) E.abrir((E.modDe && E.modDe(sub)) || null, sub, true); };
+
+/* cada perfil ve en su inicio solo lo de sus áreas (la tabla de permisos es la del servidor) */
+const permisos = () => window.ERP_PERMISOS || null;
+const veArea = (a) => { const P = permisos(); return !P || P.leeArea(a); };
+const veSub = (s) => { const P = permisos(); return !P || P.ve(s); };
 
 /** Movimientos pendientes (lo que entra y lo que sale) de la unidad elegida. */
 const movimientos = () => {
   const en = (r) => !window.ERP.enUnidad || window.ERP.enUnidad(r);
   const m = [];
+  if (!veArea('pagos')) return m; // cheques, facturas y cuentas corrientes son del área de pagos y cobros
   filas('cheques_todos').filter(en).forEach((r) => {
     const f = iso(r.fecha_debito || r.fecha_pago); if (!f) return;
     if (r.direccion === 'Recibido' && ['Pendiente de cobro', 'Depositado', 'En cartera'].includes(r.estado)) m.push({ lado: 'entra', tipo: 'cheque', f, imp: num(r.importe), quien: r.beneficiario || r.librador || 'Cheque', sub: 'fin-chcal' });
@@ -122,13 +128,13 @@ export function montarMiDia(role) {
     const cobAtr = movs.filter((x) => x.tipo !== 'cheque' && x.lado === 'entra' && x.f < hoy);
     const pag = movs.filter((x) => x.tipo !== 'cheque' && x.lado === 'sale' && x.f <= en7);
     const pagAtr = pag.filter((x) => x.f < hoy);
-    const venc = filas('vencimientos').filter(en).filter((r) => r.estado !== 'Cumplido' && !anulado(r) && iso(r.fecha) && iso(r.fecha) <= en7);
+    const venc = (veArea('adm') ? filas('vencimientos') : []).filter(en).filter((r) => r.estado !== 'Cumplido' && !anulado(r) && iso(r.fecha) && iso(r.fecha) <= en7);
     const vencAtr = venc.filter((r) => iso(r.fecha) < hoy);
     const suma = (a) => a.reduce((t, x) => t + x.imp, 0);
     const prox = (a) => { const f = a.map((x) => x.f).filter((f) => f >= hoy).sort()[0]; return f ? (f === hoy ? 'hoy' : `el ${fecha(f)}`) : ''; };
     const quienes = (a) => new Set(a.map((x) => x.quien)).size;
 
-    const alertas = filas('alertas').filter((a) => (typeof SP_ALERTA_EN === 'function' ? SP_ALERTA_EN(a) : true));
+    const alertas = filas('alertas').filter((a) => (typeof SP_ALERTA_EN === 'function' ? SP_ALERTA_EN(a) : true)).filter((a) => !MOD_SUB[a.modulo] || veSub(MOD_SUB[a.modulo]));
     const urgentes = alertas.filter((a) => a.nivel === 'alta');
     const n = chqAtr.length + cobAtr.length + pagAtr.length + vencAtr.length;
 
@@ -139,21 +145,23 @@ export function montarMiDia(role) {
     tx.append(el('p', 'md-fecha', hoyD.toLocaleDateString('es-AR', { weekday: 'long', day: 'numeric', month: 'long' })));
     const frase = el('h2', 'md-frase');
     if (n) frase.append('Tenés ', el('b', 'md-rojo', `${n} ${n === 1 ? 'tema atrasado' : 'temas atrasados'}`), ' para resolver');
+    else if (urgentes.length) frase.append('Tenés ', el('b', 'md-rojo', `${urgentes.length} ${urgentes.length === 1 ? 'aviso urgente' : 'avisos urgentes'}`), ' para revisar');
     else frase.append(el('b', 'md-verde', 'Todo al día'), ': no hay nada vencido');
     tx.append(frase);
     cab.append(tx);
     /* cuatro tarjetas de acción */
     const tiles = el('div', 'md-tiles');
-    tiles.append(
-      tarjeta({ ico: ICO.cheque, titulo: 'Cheques a cubrir · 7 días', valor: corto(suma(chq)), nivel: chqAtr.length ? 'urgente' : chq.length ? 'aviso' : 'ok', sub: 'fin-chcal', accion: 'Ver cheques',
+    const tarjetas = [
+      veSub('fin-chcal') && tarjeta({ ico: ICO.cheque, titulo: 'Cheques a cubrir · 7 días', valor: corto(suma(chq)), nivel: chqAtr.length ? 'urgente' : chq.length ? 'aviso' : 'ok', sub: 'fin-chcal', accion: 'Ver cheques',
         detalle: chq.length ? `${chq.length} ${chq.length === 1 ? 'cheque' : 'cheques'}${chqAtr.length ? ` · ${chqAtr.length} sin confirmar el débito` : prox(chq) ? ` · el próximo ${prox(chq)}` : ''}` : 'Ningún cheque debita esta semana' }),
-      tarjeta({ ico: ICO.cobrar, titulo: 'Cobros atrasados', valor: corto(suma(cobAtr)), nivel: cobAtr.length ? 'urgente' : 'ok', sub: 'adm-cli', seg: cobAtr.length ? 'vencida' : null, accion: 'Ver clientes',
+      veArea('pagos') && veSub('adm-cli') && tarjeta({ ico: ICO.cobrar, titulo: 'Cobros atrasados', valor: corto(suma(cobAtr)), nivel: cobAtr.length ? 'urgente' : 'ok', sub: 'adm-cli', seg: cobAtr.length ? 'vencida' : null, accion: 'Ver clientes',
         detalle: cobAtr.length ? `${quienes(cobAtr)} ${quienes(cobAtr) === 1 ? 'cliente' : 'clientes'} con comprobantes vencidos` : 'Nadie debe nada vencido' }),
-      tarjeta({ ico: ICO.pagar, titulo: 'Pagos de la semana', valor: corto(suma(pag)), nivel: pagAtr.length ? 'urgente' : pag.length ? 'aviso' : 'ok', sub: 'adm-fac', accion: 'Ver facturas',
+      veSub('adm-fac') && tarjeta({ ico: ICO.pagar, titulo: 'Pagos de la semana', valor: corto(suma(pag)), nivel: pagAtr.length ? 'urgente' : pag.length ? 'aviso' : 'ok', sub: 'adm-fac', accion: 'Ver facturas',
         detalle: pag.length ? `${pag.length} ${pag.length === 1 ? 'pago' : 'pagos'}${pagAtr.length ? ` · ${pagAtr.length} ${pagAtr.length === 1 ? 'vencido' : 'vencidos'}` : prox(pag) ? ` · el próximo ${prox(pag)}` : ''}` : 'No hay facturas a pagar esta semana' }),
-      tarjeta({ ico: ICO.venc, titulo: 'Vencimientos · 7 días', valor: String(venc.length), nivel: vencAtr.length ? 'urgente' : venc.length ? 'aviso' : 'ok', sub: 'adm-venc', accion: 'Ver vencimientos',
+      veSub('adm-venc') && tarjeta({ ico: ICO.venc, titulo: 'Vencimientos · 7 días', valor: String(venc.length), nivel: vencAtr.length ? 'urgente' : venc.length ? 'aviso' : 'ok', sub: 'adm-venc', accion: 'Ver vencimientos',
         detalle: venc.length ? (vencAtr.length ? `${vencAtr.length} ya ${vencAtr.length === 1 ? 'venció' : 'vencieron'}` : `El próximo: ${venc.sort((a, b) => iso(a.fecha).localeCompare(iso(b.fecha)))[0].titulo || 'vencimiento'}`) : 'Nada vence esta semana' }),
-    );
+    ];
+    tiles.append(...tarjetas.filter(Boolean));
 
     /* flujo de las próximas dos semanas */
     const { svg, cols } = grafico(movs, hoy);
@@ -195,7 +203,7 @@ export function montarMiDia(role) {
       lista.append(b);
     }
 
-    const fila = el('div', 'md-fila'); fila.append(flujo, lista);
-    box.replaceChildren(cab, tiles, fila);
+    const fila = el('div', 'md-fila'); fila.append(...(veArea('pagos') ? [flujo] : []), lista);
+    box.replaceChildren(cab, ...(tiles.children.length ? [tiles] : []), fila);
   });
 }

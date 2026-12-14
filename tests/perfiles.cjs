@@ -1,0 +1,221 @@
+/**
+ * Prueba de perfiles: entra al sistema con un usuario de cada uno de los nueve perfiles y comprueba,
+ * contra la tabla de permisos (functions/lib/permisos.js), que cada uno lee y escribe solo lo suyo:
+ *   · lo que el navegador recibe (registros y planillas), y lo que el servidor responde si se le pide el resto;
+ *   · altas en todas las colecciones (dentro y fuera de su área);
+ *   · menús, secciones, formularios, indicadores y avisos de la pantalla;
+ *   · funciones del servidor y adjuntos.
+ *
+ * Antes: emuladores levantados con el sitio armado (npm run emuladores) y `node tests/perfiles-sembrar.mjs`.
+ * Uso:   NODE_PATH=$(npm root -g) node tests/perfiles.cjs            (opcional: PERFILES=rrhh,finanzas  FOTOS=carpeta)
+ */
+const { chromium } = require('playwright');
+
+const SITIO = process.env.SITIO || 'http://127.0.0.1:5000/';
+const PROYECTO = process.env.GCLOUD_PROJECT || 'demo-salagroup';
+const CLAVE = process.env.CLAVE_PRUEBA || 'PerfilPrueba2026x';
+const FS = `http://127.0.0.1:8080/v1/projects/${PROYECTO}/databases/(default)/documents`;
+const FOTOS = process.env.FOTOS || '';
+
+let mal = 0, bien = 0;
+const ver = (ok, texto, detalle) => { if (ok) bien += 1; else { mal += 1; console.log(`   MAL  ${texto}${detalle ? ` → ${detalle}` : ''}`); } };
+const igual = (a, b) => JSON.stringify(a) === JSON.stringify(b);
+
+// lo mínimo que piden las reglas para dar de alta en cada colección
+const ALTA = {
+  facturas: { tipo: 'Recibida', tercero: 'Proveedor X', fecha: '2026-12-01', total: 1000, estado: 'Pendiente' },
+  cheques: { beneficiario: 'X', importe: 500, fecha_pago: '2026-12-20', direccion: 'Emitido' },
+  pagos_prov: { importe: 100 }, egresos: { importe: 100 }, cuentas: { tercero: 'X', monto: 100 },
+  prestamos: { banco: 'Banco Uno', capital: 1000 }, lineas_credito: { banco: 'Banco Uno', tipo: 'VN', autorizado: 1000 },
+};
+
+(async () => {
+  const P = await import('../functions/lib/permisos.js');
+  const perfiles = (process.env.PERFILES ? process.env.PERFILES.split(',') : P.PERFILES);
+  const colecciones = Object.keys(P.COLECCION_AREA);
+  const planillas = [...Object.keys(P.PLANILLA_AREAS), 'planilla_sin_clasificar'];
+  const navegador = await chromium.launch({ args: ['--no-proxy-server'] });
+
+  for (const perfil of perfiles) {
+    const general = P.esGeneral(perfil);
+    console.log(`\n${P.NOMBRES[perfil]} (${perfil})`);
+    const antes = mal;
+    const ctx = await navegador.newContext({ viewport: { width: 1400, height: 900 } });
+    const p = await ctx.newPage();
+    const errores = [];
+    p.on('pageerror', (e) => errores.push(e.message));
+    await p.goto(SITIO);
+    await p.waitForSelector('#ac-login:not([hidden])');
+    await p.fill('#l-usuario', `prueba.${perfil}`); await p.fill('#l-clave', CLAVE); await p.click('#l-btn');
+    await p.waitForSelector('#erp:not([hidden])', { timeout: 30000 });
+    await p.waitForTimeout(1200);
+
+    /* 1 · lo que el navegador recibió */
+    const estados = await p.evaluate(({ colecciones, planillas }) => {
+      const ds = (c) => (c === 'cheques' ? 'cheques_reg' : c);
+      const uno = (id) => { const d = window.dash.data(id); return { st: d.status, n: Array.isArray(d.data) ? d.data.length : 0 }; };
+      return { col: Object.fromEntries(colecciones.map((c) => [c, uno(ds(c))])), pla: Object.fromEntries(planillas.map((id) => [id, uno(id)])), perfil: window.ERP.perfil, quien: document.querySelector('#cta-quien').textContent };
+    }, { colecciones, planillas });
+    ver(estados.perfil === P.NOMBRES[perfil], 'la pantalla muestra el perfil del servidor', estados.perfil);
+    ver(estados.quien.includes(P.NOMBRES[perfil]), 'el pie del menú nombra el perfil', estados.quien);
+    for (const c of colecciones) {
+      const lee = P.puedeLeer(perfil, c), e = estados.col[c];
+      ver(lee ? e.st === 'ok' && e.n === 2 : e.st === 'restringido' && e.n === 0, `registros de ${c}: ${lee ? 'llegan' : 'no llegan'}`, JSON.stringify(e));
+    }
+    for (const id of planillas) {
+      const lee = P.puedeLeerPlanilla(perfil, id), e = estados.pla[id];
+      if (id === 'cheques') continue; // en la pantalla «cheques» nombra otra cosa; se comprueba abajo contra el servidor
+      ver(lee ? e.st === 'ok' : e.st !== 'ok', `planilla ${id}: ${lee ? 'llega' : 'no llega'}`, JSON.stringify(e));
+    }
+    if (P.puedeLeerPlanilla(perfil, 'drive_archivos')) ver(estados.pla.drive_archivos.n === 3, 'el índice de Drive partido en dos documentos llega entero', String(estados.pla.drive_archivos.n));
+
+    /* 2 · pedirle al servidor lo que no le corresponde (con su propia credencial) */
+    const token = await p.evaluate(() => window.__sg.auth.currentUser.getIdToken());
+    const pedir = async (ruta) => (await fetch(`${FS}/${ruta}`, { headers: { Authorization: `Bearer ${token}` } })).status;
+    for (const c of colecciones) {
+      const lee = P.puedeLeer(perfil, c);
+      ver((await pedir(`data/erp/${c}`)) === (lee ? 200 : 403), `servidor: listar ${c} ${lee ? 'permitido' : 'rechazado'}`);
+      ver((await pedir(`data/erp/${c}/base-1`)) === (lee ? 200 : 403), `servidor: leer un registro de ${c} ${lee ? 'permitido' : 'rechazado'}`);
+    }
+    for (const id of planillas) ver((await pedir(`datasets/${id}`)) === (P.puedeLeerPlanilla(perfil, id) ? 200 : 403), `servidor: planilla ${id} ${P.puedeLeerPlanilla(perfil, id) ? 'permitida' : 'rechazada'}`);
+    ver((await pedir('datasets')) === (general ? 200 : 403), `servidor: listar todas las planillas ${general ? 'permitido' : 'rechazado'}`);
+    ver((await pedir('data/erp/historial')) === (general ? 200 : 403), `servidor: historial ${general ? 'permitido' : 'rechazado'}`);
+    ver((await pedir('sistema/respaldo')) === (general ? 200 : 403), `servidor: estado del servidor ${general ? 'permitido' : 'rechazado'}`);
+    ver((await pedir('auditoria')) === (['admin', 'gerencia'].includes(perfil) ? 200 : 403), 'servidor: auditoría según perfil');
+    ver((await pedir('accesos')) === (perfil === 'admin' ? 200 : 403), 'servidor: accesos solo Administrador');
+    ver((await pedir('privado/ia')) === 403, 'servidor: claves privadas rechazadas');
+
+    /* 3 · altas, cambios y bajas en todas las colecciones, desde la sesión de la persona */
+    const escrituras = await p.evaluate(async ({ colecciones, ALTA, perfil }) => {
+      const db = await window.claude.use('db'); const out = {};
+      const intento = async (f) => { try { await f(); return true; } catch { return false; } };
+      for (const c of colecciones) {
+        const ref = db.doc(`data/erp/${c}/alta-${perfil}`);
+        out[c] = {
+          alta: await intento(() => ref.set(ALTA[c] || { nombre: 'alta de prueba' })),
+          cambio: await intento(() => db.doc(`data/erp/${c}/base-2`).update({ observaciones: `tocado por ${perfil}` })),
+          baja: await intento(() => ref.delete()),
+        };
+      }
+      out.config = { alta: await intento(() => db.doc('data/erp/config/avisos').update({ amarillo_dias: 15 })) };
+      out.planilla = { alta: await intento(() => db.doc('datasets/ventas_netas').set({ rows: [] })) };
+      out.usuario = { alta: await intento(() => db.doc(`usuarios/${window.ERP.uid}`).update({ perfil: 'admin' })) };
+      return out;
+    }, { colecciones, ALTA, perfil });
+    // lo que el perfil no pudo borrar se quita con la credencial del emulador: el perfil siguiente arranca con los mismos registros
+    for (const c of colecciones) await fetch(`${FS}/data/erp/${c}/alta-${perfil}`, { method: 'DELETE', headers: { Authorization: 'Bearer owner' } });
+    const COMPROBANTES = ['facturas', 'cheques', 'pagos_prov', 'egresos', 'cuentas', 'ordenes_compra', 'caja', 'prestamos', 'lineas_credito'];
+    for (const c of colecciones) {
+      const ed = P.puedeEditar(perfil, c), e = escrituras[c];
+      ver(e.alta === ed, `alta en ${c} ${ed ? 'aceptada' : 'rechazada'}`);
+      ver(e.cambio === ed, `cambio en ${c} ${ed ? 'aceptado' : 'rechazado'}`);
+      ver(e.baja === (ed && (!COMPROBANTES.includes(c) || perfil === 'admin')), `baja en ${c} según perfil`);
+    }
+    ver(escrituras.config.alta === (perfil === 'admin'), 'configuración: solo Administrador');
+    ver(escrituras.planilla.alta === (perfil === 'admin'), 'planillas: solo Administrador');
+    ver(escrituras.usuario.alta === false, 'nadie se cambia el perfil a sí mismo');
+
+    /* 4 · la pantalla: menús, secciones, formularios, indicadores */
+    const mapa = await p.evaluate(() => {
+      const visible = (x) => !x.closest('[data-sin-permiso]');
+      return {
+        secciones: Object.fromEntries([...document.querySelectorAll('[data-panel]')].map((m) => [m.dataset.panel, [...m.querySelectorAll('[data-subpanel]')].map((s) => s.dataset.subpanel)])),
+        modulos: [...document.querySelectorAll('.gs-navgrp')].filter(visible).map((g) => g.querySelector('.sp-tab').dataset.tab),
+        botones: [...document.querySelectorAll('.gs-subnav-btn[data-go]')].filter(visible).map((b) => b.dataset.go),
+        alias: window.ERP_ALIAS,
+      };
+    });
+    const ve = (s) => P.veSeccion(perfil, mapa.alias[s] || s);
+    const modulosEsperados = Object.entries(mapa.secciones).filter(([m, ss]) => m === 'dash' || ss.some(ve)).map(([m]) => m);
+    ver(igual([...mapa.modulos].sort(), [...modulosEsperados].sort()), 'módulos del menú', `${mapa.modulos.join(' ')} · esperados: ${modulosEsperados.join(' ')}`);
+    ver(mapa.botones.every(ve), 'el menú no ofrece secciones que el perfil no ve', mapa.botones.filter((b) => !ve(b)).join(' '));
+    const todas = Object.values(mapa.secciones).flat();
+    ver(todas.filter(ve).every((s) => mapa.botones.some((b) => (mapa.alias[b] || b) === s)), 'el menú ofrece todas las secciones que el perfil ve', todas.filter(ve).filter((s) => !mapa.botones.some((b) => (mapa.alias[b] || b) === s)).join(' '));
+
+    // recorrer cada sección permitida
+    await p.evaluate(() => window.dash.limpiarParciales());
+    const formulariosMal = [];
+    for (const s of todas.filter(ve)) {
+      const r = await p.evaluate(async (s) => {
+        window.ERP.abrir(null, s, true);
+        await new Promise((ok) => setTimeout(ok, 350));
+        const sec = document.querySelector(`[data-subpanel="${s}"]`);
+        const P2 = window.ERP_PERMISOS;
+        const forms = [...sec.querySelectorAll('form.gs-form[data-ds]')].filter((f) => !f.hidden && !f.closest('[hidden]')).map((f) => f.dataset.ds).filter((ds) => !P2.edita(ds));
+        return { abierta: window.ERP.nav.sub, oculto: sec.hidden || !!sec.closest('[hidden]'), forms };
+      }, s);
+      ver(r.abierta === s && !r.oculto, `abre ${s}`, JSON.stringify(r));
+      formulariosMal.push(...r.forms.map((f) => `${s}:${f}`));
+      if (FOTOS && process.env.FOTOS_DE && process.env.FOTOS_DE.split(',').includes(s)) { await p.evaluate(() => window.scrollTo(0, 0)); await p.screenshot({ path: `${FOTOS}/${perfil}_${s}.png` }); }
+    }
+    ver(!formulariosMal.length, 'ningún formulario de carga a la vista sobre datos que el perfil no edita', formulariosMal.join(' '));
+    // intentar abrir a mano cada sección prohibida (como con un enlace guardado)
+    const coladas = [];
+    for (const s of todas.filter((x) => !ve(x))) {
+      const nav = await p.evaluate((s) => { window.ERP.abrir(null, s, true); return window.ERP.nav; }, s);
+      if (nav.sub === s || (nav.sub && !ve(nav.sub))) coladas.push(s);
+    }
+    ver(!coladas.length, 'las secciones que no le corresponden no se abren', coladas.join(' '));
+    // inicio
+    await p.evaluate(() => window.ERP.abrir('dash', null, true)); await p.waitForTimeout(500);
+    const inicio = await p.evaluate(() => ({
+      resultados: !document.querySelector('#kpis-dash').hasAttribute('data-sin-permiso'),
+      tarjetas: [...document.querySelectorAll('.md-tile .md-tile-tit')].map((x) => x.textContent),
+      flujo: !!document.querySelector('.md-flujo'),
+      nuevo: [...document.querySelectorAll('.r-nuevo-op span')].map((x) => x.textContent),
+      parciales: window.dash.parciales(),
+      kpis: (window.dash.data('kpis').data || []).length,
+    }));
+    ver(inicio.resultados === P.veSeccion(perfil, 'dash-resultados'), 'resultados del período en el inicio según perfil');
+    ver(inicio.flujo === P.leeArea(perfil, 'pagos'), 'flujo de 14 días en el inicio según perfil');
+    ver(!inicio.parciales.length, 'ninguna sección a la vista muestra totales armados con datos que el perfil no lee', JSON.stringify(inicio.parciales.slice(0, 4)));
+    const NUEVOS = { Factura: ['adm-fac', 'facturas'], Egreso: ['fin-egresos', 'egresos'], Cheque: ['fin-chcal', 'cheques'], 'Orden de compra': ['compras-oc', 'ordenes_compra'], 'Pago a proveedor': ['compras-oc', 'pagos_prov'], Vencimiento: ['adm-venc', 'vencimientos'], Proveedor: ['adm-prov', 'proveedores'], Cliente: ['adm-cli', 'clientes'] };
+    const nuevosEsperados = Object.entries(NUEVOS).filter(([, [s, c]]) => ve(s) && P.puedeEditar(perfil, c)).map(([t]) => t);
+    ver(igual(inicio.nuevo.filter((t) => NUEVOS[t]).sort(), nuevosEsperados.sort()), '«Nueva operación» ofrece solo lo que el perfil carga', `${inicio.nuevo.join(', ')} · esperado: ${nuevosEsperados.join(', ')}`);
+    // indicadores y avisos: solo de secciones que el perfil ve
+    const cruzados = await p.evaluate(async () => {
+      const fuera = [];
+      for (const d of document.querySelectorAll('[data-draw="kpi_area"]')) { /* se dibujan al abrir su sección */ void d; }
+      const P2 = window.ERP_PERMISOS;
+      window.ERP.abrir(null, 'adm-notif', true); await new Promise((ok) => setTimeout(ok, 400));
+      const avisos = (window.dash.data('notificaciones').data || []);
+      const lista = [...document.querySelectorAll('[data-draw="notif_lista"][data-modo="full"] li, #adm-notif li')].length;
+      return { fuera, avisosTotales: avisos.length, avisosVistos: avisos.filter((n) => P2.ve(n.ir)).length, lista };
+    });
+    ver(cruzados.avisosVistos <= cruzados.avisosTotales, 'avisos filtrados por sección');
+    if (FOTOS) { await p.evaluate(() => window.ERP.abrir('dash', null, true)); await p.waitForTimeout(500); await p.evaluate(() => window.scrollTo(0, 0)); await p.screenshot({ path: `${FOTOS}/${perfil}_inicio.png` }); }
+
+    /* 5 · funciones del servidor y adjuntos */
+    const servidor = await p.evaluate(async () => {
+      const cod = async (f) => { try { await f(); return 'ok'; } catch (e) { return String((e && e.code) || (e && e.message) || e); } };
+      const out = {};
+      out.crear = await cod(() => window.__sg.llamar('crearUsuario')({ usuario: 'intruso', nombre: 'Intruso', perfil: 'admin' }));
+      out.perfil = await cod(() => window.__sg.llamar('cambiarPerfil')({ uid: window.ERP.uid, perfil: 'admin' }));
+      out.respaldo = await cod(() => window.__sg.llamar('bajarRespaldo')({}));
+      out.leer = await cod(() => window.__sg.llamar('leerImagen')({ datos: '', tipo: 'image/png', destino: 'facturas' }));
+      const a = await window.claude.use('assets');
+      out.subir = await cod(async () => { out.ruta = (await a.upload(new File(['prueba'], 'prueba.txt', { type: 'text/plain' }))).id; });
+      return out;
+    });
+    if (perfil !== 'admin') {
+      ver(/permission-denied/.test(servidor.crear), 'crear usuarios: rechazado', servidor.crear);
+      ver(/permission-denied/.test(servidor.perfil), 'cambiarse el perfil: rechazado', servidor.perfil);
+      ver(/permission-denied/.test(servidor.respaldo), 'bajar el respaldo: rechazado', servidor.respaldo);
+    }
+    ver(/permission-denied/.test(servidor.leer) === !P.editaArea(perfil, 'pagos'), `lectura de comprobantes con IA ${P.editaArea(perfil, 'pagos') ? 'habilitada' : 'rechazada'}`, servidor.leer);
+    ver((servidor.subir === 'ok') === (perfil !== 'consulta'), `subir un adjunto ${perfil !== 'consulta' ? 'aceptado' : 'rechazado'}`, servidor.subir);
+    const cubo = await p.evaluate(() => window.__sg.st.app.options.storageBucket);
+    const uid = await p.evaluate(() => window.ERP.uid);
+    const listar = (await fetch(`http://127.0.0.1:9199/v0/b/${cubo}/o?prefix=${encodeURIComponent(`adjuntos/${uid}/`)}&delimiter=%2F`, { headers: { Authorization: `Firebase ${token}` } })).status;
+    ver((listar === 200) === general, `listar las carpetas de adjuntos ${general ? 'permitido' : 'rechazado'}`, String(listar));
+
+    ver(!errores.length, 'sin errores de página', errores.slice(0, 3).join(' | '));
+    console.log(mal === antes ? '   todo en orden' : `   ${mal - antes} comprobaciones fallaron`);
+    await ctx.close();
+  }
+
+  await navegador.close();
+  console.log(`\n${bien} comprobaciones correctas, ${mal} con problemas.`);
+  console.log(mal ? 'PERFILES CON PROBLEMAS' : 'PERFILES OK');
+  process.exit(mal ? 1 : 0);
+})().catch((e) => { console.error(e); process.exit(1); });

@@ -14,7 +14,9 @@ import {
 import { initializeFirestore, connectFirestoreEmulator } from 'firebase/firestore';
 import { getFunctions, connectFunctionsEmulator, httpsCallable } from 'firebase/functions';
 import { getStorage, connectStorageEmulator } from 'firebase/storage';
-import { crearDatos } from './datos.js';
+import { crearDatos, COLECCIONES } from './datos.js';
+import { crearPermisos } from './permisos.js';
+import { PERFILES } from '../../functions/lib/permisos.js';
 import { instalarDash } from './dash.js';
 import { instalarClaude } from './claude.js';
 import { montarPaneles } from './paneles.js';
@@ -77,7 +79,7 @@ const arrancar = async () => {
     let tok;
     try { tok = await user.getIdTokenResult(); } catch { mostrarPantalla('login'); return; }
     const role = tok.claims.role;
-    if (!['admin', 'gerencia', 'consulta'].includes(role)) { mostrarPantalla('sin-perfil'); return; }
+    if (!PERFILES.includes(role)) { mostrarPantalla('sin-perfil'); return; }
     if (tok.claims.temp === true) { abrirCambioClave(ctx, true); return; }
     if (iniciado) return;
     iniciado = true;
@@ -196,7 +198,8 @@ const cargarScript = (src) => new Promise((ok, mal) => {
 });
 
 async function iniciarERP(ctx, user, role) {
-  const datos = crearDatos(ctx.fs);
+  const permisos = crearPermisos(role, COLECCIONES); // qué lee y qué edita el perfil; lo usan los datos y toda la pantalla
+  const datos = crearDatos(ctx.fs, permisos);
   await datos.listo;
   const dash = instalarDash(datos);
   instalarClaude(ctx, datos, user, role);

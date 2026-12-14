@@ -23,6 +23,9 @@ const NUEVOS = [
   ['Cliente', 'adm-cli', 'clientes', 'M4 21v-2a4 4 0 014-4h4a4 4 0 014 4v2M10 11a4 4 0 100-8 4 4 0 000 8'],
 ];
 
+// altas que el perfil puede hacer: edita ese conjunto de datos y ve la sección donde está el formulario
+const nuevosPermitidos = () => { const P = window.ERP_PERMISOS; return NUEVOS.filter(([, sub, ds, , modo]) => (modo === 'subir' ? !!window.ERP_SUBIR : !P || (P.edita(ds) && P.ve(sub)))); };
+
 const ir = (sub) => { const E = window.ERP; if (!E || !E.abrir) return; E.abrir((E.modDe && E.modDe(sub)) || null, sub, true); };
 const abrirFormulario = (sub, ds, modo) => {
   if (modo === 'subir') { if (window.ERP_SUBIR) window.ERP_SUBIR(); return; }
@@ -77,11 +80,11 @@ const montarBuscador = () => {
   caja.append(inp, lista, pie); capa.appendChild(caja); document.body.appendChild(capa);
   const opciones = () => {
     const out = [];
-    NUEVOS.forEach(([t, sub, ds, , foto]) => out.push({ t: `Nuevo: ${t}`, s: 'Cargar', acc: () => abrirFormulario(sub, ds, foto), extra: 'nuevo nueva cargar agregar alta crear registrar' }));
+    nuevosPermitidos().forEach(([t, sub, ds, , foto]) => out.push({ t: `Nuevo: ${t}`, s: 'Cargar', acc: () => abrirFormulario(sub, ds, foto), extra: 'nuevo nueva cargar agregar alta crear registrar' }));
     document.querySelectorAll('.gs-navgrp').forEach((g) => {
       const mod = g.querySelector('.sp-tab span'); const tab = g.querySelector('.sp-tab');
-      if (g.hidden) return;
-      const subs = g.querySelectorAll('.gs-subnav-btn[data-go]:not([hidden])');
+      if (g.hidden || g.hasAttribute('data-sin-permiso')) return;
+      const subs = g.querySelectorAll('.gs-subnav-btn[data-go]:not([hidden]):not([data-sin-permiso])');
       if (!subs.length) out.push({ t: mod.textContent, s: 'Ir a', acc: () => tab.click() });
       subs.forEach((b) => out.push({ t: `${mod.textContent} › ${b.textContent}`, s: 'Ir a', acc: () => b.click(), extra: tab.dataset.busca || '' }));
     });
@@ -128,7 +131,7 @@ const montarBarra = (abrirBuscador, puedeCargar) => {
     const nuevo = el('button', 'gs-btn r-nuevo'); nuevo.type = 'button'; nuevo.innerHTML = `${svg('M12 5v14M5 12h14')}<span>Nueva operación</span>`;
     nuevo.setAttribute('aria-haspopup', 'menu'); nuevo.setAttribute('aria-expanded', 'false');
     const menu = el('div', 'r-nuevo-menu'); menu.hidden = true; menu.setAttribute('role', 'menu');
-    NUEVOS.filter(([, , , , modo]) => modo !== 'subir' || window.ERP_SUBIR).forEach(([t, sub, ds, ico, foto]) => { const b = el('button', 'r-nuevo-op'); b.type = 'button'; b.setAttribute('role', 'menuitem'); b.innerHTML = `${svg(ico)}<span></span>`; b.querySelector('span').textContent = t; if (foto === 'subir') b.classList.add('r-nuevo-dest'); b.addEventListener('click', () => { menu.hidden = true; nuevo.setAttribute('aria-expanded', 'false'); abrirFormulario(sub, ds, foto); }); menu.appendChild(b); });
+    nuevosPermitidos().forEach(([t, sub, ds, ico, foto]) => { const b = el('button', 'r-nuevo-op'); b.type = 'button'; b.setAttribute('role', 'menuitem'); b.innerHTML = `${svg(ico)}<span></span>`; b.querySelector('span').textContent = t; if (foto === 'subir') b.classList.add('r-nuevo-dest'); b.addEventListener('click', () => { menu.hidden = true; nuevo.setAttribute('aria-expanded', 'false'); abrirFormulario(sub, ds, foto); }); menu.appendChild(b); });
     nuevo.addEventListener('click', (e) => { e.stopPropagation(); menu.hidden = !menu.hidden; nuevo.setAttribute('aria-expanded', String(!menu.hidden)); });
     document.addEventListener('click', () => { if (!menu.hidden) { menu.hidden = true; nuevo.setAttribute('aria-expanded', 'false'); } });
     w.append(nuevo, menu); zona.appendChild(w);
@@ -173,7 +176,8 @@ const montarDestellos = () => {
 export function montarInteractivo(role) {
   montarMeses();
   const abrir = montarBuscador();
-  montarBarra(abrir, role !== 'consulta');
+  void role;
+  montarBarra(abrir, nuevosPermitidos().length > 0);
   montarPartes();
   montarDestellos();
 }

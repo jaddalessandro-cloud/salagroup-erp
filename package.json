@@ -9,6 +9,9 @@
     "test": "npm --prefix functions test",
     "e2e": "node tests/e2e.cjs",
     "emuladores": "node tools/build.mjs && firebase emulators:start --project demo-salagroup",
+    "permisos": "node tools/permisos-reglas.mjs",
+    "perfiles:sembrar": "FIREBASE_AUTH_EMULATOR_HOST=127.0.0.1:9099 FIRESTORE_EMULATOR_HOST=127.0.0.1:8080 GCLOUD_PROJECT=demo-salagroup node tests/perfiles-sembrar.mjs",
+    "perfiles": "node tests/perfiles.cjs",
     "deploy": "node tools/build.mjs && firebase deploy",
     "test:reglas": "npx --yes firebase-tools@15.37.0 emulators:exec --only firestore --project demo-reglas \"node --test tests/reglas-firestore.test.mjs\""
   },

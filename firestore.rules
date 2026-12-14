@@ -3,18 +3,80 @@ rules_version = '2';
 // Permisos del ERP Sala Group, controlados en el servidor.
 // El perfil de cada persona viaja en su credencial (custom claim "role"),
 // que solo pueden asignar las funciones del servidor (functions/index.js).
-//   admin     → Administrador: lee y modifica todo, administra usuarios y configuración.
+// Tres perfiles generales ven todas las áreas:
+//   admin     → Administrador: lee y modifica todo, administra usuarios, configuración y planillas.
 //   gerencia  → Gerencia: lee todo, da de alta, modifica y da de baja registros; no administra usuarios ni configuración.
 //   consulta  → Consulta: solo lectura.
+// Seis perfiles por área (administracion, finanzas, tesoreria, rrhh, operaciones, comercial) leen y editan
+// solo las colecciones de sus áreas. La tabla está en functions/lib/permisos.js y se documenta en docs/permisos.md.
 // Mientras la persona tenga una contraseña provisoria (claim "temp") no accede a ningún dato.
 service cloud.firestore {
   match /databases/{database}/documents {
 
     function signed()   { return request.auth != null; }
     function role()     { return request.auth.token.get('role', ''); }
-    function activo()   { return signed() && request.auth.token.get('temp', false) != true && role() in ['admin', 'gerencia', 'consulta']; }
+
+    // >>> permisos (bloque generado por tools/permisos-reglas.mjs desde functions/lib/permisos.js: no editar a mano)
+    function perfilOk() { return role() in ['admin', 'gerencia', 'consulta', 'administracion', 'finanzas', 'tesoreria', 'rrhh', 'operaciones', 'comercial']; }
+    function general()  { return role() in ['admin', 'gerencia', 'consulta']; }
+    // área de cada colección de data/erp
+    function areaDe(col) {
+      return col in ['prestamos', 'lineas_credito', 'planes_fin', 'plan_cuotas'] ? 'deuda'
+        : col in ['egresos', 'pagos_prov', 'cheques', 'cheques_estado', 'cuentas', 'facturas', 'ordenes_compra'] ? 'pagos'
+        : col in ['caja', 'cuentas_banco', 'extractos', 'extracto_mov', 'conciliacion', 'bancos'] ? 'teso'
+        : col in ['vencimientos', 'contratos', 'societaria', 'seguros', 'tramites'] ? 'adm'
+        : col in ['proveedores', 'clientes'] ? 'terceros'
+        : col in ['oportunidades', 'precios', 'tienda'] ? 'com'
+        : col in ['flota', 'ordenes_trabajo', 'mantenimientos', 'ventas_fisicas'] ? 'ope'
+        : col in ['legajos'] ? 'rrhh'
+        : col in ['proyectos'] ? 'pry'
+        : '';
+    }
+    // áreas que lee y que edita cada perfil por área (los generales leen todo; Administrador y Gerencia editan todo)
+    function leeArea(a) {
+      return general()
+        || (role() == 'administracion' && a in ['resultados', 'deuda', 'pagos', 'teso', 'adm', 'terceros', 'com', 'pry', 'docs'])
+        || (role() == 'finanzas' && a in ['resultados', 'deuda', 'pagos', 'teso', 'adm', 'terceros', 'com', 'pry', 'docs'])
+        || (role() == 'tesoreria' && a in ['resultados', 'deuda', 'pagos', 'teso', 'adm', 'terceros', 'docs'])
+        || (role() == 'rrhh' && a in ['rrhh', 'adm', 'docs'])
+        || (role() == 'operaciones' && a in ['ope', 'adm', 'terceros', 'com', 'docs'])
+        || (role() == 'comercial' && a in ['com', 'terceros', 'ope', 'docs']);
+    }
+    function editaArea(a) {
+      return role() in ['admin', 'gerencia']
+        || (role() == 'administracion' && a in ['adm', 'pagos', 'terceros'])
+        || (role() == 'finanzas' && a in ['deuda', 'pagos', 'terceros'])
+        || (role() == 'tesoreria' && a in ['teso', 'pagos', 'terceros'])
+        || (role() == 'rrhh' && a in ['rrhh'])
+        || (role() == 'operaciones' && a in ['ope'])
+        || (role() == 'comercial' && a in ['com', 'terceros']);
+    }
+    // planillas importadas: alcanza con leer una de las áreas que las usan; las que no figuran, solo los perfiles generales
+    function leePlanilla(base) {
+      return general()
+        || (base in ['ventas_netas', 'volumenes', 'costos_litro', 'gastos_fijos', 'gastos_empresas', 'supuestos', 'balance_2025', 'cajas_alvemem', 'ventas_diarias', 'diario_alvemem'] && leeArea('resultados'))
+        || (base in ['deudas_bancarias', 'lineas_bancarias', 'planes_pago'] && leeArea('deuda'))
+        || (base in ['cheques'] && leeArea('pagos'))
+        || (base in ['ventas_netas', 'costos_litro', 'ventas_ypf_puntos'] && leeArea('com'))
+        || (base in ['ventas_diarias', 'diario_alvemem', 'ventas_ypf_puntos'] && leeArea('ope'))
+        || (base in ['inversion_rubros', 'supuestos_propuesta'] && leeArea('pry'))
+        || (base in ['drive_carpetas', 'drive_archivos'] && leeArea('docs'));
+    }
+    // <<< permisos
+
+    function activo()   { return signed() && request.auth.token.get('temp', false) != true && perfilOk(); }
     function isAdmin()  { return activo() && role() == 'admin'; }
     function editor()   { return activo() && role() in ['admin', 'gerencia']; }
+    // Registros de data/erp/<colección>. Configuración y avisos los leen todos; el historial, solo los perfiles generales.
+    // Una colección que no está en la tabla queda para los perfiles generales.
+    function leeCol(col) {
+      return activo() && (col in ['config', 'notif_estado']
+        || (col == 'historial' ? general() : (areaDe(col) != '' ? leeArea(areaDe(col)) : general())));
+    }
+    function editaCol(col) {
+      return activo() && role() != 'consulta' && (col == 'notif_estado'
+        || (areaDe(col) != '' ? editaArea(areaDe(col)) : role() in ['admin', 'gerencia']));
+    }
     function tamOk()    { return request.resource.data.keys().size() < 200; }
 
     // Comprobantes, préstamos y líneas de crédito: no se borran, se anulan con motivo. Solo Administrador puede borrarlos.
@@ -45,15 +107,15 @@ service cloud.firestore {
 
     // Registros del sistema: data/erp/<colección>/<id>
     match /data/erp/{col}/{id} {
-      allow read: if activo();
-      allow create: if editor() && tamOk() && !(col in ['historial', 'config']) && datosOk(request.resource.data) && altaOk(col, request.resource.data);
-      allow update: if editor() && tamOk() && !(col in ['historial', 'config']) && datosOk(request.resource.data);
-      allow delete: if editor() && !(col in ['historial', 'config']) && (!comprobante(col) || isAdmin());
+      allow read: if leeCol(col);
+      allow create: if editaCol(col) && tamOk() && !(col in ['historial', 'config']) && datosOk(request.resource.data) && altaOk(col, request.resource.data);
+      allow update: if editaCol(col) && tamOk() && !(col in ['historial', 'config']) && datosOk(request.resource.data);
+      allow delete: if editaCol(col) && !(col in ['historial', 'config']) && (!comprobante(col) || isAdmin());
     }
 
     // Historial de operaciones: solo se agrega, a nombre de quien opera; nunca se edita ni se borra.
     match /data/erp/historial/{id} {
-      allow create: if editor() && request.resource.data.usuario == request.auth.uid;
+      allow create: if activo() && role() != 'consulta' && request.resource.data.usuario == request.auth.uid;
     }
 
     // Configuración (avisos, etc.): solo Administrador.
@@ -62,8 +124,11 @@ service cloud.firestore {
     }
 
     // Planillas importadas (P&L, cheques, deudas, etc.) y carpetas de Drive sincronizadas.
+    // Una planilla grande viene partida en varios documentos: <nombre>, <nombre>__2, <nombre>__3…
+    // Los perfiles por área las piden de a una (por nombre); listar la colección entera es de los perfiles generales.
     match /datasets/{id} {
-      allow read: if activo();
+      allow get: if activo() && leePlanilla(id.split('__')[0]);
+      allow list: if activo() && general();
       allow write: if isAdmin() && !id.matches('drive_.*');
     }
 
@@ -73,10 +138,11 @@ service cloud.firestore {
       allow write: if false;
     }
 
-    // Registro de accesos y auditoría: los escribe solo el servidor; los lee Administrador.
+    // Registro de accesos y auditoría: los escribe solo el servidor; los lee Administrador (auditoría, también Gerencia).
     match /accesos/{id}   { allow read: if isAdmin(); allow write: if false; }
     match /auditoria/{id} { allow read: if editor(); allow write: if false; }
-    match /sistema/{id}   { allow read: if activo(); allow write: if false; }
+    // Estado del servidor (Drive, respaldos, planillas, lectura con IA): perfiles generales.
+    match /sistema/{id}   { allow read: if activo() && general(); allow write: if false; }
     // Claves de servicios externos: solo las usa el servidor.
     match /privado/{id}   { allow read, write: if false; }
   }

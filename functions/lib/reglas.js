@@ -1,8 +1,6 @@
 /** Reglas compartidas: nombres de usuario, perfiles y política de contraseñas. */
 export const DOMINIO = 'usuarios.salagroup-erp.web.app';
-export const PERFILES = ['admin', 'gerencia', 'consulta'];
-const NOMBRES = { admin: 'Administrador', gerencia: 'Gerencia', consulta: 'Consulta' };
-export const perfilNombre = (p) => NOMBRES[p] || p || '—';
+export { PERFILES, perfilNombre } from './permisos.js'; // los nueve perfiles y lo que puede cada uno
 
 export const normalizarUsuario = (u) => String(u || '').trim().toLowerCase();
 /** Devuelve un texto con el problema, o null si el nombre de usuario es aceptable. */

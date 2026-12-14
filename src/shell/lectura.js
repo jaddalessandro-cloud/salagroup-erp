@@ -165,7 +165,9 @@ const aplicarLectura = (ctx, form, ds, file, d, estado) => {
 };
 
 export function montarLectura(ctx, role) {
-  if (!['admin', 'gerencia'].includes(role)) return;
+  // la lectura completa formularios de pagos, cobros y cheques: la tiene quien puede cargarlos (igual que en el servidor)
+  void role;
+  if (!window.ERP_PERMISOS || !window.ERP_PERMISOS.editaArea('pagos')) return;
   Object.entries(FORMULARIOS).forEach(([ds, que]) => document.querySelectorAll(`form.gs-form[data-ds="${ds}"]`).forEach((form) => {
     const barra = el('div', 'gs-ocr');
     const btn = el('button', 'gs-btn gs-ocr-btn', 'Completar desde una foto o PDF'); btn.type = 'button';

@@ -9,15 +9,10 @@ ERP.nombres = {};      // id de usuario -> nombre
 ERP.uid = null; ERP.canEdit = false; ERP.perfil = null;
 ERP.diaSel = null; ERP.cumMes = null;
 
-const MODS_PERFIL = window.ERP_MODS_PERFIL = {
-  Administrador: null, Gerencia: null, Consulta: null,
-  'Administración': ['dash', 'fin', 'teso', 'adm', 'com', 'docs', 'pry', 'cfg'],
-  Finanzas: ['dash', 'fin', 'teso', 'com', 'docs', 'adm', 'pry'],
-  'Tesorería': ['dash', 'teso', 'fin', 'docs'],
-  'Recursos Humanos': ['dash', 'rrhh', 'adm', 'docs'],
-  Operaciones: ['dash', 'ope', 'adm', 'com', 'docs', 'pry'],
-  Comercial: ['dash', 'com', 'ope', 'docs'],
-};
+// Lo que ve y edita cada perfil sale de la tabla de permisos (functions/lib/permisos.js), la misma que aplica el servidor.
+const PERM = () => window.ERP_PERMISOS || null;
+/** ¿el perfil ve esta sección? */
+ERP.ve = (sub) => { const P = PERM(); return !P || !sub || P.ve(sub); };
 const ESTADOS = window.ERP_ESTADOS = {
   venc: ['Pendiente', 'Pendiente de gestión', 'Cumplido', 'Anulado'],
   cuenta: ['Pendiente', 'Pendiente de gestión', 'Saldado', 'Anulado'],
@@ -45,7 +40,8 @@ ERP.pedirNombres = (ids, draw) => {
     (Array.isArray(draw) ? draw : [draw]).forEach((d) => dash.draw(d));
   }).catch(() => {});
 };
-ERP.puedeEditar = () => ERP.perfil !== 'Consulta';
+/** ¿el perfil carga o modifica? Con un conjunto de datos, responde por ese conjunto; sin él, si carga algo. */
+ERP.puedeEditar = (ds) => { const P = PERM(); return P ? (ds ? P.edita(ds) : P.editaAlgo) : ERP.perfil !== 'Consulta'; };
 /* iconos simples para las acciones de cada fila */
 const ICONOS = {
   editar: 'M4 20h4L19 9l-4-4L4 16zM14 6l4 4',
@@ -151,7 +147,7 @@ ERP.boton = (fila, kind, ds, opts = {}) => {
     if (typeof fila.comprobante === 'string' && /^(\/|https:\/\/)/.test(fila.comprobante)) { const a = el('a', null, 'Ver comprobante'); a.href = fila.comprobante; a.target = '_blank'; a.rel = 'noopener'; pop.appendChild(a); }
     const msg = el('p', 'gs-pop-err');
     msg.style.display = "none";
-    if (!ERP.puedeEditar()) { pop.appendChild(el('p', 'gs-pop-s', 'Tu perfil es de consulta: no puede cambiar estados.')); wrap.appendChild(pop); ERP.ubicarPop(pop, b); return; }
+    if (!ERP.puedeEditar(ds)) { pop.appendChild(el('p', 'gs-pop-s', ERP.puedeEditar() ? 'Tu perfil puede ver estos registros, pero no cambiar su estado.' : 'Tu perfil es de consulta: no puede cambiar estados.')); wrap.appendChild(pop); ERP.ubicarPop(pop, b); return; }
     const lista = el('div', 'gs-pop-ops');
     ESTADOS[kind].filter((s) => s !== fila.estado).forEach((s) => {
       const o = el('button', 'gs-act', s); o.type = 'button';
@@ -275,6 +271,7 @@ ERP.tramoPie = (tb, vistos, total, cols) => {
 };
 ERP.tabla = (tb, rows, o) => {
   const cols = o.cols;
+  const puede = ERP.puedeEditar(String(o.path || '').split('/').pop() || o.formDs || o.ds); // edición según la colección de la tabla
   const n = cols.length + 1;
   if (!rows.length) return window.spVacia(tb, n, o.vacio || 'No hay registros que coincidan.');
   const todas = rows; rows = ERP.tramo(tb, todas);
@@ -295,7 +292,7 @@ ERP.tabla = (tb, rows, o) => {
           if (!(x && typeof x.url === 'string' && /^(\/_blob\/|\/adjunto\/|https:\/\/)/.test(x.url))) return;
           const a = el('a', 'gs-adj', x.nombre || `Doc ${i + 1}`); a.href = x.url; a.target = '_blank'; a.rel = 'noopener';
           const w = el('span', 'gs-adj-w'); w.appendChild(a);
-          if (ERP.puedeEditar() && o.path) {
+          if (puede && o.path) {
             const q = el('button', 'gs-adj-x', '×'); q.type = 'button'; q.title = `Quitar ${x.nombre || 'adjunto'}`; q.setAttribute('aria-label', q.title);
             q.onclick = async (ev) => {
               ev.stopPropagation();
@@ -314,7 +311,7 @@ ERP.tabla = (tb, rows, o) => {
       tr.appendChild(td);
     });
     const ta = el('td', 'gs-acciones');
-    if (ERP.puedeEditar() && o.editable !== false && (!o.editableSi || o.editableSi(r))) {
+    if (puede && o.editable !== false && (!o.editableSi || o.editableSi(r))) {
       const e = ERP.botonIcono('editar', 'Editar'); e.onclick = () => ERP.editar(o.formDs || o.ds, r);
       const x = ERP.botonIcono('borrar', 'Borrar'); x.classList.add('gs-ico-peligro');
       const volver = () => { delete x.dataset.ok; x.classList.remove('gs-confirmar'); x.replaceChildren(ERP.icono('borrar')); };
@@ -338,7 +335,7 @@ ERP.tabla = (tb, rows, o) => {
         if (ERP.perfil === 'Administrador') ta.append(x);
       } else ta.append(e, x);
     }
-    if (ERP.puedeEditar() && ESTADOS[o.kind] && o.kind !== 'compra') {
+    if (puede && ESTADOS[o.kind] && o.kind !== 'compra') {
       const s = ERP.botonIcono('estado', 'Cambiar estado', 'Estado'); s.classList.add('gs-act-estado');
       s.onclick = (ev) => { ev.stopPropagation(); const st = tr.querySelector('.gs-st'); if (st) st.click(); };
       ta.prepend(s);
@@ -496,7 +493,7 @@ dash.draw('cal_dia', (ul) => {
     const t = el('div', 'gs-dia-txt');
     t.append(el('b', null, `${window.SP.$(r.importe)} · ${r.direccion === 'Recibido' ? 'de' : 'a'} ${r.beneficiario}`), el('span', null, `${r.empresa || ''} · ${r.banco || ''}${r.numero ? ' · Nº ' + r.numero : ''} · ${r.estado}${r.estado === 'Planificado' && r.fecha_emision ? ' · emitir el ' + fmtF(r.fecha_emision) : ''}`));
     li.append(i, t, ERP.boton(r, 'cheque', 'cheques_todos'));
-    if (r.origen === 'Carga' && ERP.puedeEditar()) { const b = el('button', 'gs-act', 'Editar'); b.type = 'button'; b.onclick = () => ERP.editar('cheques_reg', r); li.appendChild(b); }
+    if (r.origen === 'Carga' && ERP.puedeEditar('cheques_reg')) { const b = el('button', 'gs-act', 'Editar'); b.type = 'button'; b.onclick = () => ERP.editar('cheques_reg', r); li.appendChild(b); }
     return li;
   }));
 });
@@ -569,7 +566,7 @@ const notifVisibles = () => {
   const d = dash.data('notificaciones');
   if (d.status !== 'ok' || !Array.isArray(d.data)) return null;
   const p = ERP.perfil;
-  return d.data.filter((n) => (!p || ['Administrador', 'Gerencia'].includes(p) || n.obligatoria || (n.destinatarios || []).includes(p)));
+  return d.data.filter((n) => ERP.ve(n.ir) && (!p || ['Administrador', 'Gerencia'].includes(p) || n.obligatoria || (n.destinatarios || []).includes(p)));
 };
 const abiertas = (n) => ['Pendiente', 'Vencida', 'Leída', 'En proceso'].includes(n.estado);
 dash.draw('notif_count', (e) => {
@@ -727,6 +724,8 @@ dash.draw('migas', (nav) => {
   };
   ERP.unidad = ERP.unidad || {};
   // secciones que se unieron a otra: se abre la sección que las contiene y se va directo a esa parte
+  const seccionesDe = (mod) => [...document.querySelectorAll(`[data-panel="${mod}"] [data-subpanel]`)].map((x) => x.dataset.subpanel).filter((x) => ERP.ve(x));
+  ERP.seccionesDe = seccionesDe;
   const ALIAS = window.ERP_ALIAS = {"fin-balance": "fin-resultados", "teso-flujo": "teso-pos", "teso-extractos": "teso-bancos", "teso-conc": "teso-bancos", "compras-pagos": "compras-oc", "adm-seg": "adm-con", "adm-tra": "adm-soc", "ope-dia": "ope-res", "flota-mant": "flota-unid", "com-calc": "com-ventas", "com-costos": "com-precios", "est-ind": "est-comp", "pry-lista": "pry-tablero"};
   ERP.abrir = (mod, sub, link) => {
     let parte = null;
@@ -734,6 +733,8 @@ dash.draw('migas', (nav) => {
     if (sub) mod = modDe(sub) || mod; // el módulo sale de la sección: quien llama no necesita saber dónde está
     if (mod === 'compras') mod = 'adm';
     if (!sub) sub = subActual(mod);
+    // una sección que el perfil no ve no se abre: se va a la primera permitida del módulo o al inicio
+    if (mod !== 'dash') { const ok = seccionesDe(mod); if (!ok.length) { mod = 'dash'; sub = null; parte = null; } else if (!ok.includes(sub)) { sub = ok[0]; parte = null; } }
     // la unidad de negocio elegida se mantiene al cambiar de módulo
     document.querySelectorAll('[data-panel]').forEach((s) => { s.hidden = s.dataset.panel !== mod; });
     if (sub) abrirSub(mod, sub);
@@ -929,12 +930,21 @@ dash.draw('migas', (nav) => {
     document.querySelectorAll('.gs-calmes[data-m]').forEach((x) => { x.classList.toggle('on', x.dataset.m === cm.slice(5, 7)); });
     document.querySelectorAll('[data-chq]').forEach((s) => { if (document.activeElement !== s && !s.dataset.draw) s.value = p[s.dataset.chq] || ''; });
     document.querySelectorAll('#cum-mes').forEach((s) => { s.value = mesCum().slice(5, 7); });
-    /* perfil del usuario: ordena menús y avisos (la seguridad real es el permiso del tablero) */
+    /* perfil del usuario: el del servidor. Menús, secciones, formularios y avisos siguen la tabla de permisos */
+    const P = PERM();
     const asig = asignaciones();
-    ERP.perfil = (ERP.uid && asig[ERP.uid]) || (ERP.canEdit ? 'Administrador' : 'Consulta');
-    const mods = MODS_PERFIL[ERP.perfil];
-    document.querySelectorAll('.gs-navgrp').forEach((g) => { const t = g.querySelector('.sp-tab'); if (!document.querySelector('#buscar') || !document.querySelector('#buscar').value) setH(g, !!(mods && t && !mods.includes(t.dataset.tab))); });
-    document.querySelectorAll('form.gs-form[data-ds], .gs-solo-form').forEach((f) => setH(f, ERP.perfil === 'Consulta'));
+    ERP.perfil = P ? P.nombre : (ERP.uid && asig[ERP.uid]) || (ERP.canEdit ? 'Administrador' : 'Consulta');
+    if (P && !ERP.permisosPuestos) {
+      ERP.permisosPuestos = true;
+      const fuera = (x, si) => x.toggleAttribute('data-sin-permiso', !!si);
+      document.querySelectorAll('.gs-subtab[data-sub]').forEach((x) => fuera(x, !P.ve(x.dataset.sub)));
+      document.querySelectorAll('.gs-subnav-btn[data-go], .gs-go[data-go]').forEach((x) => { const d = x.dataset.go; fuera(x, modDe(d) ? !P.ve(d) : !!document.querySelector(`[data-panel="${d}"]`) && d !== 'dash' && !seccionesDe(d).length); });
+      document.querySelectorAll('.gs-navgrp').forEach((g) => { const t = g.querySelector('.sp-tab'); fuera(g, !!t && t.dataset.tab !== 'dash' && !seccionesDe(t.dataset.tab).length); });
+      document.querySelectorAll('[data-ve]').forEach((x) => fuera(x, !P.ve(x.dataset.ve)));
+      // si la sección abierta no corresponde al perfil (por ejemplo, un enlace guardado), se va a una permitida
+      if (ERP.nav.mod !== 'dash' && !(ERP.nav.sub && P.ve(ERP.nav.sub))) ERP.abrir(ERP.nav.mod, null, true);
+    }
+    document.querySelectorAll('form.gs-form[data-ds], .gs-solo-form').forEach((f) => setH(f, !ERP.puedeEditar(f.dataset.ds)));
     document.querySelectorAll('.gs-solo-editor').forEach((x) => setH(x, !ERP.canEdit));
     /* configuración: cargar valores si nadie está editando */
     document.querySelectorAll('form#form-avisos').forEach((form) => {
@@ -960,7 +970,7 @@ dash.draw('migas', (nav) => {
   let ocultas = [];
   window.addEventListener('beforeprint', () => {
     if (ocultas.length) return;
-    ocultas = [...document.querySelectorAll('[data-panel], [data-subpanel]')].filter((s) => s.hidden);
+    ocultas = [...document.querySelectorAll('[data-panel], [data-subpanel]')].filter((s) => s.hidden && (s.dataset.subpanel ? ERP.ve(s.dataset.subpanel) : s.dataset.panel === 'dash' || seccionesDe(s.dataset.panel).length));
     ocultas.forEach((s) => { s.hidden = false; });
   });
   window.addEventListener('afterprint', () => { ocultas.forEach((s) => { s.hidden = true; }); ocultas = []; });

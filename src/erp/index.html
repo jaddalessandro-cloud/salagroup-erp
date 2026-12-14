@@ -43,14 +43,14 @@
 </div>
 <section id="dash" data-panel="dash">
 <header class="gs-head"><h1 id="titulo">Resumen · <span class="r-unidad-tit" data-draw="unidad_corta">Grupo Sala</span></h1></header>
-<div class="su-periodo"><h2>Resultados del período</h2><p class="sp-note">Del <b data-draw="lbl_desde">—</b> al <b data-draw="lbl_hasta">—</b> · <button type="button" class="su-link gs-go" data-go="fin-resultados">Ver el detalle y cambiar las fechas</button></p></div>
-<div class="sp-tiles gs-tiles4" id="kpis-dash">
+<div class="su-periodo" data-ve="dash-resultados"><h2>Resultados del período</h2><p class="sp-note">Del <b data-draw="lbl_desde">—</b> al <b data-draw="lbl_hasta">—</b> · <button type="button" class="su-link gs-go" data-go="fin-resultados">Ver el detalle y cambiar las fechas</button></p></div>
+<div class="sp-tiles gs-tiles4" id="kpis-dash" data-ve="dash-resultados">
 <div class="sp-card sp-tile"><p class="k">Ventas netas · período</p><p class="v" data-draw="ek" data-source="pl_empresas_rangos" data-empresa="sel" data-field="ventas_netas" data-fmt="m">—</p><p class="s"><span data-draw="ek" data-source="pl_empresas_rangos" data-empresa="sel" data-field="meses_con_datos" data-fmt="n">—</span> meses con datos</p></div>
 <div class="sp-card sp-tile"><p class="k">EBITDA · período</p><p class="v" data-draw="ek" data-source="pl_empresas_rangos" data-empresa="sel" data-field="ebitda" data-fmt="m" data-signo="1">—</p><p class="s"><span data-draw="ek" data-source="pl_empresas_rangos" data-empresa="sel" data-field="pct_ebitda" data-fmt="p">—</span> de las ventas</p></div>
 <div class="sp-card sp-tile"><p class="k">Resultado neto · período</p><p class="v" data-draw="ek" data-source="pl_empresas_rangos" data-empresa="sel" data-field="resultado_neto" data-fmt="m" data-signo="1">—</p><p class="s"><span data-draw="ek" data-source="pl_empresas_rangos" data-empresa="sel" data-field="pct_resultado_neto" data-fmt="p">—</span> de las ventas</p></div>
 <div class="sp-card sp-tile"><p class="k">Deuda bancaria · <span data-draw="empresa_corta">—</span></p><p class="v" data-draw="dr" data-source="deuda_resumen" data-empresa="sel" data-field="deuda_total" data-fmt="m">—</p><p class="s"><span data-draw="dr" data-source="deuda_resumen" data-empresa="sel" data-field="uso" data-fmt="p">—</span> de la calificación usada</p></div>
 </div>
-<p class="sp-note su-pie">Pesos corrientes, ventas netas de IVA. Facturado hasta septiembre 2026 (Shell: octubre estimado).</p>
+<p class="sp-note su-pie" data-ve="dash-resultados">Pesos corrientes, ventas netas de IVA. Facturado hasta septiembre 2026 (Shell: octubre estimado).</p>
 </section>
 <section id="fin" data-panel="fin" hidden>
 <header class="gs-head"><h1>Finanzas</h1></header>
@@ -596,7 +596,7 @@
 <div class="sp-card" id="cal-dia-card">
 <h3>Movimientos del <span data-draw="cal_dia_tit">—</span></h3>
 <ul class="gs-dia-lista" data-draw="cal_dia" data-source="cheques_todos"></ul>
-<button type="button" class="gs-btn gs-solo-form" id="cal-planificar">Planificar un cheque para este día</button>
+<button type="button" class="gs-btn gs-solo-form" id="cal-planificar" data-ds="cheques_reg">Planificar un cheque para este día</button>
 </div>
 <div class="sp-card" id="cal-resumen">
 <h3>Resumen del mes</h3>

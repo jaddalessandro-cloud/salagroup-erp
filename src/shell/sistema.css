@@ -257,3 +257,14 @@ td.pm-dif { font-weight: 700; color: var(--su-mal, #B42318); }
 #ag-lista-card h3 { margin-top: 0; }
 td.pm-det { max-width: 190px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 #ag-lista-card td:nth-child(3) { max-width: 300px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+
+/* ---------- etapa 4 · permisos por perfil ---------- */
+/* lo que no corresponde al perfil no se muestra (el servidor tampoco entrega esos datos) */
+[data-sin-permiso] { display: none !important; }
+.us-permisos th, .us-permisos td { white-space: nowrap; }
+.us-permisos tbody th { font-weight: 600; text-align: left; }
+.us-permisos tr.us-mio th, .us-permisos tr.us-mio td { background: color-mix(in srgb, #4FB3E8 8%, transparent); }
+.us-perm { display: inline-block; min-width: 3.4em; padding: 2px 8px; border-radius: 999px; font-size: 12px; font-weight: 700; text-align: center; }
+.us-perm.ed { background: color-mix(in srgb, #1F9D62 16%, #fff); color: #14532D; }
+.us-perm.le { background: color-mix(in srgb, #4FB3E8 14%, #fff); color: #0B1F3A; }
+.us-perm.no { color: #6B7682; font-weight: 400; }

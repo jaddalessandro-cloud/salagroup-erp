@@ -17,6 +17,7 @@ import { onSchedule } from 'firebase-functions/v2/scheduler';
 import { logger } from 'firebase-functions';
 import { randomInt } from 'node:crypto';
 import { DOMINIO, PERFILES, normalizarUsuario, errorUsuario, validarClave, claveProvisoria, perfilNombre } from './lib/reglas.js';
+import { editaArea } from './lib/permisos.js';
 import { recorrerCarpeta, partirFilas } from './lib/drive.js';
 import { leerPlanesDePago, leerSituacion, leerCheques, leerListaTerceros, claveNombre, repartirTerceros } from './lib/planillas.js';
 import { leerComprobante, TIPOS_ADMITIDOS, MODELO } from './lib/lectura.js';
@@ -335,7 +336,8 @@ export const guardarClaveIA = onCall(async (req) => {
 
 export const leerImagen = onCall({ timeoutSeconds: 180, memory: '512MiB' }, async (req) => {
   const a = exigirSesion(req);
-  if (!['admin', 'gerencia'].includes(a.token.role) || a.token.temp === true) throw new HttpsError('permission-denied', 'Tu perfil no puede cargar comprobantes.');
+  // la lectura completa formularios de pagos, cobros y cheques: la usa quien puede cargarlos
+  if (!editaArea(a.token.role, 'pagos') || a.token.temp === true) throw new HttpsError('permission-denied', 'Tu perfil no puede cargar comprobantes.');
   const { datos, tipo, destino } = req.data || {};
   if (!TIPOS_ADMITIDOS.includes(tipo)) throw new HttpsError('invalid-argument', 'Formato no admitido: subí una foto (JPG, PNG, WEBP) o un PDF.');
   if (typeof datos !== 'string' || !datos || datos.length > 8 * 1024 * 1024) throw new HttpsError('invalid-argument', 'El archivo está vacío o supera el tamaño permitido.');

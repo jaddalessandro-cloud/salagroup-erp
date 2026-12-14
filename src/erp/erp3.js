@@ -185,11 +185,11 @@
       if (c.pagado > 0) t.appendChild(el('span', 'gs-plc-pago', `Pagado el ${ff(c.fecha_pago)}: cuota ${$(c.pagado)}${c.intereses ? ` + intereses ${$(c.intereses)} = ${$(c.total_pagado)}` : ' (sin intereses)'}${c.medio ? ` · ${c.medio}` : ''}${c.operacion ? ` · op. ${c.operacion}` : ''}${c.saldo > 0 ? ` · saldo ${$(c.saldo)}` : ''}`));
       const st = el('span', `gs-st ${c.color}`, c.estado.toUpperCase());
       li.append(el('span', `gs-dot ${c.color}`), t, st);
-      if (ERP.puedeEditar()) {
+      if (ERP.puedeEditar('plan_cuotas')) {
         if (c.saldo > 0) { const b = el('button', 'gs-act gs-act-estado', c.pagado > 0 ? 'Completar pago' : 'Registrar pago'); b.type = 'button'; b.onclick = () => { abierta = abierta === c.id ? null : c.id; dash.draw('plcal_dia'); }; li.appendChild(b); }
         if (c.pagado > 0) { const b = el('button', 'gs-act', 'Volver a pendiente'); b.type = 'button'; b.onclick = async () => { if (!b.dataset.ok) { b.dataset.ok = '1'; b.textContent = '¿Seguro? Confirmar'; b.classList.add('gs-act-warn'); return; } b.disabled = true; try { await guardar(c, null); } catch (e) { b.textContent = ERP.motivo(e); } }; li.appendChild(b); }
       }
-      if (abierta === c.id && c.saldo > 0 && ERP.puedeEditar()) li.appendChild(formPago(c));
+      if (abierta === c.id && c.saldo > 0 && ERP.puedeEditar('plan_cuotas')) li.appendChild(formPago(c));
       return li;
     }));
   });

@@ -14,12 +14,18 @@
 <div class="gs-fields">
 <label>Usuario<input name="usuario" required maxlength="30" pattern="[a-z0-9][a-z0-9._\-]{2,29}" autocomplete="off" autocapitalize="none" spellcheck="false" placeholder="ej.: mperez"></label>
 <label>Nombre<input name="nombre" required maxlength="80" placeholder="Nombre y apellido"></label>
-<label>Perfil<select class="dash-select" name="perfil"><option value="gerencia">Gerencia</option><option value="admin">Administrador</option><option value="consulta">Consulta</option></select></label>
+<label>Perfil<select class="dash-select" name="perfil"><optgroup label="Ven todas las áreas"><option value="gerencia">Gerencia</option><option value="admin">Administrador</option><option value="consulta">Consulta</option></optgroup><optgroup label="Por área"><option value="administracion">Administración</option><option value="finanzas">Finanzas</option><option value="tesoreria">Tesorería</option><option value="rrhh">Recursos Humanos</option><option value="operaciones">Operaciones</option><option value="comercial">Comercial</option></optgroup></select></label>
 </div>
 <button type="submit" class="gs-btn">Crear usuario</button>
 <p class="us-msg" id="us-nuevo-msg" role="status" hidden></p>
 </form>
-<p class="sp-note">Los permisos se controlan en el servidor y en la base de datos, no solo en la pantalla. <b>Administrador</b>: todo, incluidos usuarios, configuración e importación de datos. <b>Gerencia</b>: ve todo y da de alta, modifica y da de baja registros; no administra usuarios ni configuración. <b>Consulta</b>: solo lectura. Las contraseñas se guardan cifradas por Firebase Authentication; nadie, ni siquiera un Administrador, puede verlas.</p>
+<p class="sp-note">Los permisos se controlan en el servidor y en la base de datos, no solo en la pantalla. <b>Administrador</b>: todo, incluidos usuarios, configuración e importación de datos. <b>Gerencia</b>: ve todo y da de alta, modifica y da de baja registros; no administra usuarios ni configuración. <b>Consulta</b>: solo lectura. Los <b>perfiles por área</b> (Administración, Finanzas, Tesorería, Recursos Humanos, Operaciones y Comercial) ven y cargan solo lo que indica la tabla de abajo. Las contraseñas se guardan cifradas por Firebase Authentication; nadie, ni siquiera un Administrador, puede verlas.</p>
+
+<h2>Qué puede cada perfil</h2>
+<div class="sp-card sp-tw">
+<table class="sp-table gs-left us-permisos" id="us-permisos"></table>
+<p class="sp-note"><b>Carga</b>: ve los datos del área y además da de alta y modifica. <b>Ve</b>: solo consulta. <b>—</b>: el servidor no le entrega esos datos, así que tampoco aparecen en los menús, los indicadores ni los avisos. Los resultados y los documentos de Drive llegan de planillas y carpetas: se consultan, no se cargan desde acá. Una sección que combina varias áreas (por ejemplo, la posición financiera) solo se muestra a quien ve todas. Borrar comprobantes, administrar usuarios, la configuración y la importación de datos siguen siendo exclusivos de Administrador. Un cambio de perfil rige desde el próximo ingreso de la persona (como máximo, una hora después).</p>
+</div>
 
 <h2>Google Drive · carpeta ESTACIONES</h2>
 <div class="sp-card">

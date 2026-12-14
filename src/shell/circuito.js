@@ -161,7 +161,7 @@ export function montarCircuito() {
 
   /* botones en las filas de Facturación, Órdenes de compra y marca en Cuentas corrientes */
   const poner = () => {
-    const puede = E.puedeEditar && E.puedeEditar();
+    const puede = E.puedeEditar && E.puedeEditar('pagos_prov') && E.puedeEditar('facturas');
     if (puede) document.querySelectorAll('tbody[data-ds="facturas"] tr[data-key]').forEach((tr) => {
       const ta = tr.querySelector('td.gs-acciones'); if (!ta) return;
       const r = filas('facturas').find((x) => x.id === decodeURIComponent(tr.dataset.key));

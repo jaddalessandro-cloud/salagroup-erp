@@ -344,7 +344,7 @@ dash.draw('plan_ficha', (div) => {
     const sit = saldo <= 0 ? ['verde', 'PAGADA'] : c.vence < h2() ? ['rojo', 'VENCIDA'] : window.ERP_DIAS(h2(), c.vence) <= 7 ? ['amarillo', 'POR VENCER'] : n2(c.pagado) > 0 ? ['naranja', 'PAGO PARCIAL'] : ['azul', 'PROGRAMADA'];
     const acc = e2('td', 'gs-acciones');
     const msg = e2('span', 'gs-pop-err');
-    if (saldo > 0 && E2.puedeEditar()) {
+    if (saldo > 0 && E2.puedeEditar('pagos_prov')) {
       const imp = e2('input'); imp.type = 'number'; imp.min = '0'; imp.step = '0.01'; imp.value = String(Math.round(saldo * 100) / 100); imp.className = 'gs-inp-s'; imp.setAttribute('aria-label', 'Importe a pagar');
       const pagar = e2('button', 'gs-act', 'Registrar pago'); pagar.type = 'button';
       pagar.onclick = () => { const v = n2(imp.value); if (v <= 0) return; const nuevas = cu.map((x, j) => (j === i ? { ...x, pagado: Math.round((n2(x.pagado) + v) * 100) / 100, fecha_pago: h2() } : x)); guardar(nuevas, `Pago cuota ${c.n}: ${window.SP.$(v)}`, msg); };
@@ -550,7 +550,7 @@ dash.draw('tb_conc', (tb) => {
     const tr = e2('tr'); tr.dataset.key = encodeURIComponent(r.id);
     const st = e2('td'); st.appendChild(e2('span', `gs-st ${COL_CONC[r.estado] || 'gris'}`, r.estado.toUpperCase()));
     const acc = e2('td', 'gs-acciones');
-    if (E2.puedeEditar()) {
+    if (E2.puedeEditar('conciliacion')) {
       const obs = e2('input'); obs.className = 'gs-inp-s'; obs.placeholder = 'Observación'; obs.value = r.obs || '';
       const ok = e2('button', 'gs-act', 'Conciliar'); ok.type = 'button';
       const pe = e2('button', 'gs-act', 'Pendiente'); pe.type = 'button';
@@ -780,7 +780,7 @@ dash.calc('kpis', {
 });
 dash.draw('kpi_area', (div) => {
   const area = div.dataset.area;
-  const rows = rows2('kpis').filter((r) => r.area === area);
+  const rows = rows2('kpis').filter((r) => r.area === area && E2.ve(r.ir)); // solo indicadores de secciones que el perfil ve
   if (!rows.length) { div.replaceChildren(e2('p', 'gs-vacio', dash.data('kpis').status === 'ok' ? 'Sin indicadores.' : '—')); return; }
   div.replaceChildren(...rows.map((r, i) => {
     const c = e2('button', `sp-card sp-tile gs-kpi k-${r.color}`); c.type = 'button';
@@ -1109,7 +1109,7 @@ dash.draw('tb_oc_saldos', (tb) => {
     const tr = e2('tr'); tr.dataset.key = encodeURIComponent(r.id);
     const st = e2('td'); let col = COL_OC[r.estado] || 'gris'; if (r.estado === 'Pendiente de pago' && r.vence && window.ERP_DIAS(h2(), r.vence) <= 7) col = 'amarillo'; st.appendChild(e2('span', `gs-st ${col}`, r.estado.toUpperCase()));
     const acc = e2('td', 'gs-acciones');
-    if (r.saldo > 0 && r.estado !== 'Anulada' && E2.puedeEditar()) { const b = e2('button', 'gs-act', 'Registrar pago'); b.type = 'button'; b.onclick = () => document.querySelectorAll('#form-pago').forEach((f) => { const s = f.elements.namedItem('oc_id'); if (s) s.value = r.id; const i = f.elements.namedItem('importe'); if (i) i.value = String(r.saldo); const fe = f.elements.namedItem('fecha'); if (fe && !fe.value) fe.value = h2(); f.scrollIntoView({ behavior: 'smooth', block: 'start' }); }); acc.appendChild(b); }
+    if (r.saldo > 0 && r.estado !== 'Anulada' && E2.puedeEditar('pagos_prov')) { const b = e2('button', 'gs-act', 'Registrar pago'); b.type = 'button'; b.onclick = () => document.querySelectorAll('#form-pago').forEach((f) => { const s = f.elements.namedItem('oc_id'); if (s) s.value = r.id; const i = f.elements.namedItem('importe'); if (i) i.value = String(r.saldo); const fe = f.elements.namedItem('fecha'); if (fe && !fe.value) fe.value = h2(); f.scrollIntoView({ behavior: 'smooth', block: 'start' }); }); acc.appendChild(b); }
     tr.append(e2('td', null, r.numero), e2('td', null, r.proveedor), e2('td', null, r.estacion), e2('td', 'gs-num', `${r.moneda === 'USD' ? 'US' : ''}${window.SP.$(r.monto)}`), e2('td', 'gs-num', window.SP.$(r.pagado)), e2('td', 'gs-num', window.SP.$(r.saldo)), e2('td', null, f2(r.vence)), e2('td', 'gs-num', String(r.pagos)), st, acc);
     return tr;
   }));
