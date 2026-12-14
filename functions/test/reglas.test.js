@@ -149,3 +149,42 @@ test('lista de clientes en Excel', async () => {
   const r2 = await leerListaTerceros(await wb2.xlsx.writeBuffer());
   assert.deepEqual(r2, [{ razon_social: 'Acme SA', cuit: '30-11111111-1', telefono: '221 555' }]);
 });
+
+test('nombres iguales aunque cambie el orden o los puntos de la sociedad', async () => {
+  const { claveNombre } = await import('../lib/planillas.js');
+  assert.equal(claveNombre('Barragán Abel'), claveNombre('ABEL BARRAGAN'));
+  assert.equal(claveNombre('ACME S.A.'), claveNombre('Acme SA'));
+  assert.equal(claveNombre('Transportes Sur S. R. L.'), claveNombre('TRANSPORTES SUR SRL'));
+  assert.equal(claveNombre('Campo S.A.S.'), claveNombre('Campo SAS'));
+  assert.notEqual(claveNombre('Acme SA'), claveNombre('Acme SRL'));
+  assert.notEqual(claveNombre('S. Alvarez'), claveNombre('Alvarez SA'));
+});
+
+test('carga desde Excel: completa los datos de contacto vacíos sin pisar los cargados', async () => {
+  const { repartirTerceros } = await import('../lib/planillas.js');
+  const existentes = [
+    { id: 'CLI-SHELL-001', razon_social: 'PEREZ JUAN', estacion: 'Shell', telefono: '', email: 'jp@correo.com' },
+    { id: 'CLI-SHELL-002', razon_social: 'Acme SA', estacion: 'Shell', telefono: '221 555-0000', cuit: '30111111111' },
+    { id: 'CLI-YPF-001', razon_social: 'Gómez Ana', estacion: 'YPF' },
+    { id: 'CLI-SHELL-003', razon_social: 'Sin Datos SRL', estacion: 'Shell' },
+  ];
+  const lista = [
+    { razon_social: 'Juan Pérez', telefono: '221 400', email: 'otro@correo.com' },
+    { razon_social: 'ACME S.A.', telefono: '(221) 555 0000', cuit: '30-11111111-1', domicilio: 'Calle 1' },
+    { razon_social: 'Gómez Ana', telefono: '221 777' },
+    { razon_social: 'Sin Datos SRL' },
+    { razon_social: 'Nuevo Cliente', telefono: '221 999' },
+  ];
+  const r = repartirTerceros(existentes, lista, 'Shell');
+  // Gómez Ana es de YPF: para Shell es un alta, igual que antes
+  assert.deepEqual(r.nuevos.map((x) => x.razon_social), ['Gómez Ana', 'Nuevo Cliente']);
+  assert.deepEqual(r.cambios, [
+    { id: 'CLI-SHELL-001', datos: { telefono: '221 400' } },
+    { id: 'CLI-SHELL-002', datos: { domicilio: 'Calle 1' } },
+  ]);
+  assert.equal(r.distintos, 1); // el correo de Pérez difiere; el teléfono y el CUIT de Acme son el mismo dato escrito distinto
+  // cargando como Grupo se completan los de todas las estaciones y no hay altas repetidas
+  const g = repartirTerceros(existentes, lista, 'Grupo');
+  assert.deepEqual(g.nuevos.map((x) => x.razon_social), ['Nuevo Cliente']);
+  assert.deepEqual(g.cambios.map((c) => c.id), ['CLI-SHELL-001', 'CLI-SHELL-002', 'CLI-YPF-001']);
+});

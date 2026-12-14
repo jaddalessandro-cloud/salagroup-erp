@@ -164,7 +164,9 @@ export const leerCheques = async (buffer) => {
  * encabezados (razón social / cliente / nombre, CUIT, teléfono, email, domicilio, contacto, observaciones).
  */
 const sinTildes = (s) => String(s || '').normalize('NFD').replace(/[̀-ͯ]/g, '').toUpperCase();
-export const claveNombre = (s) => sinTildes(s).replace(/[^A-Z0-9 ]+/g, ' ').split(/\s+/).filter(Boolean).sort().join(' ');
+// «S.A.», «S. R. L.», «S.A.S.», «S.H.» y «S.C.» valen lo mismo que escritos sin puntos
+const sinPuntosSocietarios = (t) => t.replace(/\bS\.\s?(A\.\s?S|R\.\s?L|A|H|C)\.?(?=\s|$)/g, (m) => m.replace(/[.\s]/g, ''));
+export const claveNombre = (s) => sinPuntosSocietarios(sinTildes(s)).replace(/[^A-Z0-9 ]+/g, ' ').split(/\s+/).filter(Boolean).sort().join(' ');
 export const leerListaTerceros = async (buffer) => {
   const wb = new ExcelJS.Workbook();
   await wb.xlsx.load(buffer);
@@ -194,4 +196,41 @@ export const leerListaTerceros = async (buffer) => {
     out.push(r);
   });
   return out;
+};
+
+/**
+ * Reparte la lista leída del Excel contra lo ya cargado: los nombres que no existen son altas; a los que
+ * ya existen se les completan solo los datos de contacto que están vacíos (nunca se pisa un dato cargado).
+ * Devuelve { nuevos, cambios: [{ id, datos }], distintos } — «distintos» cuenta los registros donde el
+ * Excel trae un dato diferente del cargado, que queda como estaba.
+ */
+export const CAMPOS_CONTACTO = ['cuit', 'telefono', 'email', 'contacto', 'domicilio'];
+const igualDato = (k, a, b) => {
+  const n = (x) => (k === 'cuit' || k === 'telefono' ? String(x).replace(/\D+/g, '') || String(x).trim() : sinTildes(x).replace(/\s+/g, ' ').trim());
+  return n(a) === n(b);
+};
+const vacio = (x) => x === undefined || x === null || String(x).trim() === '';
+export const repartirTerceros = (existentes, lista, estacion) => {
+  const porNombre = new Map();
+  existentes.filter((r) => !r.estacion || r.estacion === estacion || estacion === 'Grupo').forEach((r) => {
+    const k = claveNombre(r.razon_social); if (!k) return;
+    if (!porNombre.has(k)) porNombre.set(k, []);
+    porNombre.get(k).push(r);
+  });
+  const nuevos = []; const cambios = []; let distintos = 0;
+  lista.forEach((fila) => {
+    const ya = porNombre.get(claveNombre(fila.razon_social));
+    if (!ya) { nuevos.push(fila); return; }
+    ya.forEach((r) => {
+      const datos = {}; let difiere = false;
+      CAMPOS_CONTACTO.forEach((k) => {
+        if (vacio(fila[k])) return;
+        if (vacio(r[k])) datos[k] = fila[k];
+        else if (!igualDato(k, r[k], fila[k])) difiere = true;
+      });
+      if (Object.keys(datos).length) cambios.push({ id: r.id, datos });
+      if (difiere) distintos += 1;
+    });
+  });
+  return { nuevos, cambios, distintos };
 };

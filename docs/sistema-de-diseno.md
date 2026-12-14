@@ -100,3 +100,21 @@ Comercial → Clientes pasa de ser un padrón a una cartera para trabajar todos 
 - Campos nuevos en `data/erp/clientes`: `ultimo_contacto`, `ultimo_contacto_tipo`, `proximo_contacto`, `proximo_motivo`
   y `tipo` dentro de cada nota. No hay migración: los clientes existentes aparecen sin seguimiento hasta la primera gestión.
 - `ERP.abrir` toma el módulo de la sección pedida, así un acceso viejo no abre el módulo equivocado.
+
+## Carga de clientes y proveedores desde Excel · completar datos (diciembre 2026)
+
+- **Qué cambió.** La carga desde Excel (Comercial → Clientes, Administración → Proveedores y Configuración) ya no
+  saltea por completo los nombres que existen: a esos registros les completa **CUIT, teléfono, correo, contacto
+  y domicilio** cuando la planilla los trae y en el sistema están vacíos.
+- **Qué no hace.** Nunca reemplaza un dato ya cargado. Si la planilla trae un dato distinto del que está en el
+  sistema, queda el del sistema y el resultado lo informa («En N la planilla trae un dato distinto…»). No toca
+  observaciones, notas, gestiones, seguimiento ni condiciones comerciales.
+- **A quién alcanza.** La misma regla de siempre: cargando para una estación, los registros de esa estación (o sin
+  estación); cargando como Grupo, los de todas.
+- **Nombres iguales.** Además del orden de las palabras y las tildes, ahora «S.A.», «S. R. L.», «S.A.S.», «S.H.» y
+  «S.C.» valen igual que escritos sin puntos, para que «ACME S.A.» no se cargue como otro cliente distinto de «Acme SA».
+- **Rastro.** Cada registro completado queda con la fecha y el Administrador que hizo la carga, y la auditoría
+  guarda qué campos cambiaron. Sigue siendo una función solo para Administrador, aplicada en el servidor.
+- **Código.** `repartirTerceros` y `claveNombre` en `functions/lib/planillas.js`; `importarTerceros` en
+  `functions/index.js`; mensajes en `src/shell/paneles.js`. Pruebas en `functions/test/reglas.test.js`.
+

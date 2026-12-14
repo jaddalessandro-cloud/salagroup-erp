@@ -20,6 +20,14 @@ const msg = (sel, txt, tipo) => {
   e.replaceChildren(...String(txt || '').split(/(https:\/\/\S+)/).filter(Boolean).map((p) => { if (!/^https:\/\//.test(p)) return document.createTextNode(p); const a = document.createElement('a'); a.href = p.replace(/[).,]+$/, ''); a.target = '_blank'; a.rel = 'noopener'; a.textContent = 'abrir enlace'; return a; }));
   e.className = `us-msg ${tipo || ''}`; e.hidden = !txt;
 };
+/* resultado de la carga desde Excel, en una frase por cada cosa que pasó */
+const resumenCarga = (r, que, est) => {
+  const comp = r.completados || 0; const igual = Math.max(0, (r.repetidos || 0) - comp); const dist = r.distintos || 0;
+  return [`Listo: ${r.cargados} ${que} nuevos de ${est}.`,
+    comp ? `Se completaron datos de contacto en ${comp} que ya ${comp === 1 ? 'estaba cargado' : 'estaban cargados'}.` : '',
+    igual ? `${igual} ya ${igual === 1 ? 'estaba cargado y quedó' : 'estaban cargados y quedaron'} igual.` : '',
+    dist ? `En ${dist} la planilla trae un dato distinto del cargado: quedó el que ya estaba.` : ''].filter(Boolean).join(' ');
+};
 const textoError = (e) => (e && e.message ? e.message.replace(/^Firebase(Error)?:\s*/, '').replace(/\s*\[\d+\]$/, '') : 'No se pudo completar la operación.');
 
 export function montarPaneles(ctx, datos, user, role, acciones) {
@@ -185,7 +193,7 @@ export function montarPaneles(ctx, datos, user, role, acciones) {
       const col = f.elements.namedItem('coleccion').value; const est = f.elements.namedItem('estacion').value;
       const r = await ctx.llamar('importarTerceros')({ datos: btoa(bin), coleccion: col, estacion: est, archivo: archivo.name });
       const que = col === 'clientes' ? 'clientes' : 'proveedores';
-      msg('#ter-msg', `Listo: ${r.cargados} ${que} nuevos de ${est}${r.repetidos ? ` (${r.repetidos} ya estaban cargados)` : ''}. Los ves en Administración → ${col === 'clientes' ? 'Clientes' : 'Proveedores'}, con la estación ${est} o Grupo elegida arriba.`, 'ok');
+      msg('#ter-msg', `${resumenCarga(r, que, est)} Los ves en ${col === 'clientes' ? 'Comercial → Clientes' : 'Administración → Proveedores'}, con la estación ${est} o Grupo elegida arriba.`, 'ok');
       f.reset();
     } catch (e) { msg('#ter-msg', textoError(e), 'err'); } finally { b.disabled = false; }
   }));
@@ -200,7 +208,7 @@ export function montarPaneles(ctx, datos, user, role, acciones) {
     const btn = el('button', 'gs-btn', `Cargar ${col} desde Excel`); btn.type = 'button';
     const est = el('label', null, 'Estación '); est.append(sel);
     const m = el('p', 'us-msg'); m.style.display = 'none';
-    const ayuda = el('span', 'sp-note', ' Subí la planilla (.xlsx) con la lista de nombres; no repite los que ya están cargados.');
+    const ayuda = el('span', 'sp-note', ' Subí la planilla (.xlsx). Carga los nombres nuevos y, a los que ya están, les completa teléfono, correo, CUIT, contacto y domicilio si los tenían vacíos. No pisa datos ya cargados.');
     barra.append(btn, ' ', est, ayuda, inp, m);
     form.before(barra);
     const decir = (t, cls) => { m.style.display = ''; m.className = `us-msg${cls ? ` ${cls}` : ''}`; m.textContent = t; };
@@ -213,7 +221,7 @@ export function montarPaneles(ctx, datos, user, role, acciones) {
         const bytes = new Uint8Array(await archivo.arrayBuffer()); let bin = '';
         for (let i = 0; i < bytes.length; i += 0x8000) bin += String.fromCharCode(...bytes.subarray(i, i + 0x8000));
         const r = await ctx.llamar('importarTerceros')({ datos: btoa(bin), coleccion: col, estacion: sel.value, archivo: archivo.name });
-        decir(`Listo: ${r.cargados} ${col} nuevos de ${sel.value}${r.repetidos ? ` (${r.repetidos} ya estaban cargados)` : ''}.`, 'ok');
+        decir(resumenCarga(r, col, sel.value), 'ok');
       } catch (e) { decir(textoError(e), 'err'); } finally { btn.disabled = false; }
     });
   });
