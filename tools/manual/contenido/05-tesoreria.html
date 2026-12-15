@@ -1,89 +1,188 @@
-<h1>Tesorería</h1>
-<p class="baj">Con cuánta plata se cuenta hoy y cuánta va a haber: posición financiera, flujo de fondos, calendario de vencimientos, cheques, caja, bancos y conciliaciones.</p>
+<h1>Tesorería y Caja</h1>
+<p class="baj">Tesorería muestra la posición financiera con el diseño de GSala Finanzas: dashboard, bancos, préstamos, acuerdos, valores negociados, cheques y calendario. Caja es el menú de las cargas diarias: ventas por turno, movimientos de caja, saldos bancarios y extractos.</p>
 
 <aside class="perfil">
-<p><strong>Quién ve y quién carga en Tesorería</strong></p>
+<p><strong>Quién ve y quién carga</strong></p>
 <ul>
+  <li><strong>Préstamos, acuerdos y valores negociados:</strong> cargan Administrador, Gerencia y Finanzas. Consulta, Administración y Tesorería solo los ven.</li>
+  <li><strong>Cheques:</strong> cargan Administrador, Gerencia, Administración, Finanzas y Tesorería. Consulta solo los ve.</li>
   <li><strong>Caja y bancos</strong> (movimientos de caja, saldos, extractos y conciliación): cargan Administrador, Gerencia y Tesorería. Consulta, Administración y Finanzas solo los ven.</li>
   <li><strong>Ventas por turno</strong> (cantidad y precio de cada combustible): cargan Administrador, Gerencia, Tesorería y Operaciones. Comercial y Consulta solo las ven.</li>
-  <li><strong>Cheques:</strong> cargan Administrador, Gerencia, Administración, Finanzas y Tesorería. Consulta solo los ve.</li>
-  <li><strong>Posición y flujo</strong> combina caja, bancos, cheques, deudas, pagos y cobros: se muestra a quienes pueden ver todas esas áreas.</li>
+  <li><strong>El Dashboard</strong> combina caja, bancos, cheques, deudas, pagos y cobros: se muestra a quienes pueden ver todas esas áreas.</li>
 </ul>
 </aside>
 
-<h2>Tablero de Tesorería</h2>
-<fig src="05-tablero" class="w85">Tablero de Tesorería.</fig>
+<h2>Dos menús: Tesorería para mirar, Caja para cargar</h2>
 <table>
-  <thead><tr><th style="width:36%">Indicador</th><th>Qué significa</th></tr></thead>
+  <thead><tr><th style="width:22%">Menú</th><th>Secciones</th></tr></thead>
   <tbody>
-    <tr><td><strong>Saldos bancarios</strong></td><td>La suma del último saldo cargado de cada cuenta, y cuántas cuentas hay.</td></tr>
-    <tr><td><strong>Caja disponible</strong></td><td>El efectivo en las cajas de las estaciones.</td></tr>
-    <tr><td><strong>Disponibilidad neta</strong></td><td>Caja + bancos + cheques en cartera + cobros pendientes − cheques emitidos − pagos pendientes.</td></tr>
-    <tr><td><strong>Cheques pendientes de débito</strong></td><td>Los cheques emitidos que todavía no pasaron por el banco. Avisa cuántos vencieron sin que se confirme el débito.</td></tr>
-    <tr><td><strong>Movimientos de extracto sin conciliar</strong></td><td>Los renglones de los extractos importados que todavía no tienen su registro en el sistema.</td></tr>
+    <tr><td><strong>Tesorería</strong></td><td>Dashboard · Bancos y cuentas · Préstamos · Acuerdos · Valores negociados · Cheques · Calendario. Es la misma organización que tenía GSala Finanzas.</td></tr>
+    <tr><td><strong>Caja</strong></td><td>Ventas por turno · Movimientos de caja · Saldos bancarios · Extractos y conciliación. Solo cargas: lo de todos los días.</td></tr>
   </tbody>
 </table>
-<p>Cada indicador es un botón: al tocarlo se abre la sección con el detalle.</p>
+<p>Lo que se carga en Caja se ve enseguida en Tesorería: el saldo de caja y los saldos bancarios forman el dinero propio disponible del Dashboard y la lista de cuentas de <samp>Bancos y cuentas</samp>.</p>
 
-<h2>Posición financiera</h2>
-<p><samp>Tesorería › Posición y flujo</samp> tiene dos partes. La primera, <strong>Posición financiera</strong>, es la foto de hoy.</p>
+<h2>Tesorería › Dashboard</h2>
+<p>La posición financiera de la unidad elegida arriba (Grupo, Shell, YPF, Alvemem, Tolosa u Olmos), en una sola pantalla.</p>
+<fig src="05-dashboard" class="w85">Dashboard de Tesorería: deuda bancaria total, categorías, pendientes, alertas y vencimientos.</fig>
+<table>
+  <thead><tr><th style="width:32%">Bloque</th><th>Qué muestra</th></tr></thead>
+  <tbody>
+    <tr><td><strong>Deuda bancaria total</strong> (recuadro oscuro)</td><td>Préstamos (saldo de capital) + acuerdos usados + valores negociados usados, cuánto representa de lo calificado y la capacidad libre. La barra separa cada parte.</td></tr>
+    <tr><td><strong>Dinero propio disponible</strong></td><td>Caja + último saldo de cada cuenta bancaria.</td></tr>
+    <tr><td><strong>Crédito no utilizado</strong></td><td>Lo que queda libre de los acuerdos y de las líneas de valores. No es dinero propio.</td></tr>
+    <tr><td><strong>Vencen próximos 30 días</strong></td><td>Lo que hay que pagar en 30 días (incluye lo atrasado), con el detalle a 7 y 15 días.</td></tr>
+    <tr><td><strong>Flujo neto proyectado</strong></td><td>Ingresos menos egresos de las próximas 12 semanas, según el flujo de fondos.</td></tr>
+    <tr><td><strong>Préstamos · Acuerdos · Valores negociados</strong></td><td>Lo usado de cada tipo, sobre lo calificado. Cada tarjeta lleva a su sección.</td></tr>
+    <tr><td><strong>Para completar</strong></td><td>Datos que faltan o están estimados: cuotas vencidas sin registrar, préstamos sin condiciones, líneas a confirmar, cuentas sin saldo.</td></tr>
+    <tr><td><strong>Endeudamiento por banco</strong></td><td>Barras de préstamos, acuerdos y valores por banco. La marca vertical es la calificación otorgada.</td></tr>
+    <tr><td><strong>Alertas</strong></td><td>Vencimientos atrasados, acuerdos y líneas cerca del límite o por vencer, cheques rechazados y saldo proyectado negativo.</td></tr>
+    <tr><td><strong>Vencimientos mensuales</strong></td><td>Los próximos 12 meses: capital, interés y cheques y pagos.</td></tr>
+    <tr><td><strong>Proyección de saldo</strong></td><td>El saldo al final de cada período del flujo de fondos. Si baja de cero, avisa cuánto financiamiento haría falta.</td></tr>
+    <tr><td><strong>Deuda por estación</strong></td><td>La deuda de cada estación, sin duplicados.</td></tr>
+    <tr><td><strong>Próximos vencimientos</strong></td><td>Lo que hay que pagar o cobrar en 15 días. <kbd class="b">Registrar pago</kbd> lleva al lugar donde se registra.</td></tr>
+  </tbody>
+</table>
+<aside><p>Todo se calcula con los mismos datos y fórmulas de siempre: el Dashboard no tiene números propios. A diferencia de GSala, no guarda «fotos» de la deuda: la evolución histórica no se muestra.</p></aside>
+<h3>Posición y flujo de fondos en detalle</h3>
+<p>Al pie del Dashboard, <kbd class="b">Posición y flujo de fondos en detalle</kbd> despliega los cuadros completos.</p>
 <fig src="05-posicion" class="w85">Posición financiera.</fig>
 <table>
   <thead><tr><th style="width:36%">Cuadro</th><th>De dónde sale</th></tr></thead>
   <tbody>
-    <tr><td><strong>Efectivo disponible</strong></td><td>Los saldos de caja, según los movimientos cargados en <samp>Tesorería › Caja</samp>.</td></tr>
-    <tr><td><strong>Saldos bancarios</strong></td><td>El saldo más reciente de cada cuenta, cargado en <samp>Bancos y conciliación</samp>.</td></tr>
+    <tr><td><strong>Efectivo disponible</strong></td><td>Los saldos de caja, según los movimientos cargados en <samp>Caja › Movimientos de caja</samp>.</td></tr>
+    <tr><td><strong>Saldos bancarios</strong></td><td>El saldo más reciente de cada cuenta, cargado en <samp>Caja › Saldos bancarios</samp>.</td></tr>
     <tr><td><strong>Cheques en cartera</strong></td><td>Cheques recibidos que todavía no se acreditaron.</td></tr>
     <tr><td><strong>Cheques emitidos pendientes</strong></td><td>Cheques emitidos y entregados que todavía no se debitaron.</td></tr>
-    <tr><td><strong>Deudas financieras</strong></td><td>Préstamos y descubiertos, de <samp>Finanzas › Deudas y financiamiento</samp>.</td></tr>
+    <tr><td><strong>Deudas financieras</strong></td><td>Préstamos y descubiertos, de <samp>Tesorería › Préstamos</samp> y <samp>Acuerdos</samp>.</td></tr>
     <tr><td><strong>Pagos pendientes</strong></td><td>Cuentas por pagar, egresos pendientes y facturas recibidas sin pagar.</td></tr>
     <tr><td><strong>Cobros pendientes</strong></td><td>Cuentas por cobrar y facturas emitidas sin cobrar.</td></tr>
     <tr><td><strong>Compromisos próximos 90 días</strong></td><td>Cheques planificados y cuotas que vencen en los próximos tres meses.</td></tr>
   </tbody>
 </table>
 <p>Al pie, la <strong>Disponibilidad financiera neta</strong> resume todo en una sola cifra, con la fórmula escrita debajo.</p>
-<aside class="ojo"><p>La posición vale lo que valen los datos que la alimentan. Si un cuadro dice <strong>«Sin datos»</strong>, todavía no hay registros que lo respalden. Y si los saldos bancarios tienen varios días, la posición también: la fecha de cada saldo se ve en <samp>Bancos y conciliación</samp>.</p></aside>
+<aside class="ojo"><p>La posición vale lo que valen los datos que la alimentan. Si un cuadro dice <strong>«Sin datos»</strong>, todavía no hay registros que lo respalden. Y si los saldos bancarios tienen varios días, la posición también: la fecha de cada saldo se ve en <samp>Tesorería › Bancos y cuentas</samp>.</p></aside>
 
-<h2>Flujo de fondos</h2>
-<p>La segunda parte, <strong>Flujo de fondos</strong>, proyecta la plata que va a entrar y salir.</p>
 <fig src="05-flujo" class="w85">Flujo de fondos por semana: gráfico y tabla.</fig>
 <ol class="pasos">
-  <li>En <samp>Tesorería › Posición y flujo</samp>, tocá la solapa <kbd class="b">Flujo de fondos</kbd>.</li>
+  <li>En <samp>Tesorería › Dashboard</samp>, abrí <kbd class="b">Posición y flujo de fondos en detalle</kbd>, al pie, y bajá hasta <strong>Flujo de fondos</strong>.</li>
   <li>Elegí cómo agrupar: <kbd class="b">Día (30 días)</kbd> <n>1</n>, <kbd class="b">Semana (13 semanas)</kbd> <n>2</n> o <kbd class="b">Mes (12 meses)</kbd> <n>3</n>.</li>
   <li>En el gráfico, las barras verdes son ingresos, las rojas egresos y la línea azul es el saldo proyectado al final de cada período.</li>
   <li>En la tabla, leé cada renglón de izquierda a derecha: saldo inicial, ingresos y egresos (proyectados y realizados), flujo neto y saldo final proyectado.</li>
 </ol>
 <p>El saldo inicial es la caja más los saldos bancarios cargados. A partir de ahí el flujo suma y resta todo lo que tiene fecha: cheques, cuotas de planes de pago y de préstamos, cuentas por cobrar y por pagar, facturas y egresos.</p>
-<aside class="tip"><p>Un flujo neto en rojo o una línea de saldo que baja de cero avisan con tiempo que en esa semana va a faltar plata. Tocá <samp>Tesorería › Calendario financiero</samp> para ver qué vence esos días.</p></aside>
+<aside class="tip"><p>Un flujo neto en rojo o una línea de saldo que baja de cero avisan con tiempo que en esa semana va a faltar plata. Tocá <samp>Tesorería › Calendario</samp> para ver qué vence esos días.</p></aside>
 
-<h2>Calendario financiero</h2>
-<p><samp>Tesorería › Calendario financiero</samp> junta en un solo calendario todo lo que vence: cheques, cuotas de préstamos, cuotas de planes de pago y vencimientos administrativos.</p>
-<fig src="05-calendario" class="w85">Calendario financiero del mes.</fig>
-<ol class="pasos">
-  <li>Elegí qué ver con los botones de arriba: <kbd class="b">Todo</kbd>, <kbd class="b">Cheques</kbd>, <kbd class="b">Cuotas de préstamos</kbd>, <kbd class="b">Planes de pago</kbd> o <kbd class="b">Vencimientos administrativos</kbd>.</li>
-  <li>Mirá los cuatro totales: a pagar en el mes, a cobrar en el mes, vencido sin cumplir y próximos 7 días.</li>
-  <li>Tocá un día para ver solo sus movimientos en la lista de abajo. Tocalo otra vez para volver al mes completo.</li>
-  <li>Cada renglón de la lista lleva a su módulo, que es donde se registra el pago.</li>
-</ol>
-<p>Las flechas indican el sentido: ↑ es plata que sale, ↓ plata que entra. Los colores son los mismos de todo el sistema.</p>
 
-<h2>Cheques</h2>
-<p><samp>Tesorería › Cheques</samp> lleva los cheques emitidos (los que pagamos) y los recibidos (los que cobramos), físicos y electrónicos.</p>
-<fig src="05-cheques" class="w85">Calendario de cheques. Cada cheque aparece el día de su fecha de pago.</fig>
-<h3>Consultar</h3>
+<h2>Tesorería › Bancos y cuentas</h2>
+<p>El maestro de entidades y cuentas.</p>
+<fig src="05-bancos" class="w85">Bancos y cuentas: entidades financieras y cuentas bancarias y cajas.</fig>
 <ul>
-  <li><strong>Filtros:</strong> por <var>Empresa</var>, <var>Banco</var>, <var>Estado</var>, <var>Tipo</var> (emitidos, recibidos o ambos) y <var>Beneficiario</var>.</li>
-  <li><strong>Calendario:</strong> tocá un día para ver sus cheques debajo. Los botones de los meses saltan a cualquier mes del año.</li>
-  <li><strong>Resumen del mes:</strong> lo planificado, lo emitido y lo pendiente de pago.</li>
-  <li><strong>Cheques a debitar por semana:</strong> el gráfico de lo que va a debitar el banco, tomando el día hábil siguiente cuando la fecha cae en feriado o fin de semana.</li>
-  <li><strong>Listado completo:</strong> al pie, la tabla con todos los cheques, su buscador y la exportación.</li>
+  <li><strong>Entidades financieras:</strong> cada banco con su relación, cantidad de cuentas y de préstamos, saldo en cuentas, calificación, deuda y uso. Con el buscador se filtra por nombre. Al tocar un banco se abre su detalle más abajo.</li>
+  <li><strong>Cuentas bancarias y cajas:</strong> el último saldo de cada cuenta y de la caja de cada estación, con la fecha y el estado (<span class="est ve">AL DÍA</span> hasta 7 días, después avisa cuántos días tiene). <kbd class="b">Actualizar saldo</kbd> abre el formulario de <samp>Caja › Saldos bancarios</samp> con la cuenta ya completada.</li>
+  <li><strong>Detalle por banco:</strong> los botones <kbd class="b">Todos (consolidado)</kbd> y el nombre de cada banco eligen qué mirar: capital original, saldo de capital, descubiertos y valores, deuda vigente, cuotas e intereses, y cada operación.</li>
+  <li><strong>Control cruzado con la planilla Situación:</strong> compara lo cargado en el sistema con la planilla de Drive, para detectar diferencias.</li>
+  <li><strong>Registro de bancos:</strong> <kbd>+ Nuevo banco</kbd> agrega un banco a la lista única que aparece en todos los formularios. <kbd>+ Nueva cuenta</kbd> lleva a <samp>Caja › Saldos bancarios</samp>.</li>
+</ul>
+<aside><p><strong>Cómo se calcula la deuda.</strong> Deuda = acuerdos y valores negociados utilizados + saldo de capital de los préstamos vigentes. Calificación = acuerdos + valores negociados + calificación para préstamos.</p></aside>
+
+<h2>Tesorería › Préstamos</h2>
+<p>El legajo de cada préstamo bancario. Arriba, los totales (capital original, amortizado, saldo, intereses pagados y futuros). Debajo, <strong>Préstamos por banco</strong>: cada banco con su logo, una barra azul (capital que se debe) y naranja (intereses futuros), y las cuotas vencidas en rojo; al tocarlo se despliegan sus préstamos. Al final, <strong>Todos los préstamos</strong> en tarjetas, con buscador y filtros; el botón <kbd class="b">Tabla</kbd> muestra la misma lista como tabla.</p>
+<fig src="05-prestamos" class="w85">Préstamos: totales y préstamos por banco.</fig>
+<h3>Consultar un préstamo</h3>
+<fig src="05-prestamos-lista" class="w85">Tarjetas de préstamos: cuotas pagadas sobre el total, la barra de cuotas (verde pagada, roja vencida), lo original, lo pagado y lo que se debe hoy.</fig>
+<p>Cada tarjeta muestra el banco con su logo, el capital, el estado (<span class="est az">VIGENTE</span>, <span class="est ro">VENCIDA</span>), por qué cuota va y cuántas faltan, la próxima cuota y el botón <kbd class="b">Pagar cuota</kbd>. <strong>Debe hoy</strong> es el saldo de capital más el interés de las cuotas ya vencidas e impagas.</p>
+<ol class="pasos">
+  <li>En <strong>Todos los préstamos</strong> (o dentro de un banco), tocá la tarjeta del préstamo.</li>
+  <li>Se abre el <strong>legajo</strong>: arriba los datos principales (capital original, saldo de capital, capital amortizado, intereses pendientes, cuotas pagas y pendientes, próxima cuota).</li>
+  <li>Más abajo, el <strong>cuadro de cuotas</strong> con el vencimiento, el interés, la amortización, lo pagado y el estado de cada una, y la lista de <strong>pagos registrados</strong>.</li>
+  <li>Cerrá el legajo con la <kbd class="b">×</kbd> de arriba a la derecha.</li>
+</ol>
+<fig src="05-prestamo" class="w85">Legajo de un préstamo: datos principales, acciones y cuadro de cuotas.</fig>
+
+<h3>Registrar el pago de una cuota</h3>
+<div class="dos">
+<div>
+<ol class="pasos">
+  <li>Abrí el legajo del préstamo.</li>
+  <li>Tocá <kbd>Pagar cuota N</kbd> <n>1</n> (el botón nombra la cuota que corresponde pagar), o <kbd class="b">Pagar</kbd> en el renglón de la cuota.</li>
+  <li>En <var>¿Cuánto se pagó?</var> <n>1</n> el sistema propone el importe del cuadro. Corregilo si el banco debitó otro monto.</li>
+  <li>En <var>¿Cancela la cuota?</var> dejá <em>Sí, cuota completa</em>, o elegí <em>No, es un pago parcial</em>.</li>
+  <li>Completá la <var>Fecha de pago</var> <n>2</n> y <var>¿Cómo se pagó?</var> <n>3</n>.</li>
+  <li>Si tenés el número, anotalo en <var>Comprobante u operación</var>.</li>
+  <li>Tocá <kbd>Registrar pago</kbd> <n>4</n>.</li>
+</ol>
+<p>La cuota pasa a <span class="est ve">PAGADA</span>, baja el saldo de capital y el sistema genera solo el <strong>egreso</strong> correspondiente: no hay que cargarlo aparte.</p>
+</div>
+<fig src="05-pagar-cuota">Ventana para registrar el pago de una cuota.</fig>
+</div>
+<aside class="ojo"><p>Las cuotas se pagan en orden. Si intentás pagar una cuota posterior, el sistema avisa cuál corresponde primero y abre esa.</p></aside>
+
+<h3>Otras acciones del legajo</h3>
+<table>
+  <thead><tr><th style="width:27%">Botón</th><th>Cuándo usarlo</th></tr></thead>
+  <tbody>
+    <tr><td><kbd class="b">Adelantar capital</kbd></td><td>Se pagó capital por fuera de las cuotas. El sistema recalcula las cuotas que faltan.</td></tr>
+    <tr><td><kbd class="b">Actualizar saldo</kbd></td><td>Para poner al día lo que se debe con el dato del resumen o de la consulta al banco: cuotas pagadas a la fecha, saldo de capital adeudado y fecha del dato.</td></tr>
+    <tr><td><kbd class="b">Cambio de tasa</kbd></td><td>El banco cambió la tasa. Se indica la nueva TNA y desde qué cuota rige; las cuotas siguientes se recalculan.</td></tr>
+    <tr><td><kbd class="b">Cancelación total</kbd></td><td>Se canceló todo el préstamo antes de tiempo. Registra el pago y deja el préstamo como cancelado.</td></tr>
+    <tr><td><kbd class="b">Marcar refinanciado</kbd></td><td>El préstamo fue reemplazado por otro. Deja de contar como vigente.</td></tr>
+    <tr><td><kbd class="b">Anular el último pago</kbd> <n>2</n></td><td>Se registró un pago por error. Deshace el último pago y anula el egreso que había generado.</td></tr>
+    <tr><td><kbd class="b">Editar datos</kbd></td><td>Corrige los datos del préstamo en el formulario.</td></tr>
+    <tr><td><kbd class="b">Anular préstamo</kbd></td><td>El préstamo se cargó por error. Queda registrado con el motivo.</td></tr>
+  </tbody>
+</table>
+
+<h3>Cargar un préstamo</h3>
+<fig src="05-form-prestamo">Formulario «Cargar un préstamo» con un ejemplo.</fig>
+<ol class="pasos">
+  <li>En <samp>Tesorería › Préstamos</samp>, tocá <kbd>+ Nuevo préstamo</kbd> (arriba a la derecha) o desplegá <kbd class="b">Cargar un préstamo</kbd>.</li>
+  <li>Completá <var>Banco</var> <n>1</n>, <var>Unidad</var> y <var>Descripción</var> (para qué es el préstamo).</li>
+  <li>Cargá el <var>Capital</var> <n>2</n> y elegí el <var>Sistema</var> <n>3</n>: Francés (cuota fija), Alemán (amortización fija), Americano (se paga interés y el capital al final) o Bullet (todo al vencimiento).</li>
+  <li>Completá <var>Cantidad de cuotas</var> <n>4</n>, <var>TNA (%)</var> <n>5</n>, <var>Frecuencia</var> y <var>Primer vencimiento</var> <n>6</n>.</li>
+  <li>Si el dato viene del contrato o de un resumen, anotalo en <var>Fuente del dato</var> y adjuntá el documento.</li>
+  <li>Tocá <kbd>Guardar</kbd>.</li>
+</ol>
+<p>Con capital, sistema, cuotas, TNA y primer vencimiento, el sistema arma solo el cuadro de cuotas. Si falta alguno de esos datos, el préstamo queda cargado con su saldo y se completa después.</p>
+<aside class="tip"><p><strong>Préstamos que ya venían pagándose.</strong> No hace falta cargar los pagos anteriores uno por uno. Completá <var>Cuotas pagadas al corte</var>, <var>Saldo de capital al corte</var> y <var>Fecha del corte</var> con lo que informa el banco, y el sistema arranca desde ahí.</p></aside>
+<aside class="ej"><p>Compra de una camioneta para la Shell: <var>Banco</var> Banco Federal, <var>Capital</var> 48.000.000, <var>Sistema</var> Francés, <var>Cantidad de cuotas</var> 24, <var>TNA</var> 42 %, <var>Frecuencia</var> Mensual, con primer vencimiento a 30 días.</p></aside>
+
+<h2>Tesorería › Acuerdos</h2>
+<p>Los acuerdos en cuenta corriente (ACC), las líneas de valores negociados (VN) y la calificación para préstamos de cada banco.</p>
+<fig src="05-acuerdos" class="w85">Acuerdos y calificaciones: indicadores, utilización y todas las líneas.</fig>
+<ul>
+  <li><strong>Indicadores:</strong> ACC autorizado, utilizado y disponible; VN calificado y utilizado; calificación para préstamos libre.</li>
+  <li><strong>Utilización:</strong> una barra por acuerdo y línea de valores, con su estado (<span class="est ve">NORMAL</span>, <span class="est am">ATENCIÓN</span>, <span class="est ro">CRÍTICO</span>).</li>
+  <li><strong>Todas las líneas:</strong> con las solapas <kbd class="b">Todas</kbd>, <kbd class="b">Acuerdos ACC</kbd>, <kbd class="b">Valores negociados</kbd> y <kbd class="b">Calificación préstamos</kbd>, y el filtro por banco. Cada renglón se edita con el lápiz o se anula (queda registrado con el motivo).</li>
+</ul>
+<h3>Cargar o actualizar una línea</h3>
+<ol class="pasos">
+  <li>Tocá <kbd>+ Nuevo acuerdo</kbd>, o <kbd>+ Línea VN</kbd> en Valores negociados (viene elegido el tipo).</li>
+  <li>Completá <var>Banco</var>, <var>Unidad</var>, <var>Línea</var>, <var>Autorizado</var>, <var>Utilizado</var> y <var>Fecha del dato</var>.</li>
+  <li>Tocá <kbd>Guardar</kbd>.</li>
+</ol>
+<p>El uso de la calificación para préstamos no se carga: el sistema lo calcula con el saldo de los préstamos vigentes de ese banco.</p>
+
+<h2>Tesorería › Valores negociados</h2>
+<p>Las líneas de descuento de cada banco: calificación, lo negociado vigente y lo disponible para descontar, con una barra por banco.</p>
+<fig src="05-valores" class="w85">Valores negociados por banco.</fig>
+<p>El total vigente de cada banco sale de su línea VN. Los cheques que se entregan al banco se registran en <samp>Tesorería › Cheques</samp>.</p>
+
+<h2>Tesorería › Cheques</h2>
+<p>Los cheques emitidos (los que pagamos) y los recibidos (los que cobramos), físicos y electrónicos.</p>
+<fig src="05-cheques" class="w85">Cheques: indicadores, cheques por semana y listado.</fig>
+<ul>
+  <li><strong>Indicadores:</strong> emitidos a debitar, recibidos en cartera, lo que vence en los próximos 7 días y la cantidad de rechazados.</li>
+  <li><strong>Cheques a debitar por semana:</strong> lo que va a debitar el banco, tomando el día hábil siguiente cuando la fecha cae en feriado o fin de semana.</li>
+  <li><strong>Solapas</strong> <kbd class="b">Emitidos</kbd>, <kbd class="b">Recibidos</kbd> y <kbd class="b">Todos</kbd>, y el listado con filtros por empresa, banco, estado y beneficiario, buscador y exportación.</li>
+  <li><kbd class="b">Ver en calendario</kbd> abre <samp>Tesorería › Calendario</samp> mostrando solo los cheques.</li>
+  <li>Al pie, <kbd class="b">Calendario de cheques y resumen del mes</kbd> despliega el calendario por fecha de pago y el resumen del mes.</li>
 </ul>
 <fig src="05-cheques-lista" class="w85">Listado de cheques con sus filtros.</fig>
-
 <h3>Cargar un cheque</h3>
 <fig src="05-form-cheque">Formulario «Planificar o registrar cheques» con un cheque emitido de ejemplo.</fig>
 <ol class="pasos">
-  <li>Desplegá <kbd class="b">Planificar o registrar cheques</kbd>, o tocá <kbd>+ Agregar nuevo cheque</kbd>.</li>
+  <li>Tocá <kbd>+ Nuevo cheque</kbd> (arriba a la derecha) o desplegá <kbd class="b">Planificar o registrar cheques</kbd>.</li>
   <li>En <var>Tipo de movimiento</var> <n>1</n> elegí <em>Emitido</em> (lo pagamos nosotros) o <em>Recibido</em> (nos lo dieron).</li>
   <li>En <var>Estado</var> <n>2</n> elegí en qué situación está. Para un cheque que todavía no se firmó, <em>Planificado</em>; si ya se entregó, <em>Emitido</em>.</li>
   <li>Elegí la <var>Empresa</var> <n>3</n> y el <var>Banco</var> <n>4</n> de la cuenta, y completá la <var>Cuenta emisora</var>, el <var>Tipo de cheque</var> (E-Cheq o físico) y el <var>N.º de cheque</var>.</li>
@@ -104,7 +203,7 @@
 
 <h3>Actualizar el estado de un cheque</h3>
 <ol class="pasos">
-  <li>Buscá el cheque en el listado o en el día del calendario.</li>
+  <li>Buscá el cheque en el listado (o en <samp>Tesorería › Calendario</samp>).</li>
   <li>Tocá su etiqueta de estado, o el botón <kbd class="b">Estado</kbd>.</li>
   <li>Elegí el estado nuevo y confirmá.</li>
 </ol>
@@ -124,9 +223,57 @@
 <aside class="ojo"><p>Cuando pasa la fecha de pago de un cheque emitido, el sistema lo marca como <strong>vencido sin confirmar</strong> hasta que alguien revise el extracto y lo pase a <em>Debitado / Pagado</em>. Mantener esto al día es lo que hace confiable la posición financiera.</p></aside>
 <p>Los cheques que vienen de la planilla vinculada de Drive también se pueden actualizar: el cambio de estado se guarda en el sistema, sin tocar la planilla.</p>
 
-<h2>Caja</h2>
-<p><samp>Tesorería › Caja</samp> registra el efectivo de cada estación.</p>
-<fig src="05-caja" class="w85">Caja: saldo por estación y movimientos.</fig>
+
+<h2>Tesorería › Calendario</h2>
+<p>Todo lo que vence en el mes, en un solo calendario: cheques, cuotas de préstamos, cuotas de planes de pago y vencimientos administrativos.</p>
+<fig src="05-calendario" class="w85">Calendario financiero del mes.</fig>
+<ol class="pasos">
+  <li>Cambiá de mes con las flechas de arriba a la derecha; <kbd class="b">Hoy</kbd> vuelve al mes actual.</li>
+  <li>Mirá las cuatro tarjetas de estado: vencidas sin registrar, vencen hoy, próximos 7 días y pagadas este mes. Debajo, los egresos, ingresos, pendiente y cantidad de eventos del mes.</li>
+  <li>Elegí qué ver: <kbd class="b">Todo</kbd>, <kbd class="b">Cheques</kbd>, <kbd class="b">Cuotas de préstamos</kbd>, <kbd class="b">Planes de pago</kbd> o <kbd class="b">Vencimientos administrativos</kbd>.</li>
+  <li>Cada día muestra sus movimientos con colores por tipo (préstamos azul, cheques violeta, planes naranja, vencimientos gris) y un globito con el total: rojo si hay algo atrasado, amarillo si vence en 7 días, azul oscuro si está a pagar, verde si está todo pagado.</li>
+  <li>Tocá un día: a la derecha aparece su detalle, y la lista de abajo muestra solo ese día. <kbd class="b">Ver</kbd> lleva al módulo donde se registra el pago.</li>
+</ol>
+
+<h2>Caja › Ventas por turno</h2>
+<p>La carga de lo que vendió cada estación en cada turno, con la cantidad y el precio por litro de cada combustible. El importe lo calcula el sistema.</p>
+<fig src="05-turnos" class="w85">Ventas por turno: los turnos del día en cada estación.</fig>
+<p>La grilla muestra, para el día elegido, los turnos <strong>Mañana</strong>, <strong>Tarde</strong> y <strong>Noche</strong> de Shell, YPF, Tolosa y Olmos. Cada uno dice <strong>Cargado</strong> (con el importe), <strong>Falta cargar</strong> (el turno ya cerró y no se cargó), <strong>Abierto</strong> (todavía no cerró) o <strong>No se exige</strong>. Con las flechas se cambia de día.</p>
+
+<h3>Es obligatoria: el aviso no se va hasta que se carga</h3>
+<fig src="05-aviso" class="w85">Aviso de turnos sin cargar: franja roja <n>1</n> y número en el menú <n>2</n>.</fig>
+<p>Cuando un turno cierra tiene que cargarse. En Shell, Tolosa y Olmos los turnos cierran a las 14, a las 22 y a las 6 de la mañana siguiente; en la YPF, a las 13, a las 21 y a las 5. Mientras falte alguno, a quien carga ventas le aparece:</p>
+<ul>
+  <li>una <strong>franja roja</strong> <n>1</n> arriba de todas las pantallas, que no se puede cerrar, con la cantidad de turnos que faltan y el botón <kbd>Cargar ahora</kbd>, que abre el turno más atrasado;</li>
+  <li>un <strong>número rojo</strong> <n>2</n> en el menú, en Caja y en Ventas por turno (y en Operativo para el perfil Operaciones);</li>
+  <li>un aviso por estación en la campana, de los que no se pueden descartar.</li>
+</ul>
+<p>El aviso desaparece solo cuando se cargan todos los turnos pendientes.</p>
+
+<h3>Cargar las ventas de un turno</h3>
+<fig src="05-form-turno">Formulario «Cargar ventas del turno».</fig>
+<ol class="pasos">
+  <li>Tocá <kbd>Cargar ahora</kbd> en la franja roja, o <kbd>Cargar</kbd> en el turno de la grilla.</li>
+  <li>Revisá la <var>Fecha</var> <n>1</n>, la <var>Estación</var> y el <var>Turno</var> <n>2</n>: vienen elegidos.</li>
+  <li>Escribí la <var>Cantidad</var> <n>3</n> vendida de cada producto: litros para los combustibles líquidos, m³ para el GNC.</li>
+  <li>Revisá el <var>Precio por unidad</var> <n>4</n>. El sistema propone el último usado en esa estación; si cambió, corregilo.</li>
+  <li>El <strong>importe</strong> de cada producto y el <strong>total del turno</strong> <n>5</n> se calculan solos.</li>
+  <li>Completá el <var>Responsable del turno</var> y, si tenés la planilla del turno, adjuntala.</li>
+  <li>Tocá <kbd>Guardar turno</kbd> <n>6</n>.</li>
+</ol>
+<aside class="ej"><p>Shell, Mañana: 3.120 litros de Nafta Súper y 1.280 de Gasoil a los precios propuestos. El total del turno aparece al pie antes de guardar.</p></aside>
+<ul>
+  <li>Si un producto no aparece en la lista, agregalo con <kbd>+ Agregar otro producto…</kbd>.</li>
+  <li>Si la estación no despachó en ese turno, marcá <var>Turno sin ventas</var>: el turno queda cargado sin cantidades.</li>
+  <li>Para corregir un turno ya cargado, tocá <kbd>Corregir</kbd> en la grilla: se abre con lo cargado y lo que guardes reemplaza la carga anterior (queda en el historial). No se puede cargar dos veces el mismo turno.</li>
+</ul>
+<aside><p><strong>El importe del turno no mueve la caja.</strong> Es lo que se vendió, no el efectivo que entró: el saldo de caja cambia solo con los movimientos de caja (depósitos, retiros, ajustes). Las ventas por turno alimentan <samp>Comercial › Ventas</samp> y <samp>Operativo</samp>.</p></aside>
+<aside><p><strong>Desde cuándo y en qué horarios.</strong> El Administrador fija, al pie del bloque, desde qué fecha se exige la carga y, para cada estación, qué turnos trabaja y a qué hora cierra cada uno. Si no fijó una fecha, se exige desde el primer día con un turno cargado.</p></aside>
+
+
+<h2>Caja › Movimientos de caja</h2>
+<p>El efectivo de cada estación.</p>
+<fig src="05-caja" class="w85">Movimientos de caja: saldo por estación y movimientos.</fig>
 <p>Arriba, <strong>Saldo por estación</strong> muestra los ingresos, los egresos, el saldo y la fecha del último movimiento de cada caja. Debajo está la lista de movimientos y, al pie, las planillas de caja guardadas en Google Drive.</p>
 <h3>Registrar un movimiento de caja</h3>
 <fig src="05-form-caja">Formulario «Registrar un movimiento de caja».</fig>
@@ -153,61 +300,28 @@
 </table>
 <aside class="ej"><p>Se depositó en el banco la recaudación del día de la Shell: <var>Tipo</var> Depósito en banco, <var>Importe</var> 5.800.000, <var>Concepto</var> «Depósito de la recaudación del día».</p></aside>
 
-<h2>Ventas por turno (carga obligatoria)</h2>
-<p>Arriba de todo, en <samp>Tesorería › Caja</samp>, está <strong>Ventas por turno</strong>: la carga de lo que vendió cada estación en cada turno, con la cantidad y el precio por litro de cada combustible. El importe lo calcula el sistema.</p>
-<fig src="05-turnos" class="w85">Ventas por turno: los turnos del día en cada estación.</fig>
-<p>La grilla muestra, para el día elegido, los turnos <strong>Mañana</strong>, <strong>Tarde</strong> y <strong>Noche</strong> de Shell, YPF, Tolosa y Olmos. Cada uno dice <strong>Cargado</strong> (con el importe), <strong>Falta cargar</strong> (el turno ya cerró y no se cargó), <strong>Abierto</strong> (todavía no cerró) o <strong>No se exige</strong>. Con las flechas se cambia de día.</p>
 
-<h3>Es obligatoria: el aviso no se va hasta que se carga</h3>
-<fig src="05-aviso" class="w85">Aviso de turnos sin cargar: franja roja <n>1</n> y número en el menú <n>2</n>.</fig>
-<p>Cuando un turno cierra tiene que cargarse. En Shell, Tolosa y Olmos los turnos cierran a las 14, a las 22 y a las 6 de la mañana siguiente; en la YPF, a las 13, a las 21 y a las 5. Mientras falte alguno, a quien carga ventas le aparece:</p>
-<ul>
-  <li>una <strong>franja roja</strong> <n>1</n> arriba de todas las pantallas, que no se puede cerrar, con la cantidad de turnos que faltan y el botón <kbd>Cargar ahora</kbd>, que abre el turno más atrasado;</li>
-  <li>un <strong>número rojo</strong> <n>2</n> en el menú, en Tesorería y en Caja (y en Operativo para el perfil Operaciones);</li>
-  <li>un aviso por estación en la campana, de los que no se pueden descartar.</li>
-</ul>
-<p>El aviso desaparece solo cuando se cargan todos los turnos pendientes.</p>
-
-<h3>Cargar las ventas de un turno</h3>
-<fig src="05-form-turno">Formulario «Cargar ventas del turno».</fig>
-<ol class="pasos">
-  <li>Tocá <kbd>Cargar ahora</kbd> en la franja roja, o <kbd>Cargar</kbd> en el turno de la grilla.</li>
-  <li>Revisá la <var>Fecha</var> <n>1</n>, la <var>Estación</var> y el <var>Turno</var> <n>2</n>: vienen elegidos.</li>
-  <li>Escribí la <var>Cantidad</var> <n>3</n> vendida de cada producto: litros para los combustibles líquidos, m³ para el GNC.</li>
-  <li>Revisá el <var>Precio por unidad</var> <n>4</n>. El sistema propone el último usado en esa estación; si cambió, corregilo.</li>
-  <li>El <strong>importe</strong> de cada producto y el <strong>total del turno</strong> <n>5</n> se calculan solos.</li>
-  <li>Completá el <var>Responsable del turno</var> y, si tenés la planilla del turno, adjuntala.</li>
-  <li>Tocá <kbd>Guardar turno</kbd> <n>6</n>.</li>
-</ol>
-<aside class="ej"><p>Shell, Mañana: 3.120 litros de Nafta Súper y 1.280 de Gasoil a los precios propuestos. El total del turno aparece al pie antes de guardar.</p></aside>
-<ul>
-  <li>Si un producto no aparece en la lista, agregalo con <kbd>+ Agregar otro producto…</kbd>.</li>
-  <li>Si la estación no despachó en ese turno, marcá <var>Turno sin ventas</var>: el turno queda cargado sin cantidades.</li>
-  <li>Para corregir un turno ya cargado, tocá <kbd>Corregir</kbd> en la grilla: se abre con lo cargado y lo que guardes reemplaza la carga anterior (queda en el historial). No se puede cargar dos veces el mismo turno.</li>
-</ul>
-<aside><p><strong>El importe del turno no mueve la caja.</strong> Es lo que se vendió, no el efectivo que entró: el saldo de caja cambia solo con los movimientos de caja (depósitos, retiros, ajustes). Las ventas por turno alimentan <samp>Comercial › Ventas</samp> y <samp>Operativo</samp>.</p></aside>
-<aside><p><strong>Desde cuándo y en qué horarios.</strong> El Administrador fija, al pie del bloque, desde qué fecha se exige la carga y, para cada estación, qué turnos trabaja y a qué hora cierra cada uno. Si no fijó una fecha, se exige desde el primer día con un turno cargado.</p></aside>
-
-<h2>Bancos y conciliación</h2>
-<p><samp>Tesorería › Bancos y conciliación</samp> tiene tres partes, que se eligen con las solapas: <strong>Saldos bancarios</strong>, <strong>Extractos bancarios</strong> y <strong>Conciliaciones bancarias</strong>.</p>
-<fig src="05-bancos" class="w85">Bancos y conciliación: saldos de cada cuenta.</fig>
-
+<h2>Caja › Saldos bancarios</h2>
+<p>La carga del saldo de cada cuenta bancaria. La lista muestra todas las cargas, con su fecha.</p>
 <h3>Actualizar un saldo bancario</h3>
 <fig src="05-form-saldo">Formulario «Cargar o actualizar el saldo de una cuenta».</fig>
 <ol class="pasos">
-  <li>En la solapa <kbd class="b">Saldos bancarios</kbd>, desplegá <kbd class="b">Cargar o actualizar el saldo de una cuenta</kbd>.</li>
+  <li>En <samp>Caja › Saldos bancarios</samp>, desplegá <kbd class="b">Cargar o actualizar el saldo de una cuenta</kbd>. Desde <samp>Tesorería › Bancos y cuentas</samp>, el botón <kbd class="b">Actualizar saldo</kbd> de cada cuenta abre este mismo formulario con la cuenta ya completada.</li>
   <li>Elegí el <var>Banco</var> <n>1</n> y escribí la <var>Cuenta</var> <n>2</n> tal como figura en las cargas anteriores.</li>
   <li>Cargá el <var>Saldo disponible</var> <n>3</n> que muestra el home banking y, si lo tenés, el <var>Saldo contable</var>.</li>
   <li>Revisá la <var>Fecha de actualización</var> <n>4</n>.</li>
   <li>Tocá <kbd>Guardar</kbd> <n>5</n>.</li>
 </ol>
 <p>Cada carga queda guardada como una foto del saldo a esa fecha. La posición financiera usa siempre la más reciente de cada cuenta, así que no hay que borrar las anteriores.</p>
-<aside><p>Las cuentas que figuran <strong>«Sin saldo cargado»</strong> no suman en la posición hasta que se les cargue un saldo real. La lista <strong>Bancos con los que opera el grupo</strong>, más abajo, es el registro único de bancos: lo que se agrega ahí aparece para elegir en todos los formularios del sistema.</p></aside>
+<aside><p>Las cuentas que figuran <strong>«Sin saldo cargado»</strong> no suman en la posición hasta que se les cargue un saldo real. El registro único de bancos está en <samp>Tesorería › Bancos y cuentas</samp> (<kbd>+ Nuevo banco</kbd>): lo que se agrega ahí aparece para elegir en todos los formularios del sistema.</p></aside>
 
+
+<h2>Caja › Extractos y conciliación</h2>
+<p>Dos partes, que se eligen con los botones de arriba: <strong>Extractos bancarios</strong> y <strong>Conciliaciones bancarias</strong>.</p>
 <h3>Cargar un extracto bancario</h3>
 <fig src="05-extractos" class="w70">Extractos bancarios: gastos bancarios del mes y lista de extractos cargados.</fig>
 <ol class="pasos">
-  <li>En la solapa <kbd class="b">Extractos bancarios</kbd>, desplegá <kbd class="b">Cargar un extracto bancario</kbd>.</li>
+  <li>En <samp>Caja › Extractos y conciliación</samp>, parte <strong>Extractos bancarios</strong>, desplegá <kbd class="b">Cargar un extracto bancario</kbd>.</li>
   <li>Completá <var>Banco</var>, <var>Cuenta</var>, <var>Estación o empresa</var> y el <var>Período</var> (mes y año).</li>
   <li>Cargá el <var>Saldo inicial</var> y el <var>Saldo final</var> del extracto.</li>
   <li>Adjuntá el archivo del extracto (PDF, Excel u otro formato) y tocá <kbd>Guardar</kbd>.</li>
@@ -219,7 +333,7 @@
 <fig src="05-conciliacion">Conciliaciones bancarias: importación del extracto, resumen y detalle.</fig>
 <ol class="pasos">
   <li>Desde el home banking, exportá los movimientos del mes en <strong>CSV</strong> (o en Excel y guardalo como CSV). El archivo tiene que tener las columnas Fecha, Concepto o Descripción, e Importe (o Débito y Crédito).</li>
-  <li>En la solapa <kbd class="b">Conciliaciones bancarias</kbd>, dentro de <strong>Importar movimientos de un extracto (CSV)</strong> <n>1</n>, elegí el <var>Extracto</var> que cargaste, elegí el archivo y tocá <kbd>Importar</kbd>.</li>
+  <li>En la parte <strong>Conciliaciones bancarias</strong>, dentro de <strong>Importar movimientos de un extracto (CSV)</strong> <n>1</n>, elegí el <var>Extracto</var> que cargaste, elegí el archivo y tocá <kbd>Importar</kbd>.</li>
   <li>En <var>Extracto a conciliar</var> <n>2</n> elegí el extracto. El sistema compara cada movimiento con los cheques y egresos del mismo banco.</li>
   <li>Mirá el resumen <n>3</n>: conciliados, con diferencias y no registrados o pendientes.</li>
   <li>Revisá los renglones que no quedaron en verde y resolvé cada uno (ver el cuadro).</li>

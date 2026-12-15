@@ -102,10 +102,12 @@ test('planillas: cada perfil lee solo las de sus áreas, también cuando vienen 
 test('secciones: hacen falta todas las áreas que mezcla', () => {
   assert.equal(veSeccion('rrhh', 'rrhh-leg'), true);
   assert.equal(veSeccion('rrhh', 'rrhh-costo'), false);   // usa los resultados
-  assert.equal(veSeccion('rrhh', 'fin-deudas'), false);
+  assert.equal(veSeccion('rrhh', 'teso-prest'), false);
   assert.equal(veSeccion('rrhh', 'adm-venc'), true);
   assert.equal(veSeccion('rrhh', 'adm-fac'), false);
-  assert.equal(veSeccion('tesoreria', 'teso-pos'), true);
+  assert.equal(veSeccion('tesoreria', 'teso-dash'), true);
+  assert.equal(veSeccion('tesoreria', 'caja-ventas'), true);
+  assert.equal(veSeccion('finanzas', 'caja-ventas'), false); // las ventas por turno son de Tesorería y Operaciones
   assert.equal(veSeccion('tesoreria', 'pry-tablero'), false);
   assert.equal(veSeccion('comercial', 'adm-cli'), true);
   assert.equal(veSeccion('comercial', 'com-ventas'), true);

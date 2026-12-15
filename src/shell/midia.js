@@ -22,7 +22,7 @@ const ICO = {
   ok: 'M5 12l4 4 10-10',
   alerta: 'M12 4l9 16H3zM12 10v4M12 17h.01',
 };
-const MOD_SUB = { Clientes: 'adm-cli', Vencimientos: 'adm-venc', 'Por cobrar': 'fin-ctas', 'Por pagar': 'fin-ctas', Cheques: 'fin-chcal', Deuda: 'fin-deudas', Rentabilidad: 'fin-resultados', Planes: 'fin-planes', 'Préstamos': 'fin-deudas', Flota: 'flota-unid' };
+const MOD_SUB = { Clientes: 'adm-cli', Vencimientos: 'adm-venc', 'Por cobrar': 'fin-ctas', 'Por pagar': 'fin-ctas', Cheques: 'fin-chcal', Deuda: 'teso-prest', Rentabilidad: 'fin-resultados', Planes: 'fin-planes', 'Préstamos': 'teso-prest', Flota: 'flota-unid' };
 
 const ir = (sub) => { const E = window.ERP; if (E && E.abrir) E.abrir((E.modDe && E.modDe(sub)) || null, sub, true); };
 

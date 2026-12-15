@@ -1,11 +1,11 @@
 <h1>Finanzas</h1>
-<p class="baj">Resultados y balance, egresos, deudas con los bancos, planes de pago y cuentas corrientes: qué muestra cada sección y cómo se carga, paso a paso.</p>
+<p class="baj">Resultados y balance, egresos, planes de pago y cuentas corrientes: qué muestra cada sección y cómo se carga, paso a paso.</p>
 
 <aside class="perfil">
 <p><strong>Quién ve y quién carga en Finanzas</strong></p>
 <ul>
   <li><strong>Resultados y balance:</strong> los ven Administrador, Gerencia, Consulta, Administración, Finanzas y Tesorería. No se cargan: salen de las planillas y de lo registrado en el resto del sistema.</li>
-  <li><strong>Deudas y planes de pago:</strong> cargan Administrador, Gerencia y Finanzas. Consulta, Administración y Tesorería solo los ven.</li>
+  <li><strong>Planes de pago:</strong> cargan Administrador, Gerencia y Finanzas. Consulta, Administración y Tesorería solo los ven.</li>
   <li><strong>Egresos y cuentas corrientes:</strong> cargan Administrador, Gerencia, Administración, Finanzas y Tesorería. Consulta solo los ve.</li>
 </ul>
 </aside>
@@ -66,79 +66,6 @@
 <aside class="ej"><p>Se pagó por transferencia, desde el Banco Federal, la reparación del compresor de aire de Tolosa: <var>Concepto</var> «Reparación del compresor de aire», <var>Categoría</var> Mantenimiento, <var>Proveedor</var> Mantenimiento Industrial Tandil SRL, <var>Medio de pago</var> Transferencia, <var>Estación</var> Tolosa, <var>Estado del pago</var> Pagado, <var>Subtotal</var> 1.280.000 e <var>IVA</var> 268.800. El total, 1.548.800, lo calcula el sistema.</p></aside>
 <p>Si el gasto corresponde a un proyecto de inversión, escribí el código del proyecto en <var>Proyecto (código, opcional)</var>: el importe se suma automáticamente a lo ejecutado del proyecto.</p>
 
-<h2>Deudas y financiamiento</h2>
-<p><samp>Finanzas › Deudas y financiamiento</samp> es el legajo de la deuda con los bancos: préstamos, acuerdos en cuenta corriente, valores negociados y calificación.</p>
-<fig src="04-deudas" class="w85">Deudas y financiamiento: indicadores y detalle por entidad bancaria.</fig>
-<h3>Qué muestra</h3>
-<ul>
-  <li><strong>Indicadores de arriba:</strong> la deuda total, las cuotas pendientes, los días que faltan para el próximo vencimiento, los planes de ARCA y ARBA caducos y los planes propios con cuotas vencidas.</li>
-  <li><strong>Por entidad bancaria:</strong> con los botones <kbd class="b">Todos (consolidado)</kbd> y el nombre de cada banco se elige qué mirar. Los cuadros muestran capital original, saldo de capital, descubiertos y valores, deuda vigente, cuotas pagadas y pendientes, intereses pendientes y cuota mensual.</li>
-  <li><strong>Préstamos:</strong> arriba, los totales (capital original, amortizado, saldo, intereses pagados y futuros). Debajo, <strong>Préstamos por banco</strong>: cada banco con su logo, una barra azul (capital que se debe) y naranja (intereses futuros), y las cuotas vencidas en rojo; al tocarlo se despliegan sus préstamos. Al final, <strong>Todos los préstamos</strong> en tarjetas, con buscador y filtros por banco y estado; el botón <kbd class="b">Tabla</kbd> muestra la misma lista como tabla.</li>
-  <li><strong>Acuerdos, valores negociados y calificación:</strong> las líneas de cada banco, con lo autorizado y lo utilizado.</li>
-  <li><strong>Control cruzado con la planilla Situación:</strong> compara lo cargado en el sistema con la planilla de Drive, para detectar diferencias.</li>
-</ul>
-<aside><p><strong>Cómo se calcula la deuda.</strong> Deuda = acuerdos y valores negociados utilizados + saldo de capital de los préstamos vigentes. Los intereses pendientes salen del cuadro de cuotas de cada préstamo.</p></aside>
-
-<h3>Consultar un préstamo</h3>
-<fig src="04-prestamos-lista" class="w85">Tarjetas de préstamos: cuotas pagadas sobre el total, la barra de cuotas (verde pagada, roja vencida), lo original, lo pagado y lo que se debe hoy.</fig>
-<p>Cada tarjeta muestra el banco con su logo, el capital, el estado (<span class="est az">VIGENTE</span>, <span class="est ro">VENCIDA</span>), por qué cuota va y cuántas faltan, la próxima cuota y el botón <kbd class="b">Pagar cuota</kbd>. <strong>Debe hoy</strong> es el saldo de capital más el interés de las cuotas ya vencidas e impagas.</p>
-<ol class="pasos">
-  <li>En <strong>Todos los préstamos</strong> (o dentro de un banco), tocá la tarjeta del préstamo.</li>
-  <li>Se abre el <strong>legajo</strong>: arriba los datos principales (capital original, saldo de capital, capital amortizado, intereses pendientes, cuotas pagas y pendientes, próxima cuota).</li>
-  <li>Más abajo, el <strong>cuadro de cuotas</strong> con el vencimiento, el interés, la amortización, lo pagado y el estado de cada una, y la lista de <strong>pagos registrados</strong>.</li>
-  <li>Cerrá el legajo con la <kbd class="b">×</kbd> de arriba a la derecha.</li>
-</ol>
-<fig src="04-prestamo" class="w85">Legajo de un préstamo: datos principales, acciones y cuadro de cuotas.</fig>
-
-<h3>Registrar el pago de una cuota</h3>
-<div class="dos">
-<div>
-<ol class="pasos">
-  <li>Abrí el legajo del préstamo.</li>
-  <li>Tocá <kbd>Pagar cuota N</kbd> <n>1</n> (el botón nombra la cuota que corresponde pagar), o <kbd class="b">Pagar</kbd> en el renglón de la cuota.</li>
-  <li>En <var>¿Cuánto se pagó?</var> <n>1</n> el sistema propone el importe del cuadro. Corregilo si el banco debitó otro monto.</li>
-  <li>En <var>¿Cancela la cuota?</var> dejá <em>Sí, cuota completa</em>, o elegí <em>No, es un pago parcial</em>.</li>
-  <li>Completá la <var>Fecha de pago</var> <n>2</n> y <var>¿Cómo se pagó?</var> <n>3</n>.</li>
-  <li>Si tenés el número, anotalo en <var>Comprobante u operación</var>.</li>
-  <li>Tocá <kbd>Registrar pago</kbd> <n>4</n>.</li>
-</ol>
-<p>La cuota pasa a <span class="est ve">PAGADA</span>, baja el saldo de capital y el sistema genera solo el <strong>egreso</strong> correspondiente: no hay que cargarlo aparte.</p>
-</div>
-<fig src="04-pagar-cuota">Ventana para registrar el pago de una cuota.</fig>
-</div>
-<aside class="ojo"><p>Las cuotas se pagan en orden. Si intentás pagar una cuota posterior, el sistema avisa cuál corresponde primero y abre esa.</p></aside>
-
-<h3>Otras acciones del legajo</h3>
-<table>
-  <thead><tr><th style="width:27%">Botón</th><th>Cuándo usarlo</th></tr></thead>
-  <tbody>
-    <tr><td><kbd class="b">Adelantar capital</kbd></td><td>Se pagó capital por fuera de las cuotas. El sistema recalcula las cuotas que faltan.</td></tr>
-    <tr><td><kbd class="b">Actualizar saldo</kbd></td><td>Para poner al día lo que se debe con el dato del resumen o de la consulta al banco: cuotas pagadas a la fecha, saldo de capital adeudado y fecha del dato.</td></tr>
-    <tr><td><kbd class="b">Cambio de tasa</kbd></td><td>El banco cambió la tasa. Se indica la nueva TNA y desde qué cuota rige; las cuotas siguientes se recalculan.</td></tr>
-    <tr><td><kbd class="b">Cancelación total</kbd></td><td>Se canceló todo el préstamo antes de tiempo. Registra el pago y deja el préstamo como cancelado.</td></tr>
-    <tr><td><kbd class="b">Marcar refinanciado</kbd></td><td>El préstamo fue reemplazado por otro. Deja de contar como vigente.</td></tr>
-    <tr><td><kbd class="b">Anular el último pago</kbd> <n>2</n></td><td>Se registró un pago por error. Deshace el último pago y anula el egreso que había generado.</td></tr>
-    <tr><td><kbd class="b">Editar datos</kbd></td><td>Corrige los datos del préstamo en el formulario.</td></tr>
-    <tr><td><kbd class="b">Anular préstamo</kbd></td><td>El préstamo se cargó por error. Queda registrado con el motivo.</td></tr>
-  </tbody>
-</table>
-
-<h3>Cargar un préstamo</h3>
-<fig src="04-form-prestamo">Formulario «Cargar un préstamo» con un ejemplo.</fig>
-<ol class="pasos">
-  <li>En <samp>Finanzas › Deudas y financiamiento</samp>, bajá hasta <strong>Préstamos</strong> y desplegá <kbd class="b">Cargar un préstamo</kbd>.</li>
-  <li>Completá <var>Banco</var> <n>1</n>, <var>Unidad</var> y <var>Descripción</var> (para qué es el préstamo).</li>
-  <li>Cargá el <var>Capital</var> <n>2</n> y elegí el <var>Sistema</var> <n>3</n>: Francés (cuota fija), Alemán (amortización fija), Americano (se paga interés y el capital al final) o Bullet (todo al vencimiento).</li>
-  <li>Completá <var>Cantidad de cuotas</var> <n>4</n>, <var>TNA (%)</var> <n>5</n>, <var>Frecuencia</var> y <var>Primer vencimiento</var> <n>6</n>.</li>
-  <li>Si el dato viene del contrato o de un resumen, anotalo en <var>Fuente del dato</var> y adjuntá el documento.</li>
-  <li>Tocá <kbd>Guardar</kbd>.</li>
-</ol>
-<p>Con capital, sistema, cuotas, TNA y primer vencimiento, el sistema arma solo el cuadro de cuotas. Si falta alguno de esos datos, el préstamo queda cargado con su saldo y se completa después.</p>
-<aside class="tip"><p><strong>Préstamos que ya venían pagándose.</strong> No hace falta cargar los pagos anteriores uno por uno. Completá <var>Cuotas pagadas al corte</var>, <var>Saldo de capital al corte</var> y <var>Fecha del corte</var> con lo que informa el banco, y el sistema arranca desde ahí.</p></aside>
-<aside class="ej"><p>Compra de una camioneta para la Shell: <var>Banco</var> Banco Federal, <var>Capital</var> 48.000.000, <var>Sistema</var> Francés, <var>Cantidad de cuotas</var> 24, <var>TNA</var> 42 %, <var>Frecuencia</var> Mensual, con primer vencimiento a 30 días.</p></aside>
-<h3>Cargar o actualizar una línea</h3>
-<p>Los acuerdos en cuenta corriente, los valores negociados y la calificación para préstamos se cargan con el formulario <kbd class="b">Cargar o actualizar una línea</kbd>, en la parte <strong>Acuerdos, valores negociados y calificación</strong>: <var>Banco</var>, <var>Unidad</var>, <var>Línea</var>, <var>Autorizado</var>, <var>Utilizado</var> y <var>Fecha del dato</var>. El uso de la calificación para préstamos no se carga: el sistema lo calcula con el saldo de los préstamos vigentes de ese banco.</p>
-
 <h2>Planes de pago</h2>
 <p><samp>Finanzas › Planes de pago</samp> reúne los planes de ARCA y ARBA (que el sistema lee de la planilla de Drive) y los planes propios: financiaciones de proveedores y acuerdos de pago que se cargan acá.</p>
 <fig src="04-planes" class="w85">Calendario de planes de pago. Cada cuota aparece el día de su vencimiento, con el color de su estado.</fig>
@@ -160,7 +87,7 @@
 </ol>
 <p>Al guardar, el sistema arma el calendario de cuotas repartiendo capital e intereses en partes iguales. Si la cuota tiene un valor fijo distinto, cargalo en <var>Importe de cuota ($, opcional)</var> y se usa ese.</p>
 <aside class="ej"><p>Acuerdo con Limpieza Integral Plata SA por servicios adeudados: <var>Capital</var> 3.600.000, <var>Intereses totales</var> 180.000, 6 cuotas mensuales. Quedan seis cuotas de 630.000.</p></aside>
-<aside class="ojo"><p>Los préstamos bancarios no se cargan acá: van en <samp>Finanzas › Deudas y financiamiento</samp>, que tiene el cuadro de cuotas con sistema de amortización y tasa.</p></aside>
+<aside class="ojo"><p>Los préstamos bancarios no se cargan acá: van en <samp>Tesorería › Préstamos</samp> (capítulo 5), que tiene el cuadro de cuotas con sistema de amortización y tasa.</p></aside>
 
 <h3>Registrar el pago de una cuota</h3>
 <p><strong>Desde el calendario</strong> (sirve para los planes propios y para los de ARCA y ARBA):</p>

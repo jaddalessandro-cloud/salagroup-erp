@@ -734,7 +734,7 @@ dash.draw('migas', (nav) => {
   // secciones que se unieron a otra: se abre la sección que las contiene y se va directo a esa parte
   const seccionesDe = (mod) => [...document.querySelectorAll(`[data-panel="${mod}"] [data-subpanel]`)].map((x) => x.dataset.subpanel).filter((x) => ERP.ve(x));
   ERP.seccionesDe = seccionesDe;
-  const ALIAS = window.ERP_ALIAS = {"fin-balance": "fin-resultados", "teso-flujo": "teso-pos", "teso-extractos": "teso-bancos", "teso-conc": "teso-bancos", "compras-pagos": "compras-oc", "adm-seg": "adm-con", "adm-tra": "adm-soc", "ope-dia": "ope-res", "flota-mant": "flota-unid", "com-calc": "com-ventas", "com-costos": "com-precios", "est-ind": "est-comp", "pry-lista": "pry-tablero"};
+  const ALIAS = window.ERP_ALIAS = {"fin-balance": "fin-resultados", "teso-flujo": "teso-dash", "teso-pos": "teso-dash", "teso-tablero": "teso-dash", "fin-deudas": "teso-prest", "teso-extractos": "caja-ext", "teso-conc": "caja-ext", "compras-pagos": "compras-oc", "adm-seg": "adm-con", "adm-tra": "adm-soc", "ope-dia": "ope-res", "flota-mant": "flota-unid", "com-calc": "com-ventas", "com-costos": "com-precios", "est-ind": "est-comp", "pry-lista": "pry-tablero"};
   ERP.abrir = (mod, sub, link) => {
     let parte = null;
     if (sub && ALIAS[sub]) { parte = sub; sub = ALIAS[sub]; mod = modDe(sub) || mod; }
@@ -752,7 +752,7 @@ dash.draw('migas', (nav) => {
     marcarNav();
     dash.draw('migas');
     if (link) dash.setLink(sub || mod);
-    if (parte) setTimeout(() => document.querySelectorAll(`#parte-${parte}`).forEach((x) => x.scrollIntoView({ behavior: 'smooth', block: 'start' })), 120);
+    if (parte) setTimeout(() => document.querySelectorAll(`#parte-${parte}`).forEach((x) => { for (let d = x.closest('details:not([open])'); d; d = d.parentElement && d.parentElement.closest('details:not([open])')) d.open = true; x.scrollIntoView({ behavior: 'smooth', block: 'start' }); }), 120);
     else if (link) window.scrollTo({ top: 0 });
   };
   const modDe = (sub) => { sub = (window.ERP_ALIAS && window.ERP_ALIAS[sub]) || sub; const s = document.querySelector(`[data-subpanel="${sub}"]`); const p = s && s.closest('[data-panel]'); return p ? p.dataset.panel : null; };

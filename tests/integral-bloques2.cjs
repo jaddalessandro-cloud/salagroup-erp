@@ -64,7 +64,7 @@ async function edicion(h) {
   await paso('el egreso pasa a pagado (de proyectado a realizado)', { egr: 0, egr_proy: -60000, egr_real: 60000, pagar: -60000, consolidado: 0 });
 
   // saldo bancario: editar la cuenta no agrega una segunda
-  r = await editar(p, 'teso-bancos', 'form-bco', S.ids.bco, { saldo_disponible: 1100000 });
+  r = await editar(p, 'caja-bancos', 'form-bco', S.ids.bco, { saldo_disponible: 1100000 });
   ver(7, r.ok && !r.id, 'editar el saldo de una cuenta bancaria', r.mensaje || r.invalido);
   await paso('saldo bancario editado (cuenta la diferencia)', { bancos: 100000, saldoFin: 100000 }, 16);
 
@@ -158,9 +158,9 @@ async function validacion(h) {
   ver(9, !r.ok && /360 días/.test(r.mensaje || ''), 'cheque a más de 360 días: avisa el motivo', r.mensaje || r.invalido);
   r = await cargar(p, 'fin-chcal', 'form-cheque', { direccion: 'Recibido', estado: 'Pendiente de cobro', empresa: 'Shell (DSB)', banco: BANCO, tipo: 'Físico', numero: '9999', beneficiario: CLI, cuit: '30-1234567', importe: 1000, fecha_emision: hoy, fecha_pago: mas(5) });
   ver(9, !r.ok && /CUIT/.test(r.mensaje || ''), 'cheque recibido con CUIT incompleto: avisa el motivo', r.mensaje || r.invalido);
-  r = await cargar(p, 'fin-deudas', 'form-pmo', { banco: BANCO, estacion: 'Shell', descripcion: 'Préstamo mal cargado', tipo: 'Amortizable', capital: 100000, moneda: 'ARS', sistema: 'Francés', cuotas_n: 6, tna: 50, frecuencia: 'Mensual', base: '30/360', desembolso: mas(10), primer_vencimiento: mas(-10) });
+  r = await cargar(p, 'teso-prest', 'form-pmo', { banco: BANCO, estacion: 'Shell', descripcion: 'Préstamo mal cargado', tipo: 'Amortizable', capital: 100000, moneda: 'ARS', sistema: 'Francés', cuotas_n: 6, tna: 50, frecuencia: 'Mensual', base: '30/360', desembolso: mas(10), primer_vencimiento: mas(-10) });
   ver(9, !r.ok, 'préstamo con primer vencimiento anterior al desembolso: no se guarda', r.mensaje || r.invalido);
-  r = await cargar(p, 'fin-deudas', 'form-lin', { banco: BANCO, autorizado: -5, utilizado: 0, tipo: 'ACC', estacion: 'Shell' });
+  r = await cargar(p, 'teso-acu', 'form-lin', { banco: BANCO, autorizado: -5, utilizado: 0, tipo: 'ACC', estacion: 'Shell' });
   ver(9, !r.ok, 'línea de crédito con importe negativo: no se guarda', r.mensaje || r.invalido);
   const n1 = await cuenta();
   ver(9, JSON.stringify(n0) === JSON.stringify(n1), 'ningún intento rechazado dejó un registro a medias', [n0, n1]);
@@ -434,7 +434,7 @@ async function permisos(h) {
   /* Consulta: ve todo, no carga nada */
   let q = await abrirComo('consulta'); let tk = await token(q); let m = await mira(q);
   ver(3, m.perfil === 'Consulta' && m.formularios === 0, 'Consulta: no ve ningún formulario de carga', [m.perfil, m.formularios]);
-  ver(3, m.menu.length === 10 && !m.usuarios, 'Consulta: ve los diez módulos y no administra usuarios', m.menu.length);
+  ver(3, m.menu.length === 11 && !m.usuarios, 'Consulta: ve los once módulos y no administra usuarios', m.menu.length);
   ver(3, (await pedir('data/erp/egresos', tk)) === 200 && (await pedir('data/erp/legajos', tk)) === 200, 'Consulta: el servidor le deja leer todas las áreas');
   ver(3, (await escribir('data/erp/egresos/EGR-CONS-1', { concepto: 'x', importe: 100, estado: 'Pendiente', fecha: hoy }, tk)) === 403, 'Consulta: el servidor rechaza una carga');
   ver(3, (await escribir(`data/erp/egresos/${S.ids.egr1}?updateMask.fieldPaths=concepto`, { concepto: 'cambiado' }, tk)) === 403, 'Consulta: el servidor rechaza una modificación');
@@ -465,7 +465,7 @@ async function permisos(h) {
 
   /* Gerencia: carga y da de baja; no administra usuarios ni borra comprobantes */
   q = await abrirComo('gerencia'); tk = await token(q); m = await mira(q);
-  ver(3, m.perfil === 'Gerencia' && m.formularios > 20 && m.menu.length === 10 && !m.usuarios, 'Gerencia: ve todo y tiene los formularios de carga, sin administración de usuarios', [m.formularios, m.menu.length]);
+  ver(3, m.perfil === 'Gerencia' && m.formularios > 20 && m.menu.length === 11 && !m.usuarios, 'Gerencia: ve todo y tiene los formularios de carga, sin administración de usuarios', [m.formularios, m.menu.length]);
   ver(3, (await escribir('data/erp/tramites/TRA-GER-1', { titulo: 'Trámite de Gerencia', estado: 'Iniciado' }, tk)) === 200, 'Gerencia: el servidor acepta su carga');
   ver(8, (await borrar('data/erp/tramites/TRA-GER-1', tk)) === 200, 'Gerencia: puede dar de baja un registro que no es comprobante');
   ver(8, (await borrar(`data/erp/egresos/${S.ids.egr1}`, tk)) === 403 && (await borrar(`data/erp/facturas/${S.ids.fac1}`, tk)) === 403, 'Gerencia: no puede borrar comprobantes (egresos, facturas): se anulan');
@@ -616,9 +616,9 @@ async function rendimiento(h) {
   const tCalc = Math.max(...tiempos);
   ver(25, tCalc < 1500, 'cambiar de empresa recalcula flujo, posición, egresos, alertas y calendario en menos de 1,5 s', Math.round(tCalc));
   const abrirMedido = async (s) => p.evaluate(async (s) => { const t = performance.now(); window.ERP.abrir(null, s, true); await new Promise((ok) => requestAnimationFrame(() => requestAnimationFrame(ok))); return performance.now() - t; }, s);
-  await abrir(p, 'teso-tablero'); await p.waitForTimeout(300);
+  await abrir(p, 'teso-dash'); await p.waitForTimeout(300);
   const tEgr = await abrirMedido('fin-egresos'); await p.waitForTimeout(300);
-  const tFlu = await abrirMedido('teso-pos'); await p.waitForTimeout(300);
+  const tFlu = await abrirMedido('teso-dash'); await p.waitForTimeout(300);
   const tCal = await abrirMedido('teso-cal'); await p.waitForTimeout(300);
   ver(25, Math.max(tEgr, tFlu, tCal) < 2000, 'abrir Egresos, Posición y Calendario tarda menos de 2 s cada una', [tEgr, tFlu, tCal].map(Math.round));
   await abrir(p, 'fin-egresos'); await p.waitForTimeout(400);

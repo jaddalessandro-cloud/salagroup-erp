@@ -124,9 +124,10 @@ export const planillasDe = (perfil) => Object.keys(PLANILLA_AREAS).filter((id) =
 export const SECCION_AREAS = {
   'dash-resultados': ['resultados', 'deuda', 'teso'],
   'fin-tablero': ['resultados', 'deuda', 'pagos', 'teso'], 'fin-resultados': ['resultados', 'deuda', 'teso'], 'fin-egresos': ['resultados', 'pagos'],
-  'fin-deudas': ['resultados', 'deuda'], 'fin-planes': ['deuda'], 'fin-ctas': ['pagos'],
-  'teso-tablero': ['teso'], 'teso-pos': ['resultados', 'deuda', 'pagos', 'teso'], 'teso-cal': ['deuda', 'pagos', 'adm'],
-  'fin-chcal': ['pagos', 'teso', 'terceros'], 'teso-caja': ['teso'], 'teso-bancos': ['teso', 'pagos'],
+  'fin-planes': ['deuda'], 'fin-ctas': ['pagos'],
+  'teso-dash': ['resultados', 'deuda', 'pagos', 'teso'], 'teso-bancos': ['teso', 'deuda'], 'teso-prest': ['deuda'], 'teso-acu': ['deuda'], 'teso-vn': ['deuda'],
+  'teso-cal': ['deuda', 'pagos', 'adm'], 'fin-chcal': ['pagos', 'teso', 'terceros'],
+  'caja-ventas': ['ventas'], 'teso-caja': ['teso'], 'caja-bancos': ['teso'], 'caja-ext': ['teso', 'pagos'],
   'adm-tablero': ['adm'], 'adm-prov': ['terceros'], 'adm-fac': ['pagos', 'terceros'], 'adm-con': ['adm'], 'adm-soc': ['adm'], 'adm-venc': ['adm'],
   'compras-oc': ['pagos'],
   'ope-tablero': ['ope'], 'ope-per': ['ope', 'ventas'], 'ope-res': ['resultados', 'deuda', 'teso', 'ope'], 'ope-ot': ['ope'], 'flota-unid': ['ope'],

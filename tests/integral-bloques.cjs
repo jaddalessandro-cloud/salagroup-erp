@@ -27,8 +27,8 @@ async function carga(h) {
     ['com-tienda', 'form-tie', { fecha: hoy, importe: 70000 }, 'tienda', 'Registrado'],
     ['rrhh-leg', 'form-legajo', { nombre: 'Persona', apellido: 'De Prueba', fecha_nac: '1990-12-20' }, 'legajos', 'Activo'],
     ['pry-tablero', 'form-pry', { nombre: 'Proyecto de prueba', presupuesto: 100000 }, 'proyectos', 'Planificado'],
-    ['fin-deudas', 'form-lin', { banco: BANCO, autorizado: 1000000, utilizado: 250000, tipo: 'ACC', estacion: 'Shell' }, 'lineas_credito', 'Vigente'],
-    ['teso-bancos', 'form-ext', { banco: BANCO, periodo: hoy.slice(0, 7), estacion: 'Shell' }, 'extractos', 'Cargado'],
+    ['teso-acu', 'form-lin', { banco: BANCO, autorizado: 1000000, utilizado: 250000, tipo: 'ACC', estacion: 'Shell' }, 'lineas_credito', 'Vigente'],
+    ['caja-ext', 'form-ext', { banco: BANCO, periodo: hoy.slice(0, 7), estacion: 'Shell' }, 'extractos', 'Cargado'],
   ];
   S.ids = {};
   for (const [sec, form, campos, col, estado] of FORMAS) {
@@ -70,7 +70,7 @@ async function turnos(h) {
   const celda = (est, n) => p.locator(`#caja-turnos table.tu-dia tbody tr:has(td.tu-est:text-is("${est}")) td.tu-celda`).nth(n);
   const saldoCaja = async () => JSON.stringify((await filas(p, 'caja_saldos')).map((x) => [x.estacion, x.saldo]).sort());
 
-  await abrir(p, 'teso-caja');
+  await abrir(p, 'caja-ventas');
   ver(15, await p.isVisible('#caja-turnos'), 'Caja muestra el bloque de ventas por turno');
   const caja0 = await saldoCaja();
 
@@ -84,7 +84,7 @@ async function turnos(h) {
   // anteayer cerraron los tres turnos y ayer al menos dos, en las cuatro estaciones
   ver(15, n0 >= 20 && n0 === await motor(), 'la franja avisa todos los turnos cerrados sin cargar', n0);
   const ins = await p.evaluate(() => [...document.querySelectorAll('[data-tu-pend]')].map((x) => `${x.textContent.trim()}:${x.dataset.tuPend}`));
-  ver(15, ins.length >= 2 && ins.every((x) => x.endsWith(`:${n0}`)) && ins.some((x) => x.startsWith('Tesorería')) && ins.some((x) => x.startsWith('Caja:')), 'el menú marca Tesorería y Caja con la cantidad pendiente', ins.join(' '));
+  ver(15, ins.length >= 2 && ins.every((x) => x.endsWith(`:${n0}`)) && ins.some((x) => x.startsWith('Caja:')) && ins.some((x) => x.startsWith('Ventas por turno')), 'el menú marca Caja y Ventas por turno con la cantidad pendiente', ins.join(' '));
   ver(4, await p.evaluate(() => document.querySelector('.gs-migas').textContent.includes('Caja') && !/Caja\d/.test(document.querySelector('.gs-migas').textContent)), 'la insignia no altera el nombre de la sección');
   await abrir(p, 'fin-egresos');
   ver(15, await p.isVisible('.tu-aviso.on'), 'la franja sigue a la vista en otras secciones');
@@ -120,7 +120,7 @@ async function turnos(h) {
   ver(15, await saldoCaja() === caja0, 'la venta del turno no mueve el saldo de caja');
 
   // corregir: mismo registro, nada duplicado
-  await abrir(p, 'teso-caja');
+  await abrir(p, 'caja-ventas');
   await p.fill('#caja-turnos .tu-nav input[type=date]', D2); await p.dispatchEvent('#caja-turnos .tu-nav input[type=date]', 'change'); await espera(500);
   ver(15, /Cargado/.test(await celda('Shell', 0).textContent()) && /Falta cargar/.test(await celda('Shell', 1).textContent()) && /Falta cargar/.test(await celda('YPF', 0).textContent()), 'el cuadro del día marca lo cargado y lo que falta');
   ver(15, /1\.000,5 l/.test(await celda('Shell', 0).textContent()) && /1\.640\.700/.test(await celda('Shell', 0).textContent()), 'el cuadro muestra litros e importe del turno', await celda('Shell', 0).textContent());
@@ -164,7 +164,7 @@ async function turnos(h) {
   await p.click(`${dlg} .cf-x`); await p.waitForSelector(dlg, { state: 'detached' });
   // la campana lleva el mismo aviso
   const notif = (await filas(p, 'notificaciones')).filter((n) => n.evento === 'turnos');
-  ver(15, notif.length === 4 && notif.every((n) => n.ir === 'teso-caja' && n.prioridad === 'Crítica' && n.obligatoria), 'la campana avisa los turnos sin cargar de cada estación', notif.map((n) => n.titulo));
+  ver(15, notif.length === 4 && notif.every((n) => n.ir === 'caja-ventas' && n.prioridad === 'Crítica' && n.obligatoria), 'la campana avisa los turnos sin cargar de cada estación', notif.map((n) => n.titulo));
 }
 
 async function circuito(h) {
@@ -191,13 +191,13 @@ async function circuito(h) {
   };
 
   /* bancos y caja */
-  let r = await cargar(p, 'teso-bancos', 'form-bco', { banco: BANCO, cuenta: 'CC 100/1', estacion: 'Shell', saldo_disponible: 1000000, fecha_actualizacion: hoy });
+  let r = await cargar(p, 'caja-bancos', 'form-bco', { banco: BANCO, cuenta: 'CC 100/1', estacion: 'Shell', saldo_disponible: 1000000, fecha_actualizacion: hoy });
   ver(16, r.ok, 'cuenta bancaria de Shell', r.mensaje || r.invalido); S.ids.bco = r.id;
   await paso('saldo bancario', { bancos: 1000000, saldo0: 1000000, saldoFin: 1000000, neta: 1000000, egr: 0, ing: 0 }, 16);
-  r = await cargar(p, 'teso-bancos', 'form-bco', { banco: BANCO, cuenta: 'CC 200/2', estacion: 'YPF', saldo_disponible: 400000, fecha_actualizacion: hoy });
+  r = await cargar(p, 'caja-bancos', 'form-bco', { banco: BANCO, cuenta: 'CC 200/2', estacion: 'YPF', saldo_disponible: 400000, fecha_actualizacion: hoy });
   await paso('segunda cuenta', { bancos: 400000 }, 16);
   // el mismo banco y cuenta con un saldo más nuevo reemplaza al anterior: no se suman los dos
-  r = await cargar(p, 'teso-bancos', 'form-bco', { banco: BANCO, cuenta: 'CC 200/2', estacion: 'YPF', saldo_disponible: 450000, fecha_actualizacion: mas(1) });
+  r = await cargar(p, 'caja-bancos', 'form-bco', { banco: BANCO, cuenta: 'CC 200/2', estacion: 'YPF', saldo_disponible: 450000, fecha_actualizacion: mas(1) });
   await paso('actualización de saldo de la misma cuenta (cuenta el último, no los dos)', { bancos: 50000 }, 16);
 
   for (const [tipo, sentido, importe] of [['Saldo inicial', 'Entrada', 100000], ['Ingreso', 'Entrada', 50000], ['Egreso', 'Salida', 20000]]) {
@@ -339,7 +339,7 @@ async function deuda(h) {
   ver(11, motor.al.every((x) => Math.abs(amortDe(x) - 100000) < 0.01) && Math.abs(cuotaDe(motor.al[0]) - 160000) < 0.01 && Math.abs(cuotaDe(motor.al[11]) - 105000) < 0.01, 'sistema alemán: amortización constante e interés sobre saldo', [cuotaDe(motor.al[0]), cuotaDe(motor.al[11])]);
   ver(11, Math.abs(cuotaDe(motor.am[0]) - 60000) < 0.01 && Math.abs(cuotaDe(motor.am[11]) - 1260000) < 0.01, 'sistema americano: solo interés y el capital al final', [cuotaDe(motor.am[0]), cuotaDe(motor.am[11])]);
 
-  let r = await cargar(p, 'fin-deudas', 'form-pmo', { banco: BANCO, estacion: 'Shell', descripcion: 'Préstamo de prueba', tipo: 'Amortizable', capital: 1200000, moneda: 'ARS', sistema: 'Francés', cuotas_n: 12, tna: 60, frecuencia: 'Mensual', base: '30/360', desembolso: mas(-28), primer_vencimiento: mas(2) });
+  let r = await cargar(p, 'teso-prest', 'form-pmo', { banco: BANCO, estacion: 'Shell', descripcion: 'Préstamo de prueba', tipo: 'Amortizable', capital: 1200000, moneda: 'ARS', sistema: 'Francés', cuotas_n: 12, tna: 60, frecuencia: 'Mensual', base: '30/360', desembolso: mas(-28), primer_vencimiento: mas(2) });
   ver(14, r.ok && r.id, 'préstamo cargado', r.mensaje || r.invalido); S.ids.pmo = r.id;
   const ultimoMes = await p.evaluate(() => { const fl = window.dash.data('flujo').data; return fl[fl.length - 1].periodo; });
   const pend = await p.evaluate((id) => { const x = window.dash.data('prestamos').data.find((q) => q.id === id); return window.PMO.cuotasPendientes([x], window.SP_HOY()).map((q) => ({ fecha: q.fecha, importe: q.importe })); }, r.id);
@@ -369,7 +369,7 @@ async function deuda(h) {
   await paso('segundo pago de la misma cuota', { egr: 0, consolidado: c1 });
 
   // un préstamo anulado deja de contar en la deuda y en el flujo
-  r = await cargar(p, 'fin-deudas', 'form-pmo', { banco: BANCO, estacion: 'YPF', descripcion: 'Préstamo que se anula', tipo: 'Amortizable', capital: 300000, sistema: 'Alemán', cuotas_n: 3, tna: 48, frecuencia: 'Mensual', base: '30/360', desembolso: mas(-20), primer_vencimiento: mas(10) });
+  r = await cargar(p, 'teso-prest', 'form-pmo', { banco: BANCO, estacion: 'YPF', descripcion: 'Préstamo que se anula', tipo: 'Amortizable', capital: 300000, sistema: 'Alemán', cuotas_n: 3, tna: 48, frecuencia: 'Mensual', base: '30/360', desembolso: mas(-20), primer_vencimiento: mas(10) });
   S.ids.pmo2 = r.id;
   const alta = await paso('segundo préstamo', { deuda: 300000 });
   await p.evaluate((id) => window.ERP.verPrestamo(id), S.ids.pmo2); await p.waitForTimeout(400);
@@ -458,7 +458,7 @@ async function calendario(h) {
   ver(12, !ag.some((x) => /Préstamo que se anula/.test(`${x.titulo} ${x.detalle}`)), 'el préstamo anulado no deja cuotas en el calendario');
   ver(12, ag.some((x) => /Vencimiento de prueba/.test(x.titulo) && x.fecha === S.mas(9)), 'el vencimiento administrativo cargado aparece en su fecha');
   ver(12, ag.every((x) => /^\d{4}-\d\d-\d\d$/.test(x.fecha)) && ag.every((x, i) => !i || ag[i - 1].fecha <= x.fecha), 'ordenado por fecha');
-  const visibles = await p.evaluate(() => document.querySelectorAll('[data-draw="ag_cal"] .gs-cal-ev, [data-draw="ag_lista"] li').length);
+  const visibles = await p.evaluate(() => document.querySelectorAll('[data-draw="tg_cal"] .tg-chip, [data-source="agenda_fin"] tbody tr').length);
   ver(12, visibles > 0, 'el calendario dibuja los vencimientos del mes', visibles);
   // filtro por tipo: solo cheques
   const tiposUI = await p.evaluate(() => [...document.querySelectorAll('[data-draw="ag_tipos"] button, [data-draw="ag_tipos"] input')].length);
@@ -478,7 +478,7 @@ async function conciliacion(h) {
   const dm = (iso) => `${iso.slice(8, 10)}/${iso.slice(5, 7)}/${iso.slice(0, 4)}`;
   const csv = `Fecha;Concepto;Importe\n${dm(S.hoy)};Transferencia a proveedor;-121.000,00\n${dm(S.mas(-1))};Comisión bancaria;-999,00\n${dm(S.hoy)};Movimiento sin registro;-77.777,00\n`;
   const subir = async () => {
-    await abrir(p, 'teso-bancos'); await p.waitForTimeout(300);
+    await abrir(p, 'caja-ext'); await p.waitForTimeout(300);
     await p.selectOption('#form-importar select[name=extracto]', S.ids.extractos);
     await p.setInputFiles('#form-importar input[type=file]', { name: 'extracto.csv', mimeType: 'text/csv', buffer: Buffer.from(csv) });
     await p.click('#form-importar button[type=submit]'); await p.waitForTimeout(1200);
@@ -498,7 +498,7 @@ async function conciliacion(h) {
   ver(17, !/^Conciliado/.test(de(-77777).estado || ''), 'un movimiento sin registro queda sin conciliar', de(-77777).estado);
   const usados = con.filter((x) => /^Conciliado/.test(x.estado)).map((x) => x.registro);
   ver(17, new Set(usados).size === usados.length, 'un mismo registro no concilia dos movimientos', usados);
-  await abrir(p, 'teso-bancos'); await p.waitForTimeout(400);
+  await abrir(p, 'caja-ext'); await p.waitForTimeout(400);
   const fila = p.locator('[data-draw="tb_conc"] tr:has-text("Movimiento sin registro")');
   await fila.locator('button:has-text("Conciliar")').click(); await p.waitForTimeout(900);
   const manual = (await enBase('data/erp/conciliacion')) || [];

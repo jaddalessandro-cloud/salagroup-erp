@@ -76,8 +76,8 @@ dash.calc('drive_docs', {
     const por = Object.fromEntries((carpetas || []).map((c) => [c.id, c]));
     const ruta = (id) => { const p = []; let c = por[id]; let g = 0; while (c && g++ < 12) { p.unshift(c.nombre); c = por[c.carpeta_id]; } return p; };
     const clas = [
-      [/RESUMENES BANCARIOS/, 'Extractos bancarios', 'Tesorería', 'teso-extractos'], [/CAJAS/, 'Planillas de caja', 'Tesorería', 'teso-caja'], [/ACUERDOS CHEQUES/, 'Cheques', 'Finanzas', 'fin-cheques'],
-      [/PRESTAMOS/, 'Deudas y financiamiento', 'Finanzas', 'fin-deudas'], [/PLANES AFIP|PLANES DE PAGO/, 'Planes de pago', 'Finanzas', 'fin-planes'], [/BANCO SANTA FE REQUISITOS/, 'Bancos', 'Finanzas', 'fin-deudas'],
+      [/RESUMENES BANCARIOS/, 'Extractos bancarios', 'Caja', 'caja-ext'], [/CAJAS/, 'Planillas de caja', 'Caja', 'teso-caja'], [/ACUERDOS CHEQUES/, 'Cheques', 'Finanzas', 'fin-cheques'],
+      [/PRESTAMOS/, 'Préstamos', 'Tesorería', 'teso-prest'], [/PLANES AFIP|PLANES DE PAGO/, 'Planes de pago', 'Finanzas', 'fin-planes'], [/BANCO SANTA FE REQUISITOS/, 'Bancos', 'Tesorería', 'teso-bancos'],
       [/BALANCES|DDJJ|IVA|ESTATUTO|ESCRITURA|CESION/, 'Documentación societaria e impositiva', 'Administración', 'adm-soc'], [/BMW|MERCEDES/, 'Vehículos', 'Flota', 'flota-unid'],
       [/CARPETAS MEDICAS|DATOS PERSONALES|CUOTA ALIMENTARIA|CARTAS DOCUMENTO/, 'RRHH · confidencial', 'RRHH', 'rrhh-leg'], [/SUELDOS|FRANCOS|VACACIONES|ALTAS Y BAJAS|FONDOS FAL|PEDIDOS DE ROPA|EMPLEADOS/, 'Recursos humanos', 'RRHH', 'rrhh-leg'],
       [/CUENTAS CORRIENTES MAYORISTAS|RECIBOS/, 'Clientes', 'Comercial', 'adm-cli'], [/PROVEEDORES|BELPE|ANDREANI|FACTURAS/, 'Proveedores y facturas', 'Administración', 'adm-prov'], [/GASTOS FIJOS/, 'Egresos', 'Finanzas', 'fin-egresos'],
@@ -745,15 +745,15 @@ dash.calc('kpis', {
     /* Finanzas */
     k('fin', 'Egresos del período', egrT, 'm', egrP > 0 ? 'amarillo' : 'verde', 'fin-egresos', `${window.SP.m(egrP)} pendiente`, (egr || []).length);
     k('fin', 'Concepto con más gasto', (egr || [])[0] ? (egr || [])[0].total : 0, 'm', 'azul', 'fin-egresos', (egr || [])[0] ? `${egr[0].categoria} · ${window.SP.p(egr[0].participacion)}` : '', (egr || []).length);
-    k('fin', 'Deuda financiera', tot.deuda_total || 0, 'm', tot.proximo_vto && dias(tot.proximo_vto) <= 30 ? 'amarillo' : 'azul', 'fin-deudas', tot.proximo_vto ? `próximo vencimiento ${tot.proximo_vto.split('-').reverse().join('/')}` : '', tot.operaciones || 0);
+    k('fin', 'Deuda financiera', tot.deuda_total || 0, 'm', tot.proximo_vto && dias(tot.proximo_vto) <= 30 ? 'amarillo' : 'azul', 'teso-prest', tot.proximo_vto ? `próximo vencimiento ${tot.proximo_vto.split('-').reverse().join('/')}` : '', tot.operaciones || 0);
     k('fin', 'Compromisos próximos 90 días', p.compromisos_90 || 0, 'm', 'azul', 'teso-flujo', '', p.compromisos_90_n || 0);
     /* Tesorería */
     k('teso', 'Saldos bancarios', p.bancos || 0, 'm', 'verde', 'teso-bancos', `${p.bancos_n || 0} cuentas`, p.bancos_n || 0);
     k('teso', 'Caja disponible', p.efectivo || 0, 'm', (p.efectivo || 0) < 0 ? 'rojo' : 'verde', 'teso-caja', '', p.efectivo_n || 0);
-    k('teso', 'Disponibilidad neta', p.disponibilidad_neta || 0, 'm', (p.disponibilidad_neta || 0) < 0 ? 'rojo' : 'verde', 'teso-pos', 'caja + bancos + cartera + cobros − cheques − pagos', p.disponibilidad_neta_n || 0);
+    k('teso', 'Disponibilidad neta', p.disponibilidad_neta || 0, 'm', (p.disponibilidad_neta || 0) < 0 ? 'rojo' : 'verde', 'teso-dash', 'caja + bancos + cartera + cobros − cheques − pagos', p.disponibilidad_neta_n || 0);
     k('teso', 'Cheques pendientes de débito', d3.sum(chPend, (r) => n2(r.importe)), 'm', chVenc.length ? 'rojo' : ch7.length ? 'amarillo' : 'azul', 'fin-chcal', `${chVenc.length} vencidos sin confirmar`, chPend.length);
     const sinConc = (movs || []).length - (conc || []).filter((x) => String(x.estado).startsWith('Conciliado')).length;
-    k('teso', 'Movimientos de extracto sin conciliar manualmente', sinConc, 'n', sinConc ? 'naranja' : 'verde', 'teso-conc', '', (movs || []).length);
+    k('teso', 'Movimientos de extracto sin conciliar manualmente', sinConc, 'n', sinConc ? 'naranja' : 'verde', 'caja-ext', '', (movs || []).length);
     /* Administración */
     const fU = (fac || []).filter((r) => U.enUnidad(r)); const fV = venceCol(fU, 'vence', ['Pagada', 'Cobrada']);
     k('adm', 'Facturas pendientes', fU.filter((r) => !['Pagada', 'Cobrada', 'Anulada'].includes(r.estado)).length, 'n', fV.color, 'adm-fac', `${fV.venc} vencidas · ${fV.prox} por vencer`, fU.length);
@@ -798,9 +798,9 @@ dash.calc('kpis', {
     k('pry', 'Inversión ejecutada', d3.sum(pr, (r) => r.ejecutado), 'm', d3.sum(pr, (r) => r.ejecutado) > d3.sum(pr, (r) => r.presupuesto) ? 'rojo' : 'verde', 'pry-tablero', '', pr.length);
     k('pry', 'Avance promedio', pr.length ? d3.mean(pr, (r) => r.avance) : 0, 'p', 'azul', 'pry-tablero', '', pr.length);
     /* Deudas y financiamiento */
-    k('deudas', 'Deuda total', tot.deuda_total || 0, 'm', 'azul', 'fin-deudas', tot.fuente === 'legajo' ? 'según el legajo cargado' : tot.fuente === 'planilla' ? 'según la planilla Situación' : '', tot.operaciones || 0);
-    k('deudas', 'Cuotas pendientes (préstamos y planes propios)', tot.cuotas_pendientes || 0, 'n', 'azul', 'fin-deudas', tot.cuotas_vencidas ? `${tot.cuotas_vencidas} ${tot.cuotas_vencidas === 1 ? 'vencida' : 'vencidas'} sin pago registrado` : '', tot.operaciones || 0);
-    k('deudas', 'Próximo vencimiento', tot.proximo_vto ? dias(tot.proximo_vto) : 0, 'dias', tot.proximo_vto && dias(tot.proximo_vto) <= 7 ? 'amarillo' : 'azul', 'fin-deudas', tot.proximo_vto ? tot.proximo_vto.split('-').reverse().join('/') : '', tot.proximo_vto ? 1 : 0);
+    k('deudas', 'Deuda total', tot.deuda_total || 0, 'm', 'azul', 'teso-prest', tot.fuente === 'legajo' ? 'según el legajo cargado' : tot.fuente === 'planilla' ? 'según la planilla Situación' : '', tot.operaciones || 0);
+    k('deudas', 'Cuotas pendientes (préstamos y planes propios)', tot.cuotas_pendientes || 0, 'n', 'azul', 'teso-prest', tot.cuotas_vencidas ? `${tot.cuotas_vencidas} ${tot.cuotas_vencidas === 1 ? 'vencida' : 'vencidas'} sin pago registrado` : '', tot.operaciones || 0);
+    k('deudas', 'Próximo vencimiento', tot.proximo_vto ? dias(tot.proximo_vto) : 0, 'dias', tot.proximo_vto && dias(tot.proximo_vto) <= 7 ? 'amarillo' : 'azul', 'teso-prest', tot.proximo_vto ? tot.proximo_vto.split('-').reverse().join('/') : '', tot.proximo_vto ? 1 : 0);
     const plU = (planes || []).filter((r) => r.tipo === 'Plan' && U.enUnidad({ empresa: r.empresa }));
     k('deudas', 'Planes ARCA/ARBA caducos', plU.filter((r) => r.estado === 'Caduco').length, 'n', plU.some((r) => r.estado === 'Caduco') ? 'rojo' : 'verde', 'fin-planes', `${plU.length} planes en la planilla`, plU.length);
     const pv = (pfin || []).filter((r) => U.enUnidad(r));

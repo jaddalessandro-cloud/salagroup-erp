@@ -105,3 +105,10 @@
 [data-tema="oscuro"] .pmv-p-ok { background: rgba(30, 142, 78, .18); color: #8ED7A8; border-color: rgba(142, 215, 168, .4); }
 [data-tema="oscuro"] .pmv-k b.ok { color: #8ED7A8; }
 [data-tema="oscuro"] .pmv-venc { color: #FF8A80; }
+
+/* Tesorería con el diseño de GSala */
+[data-tema="oscuro"] { --tg-navy: #0B1A2E; --tg-pmo: #4D8EF0; --tg-linea: #26374F; }
+[data-tema="oscuro"] .tg-hero { border: 1px solid #26374F; }
+[data-tema="oscuro"] .tg-cap { background: #E7EEF7; }
+[data-tema="oscuro"] .tg-tabs button[aria-pressed="true"] { box-shadow: none; }
+[data-tema="oscuro"] .tg-b.azul, [data-tema="oscuro"] .tg-bub.azul { background: #3D7FE0; }

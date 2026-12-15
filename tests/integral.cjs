@@ -169,7 +169,7 @@ const espera = (ms) => new Promise((ok) => setTimeout(ok, ms));
     botones: [...document.querySelectorAll('.gs-subnav-btn[data-go]')].map((b) => b.dataset.go), alias: window.ERP_ALIAS,
   }));
   const todas = Object.values(mapa.secciones).flat();
-  ver(4, Object.keys(mapa.secciones).length === 10, 'diez módulos', Object.keys(mapa.secciones).length);
+  ver(4, Object.keys(mapa.secciones).length === 11, 'once módulos (con Caja)', Object.keys(mapa.secciones).length);
   let abiertas = 0; const vacias = [];
   for (const s of todas) {
     await abrir(p, s);
@@ -180,7 +180,7 @@ const espera = (ms) => new Promise((ok) => setTimeout(ok, ms));
   ver(4, abiertas === todas.length, `las ${todas.length} secciones abren y muestran contenido`, vacias.slice(0, 4));
   ver(4, todas.every((s) => mapa.botones.some((b) => (mapa.alias[b] || b) === s)), 'el menú lateral llega a todas las secciones');
   ver(4, new Set(mapa.botones.map((b) => mapa.alias[b] || b)).size === mapa.botones.length, 'ninguna sección aparece dos veces en el menú', mapa.botones.length);
-  for (const [de, a] of Object.entries(mapa.alias).slice(0, 13)) { await abrir(p, de); ver(4, (await p.evaluate(() => window.ERP.nav.sub)) === a, `la dirección anterior ${de} lleva a ${a}`); }
+  for (const [de, a] of Object.entries(mapa.alias)) { await abrir(p, de); ver(4, (await p.evaluate(() => window.ERP.nav.sub)) === a, `la dirección anterior ${de} lleva a ${a}`); }
   await p.evaluate(() => document.querySelector('.gs-subnav-btn[data-go="fin-egresos"]').click()); await p.waitForTimeout(250);
   ver(4, (await p.evaluate(() => window.ERP.nav)).sub === 'fin-egresos', 'el clic en el menú abre la sección');
   await p.evaluate(() => { location.hash = '#teso-caja'; }); await p.waitForTimeout(350);

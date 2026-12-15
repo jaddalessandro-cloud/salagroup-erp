@@ -578,7 +578,7 @@
       (prestamos || []).filter(PMO.VIVO).forEach((p) => {
         PMO.metricas(p, h).filas.forEach((f) => {
           const hecho = f.estado === 'Pagada'; const [c, t] = sit(f.fecha, hecho, f.estado === 'Parcial');
-          out.push({ id: `prestamo:${p.id}:${f.n}`, tipo: 'prestamo', fecha: f.fecha, titulo: `Cuota ${f.n} · ${banco(p.banco)}`, detalle: `${p.descripcion || p.id}${p.fecha_estimada ? ' · día estimado' : ''}`, importe: r2(PMO.enPesos(hecho ? f.cuota : Math.max(0, f.pagar - N(f.pagado)), p)), sentido: 'sale', empresa: '', estacion: p.estacion || '', c, t: hecho ? 'PAGADA' : t, hecho, ir: 'fin-deudas', ref: p.id });
+          out.push({ id: `prestamo:${p.id}:${f.n}`, tipo: 'prestamo', fecha: f.fecha, titulo: `Cuota ${f.n} · ${banco(p.banco)}`, detalle: `${p.descripcion || p.id}${p.fecha_estimada ? ' · día estimado' : ''}`, importe: r2(PMO.enPesos(hecho ? f.cuota : Math.max(0, f.pagar - N(f.pagado)), p)), sentido: 'sale', empresa: '', estacion: p.estacion || '', c, t: hecho ? 'PAGADA' : t, hecho, ir: 'teso-prest', ref: p.id });
         });
       });
       (cuotasPlan || []).forEach((q) => {
@@ -601,9 +601,9 @@
   const agMes = () => dash.params().ag_mes || hoy().slice(0, 7);
   let agDia = '';
   const agFilas = () => { const ts = agTipos(); return filas('agenda_fin').filter((r) => ts.includes(r.tipo) && agDeUnidad(r)); };
-  const agRedibujar = () => ['ag_tipos', 'ag_titulo', 'ag_k', 'ag_cal', 'ag_lista', 'ag_lista_tit'].forEach((d) => dash.draw(d));
+  const agRedibujar = () => ['ag_tipos', 'ag_titulo', 'ag_k', 'ag_cal', 'ag_lista', 'ag_lista_tit', 'tg_calk', 'tg_cal', 'tg_caldia'].forEach((d) => dash.draw(d));
   const agMover = (d) => { const [y, m] = agMes().split('-').map(Number); const f = new Date(Date.UTC(y, m - 1 + d, 1)); agDia = ''; dash.setParams({ ag_mes: f.toISOString().slice(0, 7) }); agRedibujar(); };
-  ERP.verPrestamo = (id) => { sel = id; ERP.abrir(null, 'fin-deudas', true); ['tb_prestamos', 'pmo_ficha'].forEach((d) => dash.draw(d)); setTimeout(() => document.querySelectorAll('#pmo-ficha').forEach((c) => c.scrollIntoView({ behavior: 'smooth', block: 'start' })), 80); };
+  ERP.verPrestamo = (id) => { sel = id; ERP.abrir(null, 'teso-prest', true); ['tb_prestamos', 'pmo_ficha'].forEach((d) => dash.draw(d)); setTimeout(() => document.querySelectorAll('#pmo-ficha').forEach((c) => c.scrollIntoView({ behavior: 'smooth', block: 'start' })), 80); };
   const agIr = (r) => {
     if (r.tipo === 'prestamo') { ERP.verPrestamo(r.ref); return; }
     if (r.tipo === 'cheque') { ERP.diaSel = r.fecha; dash.setParams({ cal_mes: r.fecha.slice(0, 7) }); }
@@ -662,6 +662,12 @@
       return tr;
     }));
   });
+  /* lo que usa la Tesorería con el diseño de GSala (teso.js): mismas fuentes y mismas cuentas, sin repetirlas */
+  ERP.tg = {
+    legajo, prestamosU, lineasU, usoDe, anular, debeHoy,
+    estadoLinea: (l) => PMO.estadoLinea({ ...l, banco: banco(l.banco) }, legajo().prestamos.map((p) => ({ ...p, banco: banco(p.banco) })), hoy()),
+    ag: { filas: agFilas, deUnidad: agDeUnidad, mes: agMes, ir: agIr, mover: agMover, redibujar: agRedibujar, dia: () => agDia, setDia: (d) => { agDia = d; }, TIPOS: TIPOS_AG, MESES },
+  };
   document.querySelectorAll('#ag-prev').forEach((b) => b.addEventListener('click', () => agMover(-1)));
   document.querySelectorAll('#ag-next').forEach((b) => b.addEventListener('click', () => agMover(1)));
   document.querySelectorAll('#ag-hoy').forEach((b) => b.addEventListener('click', () => { agDia = hoy(); dash.setParams({ ag_mes: hoy().slice(0, 7) }); agRedibujar(); }));

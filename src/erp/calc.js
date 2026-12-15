@@ -815,7 +815,7 @@ dash.calc('notificaciones', {
       if (estado !== 'Resuelta' && n.limite && n.limite < hoy) estado = estado === 'Pendiente' ? 'Vencida' : estado;
       out.push({ id, evento: ev, destinatarios: cfg.destinatarios || [], obligatoria: !!cfg.obligatoria, ...n, prioridad: cfg.prioridad && cfg.prioridad !== 'Automática' ? cfg.prioridad : n.prioridad, estado, gestion_fecha: e.fecha || '', gestion_usuario: e.usuario || '' });
     };
-    const mapa = { Vencimientos: ['venc', 'adm-venc'], 'Por cobrar': ['cuentas', 'fin-ctas'], 'Por pagar': ['cuentas', 'fin-ctas'], Flota: ['flota', 'flota-unid'], Deuda: ['deuda', 'fin-deudas'], Rentabilidad: ['rentabilidad', 'est-comp'], Planes: ['planes', 'fin-planes'], 'Préstamos': ['prestamos', 'fin-deudas'], Clientes: ['venc', 'adm-cli'] };
+    const mapa = { Vencimientos: ['venc', 'adm-venc'], 'Por cobrar': ['cuentas', 'fin-ctas'], 'Por pagar': ['cuentas', 'fin-ctas'], Flota: ['flota', 'flota-unid'], Deuda: ['deuda', 'teso-prest'], Rentabilidad: ['rentabilidad', 'est-comp'], Planes: ['planes', 'fin-planes'], 'Préstamos': ['prestamos', 'teso-prest'], Clientes: ['venc', 'adm-cli'] };
     (Array.isArray(alertas) ? alertas : []).filter((a) => a.modulo !== 'Cheques').forEach((a) => {
       const [ev, ir] = mapa[a.modulo] || ['venc', 'adm-venc'];
       const pasado = a.fecha && a.fecha < hoy;
@@ -864,7 +864,7 @@ dash.calc('notificaciones', {
       TU.ESTACIONES.forEach((e) => {
         const mios = pend.filter((p) => p.estacion === e); if (!mios.length) return;
         const dias = TU.porDia(mios), viejo = mios[0].fecha, ultimo = mios[mios.length - 1];
-        push('turnos', { titulo: `Falta cargar ventas por turno: ${e}`, descripcion: `${mios.length} turno(s) sin cargar${viejo < hoy ? ` desde el ${f(viejo)}` : ' de hoy'} · ${dias.slice(-3).map((x) => `${f(x.fecha).slice(0, 5)}: ${x.turnos.join(', ')}`).join(' · ')}`, modulo: 'Tesorería', ir: PT.ve('teso-caja') ? 'teso-caja' : 'ope-per', fecha: viejo, limite: viejo, prioridad: viejo < hoy ? 'Crítica' : 'Alta', clave: `${e}|${ultimo.fecha}|${ultimo.turno}` });
+        push('turnos', { titulo: `Falta cargar ventas por turno: ${e}`, descripcion: `${mios.length} turno(s) sin cargar${viejo < hoy ? ` desde el ${f(viejo)}` : ' de hoy'} · ${dias.slice(-3).map((x) => `${f(x.fecha).slice(0, 5)}: ${x.turnos.join(', ')}`).join(' · ')}`, modulo: 'Tesorería', ir: PT.ve('caja-ventas') ? 'caja-ventas' : 'ope-per', fecha: viejo, limite: viejo, prioridad: viejo < hoy ? 'Crítica' : 'Alta', clave: `${e}|${ultimo.fecha}|${ultimo.turno}` });
       });
     }
     const pr = { 'Crítica': 0, Alta: 1, Media: 2, Baja: 3, Informativa: 4 };

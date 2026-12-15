@@ -164,6 +164,14 @@ GNC en una estación que nunca lo vendió (ahora lo agrega desde «+ Agregar otr
 persona) y la prueba de punta a punta no vio la pantalla del ERP a tiempo después de un cambio de contraseña; repetida
 sola pasó sin errores, y ahora, si vuelve a fallar, muestra los errores de la página.
 
+**Tesorería como en GSala y menú Caja.** Antes de publicar la nueva Tesorería y el menú Caja se repitió todo en
+emuladores limpios: `npm test` 68 de 68, reglas 39 de 39, reglas al día (no cambian), punta a punta bien, perfiles 2.745
+comprobaciones sin problemas y la integral con 593 comprobaciones bien. Se actualizaron las pruebas que nombraban las
+secciones viejas: ahora esperan once módulos (con Caja), abren las cargas en Caja (saldos, extractos, conciliación,
+ventas por turno) y los préstamos y acuerdos en Tesorería, y comprueban que todos los alias viejos lleven a su sección
+nueva. La insignia de turnos sin cargar queda en Caja y en Ventas por turno. En la primera corrida la prueba de perfiles no
+vio la pantalla del ERP a tiempo en el primer ingreso después de levantar los emuladores; repetida pasó sin problemas.
+
 ## Verificación en el sitio publicado
 
 Solo lectura, con el perfil Administrador.

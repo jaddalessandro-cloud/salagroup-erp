@@ -190,7 +190,7 @@ const EN_PAGINA = () => {
   }
   if (quiere('03-menu')) {
     await A.clic({ sel: '#menu .sp-tab', txt: 'Tesorería' });
-    await A.recorte('03-menu', '#menu', { pad: 0, maxAlto: 700, marcas: [{ sel: '#menu .sp-tab', txt: 'Tesorería', n: 1, pos: 'e' }, { sel: '#menu .gs-subnav-btn', txt: 'Posición y flujo', n: 2, pos: 'e' }, { sel: '#menu .gs-side-colapsar, #menu [aria-label*="menú"], #btn-menu', n: 3, pos: 'w' }] });
+    await A.recorte('03-menu', '#menu', { pad: 0, maxAlto: 700, marcas: [{ sel: '#menu .sp-tab', txt: 'Tesorería', n: 1, pos: 'e' }, { sel: '#menu .gs-subnav-btn', txt: 'Préstamos', n: 2, pos: 'e' }, { sel: '#menu .gs-side-colapsar, #menu [aria-label*="menú"], #btn-menu', n: 3, pos: 'w' }] });
     await A.ir('dash-resultados');
   }
   if (quiere('03-buscar')) {
@@ -228,8 +228,8 @@ const EN_PAGINA = () => {
     await A.recorte('03-ficha', '#ficha', { maxAlto: 620 });
     await A.clic({ sel: '#ficha button', txt: 'Cerrar ficha' });
   }
-  await A.ir('teso-bancos');
-  await A.recorte('03-partes', ['#teso-bancos .r-partes', '#parte-teso-bancos h2'], { pad: 12, marcas: [{ sel: '#teso-bancos .r-partes', n: 1, pos: 'e' }] });
+  await A.ir('caja-ext');
+  await A.recorte('03-partes', ['#caja-ext .r-partes', '#parte-teso-extractos h2'], { pad: 12, marcas: [{ sel: '#caja-ext .r-partes', n: 1, pos: 'e' }] });
   if (quiere('03-oscuro')) {
     await A.ir('dash-resultados'); await p.click('#btn-tema'); await p.waitForTimeout(700);
     await A.pantalla('03-oscuro');
@@ -251,22 +251,6 @@ const EN_PAGINA = () => {
   await A.form('form-egr', { fecha: hoy, concepto: 'Reparación del compresor de aire', categoria: 'Mantenimiento', beneficiario: 'Mantenimiento Industrial Tandil SRL', medio: 'Transferencia', banco: 'Banco Federal', estacion: 'Tolosa', estado: 'Pagado', neto: 1280000, iva: 268800 });
   await A.recorte('04-form-egreso', '#form-egr', { maxAlto: 640, marcas: [boton('form-egr', 'Completar desde', 1, 'ne'), campo('form-egr', 'Fecha', 2), campo('form-egr', 'Concepto', 3), campo('form-egr', 'Categoría', 4), campo('form-egr', 'Medio de pago', 5), campo('form-egr', 'Estado del pago', 6), campo('form-egr', 'Vincula a', 7), campo('form-egr', 'Subtotal', 8)] });
   await A.plegar('form-egr');
-
-  await A.ir('fin-deudas'); await A.pantalla('04-deudas', { alto: 1080 });
-  await A.recorte('04-prestamos-lista', { sel: '#fin-deudas .pmv-todos', tiene: 'Todos los préstamos' }, { maxAlto: 640 });
-  if (quiere('04-prestamo') || quiere('04-pagar-cuota')) {
-    const id = await p.evaluate(() => { const r = (window.dash.data('prestamos').data || []).find((x) => /Capital de trabajo/.test(x.descripcion)); return r && r.id; });
-    await p.evaluate((x) => window.ERP.verPrestamo(x), id); await p.waitForTimeout(700);
-    await A.recorte('04-prestamo', '[data-draw="pmo_ficha"]', { maxAlto: 900, marcas: [{ sel: '[data-draw="pmo_ficha"] button', txt: 'Pagar cuota', n: 1, pos: 'n' }, { sel: '[data-draw="pmo_ficha"] button', txt: 'Anular el último pago', n: 2, pos: 'n' }] });
-    if (await A.clic({ sel: '[data-draw="pmo_ficha"] button', txt: 'Pagar cuota' }, 600)) {
-      await A.recorte('04-pagar-cuota', 'dialog.ci-dlg', { pad: 26, marcas: [{ sel: 'dialog.ci-dlg input[name="monto"]', n: 1, pos: 'w' }, { sel: 'dialog.ci-dlg input[name="fecha"]', n: 2, pos: 'w' }, { sel: 'dialog.ci-dlg select[name="medio"]', n: 3, pos: 'w' }, { sel: 'dialog.ci-dlg button[type=submit]', n: 4, pos: 'w' }] });
-      await A.clic('dialog.ci-dlg .cf-x');
-    }
-  }
-  await A.ir('fin-deudas');
-  await A.form('form-pmo', { banco: 'Banco Federal', estacion: 'Shell', descripcion: 'Compra de camioneta', tipo: 'Amortizable', capital: 48000000, moneda: 'ARS', sistema: 'Francés', cuotas_n: 24, tna: 42, tasa_tipo: 'Fija', frecuencia: 'Mensual', desembolso: hoy, primer_vencimiento: dia(30), dato: 'Real', fuente: 'Contrato' });
-  await A.recorte('04-form-prestamo', '#form-pmo', { maxAlto: 620, marcas: [campo('form-pmo', 'Banco', 1), campo('form-pmo', 'Capital', 2), campo('form-pmo', 'Sistema', 3), campo('form-pmo', 'Cantidad de cuotas', 4), campo('form-pmo', 'TNA', 5), campo('form-pmo', 'Primer vencimiento', 6)] });
-  await A.plegar('form-pmo');
 
   await A.ir('fin-planes'); await A.pantalla('04-planes', { alto: 1080 });
   await A.recorte('04-planes-propios', [{ sel: '#fin-planes h2', txt: 'Planes de pago propios' }, '#fin-planes .sp-card:has(.gs-link)'], { maxAlto: 420 });
@@ -291,14 +275,33 @@ const EN_PAGINA = () => {
   await A.plegar('form-cuentas');
 
   /* ---------- 5 · Tesorería ---------- */
-  await A.ir('teso-tablero'); await A.pantalla('05-tablero', { alto: 620 });
-  await A.ir('teso-pos');
-  await A.recorte('05-posicion', { sel: '#teso-pos .gs-parte', tiene: 'Posición financiera' }, { maxAlto: 520 });
-  await A.clic({ sel: '#teso-pos .r-parte', txt: 'Flujo de fondos' }, 900);
-  await A.recorte('05-flujo', { sel: '#teso-pos .gs-parte', tiene: 'Ver por' }, { maxAlto: 980, marcas: [{ sel: '#teso-pos [data-flujo]', txt: 'Día', n: 1, pos: 'n' }, { sel: '#teso-pos [data-flujo]', txt: 'Semana', n: 2, pos: 'n' }, { sel: '#teso-pos [data-flujo]', txt: 'Mes', n: 3, pos: 'n' }] });
+  await A.ir('teso-dash'); await A.pantalla('05-dashboard', { alto: 1300 });
+  await p.evaluate(() => { const d = document.getElementById('tg-detalle'); if (d) d.open = true; }); await p.waitForTimeout(600);
+  await A.recorte('05-posicion', { sel: '#parte-teso-pos' }, { maxAlto: 520 });
+  await A.recorte('05-flujo', { sel: '#parte-teso-flujo' }, { maxAlto: 980, marcas: [{ sel: '#teso-dash [data-flujo]', txt: 'Día', n: 1, pos: 'n' }, { sel: '#teso-dash [data-flujo]', txt: 'Semana', n: 2, pos: 'n' }, { sel: '#teso-dash [data-flujo]', txt: 'Mes', n: 3, pos: 'n' }] });
+  await p.evaluate(() => { const d = document.getElementById('tg-detalle'); if (d) d.open = false; });
+  await A.ir('teso-bancos'); await A.pantalla('05-bancos', { alto: 1100 });
+  await A.ir('teso-prest'); await A.pantalla('05-prestamos', { alto: 1080 });
+  await A.recorte('05-prestamos-lista', { sel: '#teso-prest .pmv-todos', tiene: 'Todos los préstamos' }, { maxAlto: 640 });
+  if (quiere('05-prestamo') || quiere('05-pagar-cuota')) {
+    const id = await p.evaluate(() => { const r = (window.dash.data('prestamos').data || []).find((x) => /Capital de trabajo/.test(x.descripcion)); return r && r.id; });
+    await p.evaluate((x) => window.ERP.verPrestamo(x), id); await p.waitForTimeout(700);
+    await A.recorte('05-prestamo', '[data-draw="pmo_ficha"]', { maxAlto: 900, marcas: [{ sel: '[data-draw="pmo_ficha"] button', txt: 'Pagar cuota', n: 1, pos: 'n' }, { sel: '[data-draw="pmo_ficha"] button', txt: 'Anular el último pago', n: 2, pos: 'n' }] });
+    if (await A.clic({ sel: '[data-draw="pmo_ficha"] button', txt: 'Pagar cuota' }, 600)) {
+      await A.recorte('05-pagar-cuota', 'dialog.ci-dlg', { pad: 26, marcas: [{ sel: 'dialog.ci-dlg input[name="monto"]', n: 1, pos: 'w' }, { sel: 'dialog.ci-dlg input[name="fecha"]', n: 2, pos: 'w' }, { sel: 'dialog.ci-dlg select[name="medio"]', n: 3, pos: 'w' }, { sel: 'dialog.ci-dlg button[type=submit]', n: 4, pos: 'w' }] });
+      await A.clic('dialog.ci-dlg .cf-x');
+    }
+  }
+  await A.ir('teso-prest');
+  await A.form('form-pmo', { banco: 'Banco Federal', estacion: 'Shell', descripcion: 'Compra de camioneta', tipo: 'Amortizable', capital: 48000000, moneda: 'ARS', sistema: 'Francés', cuotas_n: 24, tna: 42, tasa_tipo: 'Fija', frecuencia: 'Mensual', desembolso: hoy, primer_vencimiento: dia(30), dato: 'Real', fuente: 'Contrato' });
+  await A.recorte('05-form-prestamo', '#form-pmo', { maxAlto: 620, marcas: [campo('form-pmo', 'Banco', 1), campo('form-pmo', 'Capital', 2), campo('form-pmo', 'Sistema', 3), campo('form-pmo', 'Cantidad de cuotas', 4), campo('form-pmo', 'TNA', 5), campo('form-pmo', 'Primer vencimiento', 6)] });
+  await A.plegar('form-pmo');
+
+  await A.ir('teso-acu'); await A.pantalla('05-acuerdos', { alto: 1100 });
+  await A.ir('teso-vn'); await A.pantalla('05-valores', { alto: 900 });
   await A.ir('teso-cal'); await A.pantalla('05-calendario', { alto: 1120 });
   await A.ir('fin-chcal'); await A.pantalla('05-cheques', { alto: 1120 });
-  await A.recorte('05-cheques-lista', { sel: '#fin-chcal .sp-card', tiene: 'EXPORTAR EN' }, { maxAlto: 460 });
+  await A.recorte('05-cheques-lista', '#tabla-cheques', { maxAlto: 460 });
   console.log('CHEQUES:', await p.evaluate(() => [...document.querySelectorAll('#fin-chcal .sp-card')].filter((e) => e.offsetParent).map((e) => `${String(e.className).replace(/ /g, '.')}#${e.id}:${e.innerText.replace(/\s+/g, ' ').slice(0, 50)}`).join(' | ')));
   await A.form('form-cheque', { direccion: 'Emitido', estado: 'Emitido', empresa: 'Shell (DSB)', banco: 'Banco del Plata', cuenta: 'CC 0142-7', tipo: 'E-Cheq', numero: '48210950', beneficiario: 'Transportes La Unión SRL', importe: 3320000, moneda: 'ARS', fecha_emision: hoy, fecha_pago: dia(30), concepto: 'Fletes de noviembre' });
   await A.recorte('05-form-cheque', '#form-cheque', { maxAlto: 660, marcas: [campo('form-cheque', 'Tipo de movimiento', 1), campo('form-cheque', 'Estado', 2), campo('form-cheque', 'Empresa', 3), campo('form-cheque', 'Banco', 4), campo('form-cheque', 'Beneficiario', 5), campo('form-cheque', 'Importe', 6), campo('form-cheque', 'Fecha de pago', 7), campo('form-cheque', 'Cantidad de cheques', 8)] });
@@ -308,6 +311,7 @@ const EN_PAGINA = () => {
   await A.recorte('05-form-caja', '#form-caja', { maxAlto: 480, marcas: [campo('form-caja', 'Fecha', 1), campo('form-caja', 'Estación', 2), campo('form-caja', 'Tipo', 3), campo('form-caja', 'Importe', 4), boton('form-caja', 'Guardar', 5, 'ne')] });
   await A.plegar('form-caja');
   // ventas por turno: aviso de carga pendiente, grilla del día y formulario
+  await A.ir('caja-ventas');
   await A.pantalla('05-aviso', { alto: 460, marcas: [{ sel: '.tu-aviso', n: 1, pos: 'sw', g: 2 }, { sel: '[data-tu-pend]', i: 0, n: 2, pos: 'e' }] });
   // el día de ayer: turnos cargados y uno que falta (la noche de Olmos)
   await p.evaluate(() => { const b = document.querySelector('#caja-turnos .tu-nav button'); if (b) b.click(); }); await p.waitForTimeout(500);
@@ -325,13 +329,13 @@ const EN_PAGINA = () => {
     await A.recorte('05-form-turno', 'dialog.tu-dlg[open]', { maxAlto: 900, marcas: [{ sel: 'dialog.tu-dlg label', txt: 'Fecha', n: 1, g: 3, pos: 'ne' }, { sel: 'dialog.tu-dlg label', txt: 'Turno', n: 2, g: 3, pos: 'ne' }, { sel: 'dialog.tu-dlg th', txt: 'Cantidad', n: 3, g: 3 }, { sel: 'dialog.tu-dlg th', txt: 'Precio por unidad', n: 4, g: 3 }, { sel: 'dialog.tu-dlg .tu-total', n: 5, g: 3 }, { sel: 'dialog.tu-dlg button', txt: 'Guardar turno', n: 6, g: 3 }] });
     await p.evaluate(() => document.querySelectorAll('dialog.tu-dlg').forEach((d) => d.close())); await p.waitForTimeout(200);
   }
-  await A.ir('teso-bancos'); await A.pantalla('05-bancos', { alto: 900 });
+  await A.ir('caja-bancos');
   await A.form('form-bco', { banco: 'Banco del Plata', cuenta: 'CC 0142-7', titular: 'Empresa de ejemplo', estacion: 'Shell', moneda: 'ARS', saldo_disponible: 91250000, saldo_contable: 93100000, fecha_actualizacion: hoy });
   await A.recorte('05-form-saldo', '#form-bco', { maxAlto: 480, marcas: [campo('form-bco', 'Banco', 1), campo('form-bco', 'Cuenta', 2), campo('form-bco', 'Saldo disponible', 3), campo('form-bco', 'Fecha de actualización', 4), boton('form-bco', 'Guardar', 5, 'ne')] });
   await A.plegar('form-bco');
-  await A.clic({ sel: '#teso-bancos .r-parte', txt: 'Extractos bancarios' }, 900);
+  await A.ir('caja-ext'); await A.clic({ sel: '#caja-ext .r-parte', txt: 'Extractos bancarios' }, 900);
   await A.recorte('05-extractos', '#parte-teso-extractos', { maxAlto: 520 });
-  await A.clic({ sel: '#teso-bancos .r-parte', txt: 'Conciliaciones bancarias' }, 900);
+  await A.clic({ sel: '#caja-ext .r-parte', txt: 'Conciliaciones bancarias' }, 900);
   if (quiere('05-conciliacion')) {
     await p.evaluate(() => { const s = document.querySelector('select[data-draw="sel_extracto"]'); if (s && s.options.length > 1) { s.value = s.options[1].value; s.dispatchEvent(new Event('change', { bubbles: true })); } }); await p.waitForTimeout(700);
     await A.recorte('05-conciliacion', '#parte-teso-conc', { maxAlto: 760, ancho: 1640, marcas: [{ sel: '#form-importar', n: 1, pos: 'nw' }, { sel: 'select[data-draw="sel_extracto"]', n: 2, pos: 'e' }, { sel: '#parte-teso-conc .gs-tiles-s', n: 3, pos: 'nw' }] });

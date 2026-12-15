@@ -52,7 +52,7 @@ trabajar. La define quien dirige la empresa: se ajusta cambiando una línea (ver
   - Operaciones no ve «Resultados por estación» ni Proyectos.
   - Administración y Finanzas no ven Comercial › Ventas ni la carga por turno (usan las ventas por turno).
   - Comercial ve Operaciones (órdenes de trabajo, flota) y las ventas por turno porque Ventas se arma con ellas.
-  - Las ventas por turno (cantidad y precio por litro de cada combustible) las cargan Tesorería, en Caja, y
+  - Las ventas por turno (cantidad y precio por litro de cada combustible) las cargan Tesorería, en Caja › Ventas por turno, y
     Operaciones, en Operación del período. Tesorería no ve el resto de Operaciones ni la flota.
   - Comercial y Operaciones ven la ficha de clientes y proveedores **sin saldos, comprobantes ni antigüedad de deuda**
     (son del área de pagos y cobros). La pantalla lo dice en la ficha en vez de mostrar ceros.

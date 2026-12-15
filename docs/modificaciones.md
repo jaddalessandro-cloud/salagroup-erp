@@ -72,12 +72,55 @@ turnos atrasados se avisan en tres lugares a quien carga ventas (Tesorería, Ope
 - un número rojo en el menú (Tesorería y Caja; Operativo y Operación del período);
 - un aviso por estación en la campana, de los que no se pueden descartar.
 
-La configuración (activar, fecha de inicio, turnos y horario de cierre de cada estación) está en Tesorería › Caja, al pie del
+La configuración (activar, fecha de inicio, turnos y horario de cierre de cada estación) está en Caja › Ventas por turno (antes Tesorería › Caja), al pie del
 bloque de turnos, y solo la cambia el Administrador; se guarda en `data/erp/config/turnos`.
 
 **Permisos.** Nueva área «Ventas por turno y cantidades» con la tabla `ventas_fisicas`: la cargan Tesorería y
 Operaciones, la ve Comercial ([permisos.md](permisos.md)). Antes la tabla era del área de Operaciones, que Tesorería no
 veía. El resto de Operaciones (órdenes de trabajo, flota) sigue fuera del alcance de Tesorería.
+
+## Tesorería como en GSala y menú Caja
+
+Pedido: «tesoreria deberia ser TAL CUAL era Gsala / y debe haber otro menu que diga CAJA, exclusivamente para las cargas».
+
+**Tesorería** quedó con las siete secciones de GSala Finanzas, en el mismo orden:
+
+| Sección | Qué muestra | Antes estaba en |
+|---|---|---|
+| Dashboard (`teso-dash`) | Deuda bancaria total y su uso de la calificación, dinero propio, crédito no usado, vencimientos a 30 días, flujo neto a 12 semanas; préstamos, acuerdos y valores negociados; «Para completar»; endeudamiento por banco; alertas; vencimientos mensuales; proyección de saldo; deuda por estación; próximos vencimientos. Al pie, desplegable, la posición financiera y el flujo de fondos de antes | Tablero y Posición y flujo |
+| Bancos y cuentas (`teso-bancos`) | Entidades financieras (buscador; al tocar una se abre su detalle), cuentas bancarias y cajas con su último saldo, detalle por banco, control cruzado, registro de bancos | Bancos y conciliación, Deudas |
+| Préstamos (`teso-prest`) | La vista de préstamos de GSala y el legajo, sin cambios | Finanzas › Deudas y financiamiento |
+| Acuerdos (`teso-acu`) | Acuerdos en cuenta corriente y calificación: indicadores, utilización y todas las líneas | Finanzas › Deudas y financiamiento |
+| Valores negociados (`teso-vn`) | Líneas de descuento por banco | Finanzas › Deudas y financiamiento |
+| Cheques (`fin-chcal`) | Indicadores, cheques por semana, listado con solapas Emitidos / Recibidos y el calendario de cheques | Igual; se quitó la barra de filtros repetida |
+| Calendario (`teso-cal`) | Calendario del mes con préstamos, cheques, acuerdos y vencimientos, y el detalle del día | Calendario financiero |
+
+**Caja** es un menú nuevo, solo para cargar:
+
+| Sección | Carga | Antes estaba en |
+|---|---|---|
+| Ventas por turno (`caja-ventas`) | Cantidad y precio por litro de cada turno; el aviso rojo del menú lleva acá | Tesorería › Caja |
+| Movimientos de caja (`teso-caja`) | Ingresos, egresos y depósitos de cada estación | Tesorería › Caja |
+| Saldos bancarios (`caja-bancos`) | Saldo de cada cuenta | Tesorería › Bancos y conciliación |
+| Extractos y conciliación (`caja-ext`) | Importación de extractos y conciliación | Tesorería › Bancos y conciliación |
+
+Finanzas ya no tiene «Deudas y financiamiento»: se movió a Tesorería. Los enlaces viejos siguen funcionando con alias
+(`fin-deudas` → Préstamos, `teso-pos`, `teso-flujo` y `teso-tablero` → Dashboard, `teso-extractos` y `teso-conc` → Extractos
+y conciliación). Los botones «+ Nueva cuenta», «+ Nuevo banco», «+ Nuevo préstamo», «+ Nuevo acuerdo» y «+ Línea VN» abren
+los formularios que ya existían; no hay formularios nuevos ni duplicados.
+
+**Permisos.** Cada sección nueva tiene su entrada en `SECCION_AREAS` (`functions/lib/permisos.js`) con las mismas áreas que
+la sección de la que salió: Préstamos, Acuerdos y Valores negociados piden el área deuda; Caja pide tesorería (y ventas
+para las ventas por turno). Las reglas de la base no cambian: los permisos de escritura siguen siendo los mismos.
+
+**Sin cambio de fórmulas.** El Dashboard reúne cifras que ya se calculaban: deuda bancaria = saldo de capital de los
+préstamos + acuerdos usados + valores negociados usados; calificación = acuerdos + valores negociados + calificación de
+préstamos de cada banco; dinero propio = caja + último saldo de cada cuenta; flujo y proyección salen del flujo de fondos.
+Código nuevo: `src/erp/teso.js` (dibujos de Tesorería) y estilos `.tg-*` en `sistema.css` y `oscuro.css`.
+
+**De GSala no se trajo**, porque el ERP no guarda esos datos y mostrarlos sería inventar cifras: la evolución histórica de
+la deuda con «Guardar foto», la presentación ejecutiva, el detalle uno a uno de los valores negociados, la calculadora de
+tasas y su importador.
 
 ## Logos de bancos y vista de préstamos como en GSala
 
@@ -167,9 +210,9 @@ Funciones transversales, una sola de cada una:
 | Ingreso, contraseña provisoria, cierre por inactividad | Pantalla de acceso |
 | Empresa elegida (Grupo, Shell, YPF, Alvemem, Tolosa, Olmos) | Selector de arriba; filtra tableros, tablas y exportaciones |
 | Circuito orden de compra → factura → pago | Administración y Tesorería |
-| Pago de cuota de préstamo o de plan | Finanzas; genera un solo egreso vinculado |
-| Carga de ventas por turno | Un solo formulario, «Cargar ventas del turno», que abren el aviso, Tesorería › Caja y Operativo |
-| Calendario | Tesorería › Calendario financiero (cheques, préstamos, planes, vencimientos) |
+| Pago de cuota de préstamo o de plan | Tesorería › Préstamos y Finanzas › Planes; genera un solo egreso vinculado |
+| Carga de ventas por turno | Un solo formulario, «Cargar ventas del turno», que abren el aviso, Caja › Ventas por turno y Operativo |
+| Calendario | Tesorería › Calendario (cheques, préstamos, planes, vencimientos) |
 | Exportación a Excel y PDF | Botones de cada tabla |
 | Adjuntos | En cada formulario; se abren con la sesión de la persona |
 | Auditoría | Historial (qué cambió) y auditoría del servidor (registro oficial) |

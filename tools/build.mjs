@@ -88,7 +88,7 @@ writeFileSync(pub('index.html'), html);
 
 /* ---------- archivos ---------- */
 // el código del ERP se publica compactado (mismos nombres y mismo orden de carga; solo sin espacios ni comentarios)
-for (const f of ['prestamos.js', 'turnos.js', 'calc.js', 'app.js', 'erp.js', 'erp2.js', 'erp3.js', 'erp4.js', 'erp5.js']) {
+for (const f of ['prestamos.js', 'turnos.js', 'calc.js', 'app.js', 'erp.js', 'erp2.js', 'erp3.js', 'erp4.js', 'erp5.js', 'teso.js']) {
   const r = await transform(leer(src('erp', f)), { minify: true, target: 'es2020', legalComments: 'none', logLevel: 'error' });
   writeFileSync(pub('erp', f), r.code);
 }

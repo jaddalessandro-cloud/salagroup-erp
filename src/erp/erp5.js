@@ -1,4 +1,4 @@
-/* ================= Sala Group · ventas por turno: carga en Tesorería › Caja y aviso obligatorio =================
+/* ================= Sala Group · ventas por turno: carga en Caja › Ventas por turno y aviso obligatorio =================
  * La carga se hace en una sola ventana («Cargar ventas del turno»), que se abre desde Caja, desde Operativo y
  * desde la franja de aviso. Guarda en data/erp/ventas_fisicas (la misma fuente de las cantidades de Operativo).
  * Los cálculos están en turnos.js (window.TURNOS); acá solo hay pantalla y guardado.
@@ -27,7 +27,7 @@
   /* el historial de precios es de Comercial: quien no lo lee recibe el precio del último turno */
   const precios = () => { const P = PERM(); return P && P.lee('precios') ? filas('precios') : []; };
   const delTurno = (fecha, estacion, turno) => filas(DS).filter((r) => r.fecha === fecha && r.estacion === estacion && (r.turno || '') === turno && !/^anulad/i.test(r.estado || ''));
-  const seccion = () => (ERP.ve('teso-caja') ? 'teso-caja' : 'ope-per');
+  const seccion = () => (ERP.ve('caja-ventas') ? 'caja-ventas' : 'ope-per');
 
   /* ---------- ventana de carga ---------- */
   const abrir = (pre = {}) => {

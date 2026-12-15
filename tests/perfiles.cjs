@@ -167,14 +167,14 @@ const ALTA = {
     // ventas por turno: el bloque (en Caja o en Operativo), la ventana de carga, la configuración y la franja, según perfil
     const tu = await p.evaluate(async () => {
       const P2 = window.ERP_PERMISOS; const out = { lee: P2.lee('ventas_fisicas'), edita: P2.edita('ventas_fisicas') };
-      out.sec = window.ERP.ve('teso-caja') ? 'teso-caja' : window.ERP.ve('ope-per') ? 'ope-per' : '';
+      out.sec = window.ERP.ve('caja-ventas') ? 'caja-ventas' : window.ERP.ve('ope-per') ? 'ope-per' : '';
       if (out.sec) {
         window.ERP.abrir(null, out.sec, true); await new Promise((ok) => setTimeout(ok, 600));
-        const b = document.querySelector(out.sec === 'teso-caja' ? '#caja-turnos' : '#ope-turnos');
+        const b = document.querySelector(out.sec === 'caja-ventas' ? '#caja-turnos' : '#ope-turnos');
         out.bloque = !!b && b.getClientRects().length > 0;
         out.botones = out.bloque ? b.querySelectorAll('.tu-cargar, .tu-celda button').length : 0;
         const c = document.querySelector('#caja-turnos details.tu-det-cfg');
-        out.cfg = out.sec === 'teso-caja' && !!c && c.getClientRects().length > 0;
+        out.cfg = out.sec === 'caja-ventas' && !!c && c.getClientRects().length > 0;
       }
       window.ERP.turnos.abrir({}); await new Promise((ok) => setTimeout(ok, 250));
       out.ventana = !!document.querySelector('dialog.tu-dlg'); document.querySelectorAll('dialog.tu-dlg').forEach((d) => d.close());
