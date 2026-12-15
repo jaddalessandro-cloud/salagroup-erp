@@ -105,20 +105,23 @@ const EN_PAGINA = () => {
         try {
           if (alto) await p.setViewportSize({ width: vp.width, height: alto });
           if (antes) await antes();
+          // la franja de turnos pendientes solo se muestra en su propia captura
+          if (nombre !== '05-aviso') await p.evaluate(() => { if (!document.getElementById('mk-aviso')) { const st = document.createElement('style'); st.id = 'mk-aviso'; st.textContent = '.tu-aviso.on{display:none!important}'; document.head.appendChild(st); } });
           await p.waitForTimeout(250);
           const f = marcas.length ? await p.evaluate((m) => window.__mk.marcar(m), marcas) : [];
           if (f.length) fallas.push(`${nombre}: no se encontró la marca ${f.join(', ')}`);
           await p.screenshot({ path: path.join(OUT, `${nombre}.png`) }); hechas.push(nombre);
         } catch (e) { fallas.push(`${nombre}: ${e.message.split('\n')[0]}`); }
-        await p.evaluate(() => window.__mk.limpiar()).catch(() => {});
+        await p.evaluate(() => { window.__mk.limpiar(); const a = document.getElementById('mk-aviso'); if (a) a.remove(); }).catch(() => {});
         if (alto) await p.setViewportSize(vp);
       },
       /** Recorte de uno o varios elementos, con margen. */
       async recorte(nombre, objetivo, { marcas = [], pad = 14, maxAlto = 1500, maxAncho, arriba = 96, ancho, fijo, limite } = {}) {
         if (!quiere(nombre)) return;
         try {
-          // el botón flotante «volver arriba» queda cortado en los recortes: se oculta solo para la foto
-          await p.evaluate(() => { if (!document.getElementById('mk-css')) { const st = document.createElement('style'); st.id = 'mk-css'; st.textContent = '.r-arriba{display:none!important}'; document.head.appendChild(st); } });
+          // el botón flotante «volver arriba» y la franja fija de turnos pendientes taparían el recorte: se ocultan solo para
+          // la foto (la franja se muestra en su propia captura, 05-aviso, que es de pantalla completa)
+          await p.evaluate(() => { if (!document.getElementById('mk-css')) { const st = document.createElement('style'); st.id = 'mk-css'; st.textContent = '.r-arriba{display:none!important}'; document.head.appendChild(st); } if (!document.getElementById('mk-aviso')) { const st = document.createElement('style'); st.id = 'mk-aviso'; st.textContent = '.tu-aviso.on{display:none!important}'; document.head.appendChild(st); } });
           if (ancho) { await p.setViewportSize({ width: ancho, height: vp.height }); await p.waitForTimeout(450); }
           const enDialogo = await p.evaluate(() => !!document.querySelector('dialog[open]'));
           const medir = () => p.evaluate((o) => window.__mk.caja(o), objetivo);
@@ -139,7 +142,7 @@ const EN_PAGINA = () => {
           if (limite) { const L = await p.evaluate((o) => window.__mk.caja(o), limite); if (L) { const x2 = Math.min(x + w, L.x2); x = Math.max(x, L.x1); w = x2 - x; } }
           await p.screenshot({ path: path.join(OUT, `${nombre}.png`), clip: { x, y, width: w, height: h } }); hechas.push(nombre);
         } catch (e) { fallas.push(`${nombre}: ${e.message.split('\n')[0]}`); }
-        await p.evaluate(() => window.__mk.limpiar()).catch(() => {});
+        await p.evaluate(() => { window.__mk.limpiar(); const a = document.getElementById('mk-aviso'); if (a) a.remove(); }).catch(() => {});
         { const vv = p.viewportSize(); if (vv.height !== vp.height || vv.width !== vp.width) { await p.setViewportSize(vp); await p.waitForTimeout(250); } }
       },
       async form(id, campos) { const r = await p.evaluate(({ id, campos }) => window.__mk.form(id, campos), { id, campos }); if (r) fallas.push(`${id}: ${r}`); await p.waitForTimeout(300); },
