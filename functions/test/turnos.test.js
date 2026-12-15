@@ -86,6 +86,7 @@ test('estado del día: cargado, vencido o abierto', () => {
   const e = T.estadoDia(f, C, '2026-12-15', '2026-12-15T22:30');
   assert.deepEqual(e.map((x) => x.estado), ['cargado', 'vencido', 'abierto']);
   assert.equal(e[0].carga.litros, 1000); // el GNC va en m³: no suma a los litros
+  assert.equal(e[0].carga.m3, 200); // y se cuenta aparte
   assert.equal(e[0].carga.importe, 1640000);
   assert.equal(e[0].carga.filas.length, 2);
 });

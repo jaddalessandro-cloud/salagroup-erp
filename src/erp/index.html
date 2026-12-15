@@ -683,7 +683,7 @@
 <p class="sp-note">Al cerrar cada turno se cargan los litros vendidos y el precio por litro de cada combustible: el importe se calcula solo (cantidad × precio). Un turno que cerró y no se cargó queda marcado en rojo y avisa en toda la pantalla hasta que se cargue.</p>
 <div data-draw="turnos_dia" data-source="ventas_fisicas"></div>
 <details class="tu-det-lista"><summary>Últimos turnos cargados</summary>
-<div class="sp-tw"><table class="sp-table gs-left"><thead><tr><th>Fecha</th><th>Estación</th><th>Turno</th><th class="gs-num">Litros</th><th class="gs-num">Importe</th><th>Responsable</th><th>Cargó</th><th></th></tr></thead><tbody data-draw="turnos_lista" data-source="ventas_fisicas"></tbody></table></div>
+<div class="sp-tw"><table class="sp-table gs-left"><thead><tr><th>Fecha</th><th>Estación</th><th>Turno</th><th class="gs-num">Cantidad</th><th class="gs-num">Importe</th><th>Responsable</th><th>Cargó</th><th></th></tr></thead><tbody data-draw="turnos_lista" data-source="ventas_fisicas"></tbody></table></div>
 </details>
 <details class="tu-det-cfg gs-solo-editor"><summary>Configurar la carga obligatoria</summary><div data-draw="turnos_cfg" data-source="config"></div></details>
 <p class="sp-note">El importe del turno es la venta (cantidad × precio), no el efectivo: no suma al saldo de caja, porque parte se cobra con tarjeta o en cuenta corriente. El efectivo se sigue registrando abajo, como movimiento de caja. Las cantidades son las mismas que se ven en Operativo y en Comercial › Ventas.</p>

@@ -60,16 +60,16 @@
   const esDeTurno = (r) => !!r && LISTA.includes(r.turno);
   const vale = (r) => !!r && !/^anulad/i.test(r.estado || '');
 
-  /** Turnos cargados: clave → { filas, cantidad en litros, importe, sin_ventas, responsable }. */
+  /** Turnos cargados: clave → { filas, cantidad en litros y en m³, importe, sin_ventas, responsable }. */
   const cargados = (filas) => {
     const m = new Map();
     (filas || []).filter((r) => esDeTurno(r) && vale(r) && esFecha(r.fecha) && r.estacion).forEach((r) => {
       if (!(r.sin_ventas || N(r.cantidad) > 0)) return;
       const k = clave(r.fecha, r.estacion, r.turno);
-      const o = m.get(k) || { fecha: r.fecha, estacion: r.estacion, turno: r.turno, filas: [], litros: 0, importe: 0, sin_ventas: false, responsable: '', modificado: '', modificado_por: '' };
+      const o = m.get(k) || { fecha: r.fecha, estacion: r.estacion, turno: r.turno, filas: [], litros: 0, m3: 0, importe: 0, sin_ventas: false, responsable: '', modificado: '', modificado_por: '' };
       o.filas.push(r);
       if (r.sin_ventas) o.sin_ventas = true;
-      else { if ((r.unidad || unidadDe(r.producto)) === 'Litros') o.litros += N(r.cantidad); o.importe = r2(o.importe + (r.importe != null && r.importe !== '' ? N(r.importe) : importe(r.cantidad, r.precio))); }
+      else { const u = r.unidad || unidadDe(r.producto); if (u === 'Litros') o.litros += N(r.cantidad); else if (u === 'm³') o.m3 += N(r.cantidad); o.importe = r2(o.importe + (r.importe != null && r.importe !== '' ? N(r.importe) : importe(r.cantidad, r.precio))); }
       if (r.responsable) o.responsable = r.responsable;
       if ((r.modificado || r.creado || '') > o.modificado) { o.modificado = r.modificado || r.creado || ''; o.modificado_por = r.modificado_por || r.creado_por || ''; }
       m.set(k, o);

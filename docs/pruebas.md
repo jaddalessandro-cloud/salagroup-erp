@@ -182,6 +182,12 @@ Versión publicada: `2396d07`. La publicación corrió sola al subir los cambios
 No se cargó, modificó ni borró ningún dato en el sitio publicado. Lo único que queda escrito son los tres ingresos al
 sistema de esta verificación, que el propio sistema anota.
 
+**Ventas por turno.** Versión publicada `a775403`, revisada en modo lectura con el perfil Administrador: el bloque de
+turnos aparece en Tesorería › Caja y en Operativo, el formulario viejo de cantidades ya no está, Comercial › Ventas,
+el resumen de ventas físicas, la campana y los saldos de caja calculan sin errores, y no hay errores en la página. La
+tabla de ventas estaba vacía, así que la carga se exige desde el día de la publicación: a la mañana los turnos figuraban
+«Abierto» y el primer aviso aparece cuando cierra el turno Mañana. No se cargó ningún dato.
+
 ## Límites de la prueba
 
 Lo que la prueba local no puede cubrir, y cómo se cubrió:

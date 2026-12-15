@@ -306,7 +306,10 @@ const EN_PAGINA = () => {
   await A.plegar('form-caja');
   // ventas por turno: aviso de carga pendiente, grilla del día y formulario
   await A.pantalla('05-aviso', { alto: 460, marcas: [{ sel: '.tu-aviso', n: 1, pos: 'sw', g: 2 }, { sel: '[data-tu-pend]', i: 0, n: 2, pos: 'e' }] });
-  await A.recorte('05-turnos', '#caja-turnos', { maxAlto: 640 });
+  // el día de ayer: turnos cargados y uno que falta (la noche de Olmos)
+  await p.evaluate(() => { const b = document.querySelector('#caja-turnos .tu-nav button'); if (b) b.click(); }); await p.waitForTimeout(500);
+  await A.recorte('05-turnos', '#caja-turnos', { maxAlto: 640, arriba: 220 });
+  await p.evaluate(() => { const b = [...document.querySelectorAll('#caja-turnos .tu-nav button')].find((x) => x.textContent.trim() === 'Hoy'); if (b) b.click(); }); await p.waitForTimeout(300);
   if (quiere('05-form-turno')) {
     await p.evaluate((f) => window.ERP.turnos.abrir({ fecha: f, estacion: 'Shell', turno: 'Mañana' }), hoy); await p.waitForTimeout(500);
     await p.evaluate(() => {
@@ -316,7 +319,7 @@ const EN_PAGINA = () => {
       pon(d.querySelector('input[data-producto="Gasoil Evolux / Diesel 500"][data-campo="cantidad"]'), 1280);
       pon(d.querySelector('[name=responsable]'), 'Carlos Benítez');
     }); await p.waitForTimeout(250);
-    await A.recorte('05-form-turno', 'dialog.tu-dlg[open]', { maxAlto: 900, marcas: [{ sel: 'dialog.tu-dlg label', txt: 'Fecha', n: 1, g: 3 }, { sel: 'dialog.tu-dlg label', txt: 'Turno', n: 2, g: 3 }, { sel: 'dialog.tu-dlg th', txt: 'Cantidad', n: 3, g: 3 }, { sel: 'dialog.tu-dlg th', txt: 'Precio por unidad', n: 4, g: 3 }, { sel: 'dialog.tu-dlg .tu-total', n: 5, g: 3 }, { sel: 'dialog.tu-dlg button', txt: 'Guardar turno', n: 6, g: 3 }] });
+    await A.recorte('05-form-turno', 'dialog.tu-dlg[open]', { maxAlto: 900, marcas: [{ sel: 'dialog.tu-dlg label', txt: 'Fecha', n: 1, g: 3, pos: 'ne' }, { sel: 'dialog.tu-dlg label', txt: 'Turno', n: 2, g: 3, pos: 'ne' }, { sel: 'dialog.tu-dlg th', txt: 'Cantidad', n: 3, g: 3 }, { sel: 'dialog.tu-dlg th', txt: 'Precio por unidad', n: 4, g: 3 }, { sel: 'dialog.tu-dlg .tu-total', n: 5, g: 3 }, { sel: 'dialog.tu-dlg button', txt: 'Guardar turno', n: 6, g: 3 }] });
     await p.evaluate(() => document.querySelectorAll('dialog.tu-dlg').forEach((d) => d.close())); await p.waitForTimeout(200);
   }
   await A.ir('teso-bancos'); await A.pantalla('05-bancos', { alto: 900 });
@@ -376,7 +379,7 @@ const EN_PAGINA = () => {
   /* ---------- 7 · Operaciones ---------- */
   await A.ir('ope-tablero'); await A.pantalla('07-tablero', { alto: 520 });
   await A.ir('ope-per'); await A.pantalla('07-periodo', { alto: 1000 });
-  await A.recorte('07-turnos', '#ope-turnos', { maxAlto: 640 });
+  await A.recorte('07-turnos', '#ope-turnos', { maxAlto: 640, arriba: 220 });
   await A.ir('ope-res'); await A.pantalla('07-volumenes', { alto: 1080 });
   await A.clic({ sel: '#ope-res .r-parte', txt: 'Ventas de un día puntual' }, 900);
   await A.unidad('shell');

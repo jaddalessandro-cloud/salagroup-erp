@@ -205,18 +205,19 @@
     const tb = el('tbody');
     const ests = T.ESTACIONES.filter((e) => ERP.enUnidad({ estacion: e }) && ((C.estaciones[e] || []).length || T.LISTA.some((t) => mapa.has(T.clave(dia, e, t)))));
     ests.forEach((e) => {
-      const tr = el('tr'); tr.append(el('td', 'tu-est', e)); let lit = 0, imp = 0, hay = false;
+      const tr = el('tr'); tr.append(el('td', 'tu-est', e)); let lit = 0, m3 = 0, imp = 0, hay = false;
+      const vol = (l, m) => [l ? `${cant(l)} l` : '', m ? `${cant(m)} m³` : ''].filter(Boolean).join(' · ');
       T.LISTA.forEach((t) => {
         const td = el('td', 'tu-celda'); const c = mapa.get(T.clave(dia, e, t)); const exigido = (C.estaciones[e] || []).includes(t);
         const v = T.vence(dia, t, C.cierres);
-        if (c) { hay = true; lit += c.litros; imp = T.r2(imp + c.importe); td.append(chip('verde', 'Cargado'), el('span', 'tu-det', c.sin_ventas ? 'Sin ventas' : `${cant(c.litros)} l · ${plata(c.importe)}`)); }
+        if (c) { hay = true; lit += c.litros; m3 += c.m3 || 0; imp = T.r2(imp + c.importe); td.append(chip('verde', 'Cargado'), el('span', 'tu-det', c.sin_ventas ? 'Sin ventas' : [vol(c.litros, c.m3), plata(c.importe)].filter(Boolean).join(' · '))); }
         else if (!exigido) td.append(el('span', 'tu-det', 'No se exige'));
         else if (C.activa && now >= v) td.append(chip('rojo', 'Falta cargar'), el('span', 'tu-det', `Cerró ${v.slice(11)}${v.slice(0, 10) !== dia ? ' del día siguiente' : ''}`));
         else td.append(chip('gris', 'Abierto'), el('span', 'tu-det', `Cierra ${v.slice(11)}`));
         if (puede()) { const b = el('button', 'gs-act', c ? 'Corregir' : 'Cargar'); b.type = 'button'; b.setAttribute('aria-label', `${c ? 'Corregir' : 'Cargar'} ${e} · ${t} del ${ff(dia)}`); b.onclick = () => abrir({ fecha: dia, estacion: e, turno: t }); td.append(b); }
         tr.append(td);
       });
-      tr.append(el('td', 'gs-num tu-tot', hay ? `${cant(lit)} l · ${plata(imp)}` : '—'));
+      tr.append(el('td', 'gs-num tu-tot', hay ? [vol(lit, m3), plata(imp)].filter(Boolean).join(' · ') : '—'));
       tb.append(tr);
     });
     if (!ests.length) { const tr = el('tr'); const td = el('td', null, 'No hay turnos exigidos para la unidad elegida.'); td.colSpan = 5; tr.append(td); tb.append(tr); }
@@ -234,7 +235,7 @@
     const ver = ERP.tramo(tb, lista);
     tb.replaceChildren(...ver.map((o) => {
       const tr = el('tr');
-      tr.append(el('td', null, ff(o.fecha)), el('td', null, o.estacion), el('td', null, o.turno), el('td', 'gs-num', o.sin_ventas ? '—' : cant(o.litros)), el('td', 'gs-num', o.sin_ventas ? 'Sin ventas' : plata(o.importe)), el('td', null, o.responsable || ''), el('td', null, o.modificado_por ? `${ERP.nombre(o.modificado_por)} · ${window.SP_FH(o.modificado)}` : ''));
+      tr.append(el('td', null, ff(o.fecha)), el('td', null, o.estacion), el('td', null, o.turno), el('td', 'gs-num', o.sin_ventas ? '—' : [o.litros ? `${cant(o.litros)} l` : '', o.m3 ? `${cant(o.m3)} m³` : ''].filter(Boolean).join(' · ') || '—'), el('td', 'gs-num', o.sin_ventas ? 'Sin ventas' : plata(o.importe)), el('td', null, o.responsable || ''), el('td', null, o.modificado_por ? `${ERP.nombre(o.modificado_por)} · ${window.SP_FH(o.modificado)}` : ''));
       const ta = el('td', 'gs-acciones');
       if (puede()) { const b = ERP.botonIcono('editar', 'Corregir el turno'); b.onclick = () => abrir({ fecha: o.fecha, estacion: o.estacion, turno: o.turno }); ta.append(b); }
       tr.append(ta); return tr;
