@@ -27,6 +27,7 @@ export const AREAS = {
   adm: 'Vencimientos, contratos y trámites',
   terceros: 'Clientes y proveedores',
   com: 'Comercial',
+  ventas: 'Ventas por turno y cantidades',
   ope: 'Operaciones y flota',
   rrhh: 'Recursos humanos',
   pry: 'Proyectos',
@@ -41,7 +42,8 @@ export const COLECCION_AREA = {
   prestamos: 'deuda', lineas_credito: 'deuda', planes_fin: 'deuda', plan_cuotas: 'deuda',
   caja: 'teso', cuentas_banco: 'teso', extractos: 'teso', extracto_mov: 'teso', conciliacion: 'teso', bancos: 'teso',
   oportunidades: 'com', precios: 'com', tienda: 'com',
-  flota: 'ope', ordenes_trabajo: 'ope', mantenimientos: 'ope', ventas_fisicas: 'ope',
+  flota: 'ope', ordenes_trabajo: 'ope', mantenimientos: 'ope',
+  ventas_fisicas: 'ventas', // cantidades vendidas y carga por turno: la cargan Tesorería (en Caja) y Operaciones
   legajos: 'rrhh',
   proyectos: 'pry',
 };
@@ -63,18 +65,18 @@ export const PLANILLA_AREAS = {
 export const LEE = {
   administracion: ['resultados', 'deuda', 'pagos', 'teso', 'adm', 'terceros', 'com', 'pry', 'docs'],
   finanzas: ['resultados', 'deuda', 'pagos', 'teso', 'adm', 'terceros', 'com', 'pry', 'docs'],
-  tesoreria: ['resultados', 'deuda', 'pagos', 'teso', 'adm', 'terceros', 'docs'],
+  tesoreria: ['resultados', 'deuda', 'pagos', 'teso', 'ventas', 'adm', 'terceros', 'docs'],
   rrhh: ['rrhh', 'adm', 'docs'],
-  operaciones: ['ope', 'adm', 'terceros', 'com', 'docs'],
-  comercial: ['com', 'terceros', 'ope', 'docs'],
+  operaciones: ['ope', 'ventas', 'adm', 'terceros', 'com', 'docs'],
+  comercial: ['com', 'terceros', 'ope', 'ventas', 'docs'],
 };
 /** Qué áreas edita cada perfil por área (siempre dentro de lo que lee). */
 export const EDITA = {
   administracion: ['adm', 'pagos', 'terceros'],
   finanzas: ['deuda', 'pagos', 'terceros'],
-  tesoreria: ['teso', 'pagos', 'terceros'],
+  tesoreria: ['teso', 'ventas', 'pagos', 'terceros'],
   rrhh: ['rrhh'],
-  operaciones: ['ope'],
+  operaciones: ['ope', 'ventas'],
   comercial: ['com', 'terceros'],
 };
 
@@ -127,8 +129,8 @@ export const SECCION_AREAS = {
   'fin-chcal': ['pagos', 'teso', 'terceros'], 'teso-caja': ['teso'], 'teso-bancos': ['teso', 'pagos'],
   'adm-tablero': ['adm'], 'adm-prov': ['terceros'], 'adm-fac': ['pagos', 'terceros'], 'adm-con': ['adm'], 'adm-soc': ['adm'], 'adm-venc': ['adm'],
   'compras-oc': ['pagos'],
-  'ope-tablero': ['ope'], 'ope-per': ['ope'], 'ope-res': ['resultados', 'deuda', 'teso', 'ope'], 'ope-ot': ['ope'], 'flota-unid': ['ope'],
-  'com-tablero': ['com'], 'adm-cli': ['terceros'], 'com-opor': ['com'], 'com-precios': ['com'], 'com-tienda': ['com'], 'com-ventas': ['com', 'ope'],
+  'ope-tablero': ['ope'], 'ope-per': ['ope', 'ventas'], 'ope-res': ['resultados', 'deuda', 'teso', 'ope'], 'ope-ot': ['ope'], 'flota-unid': ['ope'],
+  'com-tablero': ['com'], 'adm-cli': ['terceros'], 'com-opor': ['com'], 'com-precios': ['com'], 'com-tienda': ['com'], 'com-ventas': ['com', 'ope', 'ventas'],
   'est-comp': ['resultados', 'deuda', 'teso'],
   'rrhh-tablero': ['rrhh'], 'rrhh-costo': ['resultados', 'deuda', 'teso', 'rrhh'], 'rrhh-leg': ['rrhh'], 'rrhh-cumple': ['rrhh'],
   'pry-tablero': ['pry', 'pagos'], 'pry-roi': ['pry'],

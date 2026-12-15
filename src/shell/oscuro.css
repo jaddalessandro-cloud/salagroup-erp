@@ -33,6 +33,7 @@
 [data-tema="oscuro"] .r-buscar, [data-tema="oscuro"] .r-nuevo-menu, [data-tema="oscuro"] .r-paleta-caja, [data-tema="oscuro"] .cf-panel,
 [data-tema="oscuro"] .chq-op, [data-tema="oscuro"] table.sp-table.r-tarjetas tbody tr, [data-tema="oscuro"] .gs-xls select,
 [data-tema="oscuro"] .sp details.ct-grupo, [data-tema="oscuro"] .md-tile, [data-tema="oscuro"] .ci-form input, [data-tema="oscuro"] .ci-form select,
+[data-tema="oscuro"] .tu-campos input, [data-tema="oscuro"] .tu-campos select, [data-tema="oscuro"] .tu-tabla input, [data-tema="oscuro"] .tu-mas,
 [data-tema="oscuro"] .cf-limite, [data-tema="oscuro"] .cf-seg-i, [data-tema="oscuro"] .sd-caja { background: var(--su-tarjeta); color: var(--su-tinta); border-color: var(--su-linea); }
 [data-tema="oscuro"] .r-partes { background: color-mix(in srgb, var(--su-tarjeta) 92%, transparent); }
 [data-tema="oscuro"] .ct-grupo summary:hover { background: var(--su-tarjeta2); }
@@ -87,3 +88,8 @@
 [data-tema="oscuro"] .us-perm.ed { background: var(--osc-ok-s); color: var(--osc-ok-t); }
 [data-tema="oscuro"] .us-perm.le { background: var(--osc-sel); color: var(--su-tinta); }
 [data-tema="oscuro"] .us-perm.no { color: var(--su-suave); }
+
+/* ventas por turno */
+[data-tema="oscuro"] .tu-ya { background: var(--osc-av-s); color: var(--su-tinta); }
+[data-tema="oscuro"] .tu-tabla th, [data-tema="oscuro"] .tu-tabla td { border-color: var(--su-linea); }
+[data-tema="oscuro"] .tu-sin { color: var(--su-tinta) !important; }

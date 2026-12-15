@@ -164,6 +164,30 @@ const ALTA = {
       if (nav.sub === s || (nav.sub && !ve(nav.sub))) coladas.push(s);
     }
     ver(!coladas.length, 'las secciones que no le corresponden no se abren', coladas.join(' '));
+    // ventas por turno: el bloque (en Caja o en Operativo), la ventana de carga, la configuración y la franja, según perfil
+    const tu = await p.evaluate(async () => {
+      const P2 = window.ERP_PERMISOS; const out = { lee: P2.lee('ventas_fisicas'), edita: P2.edita('ventas_fisicas') };
+      out.sec = window.ERP.ve('teso-caja') ? 'teso-caja' : window.ERP.ve('ope-per') ? 'ope-per' : '';
+      if (out.sec) {
+        window.ERP.abrir(null, out.sec, true); await new Promise((ok) => setTimeout(ok, 600));
+        const b = document.querySelector(out.sec === 'teso-caja' ? '#caja-turnos' : '#ope-turnos');
+        out.bloque = !!b && b.getClientRects().length > 0;
+        out.botones = out.bloque ? b.querySelectorAll('.tu-cargar, .tu-celda button').length : 0;
+        const c = document.querySelector('#caja-turnos details.tu-det-cfg');
+        out.cfg = out.sec === 'teso-caja' && !!c && c.getClientRects().length > 0;
+      }
+      window.ERP.turnos.abrir({}); await new Promise((ok) => setTimeout(ok, 250));
+      out.ventana = !!document.querySelector('dialog.tu-dlg'); document.querySelectorAll('dialog.tu-dlg').forEach((d) => d.close());
+      out.franjaFuera = document.querySelector('.tu-aviso').hasAttribute('data-sin-permiso');
+      return out;
+    });
+    const leeT = P.puedeLeer(perfil, 'ventas_fisicas'), cargaT = P.puedeEditar(perfil, 'ventas_fisicas');
+    ver(tu.lee === leeT && tu.edita === cargaT, 'ventas por turno: lectura y carga según la tabla', JSON.stringify(tu));
+    if (tu.sec) ver(tu.bloque === leeT, `ventas por turno: el bloque de ${tu.sec} se muestra solo a quien las lee`, JSON.stringify(tu));
+    ver((tu.botones > 0) === (!!tu.bloque && cargaT), 'ventas por turno: los botones de carga son solo de quien carga', JSON.stringify(tu));
+    ver(tu.ventana === cargaT, 'ventas por turno: la ventana de carga abre solo a quien carga');
+    ver(tu.franjaFuera === !leeT, 'ventas por turno: la franja de aviso no existe para quien no las lee');
+    ver(!!tu.cfg === (perfil === 'admin'), 'ventas por turno: la configuración de la exigencia es del Administrador', JSON.stringify(tu));
     // inicio
     await p.evaluate(() => window.ERP.abrir('dash', null, true)); await p.waitForTimeout(500);
     const inicio = await p.evaluate(() => ({

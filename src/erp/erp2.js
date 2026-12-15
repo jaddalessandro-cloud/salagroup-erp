@@ -605,27 +605,30 @@ dash.calc('vf_resumen', {
   title: 'Cantidades vendidas por producto y estación',
   description: 'Suma de las cantidades físicas cargadas en Operación del período, por estación y producto, para el período y la unidad elegidos. Sin valores en pesos.',
   inputs: ['ventas_fisicas'],
-  fn: (vf) => d3.rollups((vf || []).filter((r) => window.ERP.enUnidad(r) && enRangoDia(r.fecha)), (a) => ({ cantidad: d3.sum(a, (r) => n2(r.cantidad)), dias: new Set(a.map((r) => r.fecha)).size, unidad: a[0].unidad }), (r) => r.estacion, (r) => r.producto)
+  fn: (vf) => d3.rollups((vf || []).filter((r) => !r.sin_ventas && window.ERP.enUnidad(r) && enRangoDia(r.fecha)), (a) => ({ cantidad: d3.sum(a, (r) => n2(r.cantidad)), dias: new Set(a.map((r) => r.fecha)).size, unidad: a[0].unidad }), (r) => r.estacion, (r) => r.producto)
     .flatMap(([estacion, ps]) => ps.map(([producto, o]) => ({ estacion, producto, ...o, promedio_diario: o.dias ? o.cantidad / o.dias : 0 }))).sort((a, b) => a.estacion.localeCompare(b.estacion) || b.cantidad - a.cantidad),
 });
 dash.calc('vf_dia', {
   title: 'Cantidades por día y producto',
   description: 'Cantidades diarias por producto en el período y la unidad elegidos.',
   inputs: ['ventas_fisicas'],
-  fn: (vf) => d3.rollups((vf || []).filter((r) => window.ERP.enUnidad(r) && enRangoDia(r.fecha)), (a) => d3.sum(a, (r) => n2(r.cantidad)), (r) => r.fecha, (r) => r.producto).map(([fecha, ps]) => ({ fecha, ...Object.fromEntries(ps) })).sort((a, b) => a.fecha.localeCompare(b.fecha)),
+  fn: (vf) => d3.rollups((vf || []).filter((r) => !r.sin_ventas && window.ERP.enUnidad(r) && enRangoDia(r.fecha)), (a) => d3.sum(a, (r) => n2(r.cantidad)), (r) => r.fecha, (r) => r.producto).map(([fecha, ps]) => ({ fecha, ...Object.fromEntries(ps) })).sort((a, b) => a.fecha.localeCompare(b.fecha)),
 });
 dash.calc('ventas_calc', {
   title: 'Ventas en pesos calculadas',
-  description: 'Cada cantidad de Operación del período multiplicada por el precio vigente ese día para el mismo producto y estación (el último precio con fecha de vigencia igual o anterior). Las cantidades sin precio cargado quedan marcadas y no suman.',
+  description: 'Cada cantidad vendida por su precio. Si la cantidad se cargó por turno, vale el precio de ese turno (importe = cantidad × precio, a centavos). Si no trae precio propio, vale el precio vigente ese día para el mismo producto y estación (el último con fecha de vigencia igual o anterior). Las cantidades sin precio quedan marcadas y no suman.',
   inputs: ['ventas_fisicas', 'precios'],
   fn: (vf, pr) => {
     const idx = {};
     (pr || []).forEach((p) => { (idx[`${p.estacion}|${p.producto}`] ??= []).push(p); });
-    Object.values(idx).forEach((a) => a.sort((x, y) => x.fecha_vigencia.localeCompare(y.fecha_vigencia)));
-    return (vf || []).filter((r) => window.ERP.enUnidad(r) && enRangoDia(r.fecha)).map((r) => {
+    Object.values(idx).forEach((a) => a.sort((x, y) => String(x.fecha_vigencia || '').localeCompare(String(y.fecha_vigencia || ''))));
+    return (vf || []).filter((r) => !r.sin_ventas && window.ERP.enUnidad(r) && enRangoDia(r.fecha)).map((r) => {
+      const rubro = r.producto === 'GNC' ? 'GNC' : r.producto === 'Lubricantes' ? 'Lubricantes' : 'Combustibles líquidos';
+      // carga por turno: trae su propio precio por unidad
+      if (n2(r.precio) > 0) return { id: r.id, fecha: r.fecha, estacion: r.estacion, producto: r.producto, cantidad: n2(r.cantidad), unidad: r.unidad, precio: n2(r.precio), vigente_desde: r.fecha, importe: typeof r.importe === 'number' ? r.importe : window.TURNOS.importe(r.cantidad, r.precio), rubro, turno: r.turno || '' };
       const lista = idx[`${r.estacion}|${r.producto}`] || [];
       let p = null; for (const x of lista) { if (x.fecha_vigencia <= r.fecha) p = x; else break; }
-      return { id: r.id, fecha: r.fecha, estacion: r.estacion, producto: r.producto, cantidad: n2(r.cantidad), unidad: r.unidad, precio: p ? n2(p.precio) : null, vigente_desde: p ? p.fecha_vigencia : '', importe: p ? n2(r.cantidad) * n2(p.precio) : null, rubro: r.producto === 'GNC' ? 'GNC' : r.producto === 'Lubricantes' ? 'Lubricantes' : 'Combustibles líquidos' };
+      return { id: r.id, fecha: r.fecha, estacion: r.estacion, producto: r.producto, cantidad: n2(r.cantidad), unidad: r.unidad, precio: p ? n2(p.precio) : null, vigente_desde: p ? p.fecha_vigencia : '', importe: p ? n2(r.cantidad) * n2(p.precio) : null, rubro };
     });
   },
 });
@@ -1024,7 +1027,7 @@ montar('estado_sel', (box) => {
   form.addEventListener('gs-cargado', () => { sync(); const si = ok.includes(inp.value); pago.hidden = !si; fp.required = si; });
   sync(); syncPago();
 });
-const EVS = [['cumple', 'Cumpleaños'], ['cheques', 'Cheques (a emitir, a vencer, vencidos, rechazados)'], ['venc', 'Vencimientos administrativos'], ['cuentas', 'Cobros y pagos pendientes'], ['planes', 'Planes de pago ARCA/ARBA'], ['prestamos', 'Vencimiento de préstamos'], ['deuda', 'Uso de la calificación bancaria'], ['rentabilidad', 'Caídas de rentabilidad (EBITDA negativo)'], ['flota', 'VTV y seguros de flota'], ['mant', 'Mantenimientos de flota'], ['ordenes', 'Órdenes de trabajo'], ['compras', 'Pagos a proveedores']];
+const EVS = [['cumple', 'Cumpleaños'], ['cheques', 'Cheques (a emitir, a vencer, vencidos, rechazados)'], ['venc', 'Vencimientos administrativos'], ['cuentas', 'Cobros y pagos pendientes'], ['planes', 'Planes de pago ARCA/ARBA'], ['prestamos', 'Vencimiento de préstamos'], ['deuda', 'Uso de la calificación bancaria'], ['rentabilidad', 'Caídas de rentabilidad (EBITDA negativo)'], ['flota', 'VTV y seguros de flota'], ['mant', 'Mantenimientos de flota'], ['ordenes', 'Órdenes de trabajo'], ['turnos', 'Carga diaria de ventas por turno'], ['compras', 'Pagos a proveedores']];
 const PERFS = ['Administración', 'Finanzas', 'Tesorería', 'Recursos Humanos', 'Operaciones', 'Comercial', 'Gerencia'];
 montar('cfg_filas', (tb) => {
   const C = window.ERP_CFG(rows2('config'));

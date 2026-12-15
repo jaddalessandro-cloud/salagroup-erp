@@ -153,6 +153,17 @@ cerró su ventana dentro del tiempo de espera; repetida dos veces (el tramo solo
 así que quedó anotado como falla intermitente de la prueba y el paso informa ahora el estado del formulario si vuelve a
 ocurrir.
 
+**Ventas por turno (después de la etapa 7).** Antes de publicar la carga por turno se repitió todo en emuladores
+limpios: `npm test` 68 de 68 (14 pruebas nuevas del cálculo de turnos e importes y una de permisos), reglas 39 de 39,
+reglas al día, perfiles 2.723 comprobaciones sin problemas (incluye quién ve el bloque, quién puede cargar, la franja y la
+configuración), punta a punta bien y la integral con 590 comprobaciones bien. La integral suma el tramo «6b · ventas por
+turno»: configuración, aviso en todas las pantallas y en el menú, validaciones, importe y total calculados, registro
+guardado, corrección sobre el mismo registro, turno sin ventas, una sola fuente para Comercial › Ventas, campana y saldo
+de caja sin cambios. En la primera corrida fallaron dos pasos de prueba, no del sistema: la integral buscaba la fila de
+GNC en una estación que nunca lo vendió (ahora lo agrega desde «+ Agregar otro producto», que es lo que haría una
+persona) y la prueba de punta a punta no vio la pantalla del ERP a tiempo después de un cambio de contraseña; repetida
+sola pasó sin errores, y ahora, si vuelve a fallar, muestra los errores de la página.
+
 ## Verificación en el sitio publicado
 
 Solo lectura, con el perfil Administrador.

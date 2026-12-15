@@ -11,11 +11,11 @@ const INI = process.env.CLAVE_INICIAL;
 const NUEVA = 'Estaciones2026ok';
 const SHOT = process.env.SHOTS || '';
 
+const errores = [];
 (async () => {
   const b = await chromium.launch({ args: ['--no-proxy-server'] });
   const ctx = await b.newContext({ viewport: { width: 1400, height: 950 }, acceptDownloads: true });
   const p = await ctx.newPage();
-  const errores = [];
   p.on('pageerror', (e) => errores.push(e.message));
   p.on('console', (m) => { if (m.type() === 'error' && !/permission|Failed to load resource|400|403/.test(m.text())) errores.push(m.text()); });
   const foto = (n) => SHOT && p.screenshot({ path: `${SHOT}/${n}.png` });
@@ -101,4 +101,8 @@ const SHOT = process.env.SHOTS || '';
   console.log(errores.length ? `errores en la página:\n${[...new Set(errores)].slice(0, 15).join('\n')}` : 'sin errores en la página');
   await b.close();
   console.log('E2E OK');
-})().catch((e) => { console.error('FALLÓ:', e); process.exit(1); });
+})().catch((e) => {
+  console.error('FALLÓ:', e);
+  if (errores.length) console.error(`errores en la página:\n${[...new Set(errores)].slice(0, 15).join('\n')}`);
+  process.exit(1);
+});

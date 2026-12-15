@@ -36,6 +36,7 @@
 </div>
 </div>
 </div>
+<div class="tu-aviso" data-draw="turnos_aviso" data-source="ventas_fisicas" data-lee="ventas_fisicas" role="alert"></div>
 <nav class="gs-migas" data-draw="migas" aria-label="Ubicación"></nav>
 <div id="ficha" data-draw="ficha"></div>
 <div class="gs-bar" id="filtros">
@@ -677,7 +678,17 @@
 </div>
 <div id="teso-caja" data-subpanel="teso-caja" hidden>
 <h2>Caja</h2>
-<div class="sp-card sp-tw"><h3>Saldo por estación</h3><table class="sp-table gs-left" data-source="caja_saldos" data-row-key="estacion"><thead><tr><th data-field="estacion">Estación</th><th class="gs-num" data-field="ingresos">Ingresos</th><th class="gs-num" data-field="egresos">Egresos</th><th class="gs-num" data-field="saldo">Saldo</th><th data-field="ultimo">Último movimiento</th></tr></thead><tbody data-draw="tb_caja_saldos"></tbody></table></div>
+<div class="sp-card tu-bloque" id="caja-turnos" data-lee="ventas_fisicas">
+<h3>Ventas por turno · carga diaria obligatoria</h3>
+<p class="sp-note">Al cerrar cada turno se cargan los litros vendidos y el precio por litro de cada combustible: el importe se calcula solo (cantidad × precio). Un turno que cerró y no se cargó queda marcado en rojo y avisa en toda la pantalla hasta que se cargue.</p>
+<div data-draw="turnos_dia" data-source="ventas_fisicas"></div>
+<details class="tu-det-lista"><summary>Últimos turnos cargados</summary>
+<div class="sp-tw"><table class="sp-table gs-left"><thead><tr><th>Fecha</th><th>Estación</th><th>Turno</th><th class="gs-num">Litros</th><th class="gs-num">Importe</th><th>Responsable</th><th>Cargó</th><th></th></tr></thead><tbody data-draw="turnos_lista" data-source="ventas_fisicas"></tbody></table></div>
+</details>
+<details class="tu-det-cfg gs-solo-editor"><summary>Configurar la carga obligatoria</summary><div data-draw="turnos_cfg" data-source="config"></div></details>
+<p class="sp-note">El importe del turno es la venta (cantidad × precio), no el efectivo: no suma al saldo de caja, porque parte se cobra con tarjeta o en cuenta corriente. El efectivo se sigue registrando abajo, como movimiento de caja. Las cantidades son las mismas que se ven en Operativo y en Comercial › Ventas.</p>
+</div>
+<div class="sp-card sp-tw sp-gap"><h3>Saldo por estación</h3><table class="sp-table gs-left" data-source="caja_saldos" data-row-key="estacion"><thead><tr><th data-field="estacion">Estación</th><th class="gs-num" data-field="ingresos">Ingresos</th><th class="gs-num" data-field="egresos">Egresos</th><th class="gs-num" data-field="saldo">Saldo</th><th data-field="ultimo">Último movimiento</th></tr></thead><tbody data-draw="tb_caja_saldos"></tbody></table></div>
 <div class="sp-gap"><form class="sp-card gs-form" data-ds="caja" data-estado="Registrado" id="form-caja">
 <h3>Registrar un movimiento de caja</h3>
 <div class="gs-fields">
@@ -996,24 +1007,19 @@
 </div>
 <div id="ope-per" data-subpanel="ope-per" data-fechas hidden>
 <h2>Operación del período · cantidades físicas</h2>
-<div class="sp-card"><h3>Evolución diaria por producto</h3><div class="sp-legend" data-draw="lg_vf" data-source="vf_dia"></div><div class="sp-chart" data-draw="ch_vf_dia" data-source="vf_dia"></div></div>
-<div class="sp-card sp-tw sp-gap"><h3>Acumulado del período por estación y producto</h3><table class="sp-table gs-left" data-source="vf_resumen" data-row-key="estacion,producto"><thead><tr><th data-field="estacion">Estación</th><th data-field="producto">Producto</th><th class="gs-num" data-field="cantidad">Cantidad</th><th data-field="unidad">Unidad</th><th class="gs-num" data-field="dias">Días con carga</th><th class="gs-num" data-field="promedio_diario">Promedio diario</th></tr></thead><tbody data-draw="tb_vf_res"></tbody></table></div>
-<div class="sp-gap"><form class="sp-card gs-form" data-ds="ventas_fisicas" data-estado="Registrado" id="form-vf">
-<h3>Cargar cantidades vendidas</h3>
-<div class="gs-fields">
-<label>Fecha<input type="date" name="fecha" required></label><label>Estación<select class="dash-select" name="estacion"><option>Shell</option><option>YPF</option><option>Tolosa</option><option>Olmos</option></select></label>
-<label>Producto<select class="dash-select" name="producto"><option>Nafta Súper</option><option>Nafta V-Power</option><option>Nafta Infinia</option><option>Nafta (bandera blanca)</option><option>Gasoil Evolux / Diesel 500</option><option>Gasoil V-Power / Infinia Diesel</option><option>Gasoil Euro</option><option>Gas oil (bandera blanca)</option><option>GNC</option><option>Lubricantes</option></select></label><label>Cantidad vendida<input type="number" name="cantidad" min="0" step="0.01" required></label>
-<label>Unidad<select class="dash-select" name="unidad"><option>Litros</option><option>m³</option><option>Unidades</option></select></label><label>Responsable<input name="responsable" maxlength="80"></label><label class="gs-wide">Observaciones<input name="observaciones" maxlength="200"></label>
-<label class="gs-wide">Adjuntar documento o comprobante<input type="file" name="_adjunto"></label>
+<div class="sp-card tu-bloque" id="ope-turnos">
+<h3>Cargar las ventas del turno</h3>
+<p class="sp-note">Las cantidades se cargan por turno (litros y precio por litro de cada combustible; GNC en m³ y lubricantes en unidades). Es la misma carga que figura en Tesorería › Caja.</p>
+<div data-draw="turnos_dia" data-source="ventas_fisicas"></div>
+<p class="sp-note">Esta sección muestra cantidades: las ventas en pesos se ven en Comercial › Ventas, con el precio de cada turno o, si la cantidad no lo trae, con el precio vigente ese día.</p>
 </div>
-<p class="sp-note">Combustibles líquidos en litros, GNC en m³, lubricantes en unidades o litros. Esta sección no muestra pesos: las ventas en pesos se calculan en Comercial con los precios vigentes de cada día.</p>
-<div class="gs-pie" data-draw="pie"></div>
-</form></div>
+<div class="sp-card sp-gap"><h3>Evolución diaria por producto</h3><div class="sp-legend" data-draw="lg_vf" data-source="vf_dia"></div><div class="sp-chart" data-draw="ch_vf_dia" data-source="vf_dia"></div></div>
+<div class="sp-card sp-tw sp-gap"><h3>Acumulado del período por estación y producto</h3><table class="sp-table gs-left" data-source="vf_resumen" data-row-key="estacion,producto"><thead><tr><th data-field="estacion">Estación</th><th data-field="producto">Producto</th><th class="gs-num" data-field="cantidad">Cantidad</th><th data-field="unidad">Unidad</th><th class="gs-num" data-field="dias">Días con carga</th><th class="gs-num" data-field="promedio_diario">Promedio diario</th></tr></thead><tbody data-draw="tb_vf_res"></tbody></table></div>
 <div class="sp-card sp-tw sp-gap" id="tabla-vf">
 <div class="gs-tools" data-draw="tools" data-for="ventas_fisicas" data-col="0"></div>
 <table class="sp-table gs-left" data-source="ventas_fisicas" data-row-key="id">
-<thead><tr><th data-field="id">Código</th><th data-field="fecha">Fecha</th><th data-field="estacion">Estación</th><th data-field="producto">Producto</th><th class=gs-num data-field="cantidad">Cantidad</th><th data-field="unidad">Unidad</th><th data-field="responsable">Responsable</th><th data-field="observaciones">Observaciones</th><th></th></tr></thead>
-<tbody data-draw="tb_store" data-ds="ventas_fisicas" data-path="data/erp/ventas_fisicas" data-cols="id:t,fecha:d,estacion:t,producto:t,cantidad:n,unidad:t,responsable:t,observaciones:t" data-orden="fecha"></tbody>
+<thead><tr><th data-field="id">Código</th><th data-field="fecha">Fecha</th><th data-field="estacion">Estación</th><th data-field="turno">Turno</th><th data-field="producto">Producto</th><th class=gs-num data-field="cantidad">Cantidad</th><th data-field="unidad">Unidad</th><th data-field="responsable">Responsable</th><th data-field="observaciones">Observaciones</th><th></th></tr></thead>
+<tbody data-draw="tb_store" data-ds="ventas_fisicas" data-path="data/erp/ventas_fisicas" data-cols="id:t,fecha:d,estacion:t,turno:t,producto:t,cantidad:n,unidad:t,responsable:t,observaciones:t" data-orden="fecha"></tbody>
 </table>
 </div>
 </div>
@@ -1787,6 +1793,7 @@
 </div>
 </div>
 <script src="prestamos.js"></script>
+<script src="turnos.js"></script>
 <script src="calc.js"></script>
 <script src="app.js"></script>
 <script src="erp.js"></script>

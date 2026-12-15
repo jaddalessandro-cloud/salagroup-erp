@@ -312,7 +312,7 @@ ERP.tabla = (tb, rows, o) => {
     });
     const ta = el('td', 'gs-acciones');
     if (puede && o.editable !== false && (!o.editableSi || o.editableSi(r))) {
-      const e = ERP.botonIcono('editar', 'Editar'); e.onclick = () => ERP.editar(o.formDs || o.ds, r);
+      const e = ERP.botonIcono('editar', 'Editar'); e.onclick = () => { const ds = o.formDs || o.ds; if (ERP.editores && ERP.editores[ds]) ERP.editores[ds](r); else ERP.editar(ds, r); };
       const x = ERP.botonIcono('borrar', 'Borrar'); x.classList.add('gs-ico-peligro');
       const volver = () => { delete x.dataset.ok; x.classList.remove('gs-confirmar'); x.replaceChildren(ERP.icono('borrar')); };
       x.onclick = async () => {
@@ -949,6 +949,7 @@ dash.draw('migas', (nav) => {
       document.querySelectorAll('.gs-subnav-btn[data-go], .gs-go[data-go]').forEach((x) => { const d = x.dataset.go; fuera(x, modDe(d) ? !P.ve(d) : !!document.querySelector(`[data-panel="${d}"]`) && d !== 'dash' && !seccionesDe(d).length); });
       document.querySelectorAll('.gs-navgrp').forEach((g) => { const t = g.querySelector('.sp-tab'); fuera(g, !!t && t.dataset.tab !== 'dash' && !seccionesDe(t.dataset.tab).length); });
       document.querySelectorAll('[data-ve]').forEach((x) => fuera(x, !P.ve(x.dataset.ve)));
+      document.querySelectorAll('[data-lee]').forEach((x) => fuera(x, !P.lee(x.dataset.lee)));
       // si la sección abierta no corresponde al perfil (por ejemplo, un enlace guardado), se va a una permitida
       if (ERP.nav.mod !== 'dash' && !(ERP.nav.sub && P.ve(ERP.nav.sub))) ERP.abrir(ERP.nav.mod, null, true);
     }

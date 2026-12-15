@@ -304,6 +304,21 @@ const EN_PAGINA = () => {
   await A.form('form-caja', { fecha: hoy, estacion: 'Shell', tipo: 'Depósito en banco', importe: 5800000, responsable: 'Julieta Fernández', concepto: 'Depósito de la recaudación del día' });
   await A.recorte('05-form-caja', '#form-caja', { maxAlto: 480, marcas: [campo('form-caja', 'Fecha', 1), campo('form-caja', 'Estación', 2), campo('form-caja', 'Tipo', 3), campo('form-caja', 'Importe', 4), boton('form-caja', 'Guardar', 5, 'ne')] });
   await A.plegar('form-caja');
+  // ventas por turno: aviso de carga pendiente, grilla del día y formulario
+  await A.pantalla('05-aviso', { alto: 460, marcas: [{ sel: '.tu-aviso', n: 1, pos: 'sw', g: 2 }, { sel: '[data-tu-pend]', i: 0, n: 2, pos: 'e' }] });
+  await A.recorte('05-turnos', '#caja-turnos', { maxAlto: 640 });
+  if (quiere('05-form-turno')) {
+    await p.evaluate((f) => window.ERP.turnos.abrir({ fecha: f, estacion: 'Shell', turno: 'Mañana' }), hoy); await p.waitForTimeout(500);
+    await p.evaluate(() => {
+      const d = document.querySelector('dialog.tu-dlg[open]');
+      const pon = (x, v) => { if (!x) return; x.value = v; x.dispatchEvent(new Event('input', { bubbles: true })); x.dispatchEvent(new Event('change', { bubbles: true })); };
+      pon(d.querySelector('input[data-producto="Nafta Súper"][data-campo="cantidad"]'), 3120);
+      pon(d.querySelector('input[data-producto="Gasoil Evolux / Diesel 500"][data-campo="cantidad"]'), 1280);
+      pon(d.querySelector('[name=responsable]'), 'Carlos Benítez');
+    }); await p.waitForTimeout(250);
+    await A.recorte('05-form-turno', 'dialog.tu-dlg[open]', { maxAlto: 900, marcas: [{ sel: 'dialog.tu-dlg label', txt: 'Fecha', n: 1, g: 3 }, { sel: 'dialog.tu-dlg label', txt: 'Turno', n: 2, g: 3 }, { sel: 'dialog.tu-dlg th', txt: 'Cantidad', n: 3, g: 3 }, { sel: 'dialog.tu-dlg th', txt: 'Precio por unidad', n: 4, g: 3 }, { sel: 'dialog.tu-dlg .tu-total', n: 5, g: 3 }, { sel: 'dialog.tu-dlg button', txt: 'Guardar turno', n: 6, g: 3 }] });
+    await p.evaluate(() => document.querySelectorAll('dialog.tu-dlg').forEach((d) => d.close())); await p.waitForTimeout(200);
+  }
   await A.ir('teso-bancos'); await A.pantalla('05-bancos', { alto: 900 });
   await A.form('form-bco', { banco: 'Banco del Plata', cuenta: 'CC 0142-7', titular: 'Empresa de ejemplo', estacion: 'Shell', moneda: 'ARS', saldo_disponible: 91250000, saldo_contable: 93100000, fecha_actualizacion: hoy });
   await A.recorte('05-form-saldo', '#form-bco', { maxAlto: 480, marcas: [campo('form-bco', 'Banco', 1), campo('form-bco', 'Cuenta', 2), campo('form-bco', 'Saldo disponible', 3), campo('form-bco', 'Fecha de actualización', 4), boton('form-bco', 'Guardar', 5, 'ne')] });
@@ -361,9 +376,7 @@ const EN_PAGINA = () => {
   /* ---------- 7 · Operaciones ---------- */
   await A.ir('ope-tablero'); await A.pantalla('07-tablero', { alto: 520 });
   await A.ir('ope-per'); await A.pantalla('07-periodo', { alto: 1000 });
-  await A.form('form-vf', { fecha: hoy, estacion: 'Shell', producto: 'Nafta Súper', cantidad: 7650, unidad: 'Litros', responsable: 'Carlos Benítez' });
-  await A.recorte('07-form-cantidades', '#form-vf', { maxAlto: 460, marcas: [campo('form-vf', 'Fecha', 1), campo('form-vf', 'Estación', 2), campo('form-vf', 'Producto', 3), campo('form-vf', 'Cantidad vendida', 4), campo('form-vf', 'Unidad', 5)] });
-  await A.plegar('form-vf');
+  await A.recorte('07-turnos', '#ope-turnos', { maxAlto: 640 });
   await A.ir('ope-res'); await A.pantalla('07-volumenes', { alto: 1080 });
   await A.clic({ sel: '#ope-res .r-parte', txt: 'Ventas de un día puntual' }, 900);
   await A.unidad('shell');

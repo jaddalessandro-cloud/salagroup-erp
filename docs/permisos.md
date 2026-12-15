@@ -32,6 +32,7 @@ Qué puede ver y cargar cada perfil, dónde está definido y cómo se cambia.
 | Clientes y proveedores | Carga | Carga | Carga | — | Ve | Carga |
 | Comercial | Ve | Ve | — | — | Ve | Carga |
 | Operaciones y flota | — | — | — | — | Carga | Ve |
+| Ventas por turno y cantidades | — | — | Carga | — | Carga | Ve |
 | Recursos humanos | — | — | — | Carga | — | — |
 | Proyectos | Ve | Ve | — | — | — | — |
 | Documentos de Drive | Ve | Ve | Ve | Ve | Ve | Ve |
@@ -49,8 +50,10 @@ trabajar. La define quien dirige la empresa: se ajusta cambiando una línea (ver
 - Consecuencias de la tabla actual:
   - Recursos Humanos ve legajos, cumpleaños y vencimientos, pero no «Costo laboral» (usa resultados).
   - Operaciones no ve «Resultados por estación» ni Proyectos.
-  - Administración y Finanzas no ven Comercial › Ventas (usa las ventas físicas, que son de Operaciones).
-  - Comercial ve Operaciones (órdenes de trabajo, flota) porque Ventas se arma con las ventas físicas de esa área.
+  - Administración y Finanzas no ven Comercial › Ventas ni la carga por turno (usan las ventas por turno).
+  - Comercial ve Operaciones (órdenes de trabajo, flota) y las ventas por turno porque Ventas se arma con ellas.
+  - Las ventas por turno (cantidad y precio por litro de cada combustible) las cargan Tesorería, en Caja, y
+    Operaciones, en Operación del período. Tesorería no ve el resto de Operaciones ni la flota.
   - Comercial y Operaciones ven la ficha de clientes y proveedores **sin saldos, comprobantes ni antigüedad de deuda**
     (son del área de pagos y cobros). La pantalla lo dice en la ficha en vez de mostrar ceros.
   - Tesorería ve la ficha del cliente sin sus oportunidades comerciales.

@@ -17,6 +17,7 @@ El punto de partida está en [auditoria-inicial.md](auditoria-inicial.md); las p
 | 5 · Rendimiento | Un solo archivo de código, carga anticipada, índice de Drive e historial a demanda ([rendimiento.md](rendimiento.md)) | Resultados: todos los cálculos se compararon antes y después y dieron igual |
 | 6 · Pruebas integrales | Prueba automática de los 25 puntos; correcciones de los defectos que encontró (abajo) | Lo que no tenía defecto |
 | 7 · Manual de usuario | Manual en PDF con capturas del sistema definitivo ([manual/](manual/)); corrección del signo del impuesto de 2025 y de tres defectos de pantalla que aparecieron al tomar las capturas (abajo) | El resto del sistema |
+| Ventas por turno (después de la etapa 7) | Carga de cantidad y precio por litro de cada combustible, turno por turno, en Tesorería › Caja (y en Operativo); el importe se calcula solo; aviso obligatorio en todas las pantallas, en el menú y en la campana. Reemplaza el formulario «Cargar cantidades vendidas» de Operativo (detalle abajo) | Saldo de caja, circuito de cobros y pagos, datos ya cargados |
 
 Cada etapa se publicó por separado, con sus pruebas, y se verificó en el sitio publicado en modo lectura.
 
@@ -36,6 +37,47 @@ movimiento se contaba dos veces o seguía contando después de anulado. Cada uno
 
 No se cambiaron: el cuadro de cuotas de los préstamos, la deuda por banco, la posición financiera (salvo los compromisos
 a 90 días por la cuota pagada), los resultados ni el consolidado de egresos.
+
+## Ventas por turno (después de la etapa 7)
+
+Pedido: en Tesorería › Caja, cargar por turno el valor del litro de cada combustible y la cantidad; que el importe se
+calcule solo, y que un aviso bien visible obligue a hacer la carga diaria.
+
+**Dónde se guarda.** En la misma tabla de las cantidades vendidas que ya usaba Operativo (`ventas_fisicas`), no en una
+nueva: así no hay dos registros de la misma venta ni dos cifras distintas. Cada renglón suma tres campos: `turno`,
+`precio` (por litro, por m³ o por unidad) e `importe`. Los renglones viejos, sin turno, siguen valiendo igual y se
+muestran como «Día completo (carga anterior)».
+
+**Un solo formulario.** «Cargar ventas del turno» se abre desde el aviso, desde Tesorería › Caja y desde Operativo ›
+Operación del período. Reemplaza al formulario «Cargar cantidades vendidas», que se quitó para no tener dos cargas de lo
+mismo. Cada turno de cada estación tiene un código fijo (`VF-fecha-estación-turno-producto`): si se vuelve a cargar, se
+corrige el mismo registro en vez de duplicarlo; lo que se corrige o se quita queda en el historial.
+
+**Cálculo.** Importe = cantidad × precio, redondeado al centavo. El precio que propone el formulario es el último usado
+en esa estación para ese producto (el del turno anterior o el de la lista de precios, el más reciente); se puede cambiar.
+El importe del turno es la venta, no dinero que entró a caja: **no cambia el saldo de caja** ni los movimientos.
+
+| Cálculo | Antes | Ahora |
+|---|---|---|
+| Comercial › Ventas (`ventas_calc`) · importe de cada renglón | Cantidad × precio vigente de la lista de precios a esa fecha | Si el renglón trae su propio precio (carga por turno), cantidad × ese precio; si no, igual que antes. Los renglones viejos dan lo mismo que antes |
+| Ventas físicas (`vf_resumen`, `vf_dia`, `ventas_calc`) | — | No cuentan los renglones «sin ventas» (un turno cerrado sin despacho), que solo marcan el turno como cargado |
+
+**Carga obligatoria.** Turnos Mañana, Tarde y Noche en Shell, YPF, Tolosa y Olmos. Un turno se exige cuando cierra
+(14:00, 22:00 y 06:00 del día siguiente, salvo que el Administrador cambie los horarios) y se exige desde la fecha que
+fije el Administrador o, si no fijó ninguna, desde el primer día con un turno cargado; nunca más de 400 días atrás. Los
+turnos atrasados se avisan en tres lugares a quien carga ventas (Tesorería, Operaciones y los perfiles generales):
+
+- una franja roja fija arriba de todas las pantallas, que no se puede cerrar, con la cantidad de turnos y el botón
+  «Cargar ahora», que abre el turno más atrasado;
+- un número rojo en el menú (Tesorería y Caja; Operativo y Operación del período);
+- un aviso por estación en la campana, de los que no se pueden descartar.
+
+La configuración (activar, fecha de inicio, horarios de cierre y estaciones) está en Tesorería › Caja, al pie del
+bloque de turnos, y solo la cambia el Administrador; se guarda en `data/erp/config/turnos`.
+
+**Permisos.** Nueva área «Ventas por turno y cantidades» con la tabla `ventas_fisicas`: la cargan Tesorería y
+Operaciones, la ve Comercial ([permisos.md](permisos.md)). Antes la tabla era del área de Operaciones, que Tesorería no
+veía. El resto de Operaciones (órdenes de trabajo, flota) sigue fuera del alcance de Tesorería.
 
 ## Cambio de fórmula (etapa 7)
 
@@ -85,9 +127,9 @@ Diez módulos. La columna «Origen» dice de dónde vino cada función.
 |---|---|---|
 | Inicio | Resumen del día, alertas, accesos rápidos | ERP, simplificado |
 | Finanzas | Tablero, resultados, egresos consolidados, deudas y financiamiento (préstamos, líneas, calificación), planes de pago, cuentas por cobrar y por pagar | ERP + legajo de préstamos de GSala |
-| Tesorería | Tablero, posición y flujo de fondos, calendario financiero, cheques, caja, bancos y conciliación | ERP + proyección y calendario de GSala, unificados |
+| Tesorería | Tablero, posición y flujo de fondos, calendario financiero, cheques, caja (con la carga de ventas por turno), bancos y conciliación | ERP + proyección y calendario de GSala, unificados |
 | Administración | Proveedores, facturas, contratos y seguros, societaria y trámites, vencimientos, órdenes de compra | ERP |
-| Operaciones | Ventas físicas, órdenes de trabajo, flota y mantenimiento | ERP |
+| Operaciones | Ventas físicas (la misma carga por turno de Caja), órdenes de trabajo, flota y mantenimiento | ERP |
 | Comercial | Clientes (cartera y seguimiento), oportunidades, precios, tienda | ERP + CRM nuevo |
 | Recursos Humanos | Legajos y cumpleaños | ERP |
 | Proyectos | Tablero e inversiones | ERP |
@@ -102,6 +144,7 @@ Funciones transversales, una sola de cada una:
 | Empresa elegida (Grupo, Shell, YPF, Alvemem, Tolosa, Olmos) | Selector de arriba; filtra tableros, tablas y exportaciones |
 | Circuito orden de compra → factura → pago | Administración y Tesorería |
 | Pago de cuota de préstamo o de plan | Finanzas; genera un solo egreso vinculado |
+| Carga de ventas por turno | Un solo formulario, «Cargar ventas del turno», que abren el aviso, Tesorería › Caja y Operativo |
 | Calendario | Tesorería › Calendario financiero (cheques, préstamos, planes, vencimientos) |
 | Exportación a Excel y PDF | Botones de cada tabla |
 | Adjuntos | En cada formulario; se abren con la sesión de la persona |
@@ -121,3 +164,4 @@ reemplazaron por el circuito del ERP.
 | 5 | `tools/build.mjs`, `src/shell/datos.js`, `src/shell/main.js` |
 | 6 | `src/erp/calc.js`, `src/erp/erp2.js`, `src/erp/erp4.js`, `src/shell/control.js`, `src/shell/vinculos.js`, `tests/integral*.cjs`, `tests/integridad.cjs` |
 | 7 | `src/erp/calc.js` (signo del impuesto 2025, hora local), `src/erp/erp.js`, `src/erp/erp2.js`, `src/shell/cliente.js`, `src/shell/rediseno.css`, `src/erp/app.css`, `src/erp/index.html`, `tests/integridad.cjs`, `tools/manual/` (datos de ejemplo, capturas y armado del PDF), `docs/manual/` |
+| Ventas por turno | `src/erp/turnos.js` (reglas: turnos exigidos, importe, precio sugerido, códigos), `src/erp/erp5.js` (formulario, grilla del día, aviso, configuración), `src/erp/erp.js`, `src/erp/erp2.js`, `src/erp/calc.js` (aviso de la campana), `src/erp/index.html`, `src/shell/sistema.css`, `src/shell/oscuro.css`, `functions/lib/permisos.js`, `firestore.rules`, `functions/test/turnos.test.js`, `tests/integral-bloques.cjs`, `tests/perfiles.cjs`, `tests/e2e.cjs` |

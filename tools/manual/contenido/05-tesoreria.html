@@ -5,6 +5,7 @@
 <p><strong>Quién ve y quién carga en Tesorería</strong></p>
 <ul>
   <li><strong>Caja y bancos</strong> (movimientos de caja, saldos, extractos y conciliación): cargan Administrador, Gerencia y Tesorería. Consulta, Administración y Finanzas solo los ven.</li>
+  <li><strong>Ventas por turno</strong> (cantidad y precio de cada combustible): cargan Administrador, Gerencia, Tesorería y Operaciones. Comercial y Consulta solo las ven.</li>
   <li><strong>Cheques:</strong> cargan Administrador, Gerencia, Administración, Finanzas y Tesorería. Consulta solo los ve.</li>
   <li><strong>Posición y flujo</strong> combina caja, bancos, cheques, deudas, pagos y cobros: se muestra a quienes pueden ver todas esas áreas.</li>
 </ul>
@@ -151,6 +152,41 @@
   </tbody>
 </table>
 <aside class="ej"><p>Se depositó en el banco la recaudación del día de la Shell: <var>Tipo</var> Depósito en banco, <var>Importe</var> 5.800.000, <var>Concepto</var> «Depósito de la recaudación del día».</p></aside>
+
+<h2>Ventas por turno (carga obligatoria)</h2>
+<p>Arriba de todo, en <samp>Tesorería › Caja</samp>, está <strong>Ventas por turno</strong>: la carga de lo que vendió cada estación en cada turno, con la cantidad y el precio por litro de cada combustible. El importe lo calcula el sistema.</p>
+<fig src="05-turnos" class="w85">Ventas por turno: los turnos del día en cada estación.</fig>
+<p>La grilla muestra, para el día elegido, los turnos <strong>Mañana</strong>, <strong>Tarde</strong> y <strong>Noche</strong> de Shell, YPF, Tolosa y Olmos. Cada uno dice <strong>Cargado</strong> (con el importe), <strong>Falta cargar</strong> (el turno ya cerró y no se cargó), <strong>Abierto</strong> (todavía no cerró) o <strong>No se exige</strong>. Con las flechas se cambia de día.</p>
+
+<h3>Es obligatoria: el aviso no se va hasta que se carga</h3>
+<fig src="05-aviso" class="w85">Aviso de turnos sin cargar: franja roja <n>1</n> y número en el menú <n>2</n>.</fig>
+<p>Cuando un turno cierra (a las 14, a las 22 y a las 6 de la mañana siguiente) tiene que cargarse. Mientras falte alguno, a quien carga ventas le aparece:</p>
+<ul>
+  <li>una <strong>franja roja</strong> <n>1</n> arriba de todas las pantallas, que no se puede cerrar, con la cantidad de turnos que faltan y el botón <kbd>Cargar ahora</kbd>, que abre el turno más atrasado;</li>
+  <li>un <strong>número rojo</strong> <n>2</n> en el menú, en Tesorería y en Caja (y en Operativo para el perfil Operaciones);</li>
+  <li>un aviso por estación en la campana, de los que no se pueden descartar.</li>
+</ul>
+<p>El aviso desaparece solo cuando se cargan todos los turnos pendientes.</p>
+
+<h3>Cargar las ventas de un turno</h3>
+<fig src="05-form-turno">Formulario «Cargar ventas del turno».</fig>
+<ol class="pasos">
+  <li>Tocá <kbd>Cargar ahora</kbd> en la franja roja, o <kbd>Cargar</kbd> en el turno de la grilla.</li>
+  <li>Revisá la <var>Fecha</var> <n>1</n>, la <var>Estación</var> y el <var>Turno</var> <n>2</n>: vienen elegidos.</li>
+  <li>Escribí la <var>Cantidad</var> <n>3</n> vendida de cada producto: litros para los combustibles líquidos, m³ para el GNC.</li>
+  <li>Revisá el <var>Precio por unidad</var> <n>4</n>. El sistema propone el último usado en esa estación; si cambió, corregilo.</li>
+  <li>El <strong>importe</strong> de cada producto y el <strong>total del turno</strong> <n>5</n> se calculan solos.</li>
+  <li>Completá el <var>Responsable del turno</var> y, si tenés la planilla del turno, adjuntala.</li>
+  <li>Tocá <kbd>Guardar turno</kbd> <n>6</n>.</li>
+</ol>
+<aside class="ej"><p>Shell, Mañana: 3.120 litros de Nafta Súper y 1.280 de Gasoil a los precios propuestos. El total del turno aparece al pie antes de guardar.</p></aside>
+<ul>
+  <li>Si un producto no aparece en la lista, agregalo con <kbd>+ Agregar otro producto…</kbd>.</li>
+  <li>Si la estación no despachó en ese turno, marcá <var>Turno sin ventas</var>: el turno queda cargado sin cantidades.</li>
+  <li>Para corregir un turno ya cargado, tocá <kbd>Corregir</kbd> en la grilla: se abre con lo cargado y lo que guardes reemplaza la carga anterior (queda en el historial). No se puede cargar dos veces el mismo turno.</li>
+</ul>
+<aside><p><strong>El importe del turno no mueve la caja.</strong> Es lo que se vendió, no el efectivo que entró: el saldo de caja cambia solo con los movimientos de caja (depósitos, retiros, ajustes). Las ventas por turno alimentan <samp>Comercial › Ventas</samp> y <samp>Operativo</samp>.</p></aside>
+<aside><p><strong>Desde cuándo y en qué horarios.</strong> El Administrador fija, al pie del bloque, desde qué fecha se exige la carga, los horarios de cierre de cada turno y las estaciones. Si no fijó una fecha, se exige desde el primer día con un turno cargado.</p></aside>
 
 <h2>Bancos y conciliación</h2>
 <p><samp>Tesorería › Bancos y conciliación</samp> tiene tres partes, que se eligen con las solapas: <strong>Saldos bancarios</strong>, <strong>Extractos bancarios</strong> y <strong>Conciliaciones bancarias</strong>.</p>

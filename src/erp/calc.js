@@ -686,6 +686,7 @@ window.ERP_CFG_DEF = {
     mant: { activo: true, prioridad: 'Automática', destinatarios: ['Operaciones'], obligatoria: false },
     ordenes: { activo: true, prioridad: 'Automática', destinatarios: ['Operaciones', 'Gerencia'], obligatoria: false },
     compras: { activo: true, prioridad: 'Automática', destinatarios: ['Administración', 'Finanzas'], obligatoria: false },
+    turnos: { activo: true, prioridad: 'Automática', destinatarios: ['Tesorería', 'Operaciones', 'Gerencia'], obligatoria: true },
   },
 };
 window.ERP_CFG = (config) => {
@@ -798,9 +799,9 @@ dash.calc('cumpleanos', {
 const ERP_HASH = (s) => { let h = 5381; for (let i = 0; i < s.length; i++) h = ((h << 5) + h + s.charCodeAt(i)) | 0; return 'n' + (h >>> 0).toString(36); };
 dash.calc('notificaciones', {
   title: 'Centro de notificaciones',
-  description: 'Avisos de todos los módulos (cheques, planes, préstamos, deuda, vencimientos, cuentas, flota, órdenes, compras y cumpleaños) con su prioridad, fecha límite y estado de gestión. Los anticipos y eventos activos salen de la configuración de avisos.',
-  inputs: ['alertas', 'cumpleanos', 'cheques_todos', 'config', 'notif_estado', 'ordenes_trabajo', 'ordenes_compra', 'mantenimientos'],
-  fn: (alertas, cumple, cheques, config, estados, ot, oc, mant) => {
+  description: 'Avisos de todos los módulos (cheques, planes, préstamos, deuda, vencimientos, cuentas, flota, órdenes, compras, carga diaria de ventas por turno y cumpleaños) con su prioridad, fecha límite y estado de gestión. Los anticipos y eventos activos salen de la configuración de avisos.',
+  inputs: ['alertas', 'cumpleanos', 'cheques_todos', 'config', 'notif_estado', 'ordenes_trabajo', 'ordenes_compra', 'mantenimientos', 'ventas_fisicas'],
+  fn: (alertas, cumple, cheques, config, estados, ot, oc, mant, vf) => {
     const C = window.ERP_CFG(config), hoy = window.SP_HOY();
     const est = Object.fromEntries((estados || []).map((r) => [r.id, r]));
     const f = (iso) => (iso ? `${iso.slice(8, 10)}/${iso.slice(5, 7)}/${iso.slice(0, 4)}` : '');
@@ -855,6 +856,17 @@ dash.calc('notificaciones', {
     venceDoc(ot, 'ordenes', ['Finalizada'], 'vence', 'Operativo', 'ope-ot', 'Orden de trabajo', (r) => `${r.titulo || ''} · ${r.estacion || ''}${r.responsable ? ' · ' + r.responsable : ''}`);
     venceDoc(oc, 'compras', ['Pagada'], 'fecha_pago', 'Compras', 'compras-oc', 'Pago de orden de compra', (r) => `${r.proveedor || ''} · ${window.SP.m(Number(r.monto) || 0)}`);
     venceDoc(mant, 'mant', ['Realizado'], 'proximo', 'Flota', 'flota-mant', 'Mantenimiento', (r) => `${r.dominio || ''} · ${r.tipo || ''}${r.taller ? ' · ' + r.taller : ''}`);
+    /* carga diaria de ventas por turno: un aviso por estación mientras tenga turnos vencidos sin cargar (solo para quien la carga o la controla) */
+    const PT = window.ERP_PERMISOS, TU = window.TURNOS;
+    if (TU && PT && PT.lee('ventas_fisicas') && (PT.general || PT.edita('ventas_fisicas'))) {
+      const d = new Date(), ahora = `${hoy}T${String(d.getHours()).padStart(2, '0')}:${String(d.getMinutes()).padStart(2, '0')}`;
+      const pend = TU.pendientes(vf, (Array.isArray(config) ? config : []).find((r) => r.id === 'turnos'), ahora);
+      TU.ESTACIONES.forEach((e) => {
+        const mios = pend.filter((p) => p.estacion === e); if (!mios.length) return;
+        const dias = TU.porDia(mios), viejo = mios[0].fecha, ultimo = mios[mios.length - 1];
+        push('turnos', { titulo: `Falta cargar ventas por turno: ${e}`, descripcion: `${mios.length} turno(s) sin cargar${viejo < hoy ? ` desde el ${f(viejo)}` : ' de hoy'} · ${dias.slice(-3).map((x) => `${f(x.fecha).slice(0, 5)}: ${x.turnos.join(', ')}`).join(' · ')}`, modulo: 'Tesorería', ir: PT.ve('teso-caja') ? 'teso-caja' : 'ope-per', fecha: viejo, limite: viejo, prioridad: viejo < hoy ? 'Crítica' : 'Alta', clave: `${e}|${ultimo.fecha}|${ultimo.turno}` });
+      });
+    }
     const pr = { 'Crítica': 0, Alta: 1, Media: 2, Baja: 3, Informativa: 4 };
     return out.sort((a, b) => (pr[a.prioridad] - pr[b.prioridad]) || String(a.limite || '9').localeCompare(String(b.limite || '9')));
   },

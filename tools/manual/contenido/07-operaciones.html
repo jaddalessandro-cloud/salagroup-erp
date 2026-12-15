@@ -4,7 +4,7 @@
 <aside class="perfil">
 <p><strong>Quién ve y quién carga en Operaciones</strong></p>
 <ul>
-  <li><strong>Cargan:</strong> Administrador, Gerencia y Operaciones.</li>
+  <li><strong>Cargan:</strong> Administrador, Gerencia y Operaciones. Las ventas por turno también las carga Tesorería.</li>
   <li><strong>Solo ven:</strong> Consulta y Comercial.</li>
   <li>Los demás perfiles no tienen esta área en el menú.</li>
   <li><samp>Volúmenes y día puntual</samp> combina cantidades con resultados en pesos: se muestra a quienes también pueden ver resultados.</li>
@@ -23,18 +23,10 @@
   <li><strong>Acumulado del período por estación y producto:</strong> el total de cada producto en las fechas elegidas.</li>
   <li><strong>Listado:</strong> todos los registros cargados, con buscador y exportación.</li>
 </ul>
-<h3>Cargar cantidades vendidas</h3>
-<fig src="07-form-cantidades">Formulario «Cargar cantidades vendidas».</fig>
-<ol class="pasos">
-  <li>Desplegá <kbd class="b">Cargar cantidades vendidas</kbd>.</li>
-  <li>Completá la <var>Fecha</var> <n>1</n> de la venta, no la de la carga.</li>
-  <li>Elegí la <var>Estación</var> <n>2</n> y el <var>Producto</var> <n>3</n>.</li>
-  <li>Escribí la <var>Cantidad vendida</var> <n>4</n> y revisá la <var>Unidad</var> <n>5</n>: litros para los combustibles líquidos, m³ para el GNC, unidades o litros para los lubricantes.</li>
-  <li>Completá el <var>Responsable</var> y, si tenés la planilla del turno o del día, adjuntala.</li>
-  <li>Tocá <kbd>Guardar</kbd>.</li>
-</ol>
-<aside class="ej"><p>Shell, Nafta Súper, 7.650 litros vendidos en el día.</p></aside>
-<aside><p><strong>Acá no se cargan pesos.</strong> Esta sección registra solo cantidades. La venta en pesos la calcula el sistema en <samp>Comercial › Ventas</samp>, multiplicando cada cantidad por el precio que estaba vigente ese día. Por eso es importante que los precios estén cargados con su fecha (capítulo 8).</p></aside>
+<h3>Cargar las ventas de cada turno</h3>
+<fig src="07-turnos" class="w85">Ventas por turno en Operación del período.</fig>
+<p>Las cantidades se cargan turno por turno, con el mismo formulario que usa Tesorería en <samp>Tesorería › Caja</samp> (capítulo 5): cantidad y precio por litro de cada combustible, y el importe se calcula solo. Arriba de <samp>Operación del período</samp> está la grilla de turnos del día con los botones <kbd>Cargar</kbd> y <kbd>Corregir</kbd>. Es una carga obligatoria: mientras falte un turno cerrado, el perfil Operaciones ve la franja roja y el número en el menú.</p>
+<aside><p><strong>Una sola carga.</strong> Lo que se carga acá y lo que se carga en Caja es el mismo registro: no hace falta cargarlo en los dos lados. Las cargas de días anteriores, sin turno, siguen apareciendo como «Día completo (carga anterior)».</p></aside>
 
 <h2>Volúmenes</h2>
 <p><samp>Operativo › Volúmenes y día puntual</samp> muestra cómo viene el período en la unidad elegida. Lo que se ve cambia según la unidad:</p>

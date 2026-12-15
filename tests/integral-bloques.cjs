@@ -19,7 +19,6 @@ async function carga(h) {
     ['adm-soc', 'form-soc', { descripcion: 'Acta de prueba' }, 'societaria', 'Vigente'],
     ['adm-soc', 'form-tra', { titulo: 'Trámite de prueba', vence: mas(40) }, 'tramites', 'Iniciado'],
     ['adm-venc', 'form-venc', { titulo: 'Vencimiento de prueba', fecha: mas(9), monto: 15000, estacion: 'Shell', tipo: 'Impuesto' }, 'vencimientos', 'Pendiente'],
-    ['ope-per', 'form-vf', { fecha: hoy, estacion: 'Shell', cantidad: 1000 }, 'ventas_fisicas', 'Registrado'],
     ['ope-ot', 'form-ot', { titulo: 'Orden de prueba', fecha: hoy, vence: mas(6) }, 'ordenes_trabajo', 'Pendiente'],
     ['flota-unid', 'form-flota', { dominio: 'AB123CD', vto_vtv: mas(60) }, 'flota', 'Pendiente'],
     ['flota-unid', 'form-mant', { dominio: 'AB123CD', fecha: hoy, estado: 'Programado' }, 'mantenimientos', 'Programado'],
@@ -59,6 +58,115 @@ async function carga(h) {
 }
 
 /* ============ circuito financiero: cada operación se mide por lo que cambia en flujo, posición y consolidado ============ */
+/* ---------- ventas por turno: carga en Caja, importe calculado, aviso obligatorio ---------- */
+async function turnos(h) {
+  const { S, ver, cerca, abrir, filas, enBase, espera, FS, dueño } = h; const p = S.p;
+  console.log('6b · ventas por turno');
+  const D2 = S.mas(-2), ID = (t, n) => `VF-${D2.replace(/-/g, '')}-SHE-${t}-${n}`;
+  const dlg = 'dialog.tu-dlg', campo = (prod, c) => `${dlg} input[data-producto="${prod}"][data-campo="${c}"]`;
+  const pend = () => p.evaluate(() => { const b = document.querySelector('.tu-aviso'); const m = b && b.classList.contains('on') ? /faltan? (\d+) turno/.exec(b.textContent) : null; return m ? Number(m[1]) : 0; });
+  const motor = () => p.evaluate(() => { const d = new Date(); const f = (x) => (window.dash.data(x).data || []); return window.TURNOS.pendientes(f('ventas_fisicas'), f('config').find((r) => r.id === 'turnos'), `${window.SP_HOY()}T${String(d.getHours()).padStart(2, '0')}:${String(d.getMinutes()).padStart(2, '0')}`).length; });
+  const guardar = async () => { await p.click(`${dlg} button[type=submit]`); await p.waitForSelector(dlg, { state: 'detached', timeout: 20000 }); await espera(900); };
+  const celda = (est, n) => p.locator(`#caja-turnos table.tu-dia tbody tr:has(td.tu-est:text-is("${est}")) td.tu-celda`).nth(n);
+  const saldoCaja = async () => JSON.stringify((await filas(p, 'caja_saldos')).map((x) => [x.estacion, x.saldo]).sort());
+
+  await abrir(p, 'teso-caja');
+  ver(15, await p.isVisible('#caja-turnos'), 'Caja muestra el bloque de ventas por turno');
+  const caja0 = await saldoCaja();
+
+  // configuración (Administrador): exigir desde anteayer
+  await p.click('#caja-turnos details.tu-det-cfg > summary');
+  await p.fill('#caja-turnos .tu-cfg-form [name=desde]', D2);
+  await p.click('#caja-turnos .tu-cfg-form button[type=submit]'); await espera(1200);
+  const cfg = await enBase('data/erp/config/turnos');
+  ver(15, cfg && cfg.desde === D2 && cfg.activa === true, 'la configuración de la carga obligatoria se guarda', cfg && cfg.desde);
+  const n0 = await pend();
+  // anteayer cerraron los tres turnos y ayer al menos dos, en las cuatro estaciones
+  ver(15, n0 >= 20 && n0 === await motor(), 'la franja avisa todos los turnos cerrados sin cargar', n0);
+  const ins = await p.evaluate(() => [...document.querySelectorAll('[data-tu-pend]')].map((x) => `${x.textContent.trim()}:${x.dataset.tuPend}`));
+  ver(15, ins.length >= 2 && ins.every((x) => x.endsWith(`:${n0}`)) && ins.some((x) => x.startsWith('Tesorería')) && ins.some((x) => x.startsWith('Caja:')), 'el menú marca Tesorería y Caja con la cantidad pendiente', ins.join(' '));
+  ver(4, await p.evaluate(() => document.querySelector('.gs-migas').textContent.includes('Caja') && !/Caja\d/.test(document.querySelector('.gs-migas').textContent)), 'la insignia no altera el nombre de la sección');
+  await abrir(p, 'fin-egresos');
+  ver(15, await p.isVisible('.tu-aviso.on'), 'la franja sigue a la vista en otras secciones');
+
+  // «Cargar ahora» abre el turno pendiente más viejo
+  await p.click('.tu-aviso-b'); await p.waitForSelector(`${dlg}[open]`);
+  const abierto = await p.evaluate((d) => { const q = (n) => document.querySelector(`${d} [name=${n}]`).value; return [q('fecha'), q('estacion'), q('turno')].join('|'); }, dlg);
+  ver(15, abierto === `${D2}|Shell|Mañana`, '«Cargar ahora» abre el turno más atrasado', abierto);
+  // validaciones
+  await p.click(`${dlg} button[type=submit]`); await espera(200);
+  ver(9, /al menos un producto/.test(await p.textContent(`${dlg} .ci-err`)) && await p.isVisible(dlg), 'no guarda un turno vacío');
+  await p.fill(campo('Nafta Súper', 'cantidad'), '1000.5'); await p.fill(campo('Nafta Súper', 'precio'), '');
+  await p.click(`${dlg} button[type=submit]`); await espera(200);
+  ver(9, /Nafta Súper: falta el precio por litro/.test(await p.textContent(`${dlg} .ci-err`)), 'no guarda una cantidad sin precio');
+  await p.fill(campo('Nafta Súper', 'precio'), '1499.9');
+  // si la estación no vendió GNC antes, se agrega desde «+ Agregar otro producto»
+  if (!await p.$(campo('GNC', 'cantidad'))) {
+    await p.selectOption(`${dlg} select.tu-mas`, 'GNC');
+    ver(9, !!await p.$(campo('GNC', 'cantidad')), 'un producto que la estación no tenía se agrega desde la lista');
+  }
+  await p.fill(campo('GNC', 'cantidad'), '200'); await p.fill(campo('GNC', 'precio'), '700.25');
+  await p.fill(`${dlg} [name=responsable]`, 'Carla Méndez');
+  const pant = await p.evaluate((d) => ({ sup: document.querySelector(`${d} input[data-producto="Nafta Súper"]`).closest('tr').querySelector('.tu-imp').textContent, tot: document.querySelector(`${d} .tu-total`).textContent, pie: document.querySelector(`${d} tfoot`).textContent }), dlg);
+  ver(11, pant.sup.replace(/\s/g, '') === '$1.500.649,95' && pant.tot.replace(/\s/g, '') === '$1.640.699,95', 'el importe y el total se calculan solos al escribir', pant);
+  ver(11, /1\.000,5 litros/.test(pant.pie) && /200 m³/.test(pant.pie), 'el total separa litros de m³', pant.pie);
+  await guardar();
+  const sup = await enBase(`data/erp/ventas_fisicas/${ID('M', '01')}`), gnc = await enBase(`data/erp/ventas_fisicas/${ID('M', '09')}`);
+  ver(6, sup && sup.fecha === D2 && sup.estacion === 'Shell' && sup.turno === 'Mañana' && sup.producto === 'Nafta Súper' && sup.cantidad === 1000.5 && sup.precio === 1499.9 && sup.unidad === 'Litros' && sup.estado === 'Registrado' && sup.responsable === 'Carla Méndez', 'el turno queda en la base, una fila por producto', sup);
+  ver(11, sup && cerca(sup.importe, 1500649.95) && gnc && cerca(gnc.importe, 140050) && gnc.unidad === 'm³', 'importe guardado = cantidad × precio');
+  ver(6, sup && sup.creado_por === S.uid && /^\d{4}-\d\d-\d\dT/.test(sup.creado || ''), 'guarda quién y cuándo cargó el turno');
+  S.ids.ventas_fisicas = ID('M', '01');
+  ver(15, await pend() === n0 - 1, 'al cargar el turno baja el aviso', await pend());
+  ver(15, await saldoCaja() === caja0, 'la venta del turno no mueve el saldo de caja');
+
+  // corregir: mismo registro, nada duplicado
+  await abrir(p, 'teso-caja');
+  await p.fill('#caja-turnos .tu-nav input[type=date]', D2); await p.dispatchEvent('#caja-turnos .tu-nav input[type=date]', 'change'); await espera(500);
+  ver(15, /Cargado/.test(await celda('Shell', 0).textContent()) && /Falta cargar/.test(await celda('Shell', 1).textContent()) && /Falta cargar/.test(await celda('YPF', 0).textContent()), 'el cuadro del día marca lo cargado y lo que falta');
+  ver(15, /1\.000,5 l/.test(await celda('Shell', 0).textContent()) && /1\.640\.700/.test(await celda('Shell', 0).textContent()), 'el cuadro muestra litros e importe del turno', await celda('Shell', 0).textContent());
+  await celda('Shell', 0).locator('button').click(); await p.waitForSelector(`${dlg}[open]`);
+  ver(7, /Corregir/.test(await p.textContent(`${dlg} h3`)) && await p.inputValue(campo('Nafta Súper', 'cantidad')) === '1000.5' && await p.inputValue(campo('GNC', 'precio')) === '700.25' && await p.inputValue(`${dlg} [name=responsable]`) === 'Carla Méndez', 'al corregir, la ventana trae lo cargado');
+  await p.fill(campo('Nafta Súper', 'cantidad'), '900'); await p.fill(campo('GNC', 'cantidad'), '');
+  await guardar();
+  const sup2 = await enBase(`data/erp/ventas_fisicas/${ID('M', '01')}`);
+  ver(7, sup2 && sup2.cantidad === 900 && cerca(sup2.importe, 1349910) && sup2.creado === sup.creado && sup2.modificado > sup.modificado, 'la corrección actualiza el mismo registro y recalcula el importe', sup2 && [sup2.cantidad, sup2.importe]);
+  ver(7, (await enBase(`data/erp/ventas_fisicas/${ID('M', '09')}`)) === null, 'el producto que se vació se da de baja');
+  const delTurno = ((await enBase('data/erp/ventas_fisicas')) || []).filter((r) => r.fecha === D2 && r.estacion === 'Shell' && r.turno === 'Mañana');
+  ver(10, delTurno.length === 1, 'el mismo turno no queda cargado dos veces', delTurno.map((r) => r.id));
+  const hist = (await enBase('data/erp/historial')) || [];
+  ver(23, hist.some((x) => x.registro === ID('M', '01') && x.accion === 'Alta' && x.usuario === S.uid) && hist.some((x) => x.registro === ID('M', '01') && x.accion === 'Modificación' && /cantidad: 1000.5 → 900/.test(x.detalle)) && hist.some((x) => x.registro === ID('M', '09') && x.accion === 'Baja'), 'historial: alta, corrección y baja del turno');
+
+  // turno sin ventas
+  await celda('Shell', 1).locator('button').click(); await p.waitForSelector(`${dlg}[open]`);
+  ver(11, await p.inputValue(campo('Nafta Súper', 'precio')) === '1499.9', 'el precio se propone con el del último turno cargado', await p.inputValue(campo('Nafta Súper', 'precio')));
+  await p.check(`${dlg} [name=sin_ventas]`); await guardar();
+  const sv = await enBase(`data/erp/ventas_fisicas/${ID('T', '00')}`);
+  ver(6, sv && sv.sin_ventas === true && sv.cantidad === 0 && sv.importe === 0, 'un turno sin ventas queda registrado como tal', sv);
+  ver(15, await pend() === n0 - 2, 'el turno sin ventas también cuenta como cargado', await pend());
+
+  // una sola fuente: Operativo y Comercial leen lo mismo, con el precio del turno
+  await p.evaluate(({ a, b }) => window.dash.setParams({ fecha_desde: a, fecha_hasta: b }), { a: S.mas(-40), b: S.hoy }); await espera(300);
+  // una cantidad sin turno ni precio (carga anterior a esta función) toma el precio vigente de Precios
+  await fetch(`${FS}/data/erp/ventas_fisicas?documentId=VF-PREVIA`, { method: 'POST', headers: { ...dueño.headers, 'Content-Type': 'application/json' }, body: JSON.stringify({ fields: { fecha: { stringValue: S.hoy }, estacion: { stringValue: 'Shell' }, producto: { stringValue: 'Nafta Súper' }, cantidad: { integerValue: '1000' }, unidad: { stringValue: 'Litros' }, estado: { stringValue: 'Registrado' } } }) });
+  await espera(1500);
+  const vc = await filas(p, 'ventas_calc'), res = await filas(p, 'vf_resumen');
+  const delT = vc.find((r) => r.id === ID('M', '01')), previa = vc.find((r) => r.id === 'VF-PREVIA');
+  ver(11, delT && delT.precio === 1499.9 && cerca(delT.importe, 1349910), 'Comercial valoriza el turno con su propio precio', delT);
+  ver(11, previa && previa.precio === 1500 && cerca(previa.importe, 1500000), 'una cantidad sin precio propio sigue tomando el precio vigente', previa);
+  ver(10, !vc.some((r) => r.producto === 'Sin ventas') && !res.some((r) => r.producto === 'Sin ventas'), 'el turno sin ventas no aparece como producto');
+  const shell = res.find((r) => r.estacion === 'Shell' && r.producto === 'Nafta Súper');
+  ver(10, shell && cerca(shell.cantidad, 1900), 'Operativo suma cada cantidad una sola vez', shell && shell.cantidad);
+  // «Editar» en la tabla de Operativo abre el turno entero (o el día completo, si la carga es anterior)
+  await abrir(p, 'ope-per');
+  ver(6, !(await p.$('#form-vf')) && await p.isVisible('#ope-turnos'), 'Operativo ya no tiene un segundo formulario de cantidades');
+  await p.locator(`#tabla-vf tr[data-key="VF-PREVIA"] button[title="Editar"]`).click(); await p.waitForSelector(`${dlg}[open]`);
+  ver(7, await p.inputValue(`${dlg} [name=turno]`) === '' && await p.inputValue(campo('Nafta Súper', 'cantidad')) === '1000', 'la carga anterior se corrige como «día completo»');
+  await p.click(`${dlg} .cf-x`); await p.waitForSelector(dlg, { state: 'detached' });
+  // la campana lleva el mismo aviso
+  const notif = (await filas(p, 'notificaciones')).filter((n) => n.evento === 'turnos');
+  ver(15, notif.length === 4 && notif.every((n) => n.ir === 'teso-caja' && n.prioridad === 'Crítica' && n.obligatoria), 'la campana avisa los turnos sin cargar de cada estación', notif.map((n) => n.titulo));
+}
+
 async function circuito(h) {
   const { S, ver, cerca, cargar, abrir, filas, foto, delta, enBase } = h; const p = S.p;
   console.log('11-18 · circuito financiero, sin contar dos veces');
@@ -425,5 +533,5 @@ async function empresas(h) {
   await p.evaluate(() => window.dash.setParams({ emp: 'grupo' })); await p.waitForTimeout(200);
 }
 
-module.exports = [carga, circuito, deuda, planes, calendario, conciliacion, empresas];
+module.exports = [carga, turnos, circuito, deuda, planes, calendario, conciliacion, empresas];
 

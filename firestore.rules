@@ -27,7 +27,8 @@ service cloud.firestore {
         : col in ['vencimientos', 'contratos', 'societaria', 'seguros', 'tramites'] ? 'adm'
         : col in ['proveedores', 'clientes'] ? 'terceros'
         : col in ['oportunidades', 'precios', 'tienda'] ? 'com'
-        : col in ['flota', 'ordenes_trabajo', 'mantenimientos', 'ventas_fisicas'] ? 'ope'
+        : col in ['ventas_fisicas'] ? 'ventas'
+        : col in ['flota', 'ordenes_trabajo', 'mantenimientos'] ? 'ope'
         : col in ['legajos'] ? 'rrhh'
         : col in ['proyectos'] ? 'pry'
         : '';
@@ -37,18 +38,18 @@ service cloud.firestore {
       return general()
         || (role() == 'administracion' && a in ['resultados', 'deuda', 'pagos', 'teso', 'adm', 'terceros', 'com', 'pry', 'docs'])
         || (role() == 'finanzas' && a in ['resultados', 'deuda', 'pagos', 'teso', 'adm', 'terceros', 'com', 'pry', 'docs'])
-        || (role() == 'tesoreria' && a in ['resultados', 'deuda', 'pagos', 'teso', 'adm', 'terceros', 'docs'])
+        || (role() == 'tesoreria' && a in ['resultados', 'deuda', 'pagos', 'teso', 'ventas', 'adm', 'terceros', 'docs'])
         || (role() == 'rrhh' && a in ['rrhh', 'adm', 'docs'])
-        || (role() == 'operaciones' && a in ['ope', 'adm', 'terceros', 'com', 'docs'])
-        || (role() == 'comercial' && a in ['com', 'terceros', 'ope', 'docs']);
+        || (role() == 'operaciones' && a in ['ope', 'ventas', 'adm', 'terceros', 'com', 'docs'])
+        || (role() == 'comercial' && a in ['com', 'terceros', 'ope', 'ventas', 'docs']);
     }
     function editaArea(a) {
       return role() in ['admin', 'gerencia']
         || (role() == 'administracion' && a in ['adm', 'pagos', 'terceros'])
         || (role() == 'finanzas' && a in ['deuda', 'pagos', 'terceros'])
-        || (role() == 'tesoreria' && a in ['teso', 'pagos', 'terceros'])
+        || (role() == 'tesoreria' && a in ['teso', 'ventas', 'pagos', 'terceros'])
         || (role() == 'rrhh' && a in ['rrhh'])
-        || (role() == 'operaciones' && a in ['ope'])
+        || (role() == 'operaciones' && a in ['ope', 'ventas'])
         || (role() == 'comercial' && a in ['com', 'terceros']);
     }
     // planillas importadas: alcanza con leer una de las áreas que las usan; las que no figuran, solo los perfiles generales

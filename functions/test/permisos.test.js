@@ -120,6 +120,27 @@ test('secciones: hacen falta todas las áreas que mezcla', () => {
   });
 });
 
+test('ventas por turno: las cargan Tesorería (en Caja) y Operaciones; Comercial las lee', () => {
+  assert.equal(COLECCION_AREA.ventas_fisicas, 'ventas');
+  const lee = PERFILES.filter((p) => puedeLeer(p, 'ventas_fisicas')), carga = PERFILES.filter((p) => puedeEditar(p, 'ventas_fisicas'));
+  assert.deepEqual(lee, ['admin', 'gerencia', 'consulta', 'tesoreria', 'operaciones', 'comercial']);
+  assert.deepEqual(carga, ['admin', 'gerencia', 'tesoreria', 'operaciones']);
+  // Tesorería gana las cantidades por turno, no el resto de Operaciones ni los precios de Comercial
+  assert.equal(puedeLeer('tesoreria', 'flota'), false);
+  assert.equal(puedeLeer('tesoreria', 'ordenes_trabajo'), false);
+  assert.equal(puedeLeer('tesoreria', 'precios'), false);
+  assert.equal(veSeccion('tesoreria', 'ope-per'), false);
+  assert.equal(veSeccion('tesoreria', 'teso-caja'), true);
+  // Operaciones y Comercial siguen viendo lo que ya veían
+  assert.equal(veSeccion('operaciones', 'ope-per'), true);
+  assert.equal(veSeccion('comercial', 'ope-per'), true);
+  assert.equal(veSeccion('operaciones', 'com-ventas'), true);
+  assert.equal(veSeccion('operaciones', 'teso-caja'), false);
+  assert.equal(puedeEditar('comercial', 'ventas_fisicas'), false);
+  // la configuración de la exigencia (config/turnos) es del Administrador
+  assert.deepEqual(PERFILES.filter((p) => puedeEditar(p, 'config')), ['admin']);
+});
+
 test('la tabla para mostrar marca lectura y edición', () => {
   const t = Object.fromEntries(tabla().map((f) => [f.perfil, f.areas]));
   assert.equal(t.admin.rrhh, 'edita');

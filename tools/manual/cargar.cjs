@@ -220,10 +220,6 @@ const cumple = (n, anio) => `${anio}${dia(n).slice(4)}`;
   }
 
   /* operaciones, flota y comercial */
-  for (let d = -7; d <= -1; d++) for (const [estacion, producto, cantidad, unidad] of [['Shell', 'Nafta Súper', 7800, 'Litros'], ['Shell', 'Gasoil Evolux / Diesel 500', 3200, 'Litros'], ['Tolosa', 'GNC', 2600, 'm³']]) {
-    if (d < -4 && estacion === 'Tolosa') continue;
-    await cargar('ope-per', 'form-vf', { fecha: dia(d), estacion, producto, cantidad: Math.round(cantidad * (1 + ((d * 7) % 5) / 40)), unidad, responsable: estacion === 'Shell' ? 'Carlos Benítez' : 'Diego Luna' });
-  }
   for (const [titulo, tipo, estacion, f, v, prioridad, estado] of [['Cambio de manguera en surtidor 4', 'Mantenimiento de estación', 'Shell', -3, 1, 'Alta', 'En proceso'], ['Pintura de cordones y sendas', 'Obra', 'YPF', -6, 9, 'Media', 'Pendiente'], ['Calibración de surtidores', 'Control', 'Shell', -1, 14, 'Media', 'Pendiente'],
     ['Reclamo de cliente por carga de GNC', 'Reclamo', 'Tolosa', -2, -1, 'Alta', 'Pendiente'], ['Limpieza de tanque de agua', 'Servicio', 'Olmos', -10, 20, 'Baja', 'Pendiente']]) {
     await cargar('ope-ot', 'form-ot', { titulo, tipo, estacion, fecha: dia(f), vence: dia(v), prioridad, estado, responsable: 'Sergio Maldonado' });
@@ -240,6 +236,42 @@ const cumple = (n, anio) => `${anio}${dia(n).slice(4)}`;
   }
   for (const [estacion, producto, precio] of [['Shell', 'Nafta Súper', 1805], ['Shell', 'Nafta V-Power', 2222], ['Shell', 'Gasoil Evolux / Diesel 500', 1869], ['Shell', 'Gasoil V-Power / Infinia Diesel', 2286], ['YPF', 'Nafta Súper', 1793], ['YPF', 'Nafta Infinia', 2210], ['Tolosa', 'GNC', 640], ['Olmos', 'GNC', 640]]) {
     await cargar('com-precios', 'form-pre', { fecha_vigencia: dia(-9), estacion, producto, precio });
+  }
+  /* ventas por turno (Tesorería › Caja), con el mismo formulario que usa la gente; el precio lo propone la lista de arriba.
+     Falta a propósito la Noche de ayer en Olmos, para que el manual muestre el aviso de carga pendiente. */
+  const cargarTurno = async (fecha, estacion, turno, cantidades, responsable) => {
+    const r = await p.evaluate(async ({ fecha, estacion, turno, cantidades, responsable }) => {
+      const espera = (ms) => new Promise((ok) => setTimeout(ok, ms));
+      const pon = (x, v) => { x.value = v; x.dispatchEvent(new Event('input', { bubbles: true })); x.dispatchEvent(new Event('change', { bubbles: true })); };
+      window.ERP.turnos.abrir({ fecha, estacion, turno }); await espera(80);
+      const d = document.querySelector('dialog.tu-dlg[open]'); if (!d) return { ok: false, mensaje: 'no se abrió el formulario' };
+      const campo = (prod, c) => d.querySelector(`input[data-producto="${prod}"][data-campo="${c}"]`);
+      for (const [prod, q] of Object.entries(cantidades)) {
+        if (!campo(prod, 'cantidad')) { pon(d.querySelector('select.tu-mas'), prod); await espera(30); }
+        if (!campo(prod, 'cantidad')) return { ok: false, mensaje: `${prod}: no está en el formulario` };
+        pon(campo(prod, 'cantidad'), q);
+        if (!(Number(campo(prod, 'precio').value) > 0)) return { ok: false, mensaje: `${prod}: sin precio propuesto` };
+      }
+      pon(d.querySelector('[name=responsable]'), responsable);
+      d.querySelector('form').requestSubmit();
+      for (let i = 0; i < 80; i++) {
+        await espera(100);
+        if (!d.isConnected || !d.open) return { ok: true };
+        const e = d.querySelector('.ci-err'); if (e && e.textContent.trim()) return { ok: false, mensaje: e.textContent };
+      }
+      return { ok: false, mensaje: 'el formulario no respondió' };
+    }, { fecha, estacion, turno, cantidades, responsable });
+    await p.waitForTimeout(150);
+    if (!r.ok) throw new Error(`turno ${fecha} ${estacion} ${turno} → ${r.mensaje}`);
+    n += 1;
+  };
+  await abrir('teso-caja');
+  const DIARIO = { Shell: { 'Nafta Súper': 7800, 'Gasoil Evolux / Diesel 500': 3200 }, YPF: { 'Nafta Súper': 5200, 'Nafta Infinia': 1400 }, Tolosa: { GNC: 2600 }, Olmos: { GNC: 1900 } };
+  const RESP = { Shell: 'Carlos Benítez', YPF: 'Paola Ríos', Tolosa: 'Diego Luna', Olmos: 'Valeria Ortiz' };
+  for (let d = -7; d <= -1; d++) for (const [estacion, prods] of Object.entries(DIARIO)) for (const [turno, parte] of [['Mañana', 0.4], ['Tarde', 0.35], ['Noche', 0.25]]) {
+    if (d === -1 && estacion === 'Olmos' && turno === 'Noche') continue;
+    const cant = Object.fromEntries(Object.entries(prods).map(([prod, q]) => [prod, Math.round(q * parte * (1 + ((d * 7 + turno.length) % 5) / 40))]));
+    await cargarTurno(dia(d), estacion, turno, cant, RESP[estacion]);
   }
   for (let d = -5; d <= -1; d++) for (const [estacion, categoria, producto, importe] of [['Shell', 'Cafetería', 'Café y medialunas', 412000], ['Shell', 'Bebidas', 'Gaseosas y aguas', 536000], ['YPF', 'Comidas', 'Sándwiches y minutas', 688000], ['YPF', 'Kiosco y golosinas', 'Kiosco', 301000]]) {
     await cargar('com-tienda', 'form-tie', { fecha: dia(d), estacion, categoria, producto, importe: Math.round(importe * (1 + ((d * 3) % 7) / 30)) });
