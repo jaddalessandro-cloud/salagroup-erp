@@ -442,7 +442,6 @@ const EN_PAGINA = () => {
   await A.recorte('12-planillas', { sel: '#adm-config h2', txt: 'Planillas vinculadas', sig: 1 }, { maxAlto: 420 });
   await A.recorte('12-ia', { sel: '#adm-config h2', txt: 'Lectura de comprobantes con IA', sig: 1 }, { maxAlto: 420 });
   await A.recorte('12-respaldos', { sel: '#adm-config > div', tiene: 'Hacer un respaldo ahora' }, { maxAlto: 196, marcas: [{ sel: '#adm-config button', txt: 'Hacer un respaldo ahora', n: 1, pos: 'n' }, { sel: '#adm-config button', txt: 'Bajar el último respaldo', n: 2, pos: 'n' }, { sel: '#adm-config button', txt: 'Descargar copia completa', n: 3, pos: 'n' }] });
-  console.log('PARTES CONFIG:', await p.evaluate(() => [...document.querySelectorAll('#adm-config > *')].map((e) => `${e.tagName.toLowerCase()}${e.id ? '#' + e.id : ''}.${String(e.className).split(' ')[0]}:${(e.querySelector('h2,h3') || {}).textContent || ''}`).join(' | ')));
   await A.ir('adm-notif'); await A.pantalla('12-notificaciones', { alto: 900, marcas: [{ sel: '#adm-notif select', i: 0, n: 1, pos: 'n' }, { sel: '#adm-notif button', txt: 'Ir al registro', n: 2, pos: 'n' }, { sel: '#adm-notif button', txt: 'En proceso', n: 3, pos: 'n' }, { sel: '#adm-notif button', txt: 'Resuelta', n: 4, pos: 'n' }] });
   await A.ir('adm-hist', 1500); await A.pantalla('12-historial', { alto: 800 });
   // La «Auditoría del servidor» no se captura: en el emulador local figura un usuario técnico en lugar de la persona.
