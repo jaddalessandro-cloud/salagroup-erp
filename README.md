@@ -122,12 +122,27 @@ SITIO=… USUARIO=… CL=… npm run medir                  # carga, ingreso, le
 SITIO=… USUARIO=… CL=… npm run resultados -- foto.json # foto de todos los cálculos, para comparar antes y después
 ```
 
+## Manual de usuario
+
+El manual está en [docs/manual/](docs/manual/) (PDF). Se arma solo, a partir del sistema: `tools/manual/` carga datos de
+ejemplo **inventados** en el emulador, recorre las pantallas, toma las capturas y compone el PDF con los textos de
+`tools/manual/contenido/`. Para rehacerlo después de un cambio, con los emuladores corriendo (`npm run emuladores`, vacíos):
+
+```bash
+export NODE_PATH=$(npm root -g)
+npm run manual:datos      # usuarios, planillas y registros de ejemplo, cargados por los formularios (unos 5 minutos)
+npm run manual:capturas   # las 111 capturas, en docs/manual/capturas (unos 12 minutos; la carpeta no se sube)
+npm run manual            # arma docs/manual/Manual de usuario - ERP Sala Group.pdf
+```
+
+La tapa y el pie indican la compilación del sistema a la que corresponde. Cambiar textos del manual no publica el sitio.
+
 ## Respaldos
 
 - Automático: todos los días a las 03:17 (Buenos Aires) el servidor guarda una copia completa de registros y planillas,
   comprimida, en el depósito del proyecto (`respaldos/json/`), con 30 días de retención.
-- Manual: Administración → Configuración → *Hacer un respaldo ahora*, *Bajar el último respaldo* o *Descargar copia completa (JSON)*.
-- Restaurar: Administración → Configuración → *Importar datos* con el archivo bajado. Repone lo que falta sin duplicar.
+- Manual: Configuración → Usuarios y sistema → *Hacer un respaldo ahora*, *Bajar el último respaldo* o *Descargar copia completa (JSON)*.
+- Restaurar: Configuración → Usuarios y sistema → *Importar datos* con el archivo bajado. Repone lo que falta sin duplicar.
 - El paso a paso de publicación, vuelta atrás y recuperación está en [docs/despliegue-y-recuperacion.md](docs/despliegue-y-recuperacion.md).
 
 ## Documentación
@@ -141,4 +156,5 @@ SITIO=… USUARIO=… CL=… npm run resultados -- foto.json # foto de todos los
 | [docs/deuda-bancaria.md](docs/deuda-bancaria.md) | Legajo de préstamos y líneas |
 | [docs/rendimiento.md](docs/rendimiento.md) | Mediciones de carga y con volumen |
 | [docs/despliegue-y-recuperacion.md](docs/despliegue-y-recuperacion.md) | Publicación, vuelta atrás y recuperación de datos |
+| [docs/manual/](docs/manual/) | Manual de usuario en PDF, con capturas del sistema definitivo |
 | [docs/sistema-de-diseno.md](docs/sistema-de-diseno.md) | Colores, tipografía y componentes |

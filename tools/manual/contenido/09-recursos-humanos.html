@@ -1,0 +1,58 @@
+<h1>Recursos Humanos</h1>
+<p class="baj">La dotación del grupo: legajos del personal, costo laboral, cumpleaños y los avisos relacionados.</p>
+
+<aside class="perfil">
+<p><strong>Quién ve y quién carga en Recursos Humanos</strong></p>
+<ul>
+  <li><strong>Cargan:</strong> Administrador, Gerencia y Recursos Humanos.</li>
+  <li><strong>Solo ve:</strong> Consulta.</li>
+  <li>Los demás perfiles no tienen esta área en el menú, y el servidor no les entrega los legajos.</li>
+  <li><strong>Costo laboral</strong> usa datos de resultados: lo ven Administrador, Gerencia y Consulta.</li>
+</ul>
+</aside>
+<aside class="ojo"><p><strong>Datos personales.</strong> Los legajos guardan DNI, CUIL, domicilio y remuneración. Quien tiene acceso a esta área puede leerlos: no compartas pantallas ni exportaciones con quien no corresponda.</p></aside>
+
+<h2>Tablero de RRHH</h2>
+<fig src="09-tablero" class="w85">Tablero de Recursos Humanos.</fig>
+<p>Muestra los <strong>empleados activos</strong>, cuántos están en <strong>licencia o vacaciones</strong> y el cuadro de <strong>empleados por tipo de contratación y estación</strong>. Al pie se lista la documentación de empleados que está en Google Drive.</p>
+
+<h2>Legajos</h2>
+<p><samp>Recursos humanos › Legajos</samp> tiene un legajo por persona.</p>
+<fig src="09-legajos" class="w85">Legajos del personal.</fig>
+<h3>Cargar un legajo</h3>
+<fig src="09-form-legajo">Formulario «Legajo del empleado».</fig>
+<ol class="pasos">
+  <li>Desplegá <kbd class="b">Legajo del empleado</kbd>.</li>
+  <li>Completá <var>Nombre</var> <n>1</n> y <var>Apellido</var>, que son obligatorios, y el <var>DNI</var> y el <var>CUIT/CUIL</var>.</li>
+  <li>Cargá la <var>Fecha de nacimiento</var> <n>2</n>: de ahí salen los cumpleaños y sus avisos.</li>
+  <li>Completá teléfono, correo y domicilio.</li>
+  <li>Indicá la <var>Fecha de ingreso</var>, el <var>Puesto y función</var>, el <var>Sector</var> y la <var>Estación</var> <n>3</n>.</li>
+  <li>Elegí el <var>Tipo de contratación</var> <n>4</n> y cargá la <var>Remuneración bruta</var>.</li>
+  <li>Revisá el <var>Estado laboral</var> <n>5</n>: Activo, Licencia, Vacaciones o Baja.</li>
+  <li>Adjuntá la documentación (alta, contrato, DNI) y tocá <kbd>Guardar</kbd>.</li>
+</ol>
+<aside class="ej"><p>Agustina Moreno, playera de la Shell, sector Playa, contratación por tiempo indeterminado, estado Activo.</p></aside>
+<h3>Mantener los legajos al día</h3>
+<ul>
+  <li><strong>Licencias y vacaciones:</strong> editá el legajo (lápiz) y cambiá el <var>Estado laboral</var>. Al reintegrarse, volvelo a <em>Activo</em>.</li>
+  <li><strong>Bajas:</strong> no borres el legajo. Pasalo a <em>Baja</em>: deja de contar como empleado activo y se conserva la historia.</li>
+  <li><strong>Cambios de puesto, estación o remuneración:</strong> editá el legajo. El valor anterior queda en el historial de cambios de su ficha.</li>
+</ul>
+
+<h2>Costos laborales</h2>
+<p><samp>Recursos humanos › Costo laboral</samp> muestra, para el período elegido y por estación, los sueldos, las cargas sociales, el costo laboral total y su peso sobre las ventas netas.</p>
+<fig src="09-costo" class="w85">Costo laboral del período por estación.</fig>
+<aside><p><strong>De dónde sale.</strong> Las cargas sociales son las pagadas según la planilla de gastos fijos. Los sueldos son una estimación a partir de esas cargas, y la pantalla lo indica al pie. Es el mismo criterio que usa el estado de resultados (capítulo 4), así que los dos coinciden.</p></aside>
+
+<h2>Cumpleaños</h2>
+<p><samp>Recursos humanos › Cumpleaños</samp> arma solo el calendario con las fechas de nacimiento de los legajos activos, de licencia o de vacaciones.</p>
+<fig src="09-cumple" class="w85">Cumpleaños: hoy, próximos 30 días y calendario del mes.</fig>
+<ul>
+  <li><strong>Hoy</strong> y <strong>Próximos 30 días</strong> muestran a quién saludar.</li>
+  <li>El calendario se recorre con <kbd class="b">‹ Mes anterior</kbd>, <kbd class="b">Este mes</kbd> y <kbd class="b">Mes siguiente ›</kbd>.</li>
+  <li>Si falta alguien, es porque su legajo no tiene fecha de nacimiento.</li>
+</ul>
+
+<h2>Notificaciones</h2>
+<p>El sistema avisa los cumpleaños con anticipación (por defecto 7, 3 y 1 día antes, y el mismo día). Los avisos aparecen en la campana de la barra superior y en <samp>Configuración › Notificaciones</samp>, para los perfiles que tengan asignado ese tipo de aviso.</p>
+<p>El Administrador define cuántos días antes se avisa y a qué perfiles, en <samp>Configuración › Usuarios y sistema</samp>, dentro de <strong>Configuración de avisos</strong> (capítulo 12).</p>

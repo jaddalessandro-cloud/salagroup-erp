@@ -1,0 +1,101 @@
+<h1>Comercial</h1>
+<p class="baj">Clientes y cobranzas, oportunidades, ventas en pesos, precios y costos por litro, tienda y comparación entre estaciones.</p>
+
+<aside class="perfil">
+<p><strong>Quién ve y quién carga en Comercial</strong></p>
+<ul>
+  <li><strong>Ventas, precios, tienda y oportunidades:</strong> cargan Administrador, Gerencia y Comercial. Consulta, Administración, Finanzas y Operaciones solo los ven.</li>
+  <li><strong>Clientes:</strong> cargan Administrador, Gerencia, Administración, Finanzas, Tesorería y Comercial. Consulta y Operaciones solo los ven.</li>
+  <li><strong>Ventas</strong> usa las cantidades de Operaciones: la ven quienes tienen las dos áreas. <strong>Estaciones</strong> muestra resultados: se presenta a quienes pueden ver resultados, deudas y caja y bancos.</li>
+</ul>
+</aside>
+
+<h2>Tablero Comercial</h2>
+<fig src="08-tablero" class="w85">Tablero Comercial.</fig>
+<p>Muestra los <strong>clientes registrados</strong>, las ventas del período de <strong>combustibles líquidos</strong>, <strong>GNC</strong> y <strong>tienda</strong>, y un control: <strong>Cantidades sin precio cargado</strong>. Si ese número no es cero, hay ventas cargadas en Operaciones que el sistema no puede pasar a pesos porque falta el precio de esa fecha; se resuelve cargándolo en <samp>Precios y costos</samp>.</p>
+
+<h2>Clientes</h2>
+<p><samp>Comercial › Clientes</samp> es el registro único de clientes y el lugar desde donde se sigue la cobranza.</p>
+<fig src="08-clientes" class="w85">Listado de clientes con el saldo a cobrar y lo vencido de cada uno.</fig>
+<ul>
+  <li>Los tres botones de arriba filtran la lista: <kbd class="b">Todos</kbd>, <kbd class="b">Con deuda vencida</kbd> y <kbd class="b">Con saldo a cobrar</kbd>.</li>
+  <li>La tabla muestra, por cliente, el saldo a cobrar, lo vencido, el último contacto y el próximo contacto agendado.</li>
+  <li>El formulario <kbd class="b">Cliente</kbd> da de alta uno nuevo: solo la <var>Razón social</var> es obligatoria, pero conviene cargar CUIT, contacto, teléfono y condiciones comerciales.</li>
+  <li><kbd class="b">Cargar clientes desde Excel</kbd> sube una planilla con muchos clientes de una vez, sin repetir los que ya están.</li>
+</ul>
+
+<h3>La ficha del cliente</h3>
+<p>Al tocar el nombre de un cliente se abre su ficha: todo lo de ese cliente en una sola pantalla.</p>
+<fig src="08-ficha-cliente">Ficha de un cliente, con sus indicadores, sus comprobantes y sus gestiones.</fig>
+<table>
+  <thead><tr><th style="width:8%"></th><th style="width:32%">Botón</th><th>Para qué sirve</th></tr></thead>
+  <tbody>
+    <tr><td><n>1</n></td><td><kbd>Nueva factura</kbd></td><td>Abre la factura emitida con el cliente ya elegido.</td></tr>
+    <tr><td><n>2</n></td><td><kbd class="b">Registrar gestión</kbd></td><td>Anota una llamada, un WhatsApp, una visita, un correo, una reunión o una nota, y permite agendar el <var>Próximo contacto</var>.</td></tr>
+    <tr><td><n>3</n></td><td><kbd class="v">Recordar deuda por WhatsApp</kbd></td><td>Arma el mensaje con los comprobantes pendientes y lo abre en WhatsApp para enviarlo. Deja la gestión anotada en la ficha.</td></tr>
+    <tr><td><n>4</n></td><td><kbd class="b">Estado de cuenta (PDF)</kbd></td><td>Genera el estado de cuenta del cliente en PDF, listo para mandar.</td></tr>
+    <tr><td><n>5</n></td><td><kbd class="v">Cobrar</kbd></td><td>Registra el cobro de ese comprobante (capítulo 6).</td></tr>
+  </tbody>
+</table>
+<p>La ficha de un proveedor funciona igual, con sus facturas recibidas, sus pagos y el botón <kbd class="v">Pagar</kbd>.</p>
+
+<h3>Antigüedad de la deuda</h3>
+<fig src="08-antiguedad" class="w85">Antigüedad de la deuda de clientes.</fig>
+<p>Debajo del listado, este cuadro reparte lo que debe cada cliente según cuánto hace que venció: <strong>por vencer</strong>, <strong>1 a 30 días</strong>, <strong>31 a 60</strong>, <strong>61 a 90</strong> y <strong>más de 90</strong>. Los días se cuentan desde el vencimiento de cada comprobante pendiente. Sirve para decidir a quién llamar primero.</p>
+
+<h2>Oportunidades</h2>
+<p><samp>Comercial › Oportunidades</samp> sigue a los clientes que se están buscando: cuentas corrientes nuevas, flotas, convenios.</p>
+<fig src="08-oportunidades" class="w85">Oportunidades comerciales y embudo.</fig>
+<ol class="pasos">
+  <li>Desplegá <kbd class="b">Cargar una oportunidad</kbd>.</li>
+  <li>Completá el <var>Cliente</var> y el <var>Servicio o producto</var> que se le ofrece.</li>
+  <li>Elegí la <var>Etapa</var>: Prospecto, Cotizada, En negociación, Ganada o Perdida.</li>
+  <li>Estimá el <var>Monto mensual</var> y anotá la fecha del <var>Próximo paso</var>.</li>
+  <li>Tocá <kbd>Guardar</kbd>. Cuando la oportunidad avanza, editala y cambiale la etapa.</li>
+</ol>
+<p>El <strong>Embudo comercial</strong> muestra cuántas oportunidades hay en cada etapa y cuánto suman.</p>
+
+<h2>Ventas</h2>
+<p><samp>Comercial › Ventas</samp> tiene dos solapas.</p>
+<fig src="08-ventas" class="w85">Ventas netas por estación.</fig>
+<ul>
+  <li><strong>Ventas netas por estación:</strong> la facturación neta de IVA de cada empresa en el período, su participación en el grupo y la evolución mes a mes. Sale de las planillas de facturación.</li>
+  <li><strong>Ventas por estación · combustibles, GNC y lubricantes:</strong> las ventas diarias en pesos y el detalle por producto y estación. Sale de las cantidades cargadas en Operaciones.</li>
+</ul>
+<aside><p><strong>Cómo se calcula la venta en pesos.</strong> Venta = cantidad vendida (cargada en <samp>Operativo › Operación del período</samp>) × precio vigente en la fecha de la operación (cargado en <samp>Precios y costos</samp>). Si cambia un precio, las ventas anteriores no se modifican.</p></aside>
+
+<h2>Precios y costos</h2>
+<p><samp>Comercial › Precios y costos</samp> también tiene dos solapas: <strong>Historial de precios</strong> y <strong>Precios y márgenes por litro</strong>.</p>
+<fig src="08-precios" class="w85">Historial de precios.</fig>
+<h3>Cargar un cambio de precio</h3>
+<ol class="pasos">
+  <li>Desplegá <kbd class="b">Cargar un precio</kbd>.</li>
+  <li>En <var>Vigente desde</var> poné la fecha en la que empezó a regir el precio.</li>
+  <li>Elegí la <var>Estación</var> y el <var>Producto</var>.</li>
+  <li>Escribí el <var>Precio de venta</var> por litro, por m³ o por unidad.</li>
+  <li>Tocá <kbd>Guardar</kbd>.</li>
+</ol>
+<aside class="ojo"><p>Cargá <strong>cada</strong> cambio de precio como un registro nuevo, con su fecha. No edites el precio anterior: el sistema necesita el historial para valorizar cada venta con el precio de su día.</p></aside>
+<h3>Costos y márgenes por litro</h3>
+<fig src="08-margenes" class="w85">Precios y márgenes por litro, según la planilla de costos.</fig>
+<p>Esta solapa compara, producto por producto, el <strong>costo total por litro</strong> con el <strong>precio de surtidor</strong>, y muestra la <strong>ganancia por litro</strong>, el <strong>margen</strong>, el precio sugerido y el precio de la otra bandera. Arriba se elige la fecha de la planilla de costos que se quiere mirar. Los precios son con IVA; el costo incluye impuestos internos, IVA, percepciones, impuesto municipal y flete.</p>
+
+<h2>Tienda</h2>
+<p><samp>Comercial › Tienda</samp> registra las ventas de las tiendas por categoría.</p>
+<fig src="08-tienda" class="w85">Ventas de tienda por día y por categoría.</fig>
+<ol class="pasos">
+  <li>Desplegá <kbd class="b">Cargar ventas de tienda</kbd>.</li>
+  <li>Completá la <var>Fecha</var> y la <var>Estación</var>.</li>
+  <li>Elegí la <var>Categoría</var>: cafetería, comidas, bebidas, kiosco y golosinas, cigarrillos, almacén u otros.</li>
+  <li>Escribí el <var>Importe</var> vendido y tocá <kbd>Guardar</kbd>.</li>
+</ol>
+<p>El gráfico muestra las ventas diarias y la tabla, el total por estación y categoría con su participación.</p>
+
+<h2>Comparaciones entre estaciones</h2>
+<p><samp>Comercial › Estaciones</samp> pone a las estaciones una al lado de la otra.</p>
+<fig src="08-estaciones" class="w85">Las estaciones lado a lado.</fig>
+<ul>
+  <li><strong>Las estaciones lado a lado:</strong> el estado de resultados del período con una columna por unidad (Shell, YPF, Alvemem Tolosa, Alvemem Olmos, Alvemem total y Grupo).</li>
+  <li><strong>La unidad elegida:</strong> la segunda solapa muestra el estado de resultados completo y el detalle mes a mes de la unidad que esté elegida arriba.</li>
+</ul>
+<aside class="ojo"><p>No todas las unidades tienen la misma calidad de datos, y la pantalla lo aclara al pie: qué es dato real y qué es una estimación en cada una. Leé esas notas antes de comparar márgenes entre estaciones.</p></aside>

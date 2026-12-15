@@ -146,6 +146,13 @@ Lo que ya funcionaba se volvió a probar con las correcciones puestas.
 | `npm run e2e` | Recorrido de punta a punta de la etapa 1 a la 5 | Bien, sin errores en la página |
 | Foto de resultados, sitio publicado | Los cálculos con los datos reales, antes y después de publicar | 192 cálculos iguales; cambian solo dos textos esperados (abajo) |
 
+**Etapa 7.** Antes de publicar la corrección del impuesto de 2025 y los arreglos de pantalla que aparecieron al armar el
+manual se repitió todo: `npm test` 53 de 53, reglas 39 de 39, perfiles 2.670 comprobaciones sin problemas, punta a punta
+bien y la prueba integral con sus 562 comprobaciones bien. En una de tres corridas de la integral, un cobro con cheque no
+cerró su ventana dentro del tiempo de espera; repetida dos veces (el tramo solo y la prueba completa) pasó sin diferencias,
+así que quedó anotado como falla intermitente de la prueba y el paso informa ahora el estado del formulario si vuelve a
+ocurrir.
+
 ## Verificación en el sitio publicado
 
 Solo lectura, con el perfil Administrador.

@@ -1,0 +1,261 @@
+/**
+ * Carga los registros de ejemplo del manual por los formularios de la pantalla, como una persona:
+ * cada registro queda con su código, su historial y sus vínculos tal como los deja el sistema.
+ * Antes: emuladores levantados con el sitio armado y `node tools/manual/sembrar.mjs`.
+ *
+ *   NODE_PATH=$(npm root -g) node tools/manual/cargar.cjs
+ */
+const { chromium } = require('playwright');
+
+const SITIO = process.env.SITIO || 'http://127.0.0.1:5000/';
+const CLAVE = 'Ejemplo2026manual';
+const hoy = new Date(Date.now() - 3 * 36e5).toISOString().slice(0, 10);
+const dia = (n) => { const d = new Date(`${hoy}T12:00:00Z`); d.setUTCDate(d.getUTCDate() + n); return d.toISOString().slice(0, 10); };
+const cuit = (base) => { const p = [5, 4, 3, 2, 7, 6, 5, 4, 3, 2]; const s = String(base).split('').reduce((a, c, i) => a + Number(c) * p[i], 0); let d = 11 - (s % 11); if (d === 11) d = 0; if (d === 10) d = 9; return `${String(base).slice(0, 2)}-${String(base).slice(2)}-${d}`; };
+const B = ['Banco del Plata', 'Banco Federal', 'Banco Litoral'];
+
+const PROVEEDORES = [
+  ['Distribuidora del Sur SA', '3070912345', 'Combustibles', 'Shell', 'Raúl Benítez', '221 555 0142', 'ventas@distribuidoradelsur.example'],
+  ['Lubricantes Pampa SRL', '3071123456', 'Lubricantes', 'Shell', 'Marta Ojeda', '221 555 0177', 'pedidos@lubricantespampa.example'],
+  ['Servicios Eléctricos Norte SA', '3070834567', 'Mantenimiento', 'YPF', 'Jorge Peralta', '221 555 0119', 'obras@electricosnorte.example'],
+  ['Limpieza Integral Plata SA', '3071045678', 'Servicios', 'Grupo', 'Silvia Rojas', '221 555 0163', 'admin@limpiezaplata.example'],
+  ['Seguridad Austral SA', '3070756789', 'Servicios', 'Grupo', 'Néstor Vidal', '221 555 0108', 'cuentas@seguridadaustral.example'],
+  ['Estudio Ríos y Asociados', '3071267890', 'Profesionales', 'Grupo', 'Cdra. Ana Ríos', '221 555 0191', 'estudio@riosyasociados.example'],
+  ['Transportes La Unión SRL', '3070678901', 'Logística', 'Shell', 'Hugo Maidana', '221 555 0126', 'trafico@launion.example'],
+  ['Bebidas del Litoral SA', '3071389012', 'Tienda', 'YPF', 'Paula Sáenz', '221 555 0154', 'ventas@bebidaslitoral.example'],
+  ['Mantenimiento Industrial Tandil SRL', '3070590123', 'Mantenimiento', 'Tolosa', 'Omar Ledesma', '221 555 0135', 'servicio@mitandil.example'],
+  ['Gráfica Centro SH', '3071401234', 'Otro', 'Grupo', 'Inés Coria', '221 555 0180', 'hola@graficacentro.example'],
+];
+const CLIENTES = [
+  ['Transportes El Cóndor SA', '3070211111', 'Shell', 'Daniel Ferreyra', '221 555 0210', 'pagos@elcondor.example', 'Cuenta corriente a 15 días'],
+  ['Agropecuaria Los Álamos SRL', '3070322222', 'YPF', 'Lucía Bravo', '221 555 0221', 'administracion@losalamos.example', 'Cuenta corriente a 30 días'],
+  ['Constructora Río Grande SA', '3070433333', 'Shell', 'Marcos Quiroga', '221 555 0232', 'compras@riogrande.example', 'Cuenta corriente a 30 días'],
+  ['Logística Ruta 2 SA', '3070544444', 'Tolosa', 'Verónica Acosta', '221 555 0243', 'flota@ruta2.example', 'Cuenta corriente a 7 días'],
+  ['Remises Centro SRL', '3070655555', 'Olmos', 'Ricardo Molina', '221 555 0254', 'remisescentro@correo.example', 'GNC con vales'],
+  ['Cooperativa La Esperanza Ltda.', '3070766666', 'YPF', 'Elena Paz', '221 555 0265', 'tesoreria@laesperanza.example', 'Cuenta corriente a 15 días'],
+  ['Fletes Don Pedro', '2030877777', 'Shell', 'Pedro Aguirre', '221 555 0276', 'fletesdonpedro@correo.example', 'Contado'],
+  ['Viveros del Parque SA', '3070988888', 'Tolosa', 'Carolina Méndez', '221 555 0287', 'viverosdelparque@correo.example', 'Cuenta corriente a 15 días'],  ['Tarjetas Unidas SA', '3070199999', 'Grupo', 'Mesa de comercios', '0800 555 0100', 'comercios@tarjetasunidas.example', 'Acreditación semanal de cupones'],
+];
+const LEGAJOS = [
+  ['Martín', 'Gómez', 'Playa', 'Playero', 'Shell', -2, 1991, '2019-03-04'], ['Julieta', 'Fernández', 'Tienda', 'Cajera', 'Shell', 3, 1996, '2021-08-16'], ['Carlos', 'Benítez', 'Playa', 'Encargado de turno', 'Shell', 19, 1984, '2012-05-02'],
+  ['Romina', 'Sosa', 'Administración', 'Administrativa', 'Shell', 62, 1989, '2017-11-20'], ['Diego', 'Luna', 'GNC', 'Operador de GNC', 'Tolosa', 6, 1993, '2020-02-10'], ['Paola', 'Ríos', 'Tienda', 'Encargada de tienda', 'YPF', 110, 1987, '2015-09-01'],
+  ['Hernán', 'Vega', 'Playa', 'Playero', 'YPF', 1, 1998, '2023-04-03'], ['Noelia', 'Castro', 'Playa', 'Playera', 'YPF', 201, 1995, '2022-01-17'], ['Sergio', 'Maldonado', 'Mantenimiento', 'Técnico', 'Grupo', 150, 1979, '2010-06-14'],
+  ['Valeria', 'Ortiz', 'GNC', 'Operadora de GNC', 'Olmos', 33, 1992, '2018-10-08'], ['Gustavo', 'Peralta', 'Playa', 'Playero', 'Olmos', 240, 1990, '2016-12-05'], ['Florencia', 'Acuña', 'Administración', 'Tesorería', 'Grupo', 290, 1986, '2014-03-24'],
+];
+const cumple = (n, anio) => `${anio}${dia(n).slice(4)}`;
+
+(async () => {
+  const b = await chromium.launch({ args: ['--no-proxy-server'] });
+  const p = await (await b.newContext({ viewport: { width: 1400, height: 900 }, locale: 'es-AR', timezoneId: 'America/Argentina/Buenos_Aires' })).newPage();
+  const errores = []; p.on('pageerror', (e) => errores.push(e.message));
+  p.on('dialog', (d) => d.accept(d.type() === 'prompt' ? 'Cargada por error' : undefined));
+  await p.goto(SITIO); await p.waitForSelector('#ac-login:not([hidden])');
+  await p.fill('#l-usuario', 'laura'); await p.fill('#l-clave', CLAVE); await p.click('#l-btn');
+  await p.waitForSelector('#erp:not([hidden])', { timeout: 90000 }); await p.waitForTimeout(2000);
+  await p.evaluate(() => window.dash.setParams({ emp: 'grupo' }));
+
+  const abrir = async (s) => { await p.evaluate((x) => window.ERP.abrir(null, x, true), s); await p.waitForTimeout(250); };
+  const filas = (ds) => p.evaluate((x) => { const d = window.dash.data(x); return Array.isArray(d.data) ? d.data : []; }, ds);
+  let n = 0;
+  const cargar = async (sec, formId, campos) => {
+    await abrir(sec);
+    const ds = await p.evaluate((f) => document.getElementById(f).dataset.ds, formId);
+    const antes = new Set((await filas(ds)).map((r) => r.id));
+    const r = await p.evaluate(async ({ formId, campos }) => {
+      const form = document.getElementById(formId);
+      if (form.classList.contains('gs-plegado')) { const h3 = form.querySelector(':scope > h3'); if (h3) h3.click(); form.classList.remove('gs-plegado'); }
+      form.reset(); form.querySelectorAll('input[name="_rid"]').forEach((i) => { i.value = ''; });
+      await new Promise((ok) => setTimeout(ok, 60));
+      for (const [k, v] of Object.entries(campos)) {
+        const x = form.elements[k]; if (!x) return { ok: false, mensaje: `el formulario no tiene el campo ${k}` };
+        if (x.tagName === 'SELECT' && ![...x.options].some((o) => o.value === String(v))) return { ok: false, mensaje: `${k}=${v} no es una opción (${[...x.options].map((o) => o.value).slice(0, 8).join('|')})` };
+        x.value = v; x.dispatchEvent(new Event('input', { bubbles: true })); x.dispatchEvent(new Event('change', { bubbles: true }));
+        await new Promise((ok) => setTimeout(ok, 15));
+      }
+      if (!form.checkValidity()) return { ok: false, mensaje: `inválidos: ${[...form.elements].filter((e) => e.name && !e.checkValidity()).map((e) => e.name).join(', ')}` };
+      const visibles = (sel) => [...form.querySelectorAll(sel)].filter((m) => !m.hidden && getComputedStyle(m).display !== 'none' && m.textContent.trim());
+      form.querySelectorAll('.gs-saved, .gs-unsaved').forEach((m) => { m.hidden = true; });
+      form.requestSubmit();
+      for (let i = 0; i < 80; i++) {
+        await new Promise((ok) => setTimeout(ok, 100));
+        if (visibles('.gs-saved').length) return { ok: true };
+        const mal = visibles('.gs-unsaved, .gs-imp-nota, .chq-aviso'); if (mal.length) return { ok: false, mensaje: mal[0].textContent };
+      }
+      return { ok: false, mensaje: 'el formulario no respondió' };
+    }, { formId, campos });
+    await p.waitForTimeout(300);
+    if (!r.ok) throw new Error(`${formId} ${JSON.stringify(campos).slice(0, 120)} → ${r.mensaje}`);
+    n += 1;
+    return (await filas(ds)).filter((x) => !antes.has(x.id)).map((x) => x.id)[0];
+  };
+  const pagarFactura = async (numero, medio, cheque) => {
+    await abrir('adm-fac'); await p.waitForTimeout(300);
+    await p.click(`tr:has-text("${numero}") .ci-pagar`);
+    const d = p.locator('dialog.ci-dlg form.ci-form'); await d.waitFor();
+    await d.locator('select').selectOption(medio);
+    if (cheque) { const t = d.locator('label.ci-chq input'); await t.nth(0).fill(cheque.banco); await t.nth(1).fill(cheque.numero); await t.nth(2).fill(cheque.fecha); }
+    await d.locator('button[type=submit]').click();
+    await p.waitForSelector('dialog.ci-dlg', { state: 'detached', timeout: 15000 }); await p.waitForTimeout(500);
+  };
+
+  /* bancos, cuentas y terceros */
+  for (const nombre of B) await cargar('teso-bancos', 'form-ban', { nombre });
+  for (const [banco, cuenta, estacion, saldo] of [[B[0], 'CC 0142-7', 'Shell', 86400000], [B[1], 'CC 2210-3', 'Shell', 31250000], [B[0], 'CC 0188-1', 'YPF', 54800000], [B[2], 'CC 7701-9', 'YPF', 12300000], [B[1], 'CC 2315-0', 'Tolosa', 22900000]]) {
+    await cargar('teso-bancos', 'form-bco', { banco, cuenta, estacion, moneda: 'ARS', saldo_disponible: saldo, saldo_contable: Math.round(saldo * 1.04), fecha_actualizacion: hoy, titular: 'Empresa de ejemplo' });
+  }
+  for (const [razon_social, base, rubro, estacion, contacto, telefono, email] of PROVEEDORES) await cargar('adm-prov', 'form-prv', { razon_social, cuit: cuit(base), rubro, estacion, contacto, telefono, email, condiciones: '30 días fecha de factura' });
+  for (const [razon_social, base, estacion, contacto, telefono, email, condiciones] of CLIENTES) await cargar('adm-cli', 'form-cli', { razon_social, cuit: cuit(base), estacion, contacto, telefono, email, condiciones });
+
+  /* compras: orden → factura → pago */
+  const FAC = [
+    ['0003-00001842', 'Distribuidora del Sur SA', 'Compras', 'Shell', -9, 5, 18400000], ['0001-00000731', 'Lubricantes Pampa SRL', 'Compras', 'Shell', -20, -4, 2150000],
+    ['0002-00000418', 'Servicios Eléctricos Norte SA', 'Mantenimiento', 'YPF', -6, 9, 3980000], ['0005-00003310', 'Limpieza Integral Plata SA', 'Servicios', 'Grupo', -12, 3, 1620000],
+    ['0004-00000977', 'Seguridad Austral SA', 'Servicios', 'Grupo', -15, 1, 3120000], ['0001-00000256', 'Estudio Ríos y Asociados', 'Honorarios', 'Grupo', -3, 27, 2400000],
+    ['0002-00001105', 'Bebidas del Litoral SA', 'Compras', 'YPF', -25, -10, 1275000], ['0001-00000089', 'Mantenimiento Industrial Tandil SRL', 'Mantenimiento', 'Tolosa', -2, 13, 2860000],
+    ['0003-00001790', 'Distribuidora del Sur SA', 'Compras', 'Shell', -34, -19, 17650000], ['0001-00000702', 'Lubricantes Pampa SRL', 'Compras', 'Shell', -45, -30, 1980000],
+  ];
+  for (const [numero, tercero, categoria, estacion, f, v, neto] of FAC) await cargar('adm-fac', 'form-fac', { tipo: 'Recibida', comprobante: 'Factura A', numero, tercero, fecha: dia(f), vence: dia(v), categoria, estacion, neto, iva: Math.round(neto * 0.21) });
+  for (const [numero, tercero, estacion, f, v, neto] of [['0010-00004521', 'Transportes El Cóndor SA', 'Shell', -11, 4, 6240000], ['0010-00004533', 'Constructora Río Grande SA', 'Shell', -24, -9, 3875000], ['0020-00001208', 'Agropecuaria Los Álamos SRL', 'YPF', -5, 25, 4410000], ['0030-00000615', 'Logística Ruta 2 SA', 'Tolosa', -8, -1, 1930000]]) {
+    await cargar('adm-fac', 'form-fac', { tipo: 'Emitida', comprobante: 'Factura A', numero, tercero, fecha: dia(f), vence: dia(v), categoria: 'Ventas', estacion, neto, iva: Math.round(neto * 0.21) });
+  }
+  // una factura cargada dos veces por error: el Control de datos la marca como repetida (capítulo de errores frecuentes)
+  await cargar('adm-fac', 'form-fac', { tipo: 'Recibida', comprobante: 'Factura A', numero: '0005-00003310', tercero: 'Limpieza Integral Plata SA', fecha: dia(-12), vence: dia(3), categoria: 'Servicios', estacion: 'Grupo', neto: 1620000, iva: 340200 });
+  await pagarFactura('0003-00001790', 'Transferencia');
+  await pagarFactura('0001-00000702', 'Transferencia');
+  await pagarFactura('0002-00001105', 'Cheque', { banco: B[0], numero: '48210937', fecha: dia(12) });
+  for (const [numero, proveedor, estacion, categoria, concepto, f, fp, neto] of [['OC-0041', 'Distribuidora del Sur SA', 'Shell', 'Combustible', 'Reposición de nafta súper y gasoil', -1, 14, 21500000], ['OC-0042', 'Servicios Eléctricos Norte SA', 'YPF', 'Mantenimiento', 'Recambio de luminarias de playa', -7, 8, 4350000], ['OC-0043', 'Gráfica Centro SH', 'Grupo', 'Insumos', 'Cartelería de precios', -3, 20, 890000]]) {
+    await cargar('compras-oc', 'form-oc', { numero, fecha: dia(f), proveedor, estacion, categoria, concepto, moneda: 'ARS', fecha_pago: dia(fp), neto, responsable: 'Laura Giménez' });
+  }
+
+  /* egresos cargados a mano */
+  for (const [f, concepto, categoria, beneficiario, medio, banco, estacion, estado, neto, iva] of [
+    [-13, 'Energía eléctrica noviembre', 'Servicios', 'Empresa de energía', 'Débito automático', B[0], 'Shell', 'Pagado', 7900000, 1659000], [-10, 'Sueldos noviembre', 'Sueldos y cargas sociales', 'Personal', 'Transferencia', B[0], 'Shell', 'Pagado', 41200000, 0],
+    [-10, 'Sueldos noviembre', 'Sueldos y cargas sociales', 'Personal', 'Transferencia', B[0], 'YPF', 'Pagado', 28600000, 0], [-6, 'Ingresos Brutos noviembre', 'Impuestos', 'ARBA', 'Transferencia', B[1], 'Shell', 'Pagado', 15800000, 0],
+    [-4, 'Service de surtidores', 'Mantenimiento', 'Mantenimiento Industrial Tandil SRL', 'Transferencia', B[1], 'Tolosa', 'Pagado', 1450000, 304500], [2, 'IVA diciembre', 'Impuestos', 'ARCA', 'Transferencia', B[0], 'Shell', 'Programado', 36500000, 0],
+    [6, 'Aguinaldo', 'Sueldos y cargas sociales', 'Personal', 'Transferencia', B[0], 'Grupo', 'Pendiente', 52000000, 0]]) {
+    await cargar('fin-egresos', 'form-egr', { fecha: dia(f), concepto, categoria, beneficiario, medio, banco, estacion, estado, neto, iva, ...(estado === 'Pagado' ? {} : { vence: dia(f) }) });
+  }
+
+  /* cheques, caja y cuentas corrientes */
+  for (const [direccion, estado, empresa, banco, numero, beneficiario, importe, e, fp, extra] of [
+    ['Emitido', 'Emitido', 'Shell (DSB)', B[0], '48210941', 'Distribuidora del Sur SA', 9200000, -5, 4, {}], ['Emitido', 'Emitido', 'Shell (DSB)', B[0], '48210942', 'Transportes La Unión SRL', 2750000, -3, 9, {}],
+    ['Emitido', 'Entregado', 'YPF (Comb. Magdalena)', B[0], '51700318', 'Servicios Eléctricos Norte SA', 3400000, -8, 17, {}], ['Emitido', 'Planificado', 'Shell (DSB)', B[1], '', 'Lubricantes Pampa SRL', 1500000, 0, 30, { _repetir: 3, _cada: 30 }],
+    ['Emitido', 'Emitido', 'Alvemem', B[1], '60118822', 'Mantenimiento Industrial Tandil SRL', 1980000, -12, -2, {}],
+    ['Recibido', 'Pendiente de cobro', 'Shell (DSB)', B[2], '77120045', 'Transportes El Cóndor SA', 4100000, -6, 6, {}], ['Recibido', 'Pendiente de cobro', 'YPF (Comb. Magdalena)', B[1], '30990172', 'Agropecuaria Los Álamos SRL', 2890000, -2, 21, {}],
+    ['Recibido', 'Depositado', 'Shell (DSB)', B[0], '15540093', 'Constructora Río Grande SA', 3350000, -14, -1, {}]]) {
+    const cuenta = direccion === 'Recibido' ? 'Cuenta del librador' : { 'Shell (DSB)': { [B[0]]: 'CC 0142-7', [B[1]]: 'CC 2210-3' }, 'YPF (Comb. Magdalena)': { [B[0]]: 'CC 0188-1', [B[2]]: 'CC 7701-9' }, Alvemem: { [B[1]]: 'CC 2315-0' } }[empresa][banco];
+    const cli = CLIENTES.find((c) => c[0] === beneficiario);
+    await cargar('fin-chcal', 'form-cheque', { direccion, estado, empresa, banco, cuenta, ...(cli ? { cuit: cuit(cli[1]) } : {}), tipo: 'E-Cheq', ...(numero ? { numero } : {}), beneficiario, importe, moneda: 'ARS', fecha_emision: dia(e), fecha_pago: dia(fp), concepto: direccion === 'Emitido' ? 'Pago a proveedor' : 'Cobro de cuenta corriente', ...extra });
+  }
+  for (const [f, estacion, tipo, sentido, importe, concepto] of [[-6, 'Shell', 'Saldo inicial', 'Entrada', 1850000, 'Saldo de caja al inicio de la semana'], [-5, 'Shell', 'Ingreso', 'Entrada', 6420000, 'Ventas de contado del turno mañana'], [-5, 'Shell', 'Depósito en banco', 'Salida', 5500000, 'Depósito de la recaudación'],
+    [-4, 'Shell', 'Egreso', 'Salida', 185000, 'Artículos de limpieza'], [-3, 'Shell', 'Ingreso', 'Entrada', 5980000, 'Ventas de contado del turno tarde'], [-2, 'Shell', 'Retiro', 'Salida', 400000, 'Retiro para cambio'], [-1, 'Shell', 'Ingreso', 'Entrada', 6105000, 'Ventas de contado'],
+    [-6, 'Tolosa', 'Saldo inicial', 'Entrada', 920000, 'Saldo de caja al inicio de la semana'], [-4, 'Tolosa', 'Ingreso', 'Entrada', 2760000, 'Ventas de contado'], [-3, 'Tolosa', 'Depósito en banco', 'Salida', 2400000, 'Depósito de la recaudación'], [-1, 'Tolosa', 'Egreso', 'Salida', 96000, 'Flete de garrafas']]) {
+    await cargar('teso-caja', 'form-caja', { fecha: dia(f), estacion, tipo, sentido, importe, concepto, responsable: estacion === 'Shell' ? 'Julieta Fernández' : 'Diego Luna' });
+  }
+  for (const [tipo, tercero, comprobante, estacion, f, v, neto] of [['Cobrar', 'Remises Centro SRL', 'Vales de GNC noviembre', 'Olmos', -18, -3, 1240000], ['Cobrar', 'Cooperativa La Esperanza Ltda.', 'Remitos de gasoil 2211 a 2230', 'YPF', -9, 6, 5310000],
+    ['Cobrar', 'Viveros del Parque SA', 'Remitos de nafta noviembre', 'Tolosa', -30, -15, 860000],
+    ...[[3, 58], [10, 61], [17, 55], [24, 60], [31, 57], [38, 62]].map(([v, m], i) => ['Cobrar', 'Tarjetas Unidas SA', `Liquidación de cupones, semana ${i + 1}`, 'Grupo', v - 7, v, m * 1e6]), ['Cobrar', 'Fletes Don Pedro', 'Saldo de octubre', 'Shell', -50, -35, 415000], ['Pagar', 'Transportes La Unión SRL', 'Fletes de noviembre', 'Shell', -7, 8, 3320000]]) {
+    await cargar('fin-ctas', 'form-cuentas', { tipo, tercero, comprobante, estacion, fecha: dia(f), vencimiento: dia(v), neto });
+  }
+
+  /* un extracto con sus movimientos, para la conciliación */
+  await cargar('teso-bancos', 'form-ext', { banco: B[0], cuenta: 'CC 0142-7', estacion: 'Shell', periodo: hoy.slice(0, 7), saldo_inicial: 137119900, saldo_final: 86400000 });
+  const ar = (iso) => iso.split('-').reverse().join('/');
+  const csv = ['Fecha;Concepto;Importe', `${ar(dia(-10))};Transferencia sueldos;-41200000`, `${ar(dia(-9))};Comisión mantenimiento de cuenta;-48500`, `${ar(dia(-8))};Débito automático energía;-9559000`,
+    `${ar(dia(-7))};Impuesto ley 25.413;-312400`, `${ar(dia(-5))};Depósito en efectivo;5500000`, `${ar(dia(-2))};Transferencia recibida;4900000`].join('\n');
+  await abrir('teso-bancos');
+  await p.selectOption('#form-importar select[name="extracto"]', { index: 1 });
+  await p.setInputFiles('#form-importar input[name="archivo"]', { name: 'movimientos.csv', mimeType: 'text/csv', buffer: Buffer.from(csv, 'utf8') });
+  await p.evaluate(() => document.getElementById('form-importar').requestSubmit());
+  await p.waitForFunction(() => [...document.querySelectorAll('#form-importar .gs-saved, #form-importar .gs-unsaved')].some((m) => !m.hidden), null, { timeout: 15000 });
+  if (await p.evaluate(() => !document.querySelector('#form-importar .gs-unsaved').hidden)) throw new Error('no se importó el extracto');
+  n += 1;
+
+  /* deuda bancaria y planes */
+  const PMO = [[B[0], 'Shell', 'Capital de trabajo', 'Amortizable', 400000000, 'Francés', 36, 44, -262, -232], [B[1], 'Shell', 'Renovación de surtidores', 'Amortizable', 190000000, 'Alemán', 24, 47, -171, -141],
+    [B[0], 'YPF', 'Ampliación de tienda', 'Amortizable', 170000000, 'Francés', 36, 45, -353, -323], [B[2], 'YPF', 'Descubierto transitorio', 'Corto plazo (C/T)', 90000000, 'Bullet', 1, 50, -52, 38], [B[1], 'Tolosa', 'Compresor de GNC', 'Amortizable', 85000000, 'Francés', 18, 46, -110, -80]];
+  const idsPmo = [];
+  for (const [banco, estacion, descripcion, tipo, capital, sistema, cuotas_n, tna, des, pv] of PMO) {
+    idsPmo.push(await cargar('fin-deudas', 'form-pmo', { banco, estacion, descripcion, tipo, capital, moneda: 'ARS', sistema, cuotas_n, tna, tasa_tipo: 'Fija', frecuencia: 'Mensual', base: '30/360', desembolso: dia(des), primer_vencimiento: dia(pv), dato: 'Real', fuente: 'Contrato' }));
+  }
+  for (const [banco, estacion, tipo, autorizado, utilizado, venc] of [[B[0], 'Shell', 'VN', 150000000, 60000000, 190], [B[0], 'Shell', 'ACC', 80000000, 45000000, 95], [B[0], 'YPF', 'VN', 70000000, 25000000, 160],
+    [B[2], 'YPF', 'ACC', 40000000, 20000000, 70], [B[1], 'Tolosa', 'VN', 45000000, 15000000, 120], [B[0], 'Shell', 'PMO', 900000000, 460000000, 240]]) {
+    await cargar('fin-deudas', 'form-lin', { banco, estacion, tipo, autorizado, utilizado, moneda: 'ARS', vencimiento: dia(venc), fecha_dato: hoy, dato: 'Real', fuente: 'Carta de calificación' });
+  }
+  // las cuotas ya vencidas de cada préstamo se pagan desde su legajo, como en el uso real
+  for (const id of idsPmo) {
+    await abrir('fin-deudas');
+    for (let k = 0; k < 40; k++) {
+      await p.evaluate((x) => window.ERP.verPrestamo(x), id); await p.waitForTimeout(350);
+      const boton = p.locator('[data-draw="pmo_ficha"] button', { hasText: /^Pagar cuota \d+/ }).first();
+      if (!(await boton.count())) break;
+      await boton.click(); await p.waitForSelector('dialog.ci-dlg');
+      const m = (await p.locator('dialog.ci-dlg .ci-sub').textContent()).match(/vence (\d\d)\/(\d\d)\/(\d{4})/);
+      const vence = m ? `${m[3]}-${m[2]}-${m[1]}` : '9999';
+      // la última cuota vencida del préstamo de YPF queda sin pagar, para mostrar cómo avisa el sistema
+      if (vence > hoy || (id === idsPmo[2] && vence > dia(-25))) { await p.locator('dialog.ci-dlg .cf-x').click(); await p.waitForTimeout(200); break; }
+      await p.locator('dialog.ci-dlg input[name="fecha"]').fill(vence);
+      await p.locator('dialog.ci-dlg button[type=submit]').click(); await p.waitForSelector('dialog.ci-dlg', { state: 'detached', timeout: 15000 }); await p.waitForTimeout(350);
+      n += 1;
+    }
+  }
+  await cargar('fin-planes', 'form-plan', { nombre: 'Financiación de cartelería', tipo: 'Financiación de proveedor', acreedor: 'Gráfica Centro SH', estacion: 'Grupo', capital: 2400000, interes_total: 240000, cuotas_n: 6, primer_vencimiento: dia(11), frecuencia: 'Mensual' });
+
+  /* administración */
+  for (const [titulo, tipo, estacion, f, monto, prioridad] of [['Tasa de seguridad e higiene', 'Impuesto', 'Shell', 2, 1840000, 'Alta'], ['Renovación de habilitación de GNC', 'Habilitación', 'Tolosa', 12, 0, 'Alta'], ['Vencimiento de póliza integral', 'Seguro', 'YPF', 21, 0, 'Media'],
+    ['Patente de utilitario', 'Impuesto', 'Grupo', 5, 310000, 'Media'], ['Presentación de DDJJ de Ingresos Brutos', 'Impuesto', 'Shell', -1, 0, 'Alta'], ['Matrícula de instalador de gas', 'Trámite', 'Olmos', 40, 95000, 'Baja']]) {
+    await cargar('adm-venc', 'form-venc', { titulo, tipo, estacion, fecha: dia(f), ...(monto ? { monto } : {}), prioridad, responsable: 'Pablo Sosa' });
+  }
+  for (const [objeto, contraparte, i, f, monto, estacion, renovacion] of [['Alquiler del predio', 'Inmobiliaria del Parque SA', -400, 330, 4600000, 'Olmos', 'Manual'], ['Monitoreo y alarmas', 'Seguridad Austral SA', -200, 165, 3120000, 'Grupo', 'Automática'], ['Mantenimiento de surtidores', 'Mantenimiento Industrial Tandil SRL', -340, 25, 1450000, 'Shell', 'Manual']]) {
+    await cargar('adm-con', 'form-con', { objeto, contraparte, partes: `Empresa de ejemplo y ${contraparte}`, inicio: dia(i), fin: dia(f), monto, estacion, renovacion, responsable: 'Pablo Sosa' });
+  }
+  for (const [compania, poliza, ramo, d, h, prima, estacion] of [['Aseguradora del Centro SA', 'IC-204518', 'Integral de comercio', -300, 65, 2850000, 'Shell'], ['Aseguradora del Centro SA', 'IC-204519', 'Integral de comercio', -300, 65, 2100000, 'YPF'], ['Seguros Río de la Plata SA', 'AMB-88120', 'Ambiental', -120, 245, 1640000, 'Grupo'], ['Seguros Río de la Plata SA', 'AU-551207', 'Automotor', -350, 15, 780000, 'Grupo']]) {
+    await cargar('adm-con', 'form-seg', { compania, poliza, ramo, vigencia_desde: dia(d), vigencia_hasta: dia(h), prima, estacion, responsable: 'Pablo Sosa' });
+  }
+  for (const [estacion, tipo, descripcion, f, v] of [['Shell', 'Balance', 'Balance del ejercicio 2025', -230, 135], ['Shell', 'Acta', 'Acta de asamblea ordinaria', -200, 165], ['YPF', 'Habilitación', 'Habilitación municipal', -500, 48], ['Alvemem', 'Estatuto', 'Estatuto social', -2000, 0]]) {
+    await cargar('adm-soc', 'form-soc', { estacion, tipo, descripcion, fecha: dia(f), ...(v ? { vence: dia(v) } : {}), responsable: 'Estudio Ríos y Asociados' });
+  }
+  for (const [titulo, organismo, f, v, estacion, estado] of [['Renovación de habilitación de GNC', 'Ente regulador del gas', -20, 12, 'Tolosa', 'En curso'], ['Inscripción de bocas de expendio', 'Secretaría de Energía', -35, 30, 'YPF', 'Iniciado'], ['Certificado de aptitud ambiental', 'Organismo provincial', -60, 75, 'Shell', 'En curso']]) {
+    await cargar('adm-soc', 'form-tra', { titulo, organismo, fecha: dia(f), vence: dia(v), estacion, estado, responsable: 'Pablo Sosa' });
+  }
+
+  /* operaciones, flota y comercial */
+  for (let d = -7; d <= -1; d++) for (const [estacion, producto, cantidad, unidad] of [['Shell', 'Nafta Súper', 7800, 'Litros'], ['Shell', 'Gasoil Evolux / Diesel 500', 3200, 'Litros'], ['Tolosa', 'GNC', 2600, 'm³']]) {
+    if (d < -4 && estacion === 'Tolosa') continue;
+    await cargar('ope-per', 'form-vf', { fecha: dia(d), estacion, producto, cantidad: Math.round(cantidad * (1 + ((d * 7) % 5) / 40)), unidad, responsable: estacion === 'Shell' ? 'Carlos Benítez' : 'Diego Luna' });
+  }
+  for (const [titulo, tipo, estacion, f, v, prioridad, estado] of [['Cambio de manguera en surtidor 4', 'Mantenimiento de estación', 'Shell', -3, 1, 'Alta', 'En proceso'], ['Pintura de cordones y sendas', 'Obra', 'YPF', -6, 9, 'Media', 'Pendiente'], ['Calibración de surtidores', 'Control', 'Shell', -1, 14, 'Media', 'Pendiente'],
+    ['Reclamo de cliente por carga de GNC', 'Reclamo', 'Tolosa', -2, -1, 'Alta', 'Pendiente'], ['Limpieza de tanque de agua', 'Servicio', 'Olmos', -10, 20, 'Baja', 'Pendiente']]) {
+    await cargar('ope-ot', 'form-ot', { titulo, tipo, estacion, fecha: dia(f), vence: dia(v), prioridad, estado, responsable: 'Sergio Maldonado' });
+  }
+  for (const [dominio, tipo, modelo, anio, estacion, km, vtv, seg] of [['AE418KD', 'Utilitario', 'Furgón 1.6', 2021, 'Grupo', 84200, 62, 15], ['AC902LM', 'Camión cisterna', 'Cisterna 15.000 L', 2018, 'Shell', 212500, 9, 110], ['AF127QT', 'Auto', 'Sedán 1.4', 2023, 'Grupo', 31800, 180, 200], ['AB655RS', 'Autoelevador', 'Autoelevador 2,5 t', 2017, 'YPF', 0, -4, 90]]) {
+    await cargar('flota-unid', 'form-flota', { dominio, tipo, modelo, anio, estacion, ...(km ? { km } : {}), vto_vtv: dia(vtv), vto_seguro: dia(seg) });
+  }
+  for (const [dominio, tipo, f, km, costo, taller, prox, estado] of [['AE418KD', 'Service', -40, 80000, 385000, 'Taller del Sur', 50, 'Realizado'], ['AC902LM', 'Neumáticos', -15, 210000, 1240000, 'Gomería Ruta 36', 0, 'Realizado'], ['AC902LM', 'Preventivo', 7, 0, 0, 'Taller del Sur', 0, 'Programado'], ['AF127QT', 'Service', 20, 0, 0, 'Concesionario oficial', 0, 'Programado']]) {
+    await cargar('flota-unid', 'form-mant', { dominio, tipo, fecha: dia(f), ...(km ? { km } : {}), ...(costo ? { costo } : {}), taller, ...(prox ? { proximo: dia(prox) } : {}), estado });
+  }
+  for (const [cliente, servicio, etapa, monto, estacion, f] of [['Logística Ruta 2 SA', 'Abastecimiento de flota (40 unidades)', 'En negociación', 38000000, 'Tolosa', -12], ['Constructora Río Grande SA', 'Gasoil a granel en obra', 'Cotizada', 21500000, 'Shell', -5], ['Agropecuaria Los Álamos SRL', 'Cuenta corriente de campaña', 'Ganada', 16400000, 'YPF', -30],
+    ['Remises Centro SRL', 'Convenio de GNC con vales', 'Prospecto', 4200000, 'Olmos', -2], ['Viveros del Parque SA', 'Lubricantes para maquinaria', 'Perdida', 1900000, 'Tolosa', -45]]) {
+    await cargar('com-opor', 'form-opor', { cliente, servicio, etapa, monto, estacion, fecha: dia(f) });
+  }
+  for (const [estacion, producto, precio] of [['Shell', 'Nafta Súper', 1805], ['Shell', 'Nafta V-Power', 2222], ['Shell', 'Gasoil Evolux / Diesel 500', 1869], ['Shell', 'Gasoil V-Power / Infinia Diesel', 2286], ['YPF', 'Nafta Súper', 1793], ['YPF', 'Nafta Infinia', 2210], ['Tolosa', 'GNC', 640], ['Olmos', 'GNC', 640]]) {
+    await cargar('com-precios', 'form-pre', { fecha_vigencia: dia(-9), estacion, producto, precio });
+  }
+  for (let d = -5; d <= -1; d++) for (const [estacion, categoria, producto, importe] of [['Shell', 'Cafetería', 'Café y medialunas', 412000], ['Shell', 'Bebidas', 'Gaseosas y aguas', 536000], ['YPF', 'Comidas', 'Sándwiches y minutas', 688000], ['YPF', 'Kiosco y golosinas', 'Kiosco', 301000]]) {
+    await cargar('com-tienda', 'form-tie', { fecha: dia(d), estacion, categoria, producto, importe: Math.round(importe * (1 + ((d * 3) % 7) / 30)) });
+  }
+
+  /* recursos humanos y proyectos */
+  for (const [nombre, apellido, sector, puesto, estacion, c, anio, ingreso] of LEGAJOS) {
+    await cargar('rrhh-leg', 'form-legajo', { nombre, apellido, dni: String(20000000 + (anio - 1970) * 400000 + n * 137), fecha_nac: cumple(c, anio), fecha_ingreso: ingreso, puesto, sector, estacion, contratacion: 'Tiempo indeterminado', remuneracion: 1150000 + (2026 - Number(ingreso.slice(0, 4))) * 42000, estado: nombre === 'Noelia' ? 'Vacaciones' : 'Activo', telefono: `221 555 0${300 + n}` });
+  }
+  for (const [nombre, estacion, descripcion, i, f, presupuesto, ejecutado, beneficio, avance, estado] of [['Remodelación de playa y tienda', 'Shell', 'Surtidores nuevos, cubierta y ampliación de la tienda', -60, 210, 988000000, 212000000, 310000000, 22, 'En ejecución'],
+    ['Paneles solares en la cubierta', 'YPF', 'Generación propia para bajar el costo de energía', 30, 180, 96000000, 0, 31000000, 0, 'Planificado'], ['Segundo compresor de GNC', 'Tolosa', 'Aumentar la capacidad de despacho en horas pico', -200, -20, 150000000, 147500000, 58000000, 100, 'Finalizado']]) {
+    await cargar('pry-tablero', 'form-pry', { nombre, estacion, descripcion, objetivo: 'Mejorar ventas y bajar costos', inicio: dia(i), fin: dia(f), inversion: presupuesto, presupuesto, ejecutado, beneficio_esperado: beneficio, avance, responsable: 'Carla Vera', estado });
+  }
+
+  await p.waitForTimeout(1500);
+  console.log(`${n} registros cargados por formulario. Errores de página: ${errores.length ? [...new Set(errores)].slice(0, 4).join(' | ') : 'ninguno'}`);
+  await b.close();
+  process.exit(errores.length ? 1 : 0);
+})().catch((e) => { console.error('FALLÓ:', e.message); process.exit(1); });

@@ -1,0 +1,187 @@
+<h1>Navegación</h1>
+<p class="baj">Las partes de la pantalla, el Dashboard, el menú, las búsquedas, la elección de empresa y de fechas, y cómo se trabaja con las tablas y las fichas. Lo que se explica acá vale para todas las secciones.</p>
+
+<h2>La pantalla principal</h2>
+<p>Todas las pantallas del sistema tienen la misma estructura: el menú a la izquierda, una barra fija arriba y el contenido de la sección en el centro.</p>
+<fig src="03-pantalla">La pantalla principal con sus zonas marcadas.</fig>
+<table>
+  <thead><tr><th style="width:8%" class="c">N.º</th><th style="width:27%">Zona</th><th>Para qué sirve</th></tr></thead>
+  <tbody>
+    <tr><td class="c"><n>1</n></td><td><strong>Menú</strong></td><td>Las áreas del sistema. Al tocar un área se despliegan sus secciones.</td></tr>
+    <tr><td class="c"><n>2</n></td><td><strong>Empresas y estaciones</strong></td><td>Elige qué empresa o estación mirar. Vale para toda la pantalla y se mantiene al cambiar de sección.</td></tr>
+    <tr><td class="c"><n>3</n></td><td><strong>Buscar</strong></td><td>Buscador rápido para ir a cualquier sección o empezar una carga.</td></tr>
+    <tr><td class="c"><n>4</n></td><td><strong>Nueva operación</strong></td><td>Acceso rápido a los formularios de carga más usados.</td></tr>
+    <tr><td class="c"><n>5</n></td><td><strong>Campana</strong></td><td>Los avisos pendientes. El número rojo indica cuántos hay sin atender.</td></tr>
+    <tr><td class="c"><n>6</n></td><td><strong>Buscador del menú</strong></td><td>Filtra el menú mientras escribís el nombre de un módulo o una sección.</td></tr>
+    <tr><td class="c"><n>7</n></td><td><strong>Tu cuenta</strong></td><td>Tu nombre y tu perfil, el modo oscuro, el cambio de contraseña y el cierre de sesión.</td></tr>
+  </tbody>
+</table>
+<p>Debajo de la barra superior, una línea chica indica dónde estás parado, por ejemplo <samp>Inicio › Finanzas › Egresos</samp>. Tocando <kbd class="b">Inicio</kbd> volvés al Dashboard.</p>
+
+<h2>El Dashboard</h2>
+<p>Es la primera pantalla después de ingresar. Muestra lo que hay que atender hoy, sin entrar a ningún módulo.</p>
+<fig src="03-dashboard">El Dashboard de un perfil que ve todas las áreas.</fig>
+<ul>
+  <li><n>1</n> <strong>Titular del día.</strong> La fecha y la cantidad de temas atrasados que quedan por resolver.</li>
+  <li><n>2</n> <strong>Cuatro indicadores.</strong> Cheques a cubrir en los próximos 7 días, cobros atrasados, pagos de la semana y vencimientos de los próximos 7 días. La etiqueta <em>Urgente</em> o <em>Atención</em> avisa cuando hay algo vencido. El enlace al pie de cada uno (<kbd class="b">Ver cheques →</kbd>, <kbd class="b">Ver clientes →</kbd>, <kbd class="b">Ver facturas →</kbd>, <kbd class="b">Ver vencimientos →</kbd>) lleva a la sección con el detalle.</li>
+  <li><n>3</n> <strong>Plata que entra y sale.</strong> Las facturas, cuentas corrientes y cheques pendientes de los próximos 14 días, por fecha de vencimiento. Las barras verdes son entradas, las rojas salidas y la primera columna reúne lo atrasado. Tocá un día para ver su detalle, o <kbd class="b">Ver como tabla</kbd> para leer los importes.</li>
+  <li><n>4</n> <strong>Para resolver primero.</strong> Los avisos más importantes. El botón <kbd class="b">Ir</kbd> de cada renglón abre el registro que originó el aviso.</li>
+  <li><n>5</n> <strong>Resultados del período.</strong> Ventas netas, EBITDA, resultado neto y deuda bancaria. <kbd class="b">Ver el detalle y cambiar las fechas</kbd> abre <samp>Finanzas › Resultados y balance</samp>.</li>
+</ul>
+<aside class="perfil"><p>El Dashboard se arma según tu perfil. Si tu perfil no incluye los resultados del grupo, en lugar del resumen completo ves <strong>«Mi día»</strong>: solo los indicadores y los avisos de las áreas que te corresponden. En el capítulo <a href="#c12">12</a> hay un ejemplo.</p></aside>
+
+<h2>Menús y submenús</h2>
+<div class="dos b">
+<fig src="03-menu" class="bajo">El menú con el área Tesorería desplegada.</fig>
+<div>
+<ol class="pasos">
+  <li>Tocá un área del menú, por ejemplo <kbd class="b">Tesorería</kbd> <n>1</n>. Se despliegan sus secciones y se abre el tablero del área.</li>
+  <li>Tocá la sección que necesitás, por ejemplo <kbd class="b">Posición y flujo</kbd> <n>2</n>. La sección activa queda resaltada.</li>
+  <li>Para volver al resumen general, tocá <kbd class="b">Dashboard</kbd>.</li>
+</ol>
+<p>La flecha <n>3</n> achica el menú y deja más lugar para el contenido; tocándola de nuevo vuelve a su tamaño.</p>
+<p>La primera sección de cada área se llama <strong>Tablero</strong>: es el resumen del área, con sus indicadores principales. Muchos indicadores del tablero son botones: al tocarlos llevan a la sección donde está el detalle.</p>
+<aside class="perfil"><p>El menú muestra solo las áreas y secciones que tu perfil puede ver. Es normal que dos personas con perfiles distintos tengan menús diferentes.</p></aside>
+</div>
+</div>
+<h3>Secciones con varias partes</h3>
+<p>Algunas secciones reúnen más de un tema. En ese caso, debajo del título hay solapas <n>1</n> para pasar de una parte a otra sin salir de la sección.</p>
+<fig src="03-partes" class="w60">Solapas de <samp>Tesorería › Bancos y conciliación</samp>: saldos, extractos y conciliaciones.</fig>
+
+<h2>Búsquedas</h2>
+<h3>Buscador rápido</h3>
+<div class="dos a">
+<div>
+<p>Es la forma más veloz de moverse: sirve para ir a una sección o para empezar una carga sin pasar por el menú.</p>
+<ol class="pasos">
+  <li>Tocá <kbd class="b">Buscar</kbd> en la barra superior, o apretá <kbd class="t">Ctrl</kbd> + <kbd class="t">K</kbd> (también sirve la tecla <kbd class="t">/</kbd>).</li>
+  <li>Escribí parte de lo que buscás: <em>cheques</em>, <em>nueva factura</em>, <em>flujo</em>.</li>
+  <li>Elegí un resultado con las flechas <kbd class="t">↑</kbd> <kbd class="t">↓</kbd> y apretá <kbd class="t">Enter</kbd>, o tocalo.</li>
+</ol>
+<p>Los resultados marcados <strong>CARGAR</strong> abren directamente un formulario nuevo; los marcados <strong>IR A</strong> abren una sección. <kbd class="t">Esc</kbd> cierra el buscador.</p>
+</div>
+<fig src="03-buscar">Buscador rápido después de escribir «cheq».</fig>
+</div>
+<h3>Buscador del menú</h3>
+<p>El campo <var>Buscar módulo o sección</var>, arriba del menú, deja a la vista solo las áreas y secciones que coinciden con lo que escribís. Borrá el texto para ver el menú completo otra vez.</p>
+<h3>Búsqueda dentro de una tabla</h3>
+<p>Cada tabla tiene su propio campo <var>Buscar</var> para encontrar un registro por cualquier palabra. Se explica más abajo, en <a href="#s3-8">Tablas, filtros y exportación</a>.</p>
+
+<h2>Accesos rápidos</h2>
+<div class="dos b">
+<fig src="03-nueva">Menú del botón «Nueva operación».</fig>
+<div>
+<h3>Nueva operación</h3>
+<p>El botón azul <kbd>+ Nueva operación</kbd> abre directamente el formulario de la carga elegida, desde cualquier pantalla:</p>
+<ul>
+  <li><n>1</n> <strong>Subir un documento (foto o PDF):</strong> el sistema lee el comprobante y propone los datos para que los revises antes de guardar.</li>
+  <li><n>2</n> <strong>Factura</strong>, y debajo <strong>Egreso</strong>, <strong>Cheque</strong>, <strong>Orden de compra</strong>, <strong>Pago a proveedor</strong>, <strong>Vencimiento</strong>, <strong>Proveedor</strong> y <strong>Cliente</strong>.</li>
+</ul>
+<aside class="perfil"><p>El botón aparece solo si tu perfil puede cargar, y la lista incluye únicamente las operaciones que te corresponden. Con el perfil Consulta no se muestra.</p></aside>
+</div>
+</div>
+<div class="dos a">
+<div>
+<h3>La campana de avisos</h3>
+<p>El sistema genera avisos solo, a partir de lo cargado: facturas y cheques que vencen, cuotas de préstamos, vencimientos administrativos, documentación de la flota, cumpleaños. Desaparecen cuando el tema deja de estar vigente.</p>
+<ol class="pasos">
+  <li>Tocá la campana. Se abre la lista, con lo más grave arriba.</li>
+  <li>En cada aviso podés tocar <kbd class="b">Ir al registro</kbd> para abrir lo que lo originó.</li>
+  <li>Marcá cómo va la gestión: <kbd class="b">Leída</kbd>, <kbd class="b">En proceso</kbd> o <kbd class="b">Resuelta</kbd>. Ese estado lo ve todo el equipo.</li>
+  <li><kbd class="b">Ver todas</kbd> abre el centro de notificaciones completo (capítulo <a href="#c12">12</a>).</li>
+</ol>
+</div>
+<fig src="03-avisos">Panel de avisos de la campana.</fig>
+</div>
+
+<h2>Selección de empresas</h2>
+<p>Los botones de la barra superior definen de qué empresa o estación son los números de la pantalla.</p>
+<fig src="03-unidad" class="w85">Al elegir la Shell <n>1</n>, el título <n>2</n> y todos los números pasan a ser de esa estación.</fig>
+<ol class="pasos">
+  <li>Tocá el botón de la empresa o estación: <kbd class="b">Grupo</kbd>, <kbd class="b">Shell</kbd>, <kbd class="b">YPF</kbd>, <kbd class="b">Alvemem</kbd>, <kbd class="b">Tolosa</kbd> u <kbd class="b">Olmos</kbd>.</li>
+  <li>El botón elegido queda resaltado y la pantalla se recalcula al instante.</li>
+  <li>La elección se mantiene al pasar de una sección a otra, hasta que elijas otra.</li>
+</ol>
+<aside class="ojo"><p>Antes de leer o informar una cifra, mirá qué botón está resaltado. Es la causa más común de «el número no me coincide»: una persona está mirando el Grupo y otra una estación.</p></aside>
+
+<h2>Filtros de fechas</h2>
+<p>Las secciones que trabajan con un período (resultados, egresos, ventas, costo laboral, operación) muestran arriba una barra de fechas.</p>
+<fig src="03-fechas">Barra de fechas.</fig>
+<ul>
+  <li><n>1</n> y <n>2</n> <strong>Desde</strong> y <strong>Hasta:</strong> escribí o elegí en el calendario el primer y el último día del período.</li>
+  <li><n>3</n> <strong>TODO:</strong> toma todos los datos disponibles, sin límite de fechas.</li>
+  <li><n>4</n> <strong>El año:</strong> elige el año completo. Las flechas de los costados pasan al año anterior o al siguiente.</li>
+  <li><n>5</n> <strong>Los meses:</strong> un toque elige ese mes entero.</li>
+</ul>
+<p>El período elegido también se mantiene al cambiar de sección. Debajo de la barra, una nota avisa hasta qué mes hay datos de resultados: fuera de ese rango, el sistema toma el mes disponible más cercano.</p>
+
+<h2>Tablas, filtros y exportación</h2>
+<p>Los registros cargados se ven en tablas, todas con las mismas herramientas.</p>
+<fig src="03-tabla">Herramientas de una tabla, en <samp>Administración › Facturación</samp>.</fig>
+<ul>
+  <li><n>1</n> <strong>Buscar:</strong> escribí una palabra (un nombre, un número de comprobante, un importe) y la tabla muestra solo los renglones que la contienen.</li>
+  <li><n>2</n> <strong>Estado:</strong> deja a la vista solo los registros de un estado, por ejemplo los vencidos.</li>
+  <li><n>3</n> y <n>4</n> <strong>Exportar en Excel o PDF:</strong> baja a tu computadora lo que la tabla muestra en ese momento, con la búsqueda y el filtro aplicados.</li>
+  <li><n>5</n> <strong>El código:</strong> la primera columna, en azul, abre la ficha del registro.</li>
+</ul>
+<p>Las tablas largas se muestran por tramos: al pie aparece un botón para traer más renglones. La búsqueda, el filtro y la exportación trabajan siempre sobre todos los registros, no solo sobre los que están a la vista.</p>
+<h3>Estados y acciones de cada renglón</h3>
+<p>A la derecha de cada renglón están su estado y los botones para trabajar con él. Si la tabla es más ancha que la pantalla, deslizala hacia la derecha para verlos.</p>
+<fig src="03-acciones">Estado y acciones de un renglón.</fig>
+<table>
+  <thead><tr><th style="width:8%" class="c">N.º</th><th style="width:25%">Elemento</th><th>Qué hace</th></tr></thead>
+  <tbody>
+    <tr><td class="c"><n>1</n></td><td>Etiqueta de estado</td><td>Muestra la situación del registro con un color. Al tocarla se puede actualizar.</td></tr>
+    <tr><td class="c"><n>2</n></td><td><kbd class="v">Pagar</kbd> o <kbd class="v">Cobrar</kbd></td><td>Registra el pago o el cobro completo en un solo paso. Aparece solo en lo que está pendiente.</td></tr>
+    <tr><td class="c"><n>3</n></td><td><kbd class="b">Estado</kbd></td><td>Abre la lista de estados posibles para cambiarlo a mano.</td></tr>
+    <tr><td class="c"><n>4</n></td><td>Lápiz (Editar)</td><td>Abre el formulario con los datos del registro para corregirlos.</td></tr>
+    <tr><td class="c"><n>5</n></td><td>Círculo tachado (Anular)</td><td>Deja el registro sin efecto. Pide el motivo, que queda guardado. Está en los comprobantes: facturas, egresos, cheques, órdenes de compra, pagos, cuentas y movimientos de caja.</td></tr>
+    <tr><td class="c"><n>6</n></td><td>Tacho (Borrar)</td><td>Elimina el registro. Pide un segundo toque para confirmar (<em>¿Borrar?</em>). En los comprobantes solo lo ve el Administrador: el resto de los perfiles anula.</td></tr>
+  </tbody>
+</table>
+<p>Los colores de las etiquetas significan lo mismo en todo el sistema:</p>
+<table>
+  <thead><tr><th style="width:26%">Etiqueta</th><th>Significado</th></tr></thead>
+  <tbody>
+    <tr><td><span class="est ve">PAGADO</span></td><td>Está cumplido: pagado, cobrado, acreditado o realizado.</td></tr>
+    <tr><td><span class="est am">POR VENCER</span></td><td>Vence en los próximos días. La cantidad de días se define en Configuración.</td></tr>
+    <tr><td><span class="est ro">VENCIDO</span></td><td>Pasó la fecha y no figura como cumplido.</td></tr>
+    <tr><td><span class="est az">PROGRAMADO</span></td><td>Tiene fecha futura y todavía no entra en el plazo de aviso.</td></tr>
+    <tr><td><span class="est na">PENDIENTE</span></td><td>Falta una gestión o no tiene fecha de vencimiento.</td></tr>
+    <tr><td><span class="est gr">ANULADO</span></td><td>Se dejó sin efecto. No suma en ningún total.</td></tr>
+  </tbody>
+</table>
+
+<h2>La ficha de un registro</h2>
+<div class="dos a">
+<div>
+<p>Tocando el código de un registro se abre su ficha, arriba de la tabla:</p>
+<ul>
+  <li>Todos los datos cargados, incluidos quién lo cargó y cuándo.</li>
+  <li>El <strong>historial de cambios</strong>: cada alta, modificación o cambio de estado, con fecha, hora y persona.</li>
+  <li>Los documentos adjuntos, si los tiene.</li>
+</ul>
+<p>El botón <kbd class="b">Cerrar ficha</kbd> la oculta y vuelve a dejar la tabla sola.</p>
+<aside class="tip"><p>Antes de corregir un registro, abrí su ficha: el historial muestra si alguien ya lo modificó y qué valor tenía antes.</p></aside>
+</div>
+<fig src="03-ficha" class="alto">Ficha de una factura con su historial de cambios.</fig>
+</div>
+
+<h2>Modo oscuro y uso en el celular</h2>
+<div class="dos a">
+<div>
+<h3>Modo oscuro</h3>
+<p>Al pie del menú, <kbd class="b">Modo oscuro</kbd> cambia los colores de toda la pantalla a fondo oscuro, más descansado para trabajar con poca luz. El mismo botón, que pasa a llamarse <kbd class="b">Modo claro</kbd>, vuelve al aspecto habitual. El sistema recuerda tu elección en ese navegador.</p>
+<h3>En el celular</h3>
+<p>El sistema se adapta a la pantalla del teléfono:</p>
+<ul>
+  <li>El menú pasa arriba, en una fila que se desliza con el dedo hacia los costados.</li>
+  <li>Los botones de cuenta (modo oscuro, contraseña y salir) quedan como íconos junto al saludo.</li>
+  <li>Las tablas se deslizan hacia la derecha para ver todas las columnas.</li>
+  <li>Los formularios muestran un campo debajo del otro.</li>
+</ul>
+<p>Todas las funciones son las mismas que en la computadora.</p>
+</div>
+<fig src="03-celular" class="alto">El Dashboard en un celular.</fig>
+</div>
+<fig src="03-oscuro" class="w70">El mismo Dashboard en modo oscuro.</fig>

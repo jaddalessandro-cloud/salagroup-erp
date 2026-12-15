@@ -12,3 +12,6 @@ service-account*.json
 # capturas de pruebas locales
 vis/
 .env.local
+
+# capturas del manual: se vuelven a tomar con tools/manual (el PDF sí se guarda)
+docs/manual/capturas/

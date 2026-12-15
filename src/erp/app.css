@@ -298,6 +298,9 @@
 .gs-tiles-s { display: grid; grid-template-columns: repeat(auto-fill, minmax(140px, 1fr)); gap: 8px; margin-bottom: 10px; }
 .gs-tile-s { padding: 10px 12px; }
 .gs-tile-s .v { font-size: 18px !important; }
+/* legajo del préstamo: importes completos, sin partirse en dos renglones */
+[data-draw="pmo_ficha"] .gs-tiles-s { grid-template-columns: repeat(auto-fill, minmax(190px, 1fr)); }
+[data-draw="pmo_ficha"] .gs-tile-s .v { white-space: nowrap; }
 .gs-grid-tight { margin-top: 0; gap: 10px; }
 @media print { .gs-topbar, .gs-tools, .gs-acciones, .gs-calnav, .gs-calmeses { display: none !important; } }
 
@@ -325,7 +328,7 @@
 .gs-ficha { margin-bottom: var(--cds-gap-md); border-left: 3px solid var(--sp-acc); }
 .gs-ficha-cab { display: flex; justify-content: space-between; align-items: center; gap: 10px; flex-wrap: wrap; }
 .gs-ficha-dl { display: grid; grid-template-columns: max-content 1fr; gap: 4px 14px; font-size: var(--cds-font-size-caption); margin: 10px 0; }
-.gs-ficha-dl dt { color: var(--color-fg-muted); text-transform: capitalize; }
+.gs-ficha-dl dt { color: var(--color-fg-muted); text-transform: none; }
 .gs-ficha-dl dd { margin: 0; }
 .gs-ficha h4 { margin: 12px 0 6px; font-size: 13px; }
 tbody[data-ds] td:first-child { cursor: pointer; color: var(--sp-acc); font-weight: 700; }

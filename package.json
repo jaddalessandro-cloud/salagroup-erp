@@ -16,6 +16,9 @@
     "integridad": "node tests/integridad.cjs",
     "medir": "node tests/rendimiento.cjs",
     "resultados": "node tests/resultados.cjs",
+    "manual:datos": "FIREBASE_AUTH_EMULATOR_HOST=127.0.0.1:9099 FIRESTORE_EMULATOR_HOST=127.0.0.1:8080 GCLOUD_PROJECT=demo-salagroup node tools/manual/sembrar.mjs && node tools/manual/cargar.cjs",
+    "manual:capturas": "node tools/manual/capturar.cjs docs/manual/capturas",
+    "manual": "node tools/manual/armar.cjs",
     "deploy": "node tools/build.mjs && firebase deploy",
     "test:reglas": "npx --yes firebase-tools@15.37.0 emulators:exec --only firestore --project demo-reglas \"node --test tests/reglas-firestore.test.mjs\""
   },

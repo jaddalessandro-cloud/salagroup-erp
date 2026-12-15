@@ -1,0 +1,149 @@
+<h1>Configuración</h1>
+<p class="baj">Usuarios y permisos, avisos, control de datos, respaldos, notificaciones e historial. Qué hace cada perfil y qué queda reservado al Administrador.</p>
+
+<aside class="perfil">
+<p><strong>Qué ve cada perfil en Configuración</strong></p>
+<ul>
+  <li><strong>Todos:</strong> <samp>Notificaciones</samp>, con los avisos de sus áreas.</li>
+  <li><strong>Administrador, Gerencia y Consulta:</strong> además, <samp>Usuarios y sistema</samp> e <samp>Historial de operaciones</samp>.</li>
+  <li><strong>Solo el Administrador:</strong> crear usuarios, cambiar perfiles, generar contraseñas, configurar Drive, las planillas y la lectura de comprobantes, hacer respaldos e importar datos.</li>
+</ul>
+</aside>
+
+<h2>Usuarios</h2>
+<p><samp>Configuración › Usuarios y sistema</samp>, en <strong>Usuarios y permisos</strong>. Esta parte la usa el Administrador.</p>
+<fig src="12-usuarios">Usuarios y permisos.</fig>
+<h3>Crear un usuario</h3>
+<ol class="pasos">
+  <li>En <strong>Nuevo usuario</strong> <n>4</n>, escribí el <var>Usuario</var> (el nombre con el que va a ingresar, en minúsculas y sin espacios) y el <var>Nombre</var> y apellido de la persona.</li>
+  <li>Elegí el <var>Perfil</var> que le corresponde.</li>
+  <li>Tocá <kbd>Crear usuario</kbd>.</li>
+  <li>El sistema muestra una <strong>contraseña provisoria</strong>. Anotala y entregásela a la persona en mano o por un canal privado.</li>
+  <li>Tocá <kbd>Listo, ya la entregué</kbd>. La contraseña no se vuelve a mostrar.</li>
+</ol>
+<p>En su primer ingreso, la persona tiene que elegir su propia contraseña (capítulo 2).</p>
+<h3>Cambiar el perfil de una persona</h3>
+<ol class="pasos">
+  <li>Buscá a la persona en la lista.</li>
+  <li>Elegí el perfil nuevo en el selector <n>1</n> de su renglón. Se guarda en el momento.</li>
+</ol>
+<p>El cambio rige desde el próximo ingreso de esa persona (como máximo, una hora después).</p>
+<h3>Recuperar el acceso de alguien que olvidó su contraseña</h3>
+<fig src="12-provisoria" class="w70">Contraseña provisoria recién generada.</fig>
+<ol class="pasos">
+  <li>En el renglón de la persona, tocá <kbd class="b">Contraseña provisoria</kbd> <n>2</n> y volvé a tocar para confirmar.</li>
+  <li>El sistema muestra la contraseña nueva <n>1</n>. Entregásela en persona o por un canal privado.</li>
+  <li>Tocá <kbd>Listo, ya la entregué</kbd> <n>2</n>.</li>
+</ol>
+<h3>Dar de baja un acceso</h3>
+<p>Cuando alguien deja de trabajar en el grupo o ya no debe entrar, tocá <kbd class="b">Desactivar</kbd> <n>3</n> en su renglón. La persona no puede volver a ingresar, pero todo lo que cargó se conserva con su nombre. <kbd class="b">Reactivar</kbd> le devuelve el acceso.</p>
+<table>
+  <thead><tr><th style="width:30%">Estado del usuario</th><th>Qué significa</th></tr></thead>
+  <tbody>
+    <tr><td>Activo</td><td>Puede ingresar con su contraseña.</td></tr>
+    <tr><td>Contraseña provisoria</td><td>Tiene una contraseña provisoria sin usar: al ingresar va a tener que cambiarla.</td></tr>
+    <tr><td>Desactivado</td><td>No puede ingresar.</td></tr>
+  </tbody>
+</table>
+<aside class="ojo"><p>Las contraseñas se guardan cifradas. Nadie puede verlas, ni siquiera un Administrador: lo único posible es generar una provisoria. Cada persona debe tener su propio usuario; no compartas usuarios entre varias personas.</p></aside>
+
+<h2>Permisos</h2>
+<p>Cada perfil define qué áreas ve una persona y en cuáles puede cargar. La misma pantalla lo muestra en <strong>Qué puede cada perfil</strong>.</p>
+<fig src="12-permisos">Qué puede cada perfil, en el sistema.</fig>
+<table class="perm">
+  <thead><tr><th>Perfil</th><th>Resultados y balance</th><th>Deudas y planes</th><th>Pagos, cobros y cheques</th><th>Caja y bancos</th><th>Vencim., contratos y trámites</th><th>Clientes y proveed.</th><th>Comercial</th><th>Operac. y flota</th><th>Recursos humanos</th><th>Proyectos</th><th>Drive</th></tr></thead>
+  <tbody>
+    <tr><td>Administrador</td><td class="ve">Ve</td><td class="si">Carga</td><td class="si">Carga</td><td class="si">Carga</td><td class="si">Carga</td><td class="si">Carga</td><td class="si">Carga</td><td class="si">Carga</td><td class="si">Carga</td><td class="si">Carga</td><td class="ve">Ve</td></tr>
+    <tr><td>Gerencia</td><td class="ve">Ve</td><td class="si">Carga</td><td class="si">Carga</td><td class="si">Carga</td><td class="si">Carga</td><td class="si">Carga</td><td class="si">Carga</td><td class="si">Carga</td><td class="si">Carga</td><td class="si">Carga</td><td class="ve">Ve</td></tr>
+    <tr><td>Consulta</td><td class="ve">Ve</td><td class="ve">Ve</td><td class="ve">Ve</td><td class="ve">Ve</td><td class="ve">Ve</td><td class="ve">Ve</td><td class="ve">Ve</td><td class="ve">Ve</td><td class="ve">Ve</td><td class="ve">Ve</td><td class="ve">Ve</td></tr>
+    <tr><td>Administración</td><td class="ve">Ve</td><td class="ve">Ve</td><td class="si">Carga</td><td class="ve">Ve</td><td class="si">Carga</td><td class="si">Carga</td><td class="ve">Ve</td><td class="nn">—</td><td class="nn">—</td><td class="ve">Ve</td><td class="ve">Ve</td></tr>
+    <tr><td>Finanzas</td><td class="ve">Ve</td><td class="si">Carga</td><td class="si">Carga</td><td class="ve">Ve</td><td class="ve">Ve</td><td class="si">Carga</td><td class="ve">Ve</td><td class="nn">—</td><td class="nn">—</td><td class="ve">Ve</td><td class="ve">Ve</td></tr>
+    <tr><td>Tesorería</td><td class="ve">Ve</td><td class="ve">Ve</td><td class="si">Carga</td><td class="si">Carga</td><td class="ve">Ve</td><td class="si">Carga</td><td class="nn">—</td><td class="nn">—</td><td class="nn">—</td><td class="nn">—</td><td class="ve">Ve</td></tr>
+    <tr><td>Recursos Humanos</td><td class="nn">—</td><td class="nn">—</td><td class="nn">—</td><td class="nn">—</td><td class="ve">Ve</td><td class="nn">—</td><td class="nn">—</td><td class="nn">—</td><td class="si">Carga</td><td class="nn">—</td><td class="ve">Ve</td></tr>
+    <tr><td>Operaciones</td><td class="nn">—</td><td class="nn">—</td><td class="nn">—</td><td class="nn">—</td><td class="ve">Ve</td><td class="ve">Ve</td><td class="ve">Ve</td><td class="si">Carga</td><td class="nn">—</td><td class="nn">—</td><td class="ve">Ve</td></tr>
+    <tr><td>Comercial</td><td class="nn">—</td><td class="nn">—</td><td class="nn">—</td><td class="nn">—</td><td class="nn">—</td><td class="si">Carga</td><td class="si">Carga</td><td class="ve">Ve</td><td class="nn">—</td><td class="nn">—</td><td class="ve">Ve</td></tr>
+  </tbody>
+</table>
+<ul>
+  <li><strong>Carga:</strong> ve los datos del área y además da de alta y modifica.</li>
+  <li><strong>Ve:</strong> solo consulta.</li>
+  <li><strong>—:</strong> el servidor no le entrega esos datos. No aparecen en sus menús, sus indicadores ni sus avisos.</li>
+</ul>
+<p>Los resultados y los documentos de Drive llegan de planillas y carpetas: se consultan, no se cargan desde las pantallas. Una sección que combina varias áreas (por ejemplo, la posición financiera) solo se muestra a quien ve todas. Borrar comprobantes, administrar usuarios, la configuración y la importación de datos son exclusivos del Administrador.</p>
+<aside><p><strong>Los permisos son reales.</strong> Se controlan en el servidor y en la base de datos, no solo ocultando botones. Aunque alguien intente llegar a un dato por fuera de las pantallas, el servidor no se lo entrega.</p></aside>
+<h3>Cómo ve el sistema cada perfil</h3>
+<fig src="12-perfil-tesoreria" class="w70">Perfil Tesorería: menú con Finanzas, Tesorería, Administración, Comercial y Documentación.</fig>
+<fig src="12-perfil-rrhh" class="w70">Perfil Recursos Humanos: su día, vencimientos, Recursos humanos y Documentación.</fig>
+<fig src="12-perfil-consulta" class="w70">Perfil Consulta: ve todo, sin formularios ni botones de carga.</fig>
+
+<h2>Avisos</h2>
+<p>En <strong>Configuración de avisos</strong> el Administrador decide cuándo avisa el sistema y a quién.</p>
+<fig src="12-avisos" class="w85">Configuración de avisos.</fig>
+<ul>
+  <li><var>Días para «por vencer»</var>: con cuántos días de anticipación algo pasa a amarillo.</li>
+  <li><var>Días para prioridad alta</var>: a partir de cuándo el aviso es de prioridad alta.</li>
+  <li><var>Avisos de cumpleaños</var> y <var>Avisos de cheques</var>: cuántos días antes se avisa.</li>
+  <li>En la tabla, para cada tipo de evento: si está <strong>activo</strong>, su <strong>prioridad</strong> y <strong>qué perfiles lo reciben</strong>. Los eventos obligatorios no se pueden desactivar.</li>
+</ul>
+<p>Al terminar, tocá <kbd>Guardar configuración</kbd>.</p>
+
+<h2>Control de datos</h2>
+<p>Arriba de todo, <strong>Control de datos</strong> revisa solo lo cargado y lista las inconsistencias que conviene corregir. Lo ven Administrador y Gerencia.</p>
+<fig src="12-control" class="w85">Control de datos.</fig>
+<table>
+  <thead><tr><th style="width:40%">Revisa…</th><th>Qué hacer</th></tr></thead>
+  <tbody>
+    <tr><td>CUIT con dígito verificador incorrecto</td><td>Abrir el cliente o proveedor y corregir el CUIT.</td></tr>
+    <tr><td>Clientes y proveedores repetidos</td><td>Dejar uno solo y completar sus datos.</td></tr>
+    <tr><td>Facturas repetidas o sin vencimiento</td><td>Anular la repetida; cargarle el vencimiento a la que no lo tiene.</td></tr>
+    <tr><td>Cheques vencidos sin confirmar</td><td>Revisar el extracto y actualizar el estado del cheque.</td></tr>
+    <tr><td>Comprobantes sin vincular</td><td>Tocar <kbd>Vincular comprobantes existentes</kbd>: el sistema une cada comprobante con su cliente o proveedor.</td></tr>
+  </tbody>
+</table>
+<p>Cuando todo está en orden, dice «Sin inconsistencias: los datos cargados pasan todos los controles».</p>
+
+<h2>Conexiones: Drive, planillas y lectura de comprobantes</h2>
+<p>Tres paneles, solo para el Administrador, mantienen las conexiones del sistema.</p>
+<fig src="12-drive" class="w70">Google Drive · carpeta ESTACIONES.</fig>
+<fig src="12-planillas" class="w70">Planillas vinculadas de Drive.</fig>
+<ul>
+  <li><strong>Google Drive · carpeta ESTACIONES:</strong> muestra cuándo se leyó la carpeta por última vez. Se sincroniza sola cada 6 horas; <kbd class="b">Sincronizar ahora</kbd> la actualiza en el momento. Es de solo lectura.</li>
+  <li><strong>Planillas vinculadas de Drive:</strong> los enlaces de las planillas de planes de pago, situación bancaria y gestión de cheques. El sistema las lee cada 2 horas y nunca las modifica. Para cambiar una, pegá el enlace nuevo y tocá <kbd>Guardar y leer ahora</kbd>.</li>
+  <li><strong>Lectura de comprobantes con IA:</strong> habilita el botón «Completar desde una foto o PDF». <kbd class="b">Probar la lectura</kbd> confirma que funciona.</li>
+</ul>
+<fig src="12-ia" class="w70">Lectura de comprobantes con IA.</fig>
+
+<h2>Respaldos</h2>
+<p>El sistema hace un respaldo completo <strong>todos los días</strong>, de forma automática, y conserva los de los últimos 30 días.</p>
+<fig src="12-respaldos" class="w85">Respaldos y registro de seguridad.</fig>
+<table>
+  <thead><tr><th style="width:8%"></th><th style="width:36%">Botón</th><th>Para qué sirve</th></tr></thead>
+  <tbody>
+    <tr><td><n>1</n></td><td><kbd>Hacer un respaldo ahora</kbd></td><td>Genera un respaldo en el momento. Conviene antes de una importación o de un cambio grande.</td></tr>
+    <tr><td><n>2</n></td><td><kbd>Bajar el último respaldo</kbd></td><td>Descarga el último respaldo a tu computadora.</td></tr>
+    <tr><td><n>3</n></td><td><kbd>Descargar copia completa (JSON)</kbd></td><td>Descarga todas las planillas y registros en un archivo que se puede volver a importar.</td></tr>
+  </tbody>
+</table>
+<p>El panel muestra la fecha y el tamaño del último respaldo. Si esa fecha no es de hoy o de ayer, avisale a quien da soporte al sistema.</p>
+<aside class="ojo"><p>Una copia descargada contiene toda la información del grupo. Guardala en un lugar seguro y no la envíes por correo ni por mensajería.</p></aside>
+<p>Debajo, <strong>Importar datos</strong> vuelve a cargar un paquete (.json): reemplaza las planillas incluidas y agrega o actualiza los registros por su código. No borra los registros que no estén en el paquete. <strong>Cargar clientes o proveedores desde Excel</strong> sube una planilla de nombres sin repetir los que ya existen.</p>
+
+<h2>Auditoría</h2>
+<p>Todo lo que se hace en el sistema queda registrado, con fecha, hora y usuario.</p>
+<fig src="12-historial" class="w85">Historial de operaciones.</fig>
+<ul>
+  <li><strong>Historial de operaciones</strong> (<samp>Configuración › Historial de operaciones</samp>): altas, modificaciones con el valor anterior y el nuevo, bajas, cambios de estado, gestión de avisos y cambios de configuración. Tiene buscador y exportación. Muestra primero las 500 operaciones más recientes; las anteriores se traen con el botón al pie de la tabla.</li>
+  <li><strong>Auditoría del servidor:</strong> el registro oficial, que escribe el servidor en cada alta, cambio o baja y que nadie puede modificar. Lo ven Administrador y Gerencia, al pie del historial. Las bajas guardan el registro completo, y el Administrador puede recuperar un registro borrado.</li>
+  <li><strong>Accesos:</strong> en <samp>Usuarios y sistema</samp>, dentro de Respaldos y registro de seguridad, el Administrador ve los ingresos al sistema, los cambios de contraseña, las altas y bajas de usuarios, los cambios de perfil y las descargas de respaldos, con la fecha y la dirección desde la que se hicieron.</li>
+  <li><strong>Historial de cada registro:</strong> la ficha de cualquier registro (tocando su código) muestra sus propios cambios.</li>
+</ul>
+
+<h2>Notificaciones</h2>
+<p><samp>Configuración › Notificaciones</samp> es el centro de avisos: lo mismo que muestra la campana, con más detalle y con seguimiento.</p>
+<fig src="12-notificaciones">Centro de notificaciones.</fig>
+<ol class="pasos">
+  <li>Filtrá por <var>Estado</var> <n>1</n>, por módulo o por prioridad.</li>
+  <li>Tocá <kbd class="b">Ir al registro</kbd> <n>2</n> para abrir lo que originó el aviso.</li>
+  <li>Marcá cómo va la gestión: <kbd class="b">Leída</kbd>, <kbd class="b">En proceso</kbd> <n>3</n> o <kbd class="b">Resuelta</kbd> <n>4</n>.</li>
+</ol>
+<p>Los avisos se generan solos con los datos de cada módulo y desaparecen cuando el motivo deja de existir: un cheque que se debita, una factura que se paga, un vencimiento que se cumple. El estado de gestión es compartido por todo el equipo, así nadie repite una gestión que otra persona ya empezó.</p>

@@ -1,0 +1,94 @@
+<h1>Operaciones</h1>
+<p class="baj">Lo que pasa en la playa, medido en cantidades: litros y metros cúbicos vendidos, volúmenes por mes, ventas de un día y órdenes de trabajo. En el menú, esta área se llama <strong>Operativo</strong>.</p>
+
+<aside class="perfil">
+<p><strong>Quién ve y quién carga en Operaciones</strong></p>
+<ul>
+  <li><strong>Cargan:</strong> Administrador, Gerencia y Operaciones.</li>
+  <li><strong>Solo ven:</strong> Consulta y Comercial.</li>
+  <li>Los demás perfiles no tienen esta área en el menú.</li>
+  <li><samp>Volúmenes y día puntual</samp> combina cantidades con resultados en pesos: se muestra a quienes también pueden ver resultados.</li>
+</ul>
+</aside>
+
+<h2>Tablero de Operaciones</h2>
+<fig src="07-tablero" class="w85">Tablero de Operaciones.</fig>
+<p>Muestra, para la unidad y el período elegidos, los <strong>litros vendidos</strong>, el <strong>GNC vendido</strong> en metros cúbicos y los <strong>lubricantes</strong>. Salen de las cantidades cargadas en <samp>Operación del período</samp>. Si un indicador dice «Sin datos», todavía no se cargaron cantidades de ese producto para esas fechas.</p>
+
+<h2>Registros operativos: cantidades vendidas</h2>
+<p><samp>Operativo › Operación del período</samp> es el registro de las cantidades físicas que se venden cada día, por estación y por producto.</p>
+<fig src="07-periodo" class="w85">Operación del período: evolución diaria y acumulado por estación y producto.</fig>
+<ul>
+  <li><strong>Evolución diaria por producto:</strong> el gráfico de lo vendido día por día.</li>
+  <li><strong>Acumulado del período por estación y producto:</strong> el total de cada producto en las fechas elegidas.</li>
+  <li><strong>Listado:</strong> todos los registros cargados, con buscador y exportación.</li>
+</ul>
+<h3>Cargar cantidades vendidas</h3>
+<fig src="07-form-cantidades">Formulario «Cargar cantidades vendidas».</fig>
+<ol class="pasos">
+  <li>Desplegá <kbd class="b">Cargar cantidades vendidas</kbd>.</li>
+  <li>Completá la <var>Fecha</var> <n>1</n> de la venta, no la de la carga.</li>
+  <li>Elegí la <var>Estación</var> <n>2</n> y el <var>Producto</var> <n>3</n>.</li>
+  <li>Escribí la <var>Cantidad vendida</var> <n>4</n> y revisá la <var>Unidad</var> <n>5</n>: litros para los combustibles líquidos, m³ para el GNC, unidades o litros para los lubricantes.</li>
+  <li>Completá el <var>Responsable</var> y, si tenés la planilla del turno o del día, adjuntala.</li>
+  <li>Tocá <kbd>Guardar</kbd>.</li>
+</ol>
+<aside class="ej"><p>Shell, Nafta Súper, 7.650 litros vendidos en el día.</p></aside>
+<aside><p><strong>Acá no se cargan pesos.</strong> Esta sección registra solo cantidades. La venta en pesos la calcula el sistema en <samp>Comercial › Ventas</samp>, multiplicando cada cantidad por el precio que estaba vigente ese día. Por eso es importante que los precios estén cargados con su fecha (capítulo 8).</p></aside>
+
+<h2>Volúmenes</h2>
+<p><samp>Operativo › Volúmenes y día puntual</samp> muestra cómo viene el período en la unidad elegida. Lo que se ve cambia según la unidad:</p>
+<fig src="07-volumenes" class="w85">Volúmenes del período.</fig>
+<table>
+  <thead><tr><th style="width:26%">Unidad elegida</th><th>Qué muestra</th></tr></thead>
+  <tbody>
+    <tr><td><strong>Shell</strong></td><td>Ventas netas, margen bruto, EBITDA y resultado neto del período; litros líquidos y GNC vendidos; ventas y EBITDA por mes; litros por producto y GNC por mes.</td></tr>
+    <tr><td><strong>YPF</strong></td><td>Los mismos indicadores en pesos y las ventas netas por punto de venta.</td></tr>
+    <tr><td><strong>Alvemem, Tolosa, Olmos</strong></td><td>Los indicadores en pesos, qué se vende según las cajas diarias cargadas y los litros vendidos por producto.</td></tr>
+    <tr><td><strong>Grupo</strong></td><td>Las ventas netas por mes de cada empresa, una al lado de la otra.</td></tr>
+  </tbody>
+</table>
+<p>El período se elige con la barra de fechas (capítulo 3). Al pasar el cursor por las barras de un gráfico se ve el valor de cada mes.</p>
+
+<h3>Ventas de un día puntual</h3>
+<p>La solapa <kbd class="b">Ventas de un día puntual</kbd> muestra el detalle de un día, tomado de las planillas de caja diaria.</p>
+<fig src="07-dia-puntual" class="w85">Ventas de un día puntual en la Shell.</fig>
+<ol class="pasos">
+  <li>Elegí la unidad: <strong>Shell</strong>, <strong>Alvemem</strong>, <strong>Tolosa</strong> u <strong>Olmos</strong>.</li>
+  <li>Elegí el día en el campo <var>Día</var>, o tocá una barra del gráfico de ventas por día.</li>
+  <li>Leé los indicadores del día (venta total, combustibles líquidos, GNC, tienda y lubricantes), cada uno comparado con el promedio del mes.</li>
+  <li>Más abajo, el <strong>Detalle por producto</strong> muestra volumen, precio y venta de cada combustible.</li>
+</ol>
+<aside class="ojo"><p>El detalle diario existe solo para los meses que tienen planilla de caja cargada; la pantalla indica cuáles son. Con YPF o con Grupo elegidos, la pantalla avisa que no hay planillas de caja diaria: no es un error.</p></aside>
+
+<h2>Estaciones</h2>
+<p>La comparación de las estaciones lado a lado, con su estado de resultados y su evolución mes a mes, está en <samp>Comercial › Estaciones</samp> (capítulo 8). Para ver los datos operativos de una sola estación, elegila con los botones de unidad antes de entrar a cualquiera de las secciones de este capítulo.</p>
+
+<h2>Órdenes de trabajo</h2>
+<p><samp>Operativo › Órdenes de trabajo</samp> registra las tareas que hay que hacer en las estaciones: mantenimiento, servicios, reclamos, obras y controles.</p>
+<fig src="07-ordenes" class="w85">Órdenes de trabajo.</fig>
+<h3>Cargar una orden de trabajo</h3>
+<fig src="07-form-ot">Formulario «Nueva orden de trabajo».</fig>
+<ol class="pasos">
+  <li>Desplegá <kbd class="b">Nueva orden de trabajo</kbd>.</li>
+  <li>Escribí un <var>Título</var> que diga qué hay que hacer y dónde.</li>
+  <li>Elegí el <var>Tipo</var> y la <var>Estación</var>.</li>
+  <li>Indicá el <var>Responsable</var>, la <var>Fecha</var> y la <var>Fecha límite</var>.</li>
+  <li>Elegí la <var>Prioridad</var> (alta, media o baja) y el <var>Estado</var> inicial.</li>
+  <li>Completá la <var>Descripción</var> con el detalle y adjuntá fotos o presupuestos si los hay.</li>
+  <li>Tocá <kbd>Guardar</kbd>.</li>
+</ol>
+<aside class="ej"><p>«Reparar la iluminación de la isla 2», mantenimiento de estación, YPF, responsable Sergio Maldonado, prioridad alta, con fecha límite a cinco días.</p></aside>
+<h3>Seguir una orden</h3>
+<p>A medida que avanza el trabajo, cambiá el estado con el botón <kbd class="b">Estado</kbd>:</p>
+<table>
+  <thead><tr><th style="width:26%">Estado</th><th>Cuándo corresponde</th></tr></thead>
+  <tbody>
+    <tr><td>Pendiente</td><td>Todavía no se empezó.</td></tr>
+    <tr><td>En proceso</td><td>Se está haciendo.</td></tr>
+    <tr><td>Pendiente de gestión</td><td>Está trabada: falta una decisión, un repuesto o un presupuesto.</td></tr>
+    <tr><td>Finalizada</td><td>El trabajo se terminó.</td></tr>
+    <tr><td>Anulada</td><td>Se dejó sin efecto.</td></tr>
+  </tbody>
+</table>
+<p>Las órdenes con la fecha límite vencida y sin finalizar aparecen en rojo y en la campana de avisos.</p>

@@ -23,7 +23,7 @@ const ESTADOS = window.ERP_ESTADOS = {
 };
 const hoy = () => window.SP_HOY();
 const fmtF = (iso) => (typeof iso === 'string' && /^\d{4}-\d{2}-\d{2}/.test(iso) ? `${iso.slice(8, 10)}/${iso.slice(5, 7)}/${iso.slice(0, 4)}` : iso || '');
-const fmtFH = (iso) => (iso ? `${fmtF(iso.slice(0, 10))} ${iso.slice(11, 16)}` : '');
+const fmtFH = (iso) => { if (!iso) return ''; const l = window.SP_FH(iso); return `${fmtF(l.slice(0, 10))} ${l.slice(11, 16)}`.trim(); };
 const el = (tag, cls, txt) => { const e = document.createElement(tag); if (cls) e.className = cls; if (txt != null) e.textContent = txt; return e; };
 const cfg = () => window.ERP_CFG(dash.data('config').status === 'ok' ? dash.data('config').data : []);
 const sumaDias = (iso, n) => { const [y, m, d] = iso.split('-').map(Number); return new Date(Date.UTC(y, m - 1, d + n)).toISOString().slice(0, 10); };

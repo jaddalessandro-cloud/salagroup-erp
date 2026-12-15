@@ -78,7 +78,7 @@ async function circuito(h) {
     await d.locator('select').selectOption(medio);
     if (cheque) { const t = d.locator('label.ci-chq input'); await t.nth(0).fill(BANCO); await t.nth(1).fill(cheque.numero); await t.nth(2).fill(cheque.fecha); }
     await d.locator('button[type=submit]').click();
-    await p.waitForSelector('dialog.ci-dlg', { state: 'detached', timeout: 15000 }).catch(async () => { throw new Error(`el pago de ${numero} no cerró: ${await p.locator('dialog.ci-dlg .ci-err').textContent()}`); });
+    await p.waitForSelector('dialog.ci-dlg', { state: 'detached', timeout: 15000 }).catch(async () => { throw new Error(`el pago de ${numero} no cerró: ${await p.locator('dialog.ci-dlg .ci-err').textContent()} · ${await p.evaluate(() => { const f = document.querySelector('dialog.ci-dlg form.ci-form'); return f ? `válido=${f.checkValidity()} botón=${f.querySelector('button[type=submit]').disabled ? 'ocupado' : 'libre'} campos=${[...f.querySelectorAll('input,select')].map((i) => `${i.value}${i.validationMessage ? `(${i.validationMessage})` : ''}`).join('|')}` : 'sin formulario'; })} · ${(h.errores || []).slice(-3).join(' / ')}`); });
     await p.waitForTimeout(500);
   };
 

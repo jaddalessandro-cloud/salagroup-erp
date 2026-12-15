@@ -1,0 +1,209 @@
+<h1>Finanzas</h1>
+<p class="baj">Resultados y balance, egresos, deudas con los bancos, planes de pago y cuentas corrientes: qué muestra cada sección y cómo se carga, paso a paso.</p>
+
+<aside class="perfil">
+<p><strong>Quién ve y quién carga en Finanzas</strong></p>
+<ul>
+  <li><strong>Resultados y balance:</strong> los ven Administrador, Gerencia, Consulta, Administración, Finanzas y Tesorería. No se cargan: salen de las planillas y de lo registrado en el resto del sistema.</li>
+  <li><strong>Deudas y planes de pago:</strong> cargan Administrador, Gerencia y Finanzas. Consulta, Administración y Tesorería solo los ven.</li>
+  <li><strong>Egresos y cuentas corrientes:</strong> cargan Administrador, Gerencia, Administración, Finanzas y Tesorería. Consulta solo los ve.</li>
+</ul>
+</aside>
+
+<h2>Tablero de Finanzas</h2>
+<p><samp>Finanzas › Tablero</samp> resume la situación financiera del período elegido en la barra de fechas.</p>
+<fig src="04-tablero" class="w85">Tablero de Finanzas.</fig>
+<ul>
+  <li><strong>Egresos del período:</strong> todo lo gastado en el período, con la parte que todavía está pendiente de pago.</li>
+  <li><strong>Concepto con más gasto:</strong> el rubro que más pesa y qué porcentaje del total representa.</li>
+  <li><strong>Deuda financiera:</strong> lo que se debe a los bancos y la fecha del próximo vencimiento.</li>
+  <li><strong>Compromisos próximos 90 días:</strong> cheques planificados y cuotas que vencen en los próximos tres meses.</li>
+</ul>
+<p>Debajo, tres gráficos: los egresos mes a mes (pagados y pendientes), el EBITDA y el resultado neto de cada empresa en el período, y la evolución mensual del EBITDA por empresa. Pasando el cursor por encima de una barra o un punto se ve el valor exacto.</p>
+
+<h2>Resultados y balance</h2>
+<p><samp>Finanzas › Resultados y balance</samp> tiene dos partes, que se eligen con las solapas de arriba: el estado de resultados del período y el balance certificado.</p>
+<h3>Estado de resultados del período</h3>
+<div class="dos a">
+<div>
+<ol class="pasos">
+  <li>Elegí la empresa o estación en la barra superior.</li>
+  <li>Elegí el período en la barra de fechas: un mes, el año o un rango.</li>
+  <li>Leé el cuadro de arriba hacia abajo: cada renglón muestra el importe y qué porcentaje de las ventas representa.</li>
+</ol>
+<p>El cuadro parte de las <strong>ventas netas</strong>, resta el costo para llegar al <strong>margen bruto</strong>, resta los gastos operativos para llegar al <strong>EBITDA</strong>, y sigue con amortizaciones, resultado financiero, gastos bancarios e impuesto a las ganancias hasta el <strong>resultado neto</strong>.</p>
+<p>Debajo del cuadro está el mismo detalle <strong>mes a mes</strong>, para ver la evolución.</p>
+</div>
+<fig src="04-resultados">Estado de resultados del período para el grupo.</fig>
+</div>
+<aside><p>Las notas en gris y en naranja debajo del título son parte del dato: avisan qué meses son estimados, cuáles no tienen información de alguna empresa y qué renglones se calculan con supuestos (por ejemplo, los sueldos estimados a partir de las cargas sociales). El criterio completo está en <samp>Documentación › Metodología y supuestos</samp>.</p></aside>
+<h3>Balance certificado</h3>
+<p>La solapa <kbd class="b">Balance certificado 2025 (DSB Asociados)</kbd> muestra el último balance cerrado, comparado con el ejercicio anterior, y cinco indicadores calculados sobre él: rentabilidad sobre el patrimonio (ROE), rentabilidad sobre el activo (ROA), margen bruto, liquidez corriente y endeudamiento.</p>
+<fig src="04-balance" class="w70">Indicadores y cuadro del balance certificado.</fig>
+
+<h2>Egresos</h2>
+<p><samp>Finanzas › Egresos</samp> reúne en un solo lugar todo lo que la empresa gasta, venga de donde venga: los egresos cargados a mano, las órdenes de compra, las facturas recibidas y los pagos de la planilla de gastos fijos.</p>
+<fig src="04-egresos" class="w85">Egresos consolidados del período: por concepto y por proveedor o beneficiario.</fig>
+<ul>
+  <li><strong>Gastos por concepto:</strong> el total de cada rubro, separado en pagado y pendiente.</li>
+  <li><strong>Gastos por proveedor o beneficiario:</strong> a quién se le pagó, cuántas operaciones y cuánto.</li>
+  <li><strong>Evolución mensual:</strong> el gráfico de lo pagado y lo pendiente mes a mes.</li>
+</ul>
+<p>Más abajo está la lista con cada egreso. El código indica de dónde viene: <strong>EGR</strong> es un egreso cargado en esta sección, <strong>FAC</strong> una factura recibida y <strong>OC</strong> una orden de compra. Tocando el código se abre la ficha.</p>
+<fig src="04-egresos-lista" class="w85">Lista de egresos, con su buscador, el filtro de estado y la exportación.</fig>
+
+<h3>Registrar un egreso</h3>
+<p>Usá este formulario para los gastos que no tienen factura ni orden de compra cargadas en el sistema: sueldos, impuestos, servicios por débito automático, gastos menores.</p>
+<fig src="04-form-egreso">Formulario «Registrar un egreso» con un ejemplo cargado.</fig>
+<ol class="pasos">
+  <li>En <samp>Finanzas › Egresos</samp>, tocá el título <kbd class="b">Registrar un egreso</kbd> para desplegar el formulario.</li>
+  <li>Completá <var>Fecha</var> <n>2</n> y <var>Concepto</var> <n>3</n>: son obligatorios. En el concepto escribí qué se pagó, con palabras que después sirvan para buscarlo.</li>
+  <li>Elegí la <var>Categoría</var> <n>4</n>. Es el rubro con el que el egreso aparece en los cuadros de gastos.</li>
+  <li>Completá <var>Proveedor o beneficiario</var>, el <var>Medio de pago</var> <n>5</n>, el <var>Banco o caja de origen</var> y la <var>Estación</var> a la que corresponde el gasto.</li>
+  <li>Elegí el <var>Estado del pago</var> <n>6</n>: <em>Pagado</em> si ya salió la plata, <em>Pendiente</em> si todavía no, <em>Programado</em> si tiene fecha futura. En los dos últimos casos completá <var>Vencimiento / fecha de pago</var>.</li>
+  <li>Cargá el <var>Subtotal (neto)</var> <n>8</n> y, si corresponde, <var>IVA</var>, <var>IIBB</var> y <var>Otros impuestos</var>. El total de impuestos y el total se calculan solos.</li>
+  <li>Si tenés el comprobante, adjuntalo en <var>Adjuntar documento o comprobante</var>.</li>
+  <li>Tocá <kbd>Guardar</kbd>. Aparece el aviso <em>Guardado</em> y el egreso se suma a la lista y a los cuadros.</li>
+</ol>
+<aside class="ojo"><p><strong>Para no contar dos veces el mismo gasto.</strong> Si el egreso paga una orden de compra o una factura que ya está cargada, escribí su código en <var>Vincula a OC o factura (código)</var> <n>7</n>. Así el sistema sabe que es el mismo gasto y no lo suma de nuevo. Lo más simple, de todos modos, es pagar la factura desde Facturación o la orden desde Compras y pagos: el egreso se genera solo.</p></aside>
+<aside class="tip"><p>El botón <kbd>Completar desde una foto o PDF</kbd> <n>1</n> lee el comprobante y propone los datos. Revisalos siempre antes de guardar: el sistema no guarda nada por su cuenta. Se explica en el capítulo <a href="#c11">11</a>.</p></aside>
+<aside class="ej"><p>Se pagó por transferencia, desde el Banco Federal, la reparación del compresor de aire de Tolosa: <var>Concepto</var> «Reparación del compresor de aire», <var>Categoría</var> Mantenimiento, <var>Proveedor</var> Mantenimiento Industrial Tandil SRL, <var>Medio de pago</var> Transferencia, <var>Estación</var> Tolosa, <var>Estado del pago</var> Pagado, <var>Subtotal</var> 1.280.000 e <var>IVA</var> 268.800. El total, 1.548.800, lo calcula el sistema.</p></aside>
+<p>Si el gasto corresponde a un proyecto de inversión, escribí el código del proyecto en <var>Proyecto (código, opcional)</var>: el importe se suma automáticamente a lo ejecutado del proyecto.</p>
+
+<h2>Deudas y financiamiento</h2>
+<p><samp>Finanzas › Deudas y financiamiento</samp> es el legajo de la deuda con los bancos: préstamos, acuerdos en cuenta corriente, valores negociados y calificación.</p>
+<fig src="04-deudas" class="w85">Deudas y financiamiento: indicadores y detalle por entidad bancaria.</fig>
+<h3>Qué muestra</h3>
+<ul>
+  <li><strong>Indicadores de arriba:</strong> la deuda total, las cuotas pendientes, los días que faltan para el próximo vencimiento, los planes de ARCA y ARBA caducos y los planes propios con cuotas vencidas.</li>
+  <li><strong>Por entidad bancaria:</strong> con los botones <kbd class="b">Todos (consolidado)</kbd> y el nombre de cada banco se elige qué mirar. Los cuadros muestran capital original, saldo de capital, descubiertos y valores, deuda vigente, cuotas pagadas y pendientes, intereses pendientes y cuota mensual.</li>
+  <li><strong>Préstamos:</strong> la lista de préstamos con su saldo, la cuota, cuántas cuotas van pagas, el próximo vencimiento, la tasa y la situación (<span class="est az">AL DÍA</span> o <span class="est ro">1 VENCIDA</span>).</li>
+  <li><strong>Acuerdos, valores negociados y calificación:</strong> las líneas de cada banco, con lo autorizado y lo utilizado.</li>
+  <li><strong>Control cruzado con la planilla Situación:</strong> compara lo cargado en el sistema con la planilla de Drive, para detectar diferencias.</li>
+</ul>
+<aside><p><strong>Cómo se calcula la deuda.</strong> Deuda = acuerdos y valores negociados utilizados + saldo de capital de los préstamos vigentes. Los intereses pendientes salen del cuadro de cuotas de cada préstamo.</p></aside>
+
+<h3>Consultar un préstamo</h3>
+<fig src="04-prestamos-lista" class="w85">Lista de préstamos. El nombre de cada uno, subrayado, abre su legajo.</fig>
+<ol class="pasos">
+  <li>En la lista <strong>Préstamos</strong>, tocá el nombre del préstamo.</li>
+  <li>Se abre el <strong>legajo</strong>: arriba los datos principales (capital original, saldo de capital, capital amortizado, intereses pendientes, cuotas pagas y pendientes, próxima cuota).</li>
+  <li>Más abajo, el <strong>cuadro de cuotas</strong> con el vencimiento, el interés, la amortización, lo pagado y el estado de cada una, y la lista de <strong>pagos registrados</strong>.</li>
+  <li>Cerrá el legajo con la <kbd class="b">×</kbd> de arriba a la derecha.</li>
+</ol>
+<fig src="04-prestamo" class="w85">Legajo de un préstamo: datos principales, acciones y cuadro de cuotas.</fig>
+
+<h3>Registrar el pago de una cuota</h3>
+<div class="dos a">
+<div>
+<ol class="pasos">
+  <li>Abrí el legajo del préstamo.</li>
+  <li>Tocá <kbd>Pagar cuota N</kbd> <n>1</n> (el botón nombra la cuota que corresponde pagar), o <kbd class="b">Pagar</kbd> en el renglón de la cuota.</li>
+  <li>En <var>¿Cuánto se pagó?</var> <n>1</n> el sistema propone el importe del cuadro. Corregilo si el banco debitó otro monto.</li>
+  <li>En <var>¿Cancela la cuota?</var> dejá <em>Sí, cuota completa</em>, o elegí <em>No, es un pago parcial</em>.</li>
+  <li>Completá la <var>Fecha de pago</var> <n>2</n> y <var>¿Cómo se pagó?</var> <n>3</n>.</li>
+  <li>Si tenés el número, anotalo en <var>Comprobante u operación</var>.</li>
+  <li>Tocá <kbd>Registrar pago</kbd> <n>4</n>.</li>
+</ol>
+<p>La cuota pasa a <span class="est ve">PAGADA</span>, baja el saldo de capital y el sistema genera solo el <strong>egreso</strong> correspondiente: no hay que cargarlo aparte.</p>
+</div>
+<fig src="04-pagar-cuota">Ventana para registrar el pago de una cuota.</fig>
+</div>
+<aside class="ojo"><p>Las cuotas se pagan en orden. Si intentás pagar una cuota posterior, el sistema avisa cuál corresponde primero y abre esa.</p></aside>
+
+<h3>Otras acciones del legajo</h3>
+<table>
+  <thead><tr><th style="width:27%">Botón</th><th>Cuándo usarlo</th></tr></thead>
+  <tbody>
+    <tr><td><kbd class="b">Adelantar capital</kbd></td><td>Se pagó capital por fuera de las cuotas. El sistema recalcula las cuotas que faltan.</td></tr>
+    <tr><td><kbd class="b">Actualizar saldo</kbd></td><td>Para poner al día lo que se debe con el dato del resumen o de la consulta al banco: cuotas pagadas a la fecha, saldo de capital adeudado y fecha del dato.</td></tr>
+    <tr><td><kbd class="b">Cambio de tasa</kbd></td><td>El banco cambió la tasa. Se indica la nueva TNA y desde qué cuota rige; las cuotas siguientes se recalculan.</td></tr>
+    <tr><td><kbd class="b">Cancelación total</kbd></td><td>Se canceló todo el préstamo antes de tiempo. Registra el pago y deja el préstamo como cancelado.</td></tr>
+    <tr><td><kbd class="b">Marcar refinanciado</kbd></td><td>El préstamo fue reemplazado por otro. Deja de contar como vigente.</td></tr>
+    <tr><td><kbd class="b">Anular el último pago</kbd> <n>2</n></td><td>Se registró un pago por error. Deshace el último pago y anula el egreso que había generado.</td></tr>
+    <tr><td><kbd class="b">Editar datos</kbd></td><td>Corrige los datos del préstamo en el formulario.</td></tr>
+    <tr><td><kbd class="b">Anular préstamo</kbd></td><td>El préstamo se cargó por error. Queda registrado con el motivo.</td></tr>
+  </tbody>
+</table>
+
+<h3>Cargar un préstamo</h3>
+<fig src="04-form-prestamo">Formulario «Cargar un préstamo» con un ejemplo.</fig>
+<ol class="pasos">
+  <li>En <samp>Finanzas › Deudas y financiamiento</samp>, bajá hasta <strong>Préstamos</strong> y desplegá <kbd class="b">Cargar un préstamo</kbd>.</li>
+  <li>Completá <var>Banco</var> <n>1</n>, <var>Unidad</var> y <var>Descripción</var> (para qué es el préstamo).</li>
+  <li>Cargá el <var>Capital</var> <n>2</n> y elegí el <var>Sistema</var> <n>3</n>: Francés (cuota fija), Alemán (amortización fija), Americano (se paga interés y el capital al final) o Bullet (todo al vencimiento).</li>
+  <li>Completá <var>Cantidad de cuotas</var> <n>4</n>, <var>TNA (%)</var> <n>5</n>, <var>Frecuencia</var> y <var>Primer vencimiento</var> <n>6</n>.</li>
+  <li>Si el dato viene del contrato o de un resumen, anotalo en <var>Fuente del dato</var> y adjuntá el documento.</li>
+  <li>Tocá <kbd>Guardar</kbd>.</li>
+</ol>
+<p>Con capital, sistema, cuotas, TNA y primer vencimiento, el sistema arma solo el cuadro de cuotas. Si falta alguno de esos datos, el préstamo queda cargado con su saldo y se completa después.</p>
+<aside class="tip"><p><strong>Préstamos que ya venían pagándose.</strong> No hace falta cargar los pagos anteriores uno por uno. Completá <var>Cuotas pagadas al corte</var>, <var>Saldo de capital al corte</var> y <var>Fecha del corte</var> con lo que informa el banco, y el sistema arranca desde ahí.</p></aside>
+<aside class="ej"><p>Compra de una camioneta para la Shell: <var>Banco</var> Banco Federal, <var>Capital</var> 48.000.000, <var>Sistema</var> Francés, <var>Cantidad de cuotas</var> 24, <var>TNA</var> 42 %, <var>Frecuencia</var> Mensual, con primer vencimiento a 30 días.</p></aside>
+<h3>Cargar o actualizar una línea</h3>
+<p>Los acuerdos en cuenta corriente, los valores negociados y la calificación para préstamos se cargan con el formulario <kbd class="b">Cargar o actualizar una línea</kbd>, en la parte <strong>Acuerdos, valores negociados y calificación</strong>: <var>Banco</var>, <var>Unidad</var>, <var>Línea</var>, <var>Autorizado</var>, <var>Utilizado</var> y <var>Fecha del dato</var>. El uso de la calificación para préstamos no se carga: el sistema lo calcula con el saldo de los préstamos vigentes de ese banco.</p>
+
+<h2>Planes de pago</h2>
+<p><samp>Finanzas › Planes de pago</samp> reúne los planes de ARCA y ARBA (que el sistema lee de la planilla de Drive) y los planes propios: financiaciones de proveedores y acuerdos de pago que se cargan acá.</p>
+<fig src="04-planes" class="w85">Calendario de planes de pago. Cada cuota aparece el día de su vencimiento, con el color de su estado.</fig>
+<h3>Consultar las cuotas</h3>
+<ol class="pasos">
+  <li>Mové el calendario con <kbd class="b">‹ Mes anterior</kbd>, <kbd class="b">Hoy</kbd> y <kbd class="b">Mes siguiente ›</kbd>.</li>
+  <li>Tocá un día o una cuota. Debajo del calendario se listan las cuotas de ese día.</li>
+  <li>El <strong>Resumen del mes</strong> muestra el total de cuotas del mes, lo pagado, los intereses pagados, lo pendiente y lo vencido sin pagar.</li>
+</ol>
+<h3>Crear un plan de pago</h3>
+<fig src="04-form-plan">Formulario «Crear un plan de pago o financiación» con un ejemplo.</fig>
+<ol class="pasos">
+  <li>Desplegá <kbd class="b">Crear un plan de pago o financiación</kbd>, en la parte <strong>Planes de pago propios</strong>.</li>
+  <li>Escribí el <var>Nombre del plan</var> <n>1</n> y elegí el <var>Tipo</var>: Plan ARCA, Plan ARBA, Financiación de proveedor, Acuerdo de pago u Otro.</li>
+  <li>Completá el <var>Acreedor</var> y la <var>Estación</var>.</li>
+  <li>Cargá el <var>Capital</var> <n>2</n> y los <var>Intereses totales</var> <n>3</n> del plan.</li>
+  <li>Indicá la <var>Cantidad de cuotas</var> <n>4</n>, el <var>Primer vencimiento</var> <n>5</n> y la <var>Frecuencia</var> (mensual, quincenal o semanal).</li>
+  <li>Tocá <kbd>Guardar</kbd> <n>6</n>.</li>
+</ol>
+<p>Al guardar, el sistema arma el calendario de cuotas repartiendo capital e intereses en partes iguales. Si la cuota tiene un valor fijo distinto, cargalo en <var>Importe de cuota ($, opcional)</var> y se usa ese.</p>
+<aside class="ej"><p>Acuerdo con Limpieza Integral Plata SA por servicios adeudados: <var>Capital</var> 3.600.000, <var>Intereses totales</var> 180.000, 6 cuotas mensuales. Quedan seis cuotas de 630.000.</p></aside>
+<aside class="ojo"><p>Los préstamos bancarios no se cargan acá: van en <samp>Finanzas › Deudas y financiamiento</samp>, que tiene el cuadro de cuotas con sistema de amortización y tasa.</p></aside>
+
+<h3>Registrar el pago de una cuota</h3>
+<p><strong>Desde el calendario</strong> (sirve para los planes propios y para los de ARCA y ARBA):</p>
+<ol class="pasos">
+  <li>Tocá la cuota o su día en el calendario.</li>
+  <li>En la lista de cuotas del día, tocá <kbd class="b">Registrar pago</kbd>.</li>
+  <li>Revisá la <var>Fecha de pago</var> y el <var>Importe de la cuota pagado</var>. Si pagás menos que la cuota, el sistema lo toma como pago parcial y muestra el saldo que queda.</li>
+  <li>En <strong>¿Se pagó con intereses?</strong> elegí <kbd class="b">Sí</kbd> o <kbd class="b">No</kbd>. Si elegís Sí, cargá los <var>Intereses</var>: se suman al valor de la cuota.</li>
+  <li>Elegí el <var>Medio</var> y, si lo tenés, el <var>N.º de operación</var>.</li>
+  <li>Tocá <kbd>Confirmar pago</kbd>.</li>
+</ol>
+<p>Si un pago se registró por error, el botón <kbd class="b">Volver a pendiente</kbd> de esa cuota lo deshace (pide confirmación).</p>
+<p><strong>Desde la ficha del plan</strong> (planes propios):</p>
+<fig src="04-planes-propios" class="w85">Lista de planes propios. El nombre del plan abre su ficha con las cuotas.</fig>
+<ol class="pasos">
+  <li>En <strong>Planes de pago propios</strong>, tocá el nombre del plan. Debajo de la lista se abre la ficha con todas sus cuotas.</li>
+  <li>En el renglón de la cuota, revisá el importe (el sistema propone el saldo) y tocá <kbd class="b">Registrar pago</kbd> <n>1</n>.</li>
+  <li>Para cambiar un vencimiento, elegí la fecha nueva en el renglón y tocá <kbd class="b">Reprogramar</kbd> <n>2</n>. La cuota conserva anotada la fecha anterior.</li>
+</ol>
+<fig src="04-plan-ficha">Ficha de un plan propio: cada cuota con su importe a pagar y su fecha para reprogramar.</fig>
+
+<h2>Cuentas corrientes</h2>
+<p><samp>Finanzas › Cuentas corrientes</samp> lleva lo que hay por cobrar y por pagar que <strong>no tiene factura cargada</strong>: saldos iniciales, remitos pendientes de facturar, deudas acordadas de palabra.</p>
+<fig src="04-ctas" class="w85">Cuentas por cobrar y por pagar.</fig>
+<p>Los cuatro indicadores de arriba muestran lo pendiente y lo vencido, por cobrar y por pagar. La tabla lista cada comprobante por fecha de vencimiento, con su situación.</p>
+<aside class="ojo"><p>Las facturas se cargan en <samp>Administración › Facturación</samp> y desde ahí se cobran o se pagan. Usá Cuentas corrientes solo para lo que no tiene factura. Si una cuenta repite una factura ya cargada, el sistema la marca y no la suma dos veces.</p></aside>
+<h3>Cargar un comprobante</h3>
+<fig src="04-form-cuenta">Formulario «Cargar un comprobante» de cuentas corrientes.</fig>
+<ol class="pasos">
+  <li>Desplegá <kbd class="b">Cargar un comprobante</kbd>.</li>
+  <li>En <var>Tipo</var> <n>1</n> elegí <em>Cobrar</em> (nos deben) o <em>Pagar</em> (debemos).</li>
+  <li>Escribí el <var>Cliente o proveedor</var> <n>2</n> y, en <var>Comprobante</var>, a qué corresponde (por ejemplo, los números de remito).</li>
+  <li>Completá la <var>Estación</var>, la <var>Fecha</var> y el <var>Vencimiento</var> <n>3</n>.</li>
+  <li>Cargá el <var>Subtotal (neto)</var> <n>4</n> y los impuestos si corresponden.</li>
+  <li>Tocá <kbd>Guardar</kbd>.</li>
+</ol>
+<h3>Marcar una cuenta como cobrada o pagada</h3>
+<ol class="pasos">
+  <li>Buscá el comprobante en la tabla.</li>
+  <li>Tocá <kbd class="b">Estado</kbd> en su renglón (o la etiqueta de color).</li>
+  <li>Elegí <kbd class="b">Saldado</kbd>. El sistema pide la fecha y el medio con que se cobró o se pagó.</li>
+  <li>Tocá <kbd class="b">Confirmar: Saldado</kbd>. La cuenta deja de figurar como pendiente y el cambio queda en su historial.</li>
+</ol>

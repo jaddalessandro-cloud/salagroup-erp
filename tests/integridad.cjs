@@ -62,6 +62,12 @@ const LOCAL = /127\.0\.0\.1|localhost/.test(SITIO);
     const pagoSinOC = pag.filter((q) => q.oc_id && !idsOC.has(q.oc_id)).map((q) => q.id);
     const chequeSinFactura = chq.filter((c) => c.factura_id && !idsFac.has(c.factura_id)).map((c) => c.id);
 
+    /* 3b · coherencia de resultados: el estado mensual de 2025 sale del balance, así que su resultado neto sobre ventas tiene que dar lo mismo */
+    const pl25 = D('pl_mensual').filter((x) => x.anio === 2025), bal = D('balance_kpis')[0];
+    const v25 = pl25.reduce((a, x) => a + n(x.ventas_netas), 0), neto25 = pl25.reduce((a, x) => a + n(x.resultado_neto), 0);
+    const pct = (x) => `${(x * 100).toFixed(1)} %`;
+    const neto2025 = bal && v25 && Math.abs(neto25 / v25 - n(bal.margen_neto)) > 0.002 ? [`estado mensual ${pct(neto25 / v25)} · balance ${pct(n(bal.margen_neto))}`] : [];
+
     /* 4 · estado del servidor */
     const token = await window.__sg.auth.currentUser.getIdToken();
     const proyecto = window.__sg.auth.app.options.projectId;
@@ -75,6 +81,7 @@ const LOCAL = /127\.0\.0\.1|localhost/.test(SITIO);
       noDeberia: { egresosPorFactura, facturaConEgresoYPago, pagosPorFactura, egresosPorCuota, pagoSinEgreso, egresoSinPago, idsConsolidado },
       revisar: { facturasRepetidas, egresosRepetidos, egresoYCheque, egresoYCaja, cuentaRepiteFactura, cuotaDePlanillaPagada, pagadaSinRegistro, chequeDeFacturaEnFlujo, prestamoFechas },
       rotos: { facturaSinOC, pagoSinOC, chequeSinFactura },
+      coherencia: { neto2025 },
       servidor: {
         respaldo: { horas: horas(respaldo.ultimo), registros: respaldo.registros, planillas: respaldo.planillas, origen: respaldo.origen, error: respaldo.error || null, http: respaldo.http || 200 },
         drive: { horas: horas(drive.ultima), archivos: drive.archivos, carpetas: drive.carpetas, error: drive.error || null, http: drive.http || 200 },
@@ -106,6 +113,8 @@ const LOCAL = /127\.0\.0\.1|localhost/.test(SITIO);
   linea('facturas pagadas sin egreso ni pago vinculado', r.revisar.pagadaSinRegistro);
   linea('facturas pagadas con cheque (el flujo cuenta el cheque y no su egreso)', r.revisar.chequeDeFacturaEnFlujo);
   linea('préstamos con primer vencimiento anterior al desembolso', r.revisar.prestamoFechas);
+  console.log('\nCoherencia de resultados:');
+  linea('resultado neto 2025 del estado mensual distinto del balance', r.coherencia.neto2025);
   console.log('\nVínculos rotos:');
   linea('facturas que apuntan a una orden de compra que no existe', r.rotos.facturaSinOC);
   linea('pagos que apuntan a una orden de compra que no existe', r.rotos.pagoSinOC);
@@ -113,7 +122,7 @@ const LOCAL = /127\.0\.0\.1|localhost/.test(SITIO);
   console.log('\nServidor:', JSON.stringify(r.servidor));
   console.log(errores.length ? `Errores en la página: ${[...new Set(errores)].slice(0, 5).join(' | ')}` : 'Sin errores en la página.');
   await b.close();
-  const graves = Object.values(r.noDeberia).filter((v) => v.length).length + Object.values(r.rotos).filter((v) => v.length).length;
+  const graves = [r.noDeberia, r.rotos, r.coherencia].reduce((a, g) => a + Object.values(g).filter((v) => v.length).length, 0);
   console.log(graves ? `\nINTEGRIDAD: ${graves} punto(s) para corregir` : '\nINTEGRIDAD OK');
   process.exit(graves ? 1 : 0);
 })().catch((e) => { console.error('FALLÓ:', e.message); process.exit(1); });

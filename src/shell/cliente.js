@@ -241,7 +241,7 @@ export function montarCliente(datos, role) {
     const notas = Array.isArray(t.notas) ? t.notas.slice().reverse() : [];
     secNotas.append(el('h3', null, `Notas y gestiones (${notas.length})`));
     const ul3 = el('ul', 'cf-lista');
-    notas.forEach((n) => { const li = el('li', 'cf-item cf-nota'); li.append(el('p', null, n.tipo && n.tipo !== 'Nota' ? `${n.tipo}: ${n.texto}` : n.texto), el('span', 'cf-item-s', `${fecha(n.fecha)} ${String(n.fecha || '').slice(11, 16)} · ${window.ERP.nombre(n.usuario) || ''}${n.recordar ? ` · recordar el ${fecha(n.recordar)}` : ''}`)); ul3.append(li); });
+    notas.forEach((n) => { const li = el('li', 'cf-item cf-nota'); li.append(el('p', null, n.tipo && n.tipo !== 'Nota' ? `${n.tipo}: ${n.texto}` : n.texto), el('span', 'cf-item-s', `${fecha(window.SP_FH(n.fecha))} ${window.SP_FH(n.fecha).slice(11, 16)} · ${window.ERP.nombre(n.usuario) || ''}${n.recordar ? ` · recordar el ${fecha(n.recordar)}` : ''}`)); ul3.append(li); });
     if (!notas.length) ul3.append(el('li', 'gs-vacio', 'Sin gestiones. Usá «Registrar gestión» para anotar llamadas, visitas, acuerdos o reclamos.'));
     secNotas.append(ul3);
 

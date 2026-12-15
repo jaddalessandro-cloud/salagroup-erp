@@ -16,6 +16,7 @@ El punto de partida está en [auditoria-inicial.md](auditoria-inicial.md); las p
 | 4 · Permisos | Nueve perfiles. Lo que cada uno lee y carga se aplica en la base y en el depósito de adjuntos, no solo en la pantalla ([permisos.md](permisos.md)) | Usuarios existentes |
 | 5 · Rendimiento | Un solo archivo de código, carga anticipada, índice de Drive e historial a demanda ([rendimiento.md](rendimiento.md)) | Resultados: todos los cálculos se compararon antes y después y dieron igual |
 | 6 · Pruebas integrales | Prueba automática de los 25 puntos; correcciones de los defectos que encontró (abajo) | Lo que no tenía defecto |
+| 7 · Manual de usuario | Manual en PDF con capturas del sistema definitivo ([manual/](manual/)); corrección del signo del impuesto de 2025 y de tres defectos de pantalla que aparecieron al tomar las capturas (abajo) | El resto del sistema |
 
 Cada etapa se publicó por separado, con sus pruebas, y se verificó en el sitio publicado en modo lectura.
 
@@ -35,6 +36,36 @@ movimiento se contaba dos veces o seguía contando después de anulado. Cada uno
 
 No se cambiaron: el cuadro de cuotas de los préstamos, la deuda por banco, la posición financiera (salvo los compromisos
 a 90 días por la cuota pagada), los resultados ni el consolidado de egresos.
+
+## Cambio de fórmula (etapa 7)
+
+Apareció al preparar los ejemplos del manual, comparando el estado de resultados mensual con el balance.
+
+| Cálculo | Antes | Ahora |
+|---|---|---|
+| Resultados de Shell · meses de 2025 · impuesto a las ganancias y resultado neto | Los meses de 2025 se arman prorrateando el balance. El impuesto, que en el balance figura como gasto (en negativo), se tomaba con el signo cambiado: se **sumaba** al resultado. El resultado neto de 2025 quedaba por encima del que informa el balance | El impuesto se toma con el signo del balance, igual que el resultado financiero: se resta. El resultado neto de 2025 sobre ventas da lo mismo que el margen neto del balance |
+
+No cambia nada de 2026 (ahí el impuesto se calcula sobre el resultado del mes y ya se restaba), ni el EBITDA, ni el
+resultado antes de impuestos. Cambian el renglón «Impuesto a las Ganancias» y los dos renglones de resultado neto cuando
+el período elegido incluye meses de 2025. `tests/integridad.cjs` compara ahora los dos resultados y avisa si difieren.
+
+## Otras correcciones de la etapa 7
+
+Aparecieron al tomar las capturas del manual. Ninguna cambia datos ni cálculos.
+
+- **Menú «Estado» fuera de lugar.** Al tocar el botón «Estado» de un renglón, la lista de estados se abría corrida hacia
+  la derecha y, si la página estaba desplazada, podía quedar fuera de la pantalla. La causa era la animación de entrada
+  de cada sección, que dejaba la sección marcada como «transformada» y hacía que las listas flotantes se ubicaran respecto
+  de la sección y no de la pantalla. La animación ahora no deja rastro al terminar (`src/shell/rediseno.css`).
+- **Hora de los registros tres horas adelantada.** La ficha de un registro («Cargado el…», «Historial de cambios») y las
+  notas de la ficha del cliente mostraban la hora del servidor (UTC): un registro cargado a las 21:30 figuraba a las 00:30
+  del día siguiente. Ahora muestran la hora local del equipo, con el formato dd/mm/aaaa hh:mm (`SP_FH` en
+  `src/erp/calc.js`, usado en `erp.js`, `erp2.js` y `src/shell/cliente.js`). Lo guardado no cambia: solo cómo se muestra.
+- **Ficha de un registro más legible.** Los rótulos internos (por ejemplo `forma_pago`, `creado_por`) se muestran con su
+  nombre («Medio de pago», «Cargado por»), los importes con formato de moneda y las personas con su nombre.
+- **Ficha de un préstamo.** Los indicadores de arriba se acomodan en una grilla y no se parten en dos renglones.
+- **Texto desactualizado.** La nota de Cumpleaños indicaba una ruta de menú que ya no existe; ahora dice
+  «Configuración › Usuarios y sistema, en Configuración de avisos».
 
 ## Otras correcciones de la etapa 6
 
@@ -89,3 +120,4 @@ reemplazaron por el circuito del ERP.
 | 4 | `functions/lib/permisos.js`, `firestore.rules`, `storage.rules`, `src/shell/permisos.js`, `tools/permisos-reglas.mjs` |
 | 5 | `tools/build.mjs`, `src/shell/datos.js`, `src/shell/main.js` |
 | 6 | `src/erp/calc.js`, `src/erp/erp2.js`, `src/erp/erp4.js`, `src/shell/control.js`, `src/shell/vinculos.js`, `tests/integral*.cjs`, `tests/integridad.cjs` |
+| 7 | `src/erp/calc.js` (signo del impuesto 2025, hora local), `src/erp/erp.js`, `src/erp/erp2.js`, `src/shell/cliente.js`, `src/shell/rediseno.css`, `src/erp/app.css`, `src/erp/index.html`, `tests/integridad.cjs`, `tools/manual/` (datos de ejemplo, capturas y armado del PDF), `docs/manual/` |

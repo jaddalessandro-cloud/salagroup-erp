@@ -90,11 +90,12 @@ dash.calc('pl_mensual', {
     r.ebitda = r.margen_bruto - r.gastos_operativos;
     r.ebit = r.ebitda - r.amortizaciones;
     r.rai = r.ebit - r.bancarios + r.resultado_financiero;
-    r.ganancias = y === 2025 ? -r.ganancias_fijo : -Math.max(r.rai, 0) * S.tasa_ganancias;
+    // 2025: el impuesto viene del balance con su signo (un gasto, en negativo), igual que el resultado financiero
+    r.ganancias = y === 2025 ? r.ganancias_fijo : -Math.max(r.rai, 0) * S.tasa_ganancias;
     // versión sin gastos bancarios (Ganancias recalculado; 2025 usa el impuesto del balance)
     r.fin_con_banc = r.resultado_financiero - r.bancarios;
     r.rai_sin_banc = r.ebit + r.resultado_financiero;
-    r.ganancias_sin_banc = y === 2025 ? -r.ganancias_fijo : -Math.max(r.rai_sin_banc, 0) * S.tasa_ganancias;
+    r.ganancias_sin_banc = y === 2025 ? r.ganancias_fijo : -Math.max(r.rai_sin_banc, 0) * S.tasa_ganancias;
     r.neto_sin_banc = r.rai_sin_banc + r.ganancias_sin_banc;
     delete r.ganancias_fijo;
     r.resultado_neto = r.rai + r.ganancias;
@@ -448,6 +449,16 @@ dash.calc('diario', {
 
 
 /* ---------- registros cargados en el tablero ---------- */
+/* Fecha y hora de un registro en la hora local de quien mira: los registros se guardan en hora universal y,
+   mostrados tal cual, quedaban tres horas adelantados (después de las 21 hs. figuraban con fecha del día siguiente).
+   Devuelve «AAAA-MM-DD HH:MM»; lo que no trae hora se devuelve como está. */
+window.SP_FH = (iso) => {
+  const s = String(iso || '');
+  if (!/^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}/.test(s)) return s.slice(0, 16).replace('T', ' ');
+  const d = new Date(s); if (isNaN(d)) return s.slice(0, 16).replace('T', ' ');
+  const p = (n) => String(n).padStart(2, '0');
+  return `${d.getFullYear()}-${p(d.getMonth() + 1)}-${p(d.getDate())} ${p(d.getHours())}:${p(d.getMinutes())}`;
+};
 window.SP_HOY = () => { const d = new Date(); return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`; };
 /**
  * Una cuenta corriente que repite una factura cargada no se suma dos veces (la factura es el documento de cobrar y pagar).

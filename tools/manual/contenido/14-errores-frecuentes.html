@@ -1,0 +1,81 @@
+<h1>Errores frecuentes</h1>
+<p class="baj">Cómo darse cuenta de que algo salió mal, cómo evitar los duplicados, cómo corregir un dato, qué hacer si no podés entrar y cómo pedir ayuda.</p>
+
+<h2>Cómo identificar un error</h2>
+<p>El sistema avisa en el momento. Conviene leer el mensaje completo antes de volver a intentar.</p>
+<table>
+  <thead><tr><th style="width:42%">Lo que ves</th><th>Qué significa y qué hacer</th></tr></thead>
+  <tbody>
+    <tr><td>Un campo queda marcado y el formulario no se guarda</td><td>Falta un dato obligatorio o tiene un formato inválido. Completalo y volvé a tocar <kbd>Guardar</kbd>.</td></tr>
+    <tr><td>«Guardado.»</td><td>Todo bien: el registro quedó cargado.</td></tr>
+    <tr><td>«Guardado, pero sin el adjunto: …»</td><td>El registro se guardó pero el archivo no subió. Editá el registro y adjuntalo de nuevo; no vuelvas a cargar el registro.</td></tr>
+    <tr><td>«No se guardó: sin conexión con el servidor.»</td><td>Se cortó internet. Revisá la conexión y tocá <kbd>Guardar</kbd> otra vez; los datos siguen en el formulario.</td></tr>
+    <tr><td>«No se guardó: tu perfil no tiene permiso…»</td><td>Tu perfil no puede cargar en esa área. Si te cambiaron el perfil hace poco, cerrá sesión y volvé a ingresar.</td></tr>
+    <tr><td>Un cuadro dice «Sin datos»</td><td>No hay registros para la unidad y el período elegidos. Revisá los botones de unidad y la barra de fechas.</td></tr>
+    <tr><td>Un importe no coincide con lo que esperabas</td><td>Casi siempre es la unidad o el período. Después, revisá si falta cargar algo o si hay un duplicado.</td></tr>
+  </tbody>
+</table>
+<aside class="tip"><p>Si una pantalla quedó rara o no responde, recargá la página (<kbd class="t">F5</kbd>). No se pierde nada de lo guardado.</p></aside>
+
+<h2>Cómo evitar duplicaciones</h2>
+<p>El error más común es cargar lo mismo dos veces por dos caminos. El sistema está armado para que cada operación se cargue <strong>una sola vez</strong> y el resto se genere solo.</p>
+<table>
+  <thead><tr><th style="width:36%">Si vas a…</th><th style="width:32%">Hacelo así</th><th>No cargues además…</th></tr></thead>
+  <tbody>
+    <tr><td>Pagar una factura cargada</td><td>Botón <kbd class="v">Pagar</kbd> de la factura</td><td>Un egreso ni un cheque: se crean solos.</td></tr>
+    <tr><td>Pagar una orden de compra</td><td><samp>Compras y pagos › Pago a proveedores</samp></td><td>Un egreso: el pago ya cuenta como egreso.</td></tr>
+    <tr><td>Pagar la cuota de un préstamo</td><td>Botón <kbd>Pagar cuota</kbd> del legajo</td><td>Un egreso: se genera solo.</td></tr>
+    <tr><td>Cobrar con cheque</td><td>Botón <kbd class="v">Cobrar</kbd>, medio «Cheque»</td><td>El cheque recibido: queda cargado.</td></tr>
+    <tr><td>Cargar una factura que también está en Cuentas corrientes</td><td>Cargala una vez, en Facturación</td><td>La misma deuda en Cuentas corrientes.</td></tr>
+  </tbody>
+</table>
+<ul>
+  <li><strong>Buscá antes de cargar.</strong> Escribí el número de comprobante o el nombre en <var>Buscar</var>.</li>
+  <li><strong>Usá siempre el mismo nombre.</strong> Elegí al proveedor o al cliente de la lista en lugar de escribirlo de otra forma.</li>
+  <li><strong>No toques <kbd>Guardar</kbd> dos veces.</strong> Esperá el aviso «Guardado».</li>
+  <li><strong>Mirá el Control de datos.</strong> En <samp>Configuración</samp>, lista facturas, clientes y proveedores repetidos (capítulo 12).</li>
+</ul>
+
+<h2>Cómo corregir información</h2>
+<table>
+  <thead><tr><th style="width:36%">Situación</th><th>Cómo se corrige</th></tr></thead>
+  <tbody>
+    <tr><td>Un dato mal cargado (importe, fecha, nombre)</td><td>Tocá el lápiz <strong>Editar</strong> del renglón, corregí y tocá <kbd>Guardar cambios</kbd>. El valor anterior queda en el historial.</td></tr>
+    <tr><td>Un comprobante cargado por error o repetido</td><td>Tocá <strong>Anular</strong> y escribí el motivo. El registro queda visible como anulado y deja de contar en los totales.</td></tr>
+    <tr><td>Un estado mal puesto</td><td>Botón <kbd class="b">Estado</kbd> y elegí el correcto.</td></tr>
+    <tr><td>Un pago de cuota de préstamo mal registrado</td><td>En el legajo, <kbd class="b">Anular el último pago</kbd>. También anula su egreso.</td></tr>
+    <tr><td>Una cuota de plan marcada como paga por error</td><td>En la cuota, <kbd class="b">Volver a pendiente</kbd>.</td></tr>
+    <tr><td>Un saldo bancario mal cargado</td><td>Cargá de nuevo el saldo correcto con la misma fecha, o editá el registro.</td></tr>
+    <tr><td>Un registro borrado por error</td><td>Avisale al Administrador: puede recuperarlo desde la auditoría del servidor.</td></tr>
+  </tbody>
+</table>
+<aside class="ojo"><p><strong>Anular, no borrar.</strong> Facturas, cheques, pagos, egresos, cuentas corrientes, órdenes de compra y movimientos de caja se anulan, con motivo. Solo el Administrador puede borrarlos. Así queda siempre el rastro de lo que pasó.</p></aside>
+<p>Si el error ya afectó un período cerrado o un informe que se presentó, no lo corrijas en silencio: avisale a tu responsable antes de modificar.</p>
+
+<h2>Problemas de acceso</h2>
+<fig src="14-clave-mal" class="w50">Mensaje de error en la pantalla de ingreso.</fig>
+<table>
+  <thead><tr><th style="width:44%">Mensaje o situación</th><th>Qué hacer</th></tr></thead>
+  <tbody>
+    <tr><td>«Usuario o contraseña incorrectos.» <n>1</n></td><td>Revisá que el usuario esté bien escrito y que no esté activado el bloqueo de mayúsculas. Usá el ojo del campo para ver lo que escribís.</td></tr>
+    <tr><td>«Demasiados intentos seguidos. Esperá unos minutos y volvé a probar.»</td><td>Esperá unos minutos sin intentar. Si no recordás la contraseña, pedile una provisoria al Administrador.</td></tr>
+    <tr><td>«Este usuario está desactivado. Consultá con un Administrador.»</td><td>Tu acceso fue dado de baja. Solo un Administrador puede reactivarlo.</td></tr>
+    <tr><td>Olvidaste la contraseña</td><td>Pedile al Administrador una contraseña provisoria (capítulo 2). No hay recuperación por correo.</td></tr>
+    <tr><td>«La sesión se cerró después de 30 minutos sin actividad.»</td><td>Es normal: volvé a ingresar. Lo guardado no se pierde; lo que estaba a medio cargar, sí.</td></tr>
+    <tr><td>No ves un menú o una sección que antes veías</td><td>Te cambiaron el perfil, o esa sección combina áreas que tu perfil no ve completas. Consultá con el Administrador.</td></tr>
+    <tr><td>La página no carga</td><td>Probá la conexión abriendo otro sitio. Recargá con <kbd class="t">F5</kbd>. Probá en otro navegador (Chrome o Edge actualizados).</td></tr>
+  </tbody>
+</table>
+
+<h2>Cómo solicitar asistencia</h2>
+<p>La primera persona a quien acudir es el <strong>Administrador del sistema</strong> de la empresa. Si el problema es del sistema y no de un dato o de un permiso, el Administrador lo eleva a quien da soporte.</p>
+<p>Para que te puedan ayudar rápido, mandá estos datos:</p>
+<ol class="pasos">
+  <li><strong>Tu usuario</strong> (nunca tu contraseña).</li>
+  <li><strong>Dónde estabas:</strong> el menú y la sección, por ejemplo <samp>Tesorería › Cheques</samp>.</li>
+  <li><strong>Qué quisiste hacer</strong> y qué pasó en cambio.</li>
+  <li><strong>El mensaje exacto</strong> que apareció, copiado o en una captura de pantalla.</li>
+  <li><strong>El código del registro</strong>, si el problema es con uno en particular (por ejemplo, FAC-… o CHQ-…).</li>
+  <li><strong>El día y la hora</strong> aproximados.</li>
+</ol>
+<aside class="no"><p>Nadie del soporte ni de la empresa te va a pedir tu contraseña. No la mandes por correo, por mensaje ni por teléfono.</p></aside>

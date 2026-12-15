@@ -1,0 +1,93 @@
+<h1>Introducción</h1>
+<p class="baj">Qué es el ERP Sala Group, qué áreas cubre, cómo está organizado y qué significan las palabras que vas a encontrar en las pantallas.</p>
+
+<h2>Para qué sirve el sistema</h2>
+<p>El ERP Sala Group es el sistema de información y gestión del grupo. Reúne en un solo lugar lo que antes estaba repartido entre planillas, carpetas y dos sistemas distintos: los resultados de cada estación, la deuda con los bancos, los cheques, la caja, las facturas, los proveedores, los clientes, el personal, la flota, los proyectos y la documentación de Google Drive.</p>
+<p>Se usa desde el navegador, en la computadora o en el celular, entrando a <strong>erp-sala-group.web.app</strong> con un usuario y una contraseña personales. No hay que instalar nada.</p>
+<div class="en">
+  <div><b>Ver</b>Tableros con los números de cada área: resultados, deuda, posición de caja y bancos, ventas, costo laboral.</div>
+  <div><b>Cargar</b>Formularios para registrar egresos, facturas, cheques, pagos, cobros, movimientos de caja, saldos y legajos.</div>
+  <div><b>Controlar</b>Avisos de vencimientos, calendario financiero, conciliación bancaria, historial de cambios y respaldos diarios.</div>
+</div>
+<p>Cada persona ve y carga solo lo que corresponde a su perfil. Los permisos se controlan en el servidor y en la base de datos, no solamente en la pantalla: lo que tu perfil no puede ver directamente no llega a tu navegador.</p>
+
+<h2>Las áreas del sistema</h2>
+<p>El menú de la izquierda agrupa las secciones por área. Cada área tiene un <strong>tablero</strong> con los indicadores principales y, debajo, las secciones donde se consulta y se carga el detalle.</p>
+<table>
+  <thead><tr><th style="width:27%">Área del menú</th><th>Qué encontrás</th><th style="width:15%">Capítulo</th></tr></thead>
+  <tbody>
+    <tr><td><strong>Dashboard</strong></td><td>El resumen del día: lo atrasado, la plata que entra y sale en los próximos 14 días y los resultados del período.</td><td><a href="#c3">3</a></td></tr>
+    <tr><td><strong>Finanzas</strong></td><td>Resultados y balance, egresos, deudas y financiamiento, planes de pago y cuentas corrientes.</td><td><a href="#c4">4</a></td></tr>
+    <tr><td><strong>Tesorería</strong></td><td>Posición financiera y flujo de fondos, calendario financiero, cheques, caja, bancos y conciliación.</td><td><a href="#c5">5</a></td></tr>
+    <tr><td><strong>Administración</strong></td><td>Vencimientos, proveedores, facturación, contratos y seguros, societario y trámites, compras y pagos.</td><td><a href="#c6">6</a></td></tr>
+    <tr><td><strong>Operativo</strong></td><td>Cantidades vendidas por día, volúmenes, órdenes de trabajo y flota.</td><td><a href="#c7">7</a> y <a href="#c10">10</a></td></tr>
+    <tr><td><strong>Comercial</strong></td><td>Clientes, oportunidades, ventas, precios y costos, tienda y comparación de estaciones.</td><td><a href="#c8">8</a></td></tr>
+    <tr><td><strong>Recursos humanos</strong></td><td>Costo laboral, legajos del personal y cumpleaños.</td><td><a href="#c9">9</a></td></tr>
+    <tr><td><strong>Proyectos</strong></td><td>Proyectos de inversión y el análisis de retorno de la remodelación de la Shell.</td><td><a href="#c10">10</a></td></tr>
+    <tr><td><strong>Documentación</strong></td><td>La carpeta ESTACIONES de Google Drive, las fuentes de cada número y la metodología de cálculo.</td><td><a href="#c11">11</a></td></tr>
+    <tr><td><strong>Configuración</strong></td><td>Usuarios y permisos, avisos, respaldos, control de datos, notificaciones e historial de operaciones.</td><td><a href="#c12">12</a></td></tr>
+  </tbody>
+</table>
+
+<h2>Cómo está organizado</h2>
+<h3>Empresas y estaciones</h3>
+<p>El sistema trabaja con las tres empresas del grupo y sus estaciones. Arriba de cada pantalla hay una fila de botones para elegir cuál mirar:</p>
+<table>
+  <thead><tr><th style="width:24%">Botón</th><th>Qué muestra</th></tr></thead>
+  <tbody>
+    <tr><td><strong>Grupo</strong></td><td>Todo junto: la suma de las tres empresas.</td></tr>
+    <tr><td><strong>Shell · Magdalena</strong></td><td>La estación Shell, de DSB Asociados.</td></tr>
+    <tr><td><strong>YPF · Magdalena</strong></td><td>La estación YPF, de Combustibles Magdalena.</td></tr>
+    <tr><td><strong>Alvemem</strong></td><td>La empresa Alvemem completa (Tolosa más Olmos).</td></tr>
+    <tr><td><strong>Tolosa</strong> y <strong>Olmos</strong></td><td>Cada una de las dos estaciones de Alvemem por separado.</td></tr>
+  </tbody>
+</table>
+<p>Algunos datos existen solo a nivel de empresa (por ejemplo, los cheques y los planes de pago de Alvemem). En esas secciones, al elegir Tolosa u Olmos se muestra Alvemem, y la pantalla lo avisa.</p>
+
+<h3>De dónde salen los datos</h3>
+<div class="en">
+  <div><b>Lo que se carga en el sistema</b>Egresos, facturas, cheques, pagos, caja, saldos, clientes, proveedores, legajos y el resto de los registros que se cargan con los formularios.</div>
+  <div><b>Planillas vinculadas</b>Planillas de Google Drive que el sistema lee solo cada dos horas: planes de pago, situación bancaria y cheques emitidos.</div>
+  <div><b>Carpeta ESTACIONES</b>Los documentos de Google Drive se consultan desde el sistema. Siempre en modo lectura: el sistema nunca mueve, modifica ni borra nada en Drive.</div>
+</div>
+<p>En cada tablero hay una nota que dice de dónde sale la cifra y hasta qué fecha hay datos. En <samp>Documentación › Fuentes de datos</samp> está el detalle completo.</p>
+
+<h2>Conceptos que vas a encontrar</h2>
+<table>
+  <thead><tr><th style="width:25%">Palabra</th><th>Qué significa en el sistema</th></tr></thead>
+  <tbody>
+    <tr><td><strong>Tablero</strong></td><td>Pantalla de resumen de un área, con indicadores y gráficos. No se carga nada ahí: sirve para mirar.</td></tr>
+    <tr><td><strong>Sección</strong></td><td>Cada renglón del menú. Dentro puede tener varias partes, que se eligen con solapas.</td></tr>
+    <tr><td><strong>Registro</strong></td><td>Cada cosa cargada: una factura, un cheque, un egreso, un proveedor. Tiene un código propio.</td></tr>
+    <tr><td><strong>Ficha</strong></td><td>El detalle completo de un registro, con el historial de sus cambios. Se abre tocando su código.</td></tr>
+    <tr><td><strong>Estado</strong></td><td>La situación de un registro: pendiente, pagado, vencido, anulado. Se ve como una etiqueta de color.</td></tr>
+    <tr><td><strong>Período</strong></td><td>El rango de fechas elegido en la barra de fechas. Los tableros de resultados calculan sobre ese rango.</td></tr>
+    <tr><td><strong>Anular</strong></td><td>Dejar sin efecto un registro sin borrarlo. Queda guardado con el motivo y deja de sumar. Es lo correcto cuando algo se cargó mal.</td></tr>
+    <tr><td><strong>Perfil</strong></td><td>El conjunto de permisos de una persona: qué áreas ve y en cuáles puede cargar.</td></tr>
+    <tr><td><strong>Aviso</strong></td><td>Notificación que el sistema genera solo cuando algo vence o está atrasado. Se ven en la campana.</td></tr>
+    <tr><td><strong>P&amp;L</strong></td><td>Estado de resultados: ventas, costos y gastos del período, y el resultado que dejan.</td></tr>
+    <tr><td><strong>EBITDA</strong></td><td>Resultado operativo antes de intereses, impuestos, depreciaciones y amortizaciones. Mide lo que deja la operación.</td></tr>
+    <tr><td><strong>Posición financiera</strong></td><td>Con cuánta plata se cuenta hoy (caja más bancos) y qué hay por cobrar y por pagar.</td></tr>
+    <tr><td><strong>Flujo de fondos</strong></td><td>La proyección de entradas y salidas de plata, día por día, semana por semana o mes por mes.</td></tr>
+    <tr><td><strong>Conciliación</strong></td><td>La comparación entre los movimientos del extracto del banco y lo que está cargado en el sistema.</td></tr>
+    <tr><td><strong>Legajo del préstamo</strong></td><td>La ficha de un préstamo con su cuadro de cuotas, los pagos y los cambios de tasa.</td></tr>
+  </tbody>
+</table>
+
+<h2>Cómo leer este manual</h2>
+<p>Las instrucciones nombran cada cosa tal como aparece en la pantalla. Para que sea fácil reconocerlas, se escriben siempre de la misma forma:</p>
+<table>
+  <thead><tr><th style="width:30%">Así se ve en el manual</th><th>Qué es</th></tr></thead>
+  <tbody>
+    <tr><td><kbd>Guardar</kbd></td><td>Un botón que hay que tocar.</td></tr>
+    <tr><td><var>Fecha de pago</var></td><td>Un campo de un formulario, o un dato que hay que completar.</td></tr>
+    <tr><td><samp>Finanzas › Egresos</samp></td><td>El camino en el menú: primero el área, después la sección.</td></tr>
+    <tr><td><n>1</n> <n>2</n> <n>3</n></td><td>Los números marcados en rosa sobre las capturas de pantalla. El texto los cita para señalar dónde tocar.</td></tr>
+    <tr><td><span class="est ve">PAGADO</span> <span class="est ro">VENCIDO</span></td><td>La etiqueta de estado de un registro, con el mismo color que en la pantalla.</td></tr>
+    <tr><td><kbd class="t">Ctrl</kbd> <kbd class="t">K</kbd></td><td>Teclas del teclado.</td></tr>
+  </tbody>
+</table>
+<aside class="perfil"><p>Los recuadros violetas explican lo que cambia según tu perfil: qué secciones ves y en cuáles podés cargar. Si una sección de este manual no aparece en tu menú, es porque tu perfil no la incluye.</p></aside>
+<aside class="ej"><p>Los recuadros grises traen ejemplos concretos, con datos inventados, para que puedas seguir el paso a paso completo.</p></aside>
+<aside class="ojo"><p>Los recuadros amarillos marcan lo que conviene no pasar por alto.</p></aside>
+<p class="nota">Las capturas de este manual se tomaron del sistema definitivo cargado con datos de ejemplo. Los nombres de clientes, proveedores, personas, bancos e importes que aparecen son inventados; las pantallas, los botones y los pasos son los reales.</p>

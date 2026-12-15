@@ -815,7 +815,10 @@ dash.draw('ficha', (div) => {
   const cerrar = e2('button', 'gs-act', 'Cerrar ficha'); cerrar.type = 'button'; cerrar.onclick = () => { E2.ficha = null; dash.draw('ficha'); };
   const cab = e2('div', 'gs-ficha-cab'); cab.append(e2('h3', null, `${window.ERP_ETIQ[ds] || ds} · ${id}`), cerrar);
   const dl = e2('dl', 'gs-ficha-dl');
-  Object.entries(fila).filter(([k, v]) => !['id', 'cuotas', 'adjuntos'].includes(k) && v !== '' && v != null && typeof v !== 'object').forEach(([k, v]) => { dl.append(e2('dt', null, k.replace(/_/g, ' ')), e2('dd', null, /^\d{4}-\d{2}-\d{2}/.test(String(v)) ? (String(v).length > 10 ? `${f2(String(v).slice(0, 10))} ${String(v).slice(11, 16)}` : f2(String(v))) : typeof v === 'number' && /importe|monto|total|saldo|capital|precio|remuner|costo|presupuesto|inversion/.test(k) ? window.SP.$(v) : String(v))); });
+  // nombres de campo legibles; quién cargó o modificó se muestra por nombre, no por su identificador interno
+  const ROT = { numero: 'Número', estacion: 'Estación', categoria: 'Categoría', tercero: 'Cliente o proveedor', tercero_id: 'Código del cliente o proveedor', neto: 'Subtotal (neto)', iva: 'IVA', iibb: 'IIBB', impuestos: 'Total impuestos', fecha_pago: 'Fecha de pago', medio_pago: 'Medio de pago', creado: 'Cargado el', creado_por: 'Cargado por', modificado: 'Última modificación', modificado_por: 'Modificado por', anulado_por: 'Anulado por', razon_social: 'Razón social', telefono: 'Teléfono', email: 'Correo', descripcion: 'Descripción', operacion: 'Nº de operación', fecha_emision: 'Fecha de emisión', fecha_debito: 'Fecha de débito', cuit: 'CUIT', tna: 'TNA (%)', cuotas_n: 'Cantidad de cuotas' };
+  const esPlata = /importe|monto|total|saldo|capital|precio|remuner|costo|presupuesto|inversion|^neto$|^iva$|^iibb$|^impuestos$|ejecutado|autorizado|utilizado|^prima$|beneficio/;
+  Object.entries(fila).filter(([k, v]) => !['id', 'cuotas', 'adjuntos'].includes(k) && v !== '' && v != null && typeof v !== 'object').forEach(([k, v]) => { dl.append(e2('dt', null, ROT[k] || (k.charAt(0).toUpperCase() + k.slice(1)).replace(/_/g, ' ')), e2('dd', null, /_por$/.test(k) ? E2.nombre(v) : /^\d{4}-\d{2}-\d{2}/.test(String(v)) ? (String(v).length > 10 ? `${f2(window.SP_FH(v).slice(0, 10))} ${window.SP_FH(v).slice(11, 16)}` : f2(String(v))) : (typeof v === 'number' || /^\d+(\.\d+)?$/.test(String(v))) && esPlata.test(k) ? window.SP.$(Number(v)) : String(v))); });
   const adj = e2('div');
   (Array.isArray(fila.adjuntos) ? fila.adjuntos : []).forEach((a) => { if (a && typeof a.url === 'string' && /^(\/_blob\/|\/adjunto\/)/.test(a.url)) { const l = e2('a', 'gs-adj', a.nombre); l.href = a.url; l.target = '_blank'; adj.appendChild(l); } });
   const nombre = String(fila.razon_social || fila.proveedor || fila.tercero || fila.cliente || fila.beneficiario || '').toLowerCase().trim();
@@ -826,7 +829,7 @@ dash.draw('ficha', (div) => {
     if (!rel.children.length) rel.appendChild(e2('li', 'gs-vacio', 'Sin operaciones relacionadas con este nombre.'));
   }
   const hist = e2('ul', 'gs-dia-lista');
-  rows2('historial').filter((h) => h.registro === id).sort((a, b) => String(b.fecha).localeCompare(String(a.fecha))).slice(0, 20).forEach((h) => hist.appendChild(e2('li', 'gs-dia-item', `${String(h.fecha).slice(0, 16).replace('T', ' ')} · ${E2.nombre(h.usuario)} · ${h.accion} · ${h.detalle}`)));
+  rows2('historial').filter((h) => h.registro === id).sort((a, b) => String(b.fecha).localeCompare(String(a.fecha))).slice(0, 20).forEach((h) => hist.appendChild(e2('li', 'gs-dia-item', `${f2(window.SP_FH(h.fecha).slice(0, 10))} ${window.SP_FH(h.fecha).slice(11, 16)} · ${E2.nombre(h.usuario)} · ${h.accion} · ${h.detalle}`)));
   if (!hist.children.length) hist.appendChild(e2('li', 'gs-vacio', 'Sin movimientos en el historial.'));
   card.append(cab, dl, adj);
   if (rel.children.length) card.append(e2('h4', null, 'Historial de operaciones relacionadas'), rel);

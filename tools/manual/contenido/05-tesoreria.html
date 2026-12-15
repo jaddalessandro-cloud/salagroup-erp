@@ -1,0 +1,201 @@
+<h1>Tesorería</h1>
+<p class="baj">Con cuánta plata se cuenta hoy y cuánta va a haber: posición financiera, flujo de fondos, calendario de vencimientos, cheques, caja, bancos y conciliaciones.</p>
+
+<aside class="perfil">
+<p><strong>Quién ve y quién carga en Tesorería</strong></p>
+<ul>
+  <li><strong>Caja y bancos</strong> (movimientos de caja, saldos, extractos y conciliación): cargan Administrador, Gerencia y Tesorería. Consulta, Administración y Finanzas solo los ven.</li>
+  <li><strong>Cheques:</strong> cargan Administrador, Gerencia, Administración, Finanzas y Tesorería. Consulta solo los ve.</li>
+  <li><strong>Posición y flujo</strong> combina caja, bancos, cheques, deudas, pagos y cobros: se muestra a quienes pueden ver todas esas áreas.</li>
+</ul>
+</aside>
+
+<h2>Tablero de Tesorería</h2>
+<fig src="05-tablero" class="w85">Tablero de Tesorería.</fig>
+<table>
+  <thead><tr><th style="width:36%">Indicador</th><th>Qué significa</th></tr></thead>
+  <tbody>
+    <tr><td><strong>Saldos bancarios</strong></td><td>La suma del último saldo cargado de cada cuenta, y cuántas cuentas hay.</td></tr>
+    <tr><td><strong>Caja disponible</strong></td><td>El efectivo en las cajas de las estaciones.</td></tr>
+    <tr><td><strong>Disponibilidad neta</strong></td><td>Caja + bancos + cheques en cartera + cobros pendientes − cheques emitidos − pagos pendientes.</td></tr>
+    <tr><td><strong>Cheques pendientes de débito</strong></td><td>Los cheques emitidos que todavía no pasaron por el banco. Avisa cuántos vencieron sin que se confirme el débito.</td></tr>
+    <tr><td><strong>Movimientos de extracto sin conciliar</strong></td><td>Los renglones de los extractos importados que todavía no tienen su registro en el sistema.</td></tr>
+  </tbody>
+</table>
+<p>Cada indicador es un botón: al tocarlo se abre la sección con el detalle.</p>
+
+<h2>Posición financiera</h2>
+<p><samp>Tesorería › Posición y flujo</samp> tiene dos partes. La primera, <strong>Posición financiera</strong>, es la foto de hoy.</p>
+<fig src="05-posicion" class="w85">Posición financiera.</fig>
+<table>
+  <thead><tr><th style="width:36%">Cuadro</th><th>De dónde sale</th></tr></thead>
+  <tbody>
+    <tr><td><strong>Efectivo disponible</strong></td><td>Los saldos de caja, según los movimientos cargados en <samp>Tesorería › Caja</samp>.</td></tr>
+    <tr><td><strong>Saldos bancarios</strong></td><td>El saldo más reciente de cada cuenta, cargado en <samp>Bancos y conciliación</samp>.</td></tr>
+    <tr><td><strong>Cheques en cartera</strong></td><td>Cheques recibidos que todavía no se acreditaron.</td></tr>
+    <tr><td><strong>Cheques emitidos pendientes</strong></td><td>Cheques emitidos y entregados que todavía no se debitaron.</td></tr>
+    <tr><td><strong>Deudas financieras</strong></td><td>Préstamos y descubiertos, de <samp>Finanzas › Deudas y financiamiento</samp>.</td></tr>
+    <tr><td><strong>Pagos pendientes</strong></td><td>Cuentas por pagar, egresos pendientes y facturas recibidas sin pagar.</td></tr>
+    <tr><td><strong>Cobros pendientes</strong></td><td>Cuentas por cobrar y facturas emitidas sin cobrar.</td></tr>
+    <tr><td><strong>Compromisos próximos 90 días</strong></td><td>Cheques planificados y cuotas que vencen en los próximos tres meses.</td></tr>
+  </tbody>
+</table>
+<p>Al pie, la <strong>Disponibilidad financiera neta</strong> resume todo en una sola cifra, con la fórmula escrita debajo.</p>
+<aside class="ojo"><p>La posición vale lo que valen los datos que la alimentan. Si un cuadro dice <strong>«Sin datos»</strong>, todavía no hay registros que lo respalden. Y si los saldos bancarios tienen varios días, la posición también: la fecha de cada saldo se ve en <samp>Bancos y conciliación</samp>.</p></aside>
+
+<h2>Flujo de fondos</h2>
+<p>La segunda parte, <strong>Flujo de fondos</strong>, proyecta la plata que va a entrar y salir.</p>
+<fig src="05-flujo" class="w85">Flujo de fondos por semana: gráfico y tabla.</fig>
+<ol class="pasos">
+  <li>En <samp>Tesorería › Posición y flujo</samp>, tocá la solapa <kbd class="b">Flujo de fondos</kbd>.</li>
+  <li>Elegí cómo agrupar: <kbd class="b">Día (30 días)</kbd> <n>1</n>, <kbd class="b">Semana (13 semanas)</kbd> <n>2</n> o <kbd class="b">Mes (12 meses)</kbd> <n>3</n>.</li>
+  <li>En el gráfico, las barras verdes son ingresos, las rojas egresos y la línea azul es el saldo proyectado al final de cada período.</li>
+  <li>En la tabla, leé cada renglón de izquierda a derecha: saldo inicial, ingresos y egresos (proyectados y realizados), flujo neto y saldo final proyectado.</li>
+</ol>
+<p>El saldo inicial es la caja más los saldos bancarios cargados. A partir de ahí el flujo suma y resta todo lo que tiene fecha: cheques, cuotas de planes de pago y de préstamos, cuentas por cobrar y por pagar, facturas y egresos.</p>
+<aside class="tip"><p>Un flujo neto en rojo o una línea de saldo que baja de cero avisan con tiempo que en esa semana va a faltar plata. Tocá <samp>Tesorería › Calendario financiero</samp> para ver qué vence esos días.</p></aside>
+
+<h2>Calendario financiero</h2>
+<p><samp>Tesorería › Calendario financiero</samp> junta en un solo calendario todo lo que vence: cheques, cuotas de préstamos, cuotas de planes de pago y vencimientos administrativos.</p>
+<fig src="05-calendario" class="w85">Calendario financiero del mes.</fig>
+<ol class="pasos">
+  <li>Elegí qué ver con los botones de arriba: <kbd class="b">Todo</kbd>, <kbd class="b">Cheques</kbd>, <kbd class="b">Cuotas de préstamos</kbd>, <kbd class="b">Planes de pago</kbd> o <kbd class="b">Vencimientos administrativos</kbd>.</li>
+  <li>Mirá los cuatro totales: a pagar en el mes, a cobrar en el mes, vencido sin cumplir y próximos 7 días.</li>
+  <li>Tocá un día para ver solo sus movimientos en la lista de abajo. Tocalo otra vez para volver al mes completo.</li>
+  <li>Cada renglón de la lista lleva a su módulo, que es donde se registra el pago.</li>
+</ol>
+<p>Las flechas indican el sentido: ↑ es plata que sale, ↓ plata que entra. Los colores son los mismos de todo el sistema.</p>
+
+<h2>Cheques</h2>
+<p><samp>Tesorería › Cheques</samp> lleva los cheques emitidos (los que pagamos) y los recibidos (los que cobramos), físicos y electrónicos.</p>
+<fig src="05-cheques" class="w85">Calendario de cheques. Cada cheque aparece el día de su fecha de pago.</fig>
+<h3>Consultar</h3>
+<ul>
+  <li><strong>Filtros:</strong> por <var>Empresa</var>, <var>Banco</var>, <var>Estado</var>, <var>Tipo</var> (emitidos, recibidos o ambos) y <var>Beneficiario</var>.</li>
+  <li><strong>Calendario:</strong> tocá un día para ver sus cheques debajo. Los botones de los meses saltan a cualquier mes del año.</li>
+  <li><strong>Resumen del mes:</strong> lo planificado, lo emitido y lo pendiente de pago.</li>
+  <li><strong>Cheques a debitar por semana:</strong> el gráfico de lo que va a debitar el banco, tomando el día hábil siguiente cuando la fecha cae en feriado o fin de semana.</li>
+  <li><strong>Listado completo:</strong> al pie, la tabla con todos los cheques, su buscador y la exportación.</li>
+</ul>
+<fig src="05-cheques-lista" class="w85">Listado de cheques con sus filtros.</fig>
+
+<h3>Cargar un cheque</h3>
+<fig src="05-form-cheque">Formulario «Planificar o registrar cheques» con un cheque emitido de ejemplo.</fig>
+<ol class="pasos">
+  <li>Desplegá <kbd class="b">Planificar o registrar cheques</kbd>, o tocá <kbd>+ Agregar nuevo cheque</kbd>.</li>
+  <li>En <var>Tipo de movimiento</var> <n>1</n> elegí <em>Emitido</em> (lo pagamos nosotros) o <em>Recibido</em> (nos lo dieron).</li>
+  <li>En <var>Estado</var> <n>2</n> elegí en qué situación está. Para un cheque que todavía no se firmó, <em>Planificado</em>; si ya se entregó, <em>Emitido</em>.</li>
+  <li>Elegí la <var>Empresa</var> <n>3</n> y el <var>Banco</var> <n>4</n> de la cuenta, y completá la <var>Cuenta emisora</var>, el <var>Tipo de cheque</var> (E-Cheq o físico) y el <var>N.º de cheque</var>.</li>
+  <li>Escribí el <var>Beneficiario</var> <n>5</n> y el <var>Importe</var> <n>6</n>.</li>
+  <li>Completá la <var>Fecha de emisión</var> y la <var>Fecha de pago / vencimiento</var> <n>7</n>.</li>
+  <li>Anotá el <var>Concepto</var>: qué se paga con ese cheque.</li>
+  <li>Tocá <kbd>Guardar</kbd>.</li>
+</ol>
+<table>
+  <thead><tr><th style="width:26%">Si el cheque es…</th><th>Datos obligatorios</th></tr></thead>
+  <tbody>
+    <tr><td><strong>Planificado</strong></td><td>Banco, beneficiario, importe y fecha de pago. El número y la cuenta se completan al emitirlo.</td></tr>
+    <tr><td><strong>Emitido</strong></td><td>Banco, cuenta emisora, número, beneficiario, importe y fechas de emisión y de pago.</td></tr>
+  </tbody>
+</table>
+<aside class="tip"><p><strong>Varios cheques iguales de una sola vez.</strong> Para una serie (por ejemplo, seis cheques mensuales al mismo proveedor), poné la cantidad en <var>Cantidad de cheques (serie)</var> <n>8</n> y el intervalo en <var>Cada cuántos días</var>. El sistema crea todos, con las fechas corridas.</p></aside>
+<aside class="ej"><p>E-Cheq 48210950 de la Shell (DSB), del Banco del Plata, cuenta CC 0142-7, a Transportes La Unión SRL por $ 3.320.000, por «Fletes de noviembre», con pago a 30 días.</p></aside>
+
+<h3>Actualizar el estado de un cheque</h3>
+<ol class="pasos">
+  <li>Buscá el cheque en el listado o en el día del calendario.</li>
+  <li>Tocá su etiqueta de estado, o el botón <kbd class="b">Estado</kbd>.</li>
+  <li>Elegí el estado nuevo y confirmá.</li>
+</ol>
+<table>
+  <thead><tr><th style="width:26%">Estado</th><th>Cuándo corresponde</th></tr></thead>
+  <tbody>
+    <tr><td>Planificado</td><td>Está previsto, todavía no se emitió. No cuenta como emitido.</td></tr>
+    <tr><td>Emitido / Entregado</td><td>Se firmó o se envió, y se le dio al beneficiario.</td></tr>
+    <tr><td>Pendiente de cobro</td><td>Cheque recibido que está en cartera.</td></tr>
+    <tr><td>Depositado</td><td>Cheque recibido que se llevó al banco.</td></tr>
+    <tr><td>Acreditado</td><td>El banco acreditó el cheque recibido.</td></tr>
+    <tr><td>Debitado / Pagado</td><td>El banco debitó el cheque emitido.</td></tr>
+    <tr><td>Rechazado</td><td>El banco lo rechazó.</td></tr>
+    <tr><td>Anulado</td><td>Se dejó sin efecto.</td></tr>
+  </tbody>
+</table>
+<aside class="ojo"><p>Cuando pasa la fecha de pago de un cheque emitido, el sistema lo marca como <strong>vencido sin confirmar</strong> hasta que alguien revise el extracto y lo pase a <em>Debitado / Pagado</em>. Mantener esto al día es lo que hace confiable la posición financiera.</p></aside>
+<p>Los cheques que vienen de la planilla vinculada de Drive también se pueden actualizar: el cambio de estado se guarda en el sistema, sin tocar la planilla.</p>
+
+<h2>Caja</h2>
+<p><samp>Tesorería › Caja</samp> registra el efectivo de cada estación.</p>
+<fig src="05-caja" class="w85">Caja: saldo por estación y movimientos.</fig>
+<p>Arriba, <strong>Saldo por estación</strong> muestra los ingresos, los egresos, el saldo y la fecha del último movimiento de cada caja. Debajo está la lista de movimientos y, al pie, las planillas de caja guardadas en Google Drive.</p>
+<h3>Registrar un movimiento de caja</h3>
+<fig src="05-form-caja">Formulario «Registrar un movimiento de caja».</fig>
+<ol class="pasos">
+  <li>Desplegá <kbd class="b">Registrar un movimiento de caja</kbd>.</li>
+  <li>Completá la <var>Fecha</var> <n>1</n> y elegí la <var>Estación</var> <n>2</n>.</li>
+  <li>Elegí el <var>Tipo</var> <n>3</n> de movimiento (ver el cuadro).</li>
+  <li>Cargá el <var>Importe</var> <n>4</n>, siempre en positivo: el tipo define si entra o sale.</li>
+  <li>Completá el <var>Responsable de caja</var> y el <var>Concepto</var>.</li>
+  <li>Si tenés la planilla de caja del período, adjuntala en el mismo registro.</li>
+  <li>Tocá <kbd>Guardar</kbd> <n>5</n>.</li>
+</ol>
+<table>
+  <thead><tr><th style="width:26%">Tipo</th><th style="width:14%">Efecto</th><th>Cuándo usarlo</th></tr></thead>
+  <tbody>
+    <tr><td>Saldo inicial</td><td>Entra</td><td>Con cuánto arranca la caja.</td></tr>
+    <tr><td>Ingreso</td><td>Entra</td><td>Ventas de contado y otros cobros en efectivo.</td></tr>
+    <tr><td>Depósito recibido</td><td>Entra</td><td>Efectivo que llega a la caja desde otro lado.</td></tr>
+    <tr><td>Egreso</td><td>Sale</td><td>Gastos pagados en efectivo.</td></tr>
+    <tr><td>Retiro</td><td>Sale</td><td>Retiros de efectivo.</td></tr>
+    <tr><td>Depósito en banco</td><td>Sale</td><td>Efectivo de la caja que se deposita en una cuenta.</td></tr>
+    <tr><td>Transferencia / Ajuste</td><td>Según <var>Sentido</var></td><td>Pases entre cajas y correcciones. En <var>Sentido</var> se indica si es entrada o salida.</td></tr>
+  </tbody>
+</table>
+<aside class="ej"><p>Se depositó en el banco la recaudación del día de la Shell: <var>Tipo</var> Depósito en banco, <var>Importe</var> 5.800.000, <var>Concepto</var> «Depósito de la recaudación del día».</p></aside>
+
+<h2>Bancos y conciliación</h2>
+<p><samp>Tesorería › Bancos y conciliación</samp> tiene tres partes, que se eligen con las solapas: <strong>Saldos bancarios</strong>, <strong>Extractos bancarios</strong> y <strong>Conciliaciones bancarias</strong>.</p>
+<fig src="05-bancos" class="w85">Bancos y conciliación: saldos de cada cuenta.</fig>
+
+<h3>Actualizar un saldo bancario</h3>
+<fig src="05-form-saldo">Formulario «Cargar o actualizar el saldo de una cuenta».</fig>
+<ol class="pasos">
+  <li>En la solapa <kbd class="b">Saldos bancarios</kbd>, desplegá <kbd class="b">Cargar o actualizar el saldo de una cuenta</kbd>.</li>
+  <li>Elegí el <var>Banco</var> <n>1</n> y escribí la <var>Cuenta</var> <n>2</n> tal como figura en las cargas anteriores.</li>
+  <li>Cargá el <var>Saldo disponible</var> <n>3</n> que muestra el home banking y, si lo tenés, el <var>Saldo contable</var>.</li>
+  <li>Revisá la <var>Fecha de actualización</var> <n>4</n>.</li>
+  <li>Tocá <kbd>Guardar</kbd> <n>5</n>.</li>
+</ol>
+<p>Cada carga queda guardada como una foto del saldo a esa fecha. La posición financiera usa siempre la más reciente de cada cuenta, así que no hay que borrar las anteriores.</p>
+<aside><p>Las cuentas que figuran <strong>«Sin saldo cargado»</strong> no suman en la posición hasta que se les cargue un saldo real. La lista <strong>Bancos con los que opera el grupo</strong>, más abajo, es el registro único de bancos: lo que se agrega ahí aparece para elegir en todos los formularios del sistema.</p></aside>
+
+<h3>Cargar un extracto bancario</h3>
+<fig src="05-extractos" class="w70">Extractos bancarios: gastos bancarios del mes y lista de extractos cargados.</fig>
+<ol class="pasos">
+  <li>En la solapa <kbd class="b">Extractos bancarios</kbd>, desplegá <kbd class="b">Cargar un extracto bancario</kbd>.</li>
+  <li>Completá <var>Banco</var>, <var>Cuenta</var>, <var>Estación o empresa</var> y el <var>Período</var> (mes y año).</li>
+  <li>Cargá el <var>Saldo inicial</var> y el <var>Saldo final</var> del extracto.</li>
+  <li>Adjuntá el archivo del extracto (PDF, Excel u otro formato) y tocá <kbd>Guardar</kbd>.</li>
+</ol>
+<p>Cuando una empresa tiene extractos cargados para un mes, el estado de resultados usa esos gastos bancarios reales en lugar de la estimación.</p>
+
+<h3>Conciliar un extracto</h3>
+<p>Conciliar es comparar, renglón por renglón, lo que dice el banco con lo que está cargado en el sistema.</p>
+<fig src="05-conciliacion">Conciliaciones bancarias: importación del extracto, resumen y detalle.</fig>
+<ol class="pasos">
+  <li>Desde el home banking, exportá los movimientos del mes en <strong>CSV</strong> (o en Excel y guardalo como CSV). El archivo tiene que tener las columnas Fecha, Concepto o Descripción, e Importe (o Débito y Crédito).</li>
+  <li>En la solapa <kbd class="b">Conciliaciones bancarias</kbd>, dentro de <strong>Importar movimientos de un extracto (CSV)</strong> <n>1</n>, elegí el <var>Extracto</var> que cargaste, elegí el archivo y tocá <kbd>Importar</kbd>.</li>
+  <li>En <var>Extracto a conciliar</var> <n>2</n> elegí el extracto. El sistema compara cada movimiento con los cheques y egresos del mismo banco.</li>
+  <li>Mirá el resumen <n>3</n>: conciliados, con diferencias y no registrados o pendientes.</li>
+  <li>Revisá los renglones que no quedaron en verde y resolvé cada uno (ver el cuadro).</li>
+</ol>
+<table>
+  <thead><tr><th style="width:30%">Estado del renglón</th><th>Qué significa y qué hacer</th></tr></thead>
+  <tbody>
+    <tr><td><span class="est ve">CONCILIADO</span></td><td>Hay un registro con el mismo importe y fecha a no más de 3 días. No hay que hacer nada.</td></tr>
+    <tr><td><span class="est am">DIFERENCIA DE FECHA</span></td><td>El importe coincide pero la fecha difiere entre 4 y 15 días. Verificá que sea la misma operación.</td></tr>
+    <tr><td><span class="est na">DIFERENCIA DE IMPORTE</span></td><td>Hay un registro parecido, con menos de 1 % de diferencia. Revisá cuál de los dos importes es el correcto.</td></tr>
+    <tr><td><span class="est ro">DÉBITO NO REGISTRADO</span></td><td>El banco debitó algo que no está cargado: una comisión, un impuesto, un débito automático. Cargá el egreso que falta.</td></tr>
+    <tr><td><span class="est ro">CRÉDITO NO REGISTRADO</span></td><td>Entró plata que no está cargada: un cobro o un depósito. Registrá el cobro o el movimiento que corresponde.</td></tr>
+  </tbody>
+</table>
+<p>Cuando verificaste un renglón a mano, escribí una <var>Observación</var> y tocá <kbd class="b">Conciliar</kbd>: queda como conciliado manual. <kbd class="b">Pendiente</kbd> lo deja marcado para revisar después. Las conciliaciones manuales mandan sobre la comparación automática.</p>
