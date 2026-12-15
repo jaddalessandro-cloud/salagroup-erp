@@ -285,7 +285,9 @@
 <table class="sp-table gs-left" data-source="deuda_bancos" data-row-key="banco"><thead><tr><th data-field="banco">Banco</th><th class="gs-num" data-field="capital_original">Capital original</th><th class="gs-num" data-field="saldo_prestamos">Saldo préstamos</th><th class="gs-num" data-field="saldo_lineas">Descubiertos y valores</th><th class="gs-num" data-field="deuda_total">Deuda total</th><th class="gs-num" data-field="cuota_mensual">Cuota mensual</th><th class="gs-num" data-field="cuotas_pagadas">Cuotas pagadas</th><th class="gs-num" data-field="cuotas_pendientes">Pendientes</th><th data-field="proximo_vto">Próximo vto.</th></tr></thead><tbody data-draw="tb_deuda_bancos"></tbody></table>
 </div>
 <h2 id="pmo-tit">Préstamos</h2>
-<div class="sp-card sp-tw" id="tabla-prestamos">
+<p class="sp-note pmv-intro">Legajo financiero de cada operación. Tocá una tarjeta para abrir su cuadro de cuotas, pagos y cambios.</p>
+<div class="pmv" data-draw="pmo_vista" data-source="prestamos" data-lee="prestamos"></div>
+<div class="sp-card sp-tw sp-gap" id="tabla-prestamos" hidden>
 <table class="sp-table gs-left" data-source="prestamos" data-row-key="id"><thead><tr><th>Banco</th><th>Unidad</th><th>Préstamo</th><th class="gs-num">Capital</th><th class="gs-num">Saldo de capital</th><th class="gs-num">Cuota</th><th class="gs-num">Cuotas pagas</th><th>Próximo vto.</th><th class="gs-num">TNA</th><th>Situación</th><th>Dato</th></tr></thead><tbody data-draw="tb_prestamos" data-source="prestamos"></tbody></table>
 <p class="sp-note">Tocá un préstamo para abrir su legajo: cuadro de cuotas, pagos, cambios de tasa, adelantos y cancelación. «Vencida» significa que la cuota pasó de fecha y no tiene un pago registrado en el sistema.</p>
 </div>

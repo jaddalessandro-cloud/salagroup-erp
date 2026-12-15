@@ -209,7 +209,7 @@
       const vol = (l, m) => [l ? `${cant(l)} l` : '', m ? `${cant(m)} m³` : ''].filter(Boolean).join(' · ');
       T.LISTA.forEach((t) => {
         const td = el('td', 'tu-celda'); const c = mapa.get(T.clave(dia, e, t)); const exigido = (C.estaciones[e] || []).includes(t);
-        const v = T.vence(dia, t, C.cierres);
+        const v = T.vence(dia, t, C.horarios[e]);
         if (c) { hay = true; lit += c.litros; m3 += c.m3 || 0; imp = T.r2(imp + c.importe); td.append(chip('verde', 'Cargado'), el('span', 'tu-det', c.sin_ventas ? 'Sin ventas' : [vol(c.litros, c.m3), plata(c.importe)].filter(Boolean).join(' · '))); }
         else if (!exigido) td.append(el('span', 'tu-det', 'No se exige'));
         else if (C.activa && now >= v) td.append(chip('rojo', 'Falta cargar'), el('span', 'tu-det', `Cerró ${v.slice(11)}${v.slice(0, 10) !== dia ? ' del día siguiente' : ''}`));
@@ -288,24 +288,31 @@
       const lDesde = el('label', null, 'Exigir desde (vacío: desde el primer turno cargado)'); lDesde.append(desde);
       const horas = el('div', 'tu-campos');
       horas.append(lDesde);
-      T.LISTA.forEach((t) => { const i = el('input'); i.type = 'time'; i.name = `cierre_${t}`; i.required = true; const l = el('label', null, `Cierre del turno ${t}${t === 'Noche' ? ' (día siguiente)' : ''}`); l.append(i); horas.append(l); });
-      const tabla = el('table', 'sp-table gs-left tu-cfg-t'); const trh = el('tr'); ['Estación', ...T.LISTA].forEach((t) => trh.append(el('th', null, t))); const th = el('thead'); th.append(trh); const tb = el('tbody');
-      T.ESTACIONES.forEach((e) => { const tr = el('tr'); tr.append(el('td', null, e)); T.LISTA.forEach((t) => { const c = el('input'); c.type = 'checkbox'; c.name = `ex_${e}_${t}`; c.setAttribute('aria-label', `Exigir ${t} en ${e}`); const td = el('td'); td.append(c); tr.append(td); }); tb.append(tr); });
+      const tabla = el('table', 'sp-table gs-left tu-cfg-t'); const trh = el('tr'); ['Estación', ...T.LISTA.map((t) => `${t} · cierre${t === 'Noche' ? ' (día siguiente)' : ''}`)].forEach((t) => trh.append(el('th', null, t))); const th = el('thead'); th.append(trh); const tb = el('tbody');
+      T.ESTACIONES.forEach((e) => {
+        const tr = el('tr'); tr.append(el('td', null, e));
+        T.LISTA.forEach((t) => {
+          const c = el('input'); c.type = 'checkbox'; c.name = `ex_${e}_${t}`; c.setAttribute('aria-label', `Exigir ${t} en ${e}`);
+          const h = el('input'); h.type = 'time'; h.name = `cierre_${e}_${t}`; h.required = true; h.setAttribute('aria-label', `Cierre del turno ${t} en ${e}`);
+          const td = el('td', 'tu-cfg-celda'); td.append(c, h); tr.append(td);
+        });
+        tb.append(tr);
+      });
       tabla.append(th, tb);
       const msg = el('span', 'tu-cfg-msg'); const ok = el('button', 'gs-btn', 'Guardar'); ok.type = 'submit';
       const pie = el('div', 'ci-pie'); pie.append(ok, msg);
-      f.append(lAct, horas, el('p', 'sp-note', 'Marcá los turnos que trabaja cada estación: solo esos se exigen.'), tabla, pie);
+      f.append(lAct, horas, el('p', 'sp-note', 'Marcá los turnos que trabaja cada estación (solo esos se exigen) y la hora en que cierra cada uno: desde esa hora, si no se cargó, aparece el aviso.'), tabla, pie);
       f.addEventListener('input', () => { cfgSucio = true; msg.textContent = ''; });
       f.addEventListener('submit', async (e) => {
         e.preventDefault();
         const g = (n) => f.elements.namedItem(n);
-        const doc = { activa: g('activa').checked, desde: T.esFecha(g('desde').value) ? g('desde').value : '', cierres: {}, estaciones: {} };
-        T.LISTA.forEach((t) => { doc.cierres[t] = T.esHora(g(`cierre_${t}`).value) ? g(`cierre_${t}`).value : T.CIERRES[t]; });
+        const doc = { activa: g('activa').checked, desde: T.esFecha(g('desde').value) ? g('desde').value : '', horarios: {}, estaciones: {} };
+        T.ESTACIONES.forEach((x) => { doc.horarios[x] = {}; T.LISTA.forEach((t) => { const v = g(`cierre_${x}_${t}`).value; doc.horarios[x][t] = T.esHora(v) ? v : T.CIERRES_ESTACION[x][t]; }); });
         T.ESTACIONES.forEach((x) => { doc.estaciones[x] = T.LISTA.filter((t) => g(`ex_${x}_${t}`).checked); });
         ok.disabled = true;
         try {
           const db = await ERP.db(); await db.doc('data/erp/config/turnos').set({ ...doc, modificado: new Date().toISOString(), modificado_por: ERP.uid || '' });
-          await ERP.log(db, 'config', 'turnos', 'Configuración de la carga por turno', `${doc.activa ? 'exigida' : 'sin exigir'} · desde ${doc.desde || 'el primer turno cargado'} · cierres ${T.LISTA.map((t) => `${t} ${doc.cierres[t]}`).join(', ')} · ${T.ESTACIONES.map((x) => `${x}: ${doc.estaciones[x].join('/') || 'ninguno'}`).join('; ')}`);
+          await ERP.log(db, 'config', 'turnos', 'Configuración de la carga por turno', `${doc.activa ? 'exigida' : 'sin exigir'} · desde ${doc.desde || 'el primer turno cargado'} · ${T.ESTACIONES.map((x) => `${x}: ${T.LISTA.filter((t) => doc.estaciones[x].includes(t)).map((t) => `${t} ${doc.horarios[x][t]}`).join(', ') || 'ninguno'}`).join('; ')}`);
           cfgSucio = false; msg.textContent = 'Guardado.'; avisar('Configuración de la carga por turno guardada.');
         } catch (ex) { msg.textContent = ERP.motivo(ex); avisar(ERP.motivo(ex), true); }
         ok.disabled = false;
@@ -317,7 +324,7 @@
       if (cfgSucio || f.contains(document.activeElement)) return;
       const C = cfg(); const g = (n) => f.elements.namedItem(n);
       g('activa').checked = C.activa; g('desde').value = C.desde;
-      T.LISTA.forEach((t) => { g(`cierre_${t}`).value = C.cierres[t]; });
+      T.ESTACIONES.forEach((x) => T.LISTA.forEach((t) => { g(`cierre_${x}_${t}`).value = C.horarios[x][t]; }));
       T.ESTACIONES.forEach((x) => T.LISTA.forEach((t) => { g(`ex_${x}_${t}`).checked = C.estaciones[x].includes(t); }));
     },
   });

@@ -250,7 +250,7 @@ const EN_PAGINA = () => {
   await A.plegar('form-egr');
 
   await A.ir('fin-deudas'); await A.pantalla('04-deudas', { alto: 1080 });
-  await A.recorte('04-prestamos-lista', { sel: '#fin-deudas .gs-parte, #fin-deudas .sp-card', tiene: 'Tocá un préstamo para abrir su legajo' }, { maxAlto: 520 });
+  await A.recorte('04-prestamos-lista', { sel: '#fin-deudas .pmv-todos', tiene: 'Todos los préstamos' }, { maxAlto: 640 });
   if (quiere('04-prestamo') || quiere('04-pagar-cuota')) {
     const id = await p.evaluate(() => { const r = (window.dash.data('prestamos').data || []).find((x) => /Capital de trabajo/.test(x.descripcion)); return r && r.id; });
     await p.evaluate((x) => window.ERP.verPrestamo(x), id); await p.waitForTimeout(700);

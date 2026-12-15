@@ -35,6 +35,8 @@
   const unidadDe = (producto) => (PRODUCTOS.find((p) => p.nombre === producto) || { unidad: 'Litros' }).unidad;
   const porUnidad = (producto) => ({ Litros: 'litro', 'm³': 'm³' }[unidadDe(producto)] || 'unidad');
   const CIERRES = { Mañana: '14:00', Tarde: '22:00', Noche: '06:00' };
+  /** Horarios de cierre de fábrica de cada estación (la YPF cierra una hora antes). */
+  const CIERRES_ESTACION = { Shell: CIERRES, YPF: { Mañana: '13:00', Tarde: '21:00', Noche: '05:00' }, Tolosa: CIERRES, Olmos: CIERRES };
   const TOPE_DIAS = 400; // no se revisa más atrás que esto
 
   const importe = (cantidad, precio) => r2(N(cantidad) * N(precio));
@@ -42,10 +44,12 @@
   /** Configuración efectiva: la del documento config/turnos sobre los valores de fábrica. */
   const config = (doc) => {
     const d = doc || {};
-    const cierres = {}; LISTA.forEach((t) => { const v = (d.cierres || {})[t]; cierres[t] = esHora(v) ? v : CIERRES[t]; });
+    // horario de cada estación: el guardado para esa estación; si no, el general guardado antes; si no, el de fábrica
+    const horarios = {};
+    ESTACIONES.forEach((e) => { horarios[e] = {}; LISTA.forEach((t) => { const v = ((d.horarios || {})[e] || {})[t], g = (d.cierres || {})[t]; horarios[e][t] = esHora(v) ? v : esHora(g) ? g : (CIERRES_ESTACION[e] || CIERRES)[t]; }); });
     const estaciones = {};
     ESTACIONES.forEach((e) => { const v = (d.estaciones || {})[e]; estaciones[e] = Array.isArray(v) ? LISTA.filter((t) => v.includes(t)) : [...LISTA]; });
-    return { desde: esFecha(d.desde) ? d.desde : '', cierres, estaciones, activa: d.activa !== false };
+    return { desde: esFecha(d.desde) ? d.desde : '', horarios, estaciones, activa: d.activa !== false };
   };
 
   /** Momento (hora local, «aaaa-mm-ddThh:mm») desde el que un turno sin cargar cuenta como pendiente. */
@@ -92,7 +96,7 @@
   const estadoDia = (filas, cfg, fecha, ahora, mapa) => {
     const m = mapa || cargados(filas); const out = [];
     ESTACIONES.forEach((e) => (cfg.estaciones[e] || []).forEach((t) => {
-      const c = m.get(clave(fecha, e, t)); const v = vence(fecha, t, cfg.cierres);
+      const c = m.get(clave(fecha, e, t)); const v = vence(fecha, t, cfg.horarios[e]);
       out.push({ fecha, estacion: e, turno: t, vence: v, estado: c ? 'cargado' : ahora >= v ? 'vencido' : 'abierto', carga: c || null });
     }));
     return out;
@@ -100,7 +104,7 @@
 
   /** Turnos vencidos sin cargar, del más viejo al más nuevo. */
   const pendientes = (filas, doc, ahora) => {
-    const cfg = doc && doc.cierres && doc.estaciones && 'activa' in doc ? doc : config(doc);
+    const cfg = doc && doc.horarios && doc.estaciones && 'activa' in doc ? doc : config(doc);
     if (!cfg.activa) return [];
     const hoy = String(ahora).slice(0, 10); const m = cargados(filas);
     let d = desdeEfectivo(filas, cfg, hoy);
@@ -185,7 +189,7 @@
     }));
   };
 
-  const TURNOS = { N, r2, LISTA, ESTACIONES, PRODUCTOS, CIERRES, unidadDe, porUnidad, importe, config, vence, clave, cargados, desdeEfectivo, estadoDia, pendientes, porDia, precioSugerido, productosDe, idFila, validar, filasDe, masDias, esFecha, esHora };
+  const TURNOS = { N, r2, LISTA, ESTACIONES, PRODUCTOS, CIERRES, CIERRES_ESTACION, unidadDe, porUnidad, importe, config, vence, clave, cargados, desdeEfectivo, estadoDia, pendientes, porDia, precioSugerido, productosDe, idFila, validar, filasDe, masDias, esFecha, esHora };
   if (typeof module !== 'undefined' && module.exports) module.exports = TURNOS;
   else raiz.TURNOS = TURNOS;
 }(typeof window !== 'undefined' ? window : globalThis));

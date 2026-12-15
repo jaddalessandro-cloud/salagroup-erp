@@ -33,7 +33,7 @@
 [data-tema="oscuro"] .r-buscar, [data-tema="oscuro"] .r-nuevo-menu, [data-tema="oscuro"] .r-paleta-caja, [data-tema="oscuro"] .cf-panel,
 [data-tema="oscuro"] .chq-op, [data-tema="oscuro"] table.sp-table.r-tarjetas tbody tr, [data-tema="oscuro"] .gs-xls select,
 [data-tema="oscuro"] .sp details.ct-grupo, [data-tema="oscuro"] .md-tile, [data-tema="oscuro"] .ci-form input, [data-tema="oscuro"] .ci-form select,
-[data-tema="oscuro"] .tu-campos input, [data-tema="oscuro"] .tu-campos select, [data-tema="oscuro"] .tu-tabla input, [data-tema="oscuro"] .tu-mas,
+[data-tema="oscuro"] .tu-campos input, [data-tema="oscuro"] .tu-cfg-celda input[type=time], [data-tema="oscuro"] .tu-campos select, [data-tema="oscuro"] .tu-tabla input, [data-tema="oscuro"] .tu-mas,
 [data-tema="oscuro"] .cf-limite, [data-tema="oscuro"] .cf-seg-i, [data-tema="oscuro"] .sd-caja { background: var(--su-tarjeta); color: var(--su-tinta); border-color: var(--su-linea); }
 [data-tema="oscuro"] .r-partes { background: color-mix(in srgb, var(--su-tarjeta) 92%, transparent); }
 [data-tema="oscuro"] .ct-grupo summary:hover { background: var(--su-tarjeta2); }
@@ -93,3 +93,15 @@
 [data-tema="oscuro"] .tu-ya { background: var(--osc-av-s); color: var(--su-tinta); }
 [data-tema="oscuro"] .tu-tabla th, [data-tema="oscuro"] .tu-tabla td { border-color: var(--su-linea); }
 [data-tema="oscuro"] .tu-sin { color: var(--su-tinta) !important; }
+/* vista de préstamos */
+[data-tema="oscuro"] .pmv-kpi, [data-tema="oscuro"] .pmv-card, [data-tema="oscuro"] .pmv-q { background: var(--su-tarjeta); border-color: var(--su-linea); color: var(--su-tinta); }
+[data-tema="oscuro"] .pmv-bk { border-color: var(--su-linea); }
+[data-tema="oscuro"] .pmv-bkh:hover { background: rgba(255, 255, 255, .04); }
+[data-tema="oscuro"] .pmv-k div, [data-tema="oscuro"] .pmv-sw { background: rgba(255, 255, 255, .06); }
+[data-tema="oscuro"] .pmv-sw button.on { background: var(--su-tarjeta); color: var(--su-tinta); }
+[data-tema="oscuro"] .pmv-cuotas i, [data-tema="oscuro"] .pmv-tr { background: rgba(255, 255, 255, .12); }
+[data-tema="oscuro"] .pmv-p-conf, [data-tema="oscuro"] .pmv-p-mal { background: rgba(211, 47, 47, .15); color: #FF8A80; border-color: rgba(255, 138, 128, .4); }
+[data-tema="oscuro"] .pmv-p-vig { background: rgba(37, 99, 201, .18); color: #9DBDF2; border-color: rgba(157, 189, 242, .4); }
+[data-tema="oscuro"] .pmv-p-ok { background: rgba(30, 142, 78, .18); color: #8ED7A8; border-color: rgba(142, 215, 168, .4); }
+[data-tema="oscuro"] .pmv-k b.ok { color: #8ED7A8; }
+[data-tema="oscuro"] .pmv-venc { color: #FF8A80; }

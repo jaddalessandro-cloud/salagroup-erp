@@ -234,12 +234,134 @@
       if (vivo) { tot.capital += PMO.enPesos(p.capital, p); tot.saldo += m.saldo_pesos; tot.cuota += N(cuota); }
       const sit = el('td'); sit.appendChild(marca(s[0], s[1]));
       const dato = el('td'); if (p.dato && p.dato !== 'Real') dato.appendChild(marca('naranja', 'A CONFIRMAR')); else dato.textContent = 'Real';
-      tr.append(el('td', null, banco(p.banco)), el('td', null, p.estacion || ''), n, num(el('td', null, plata(PMO.enPesos(p.capital, p)))), num(el('td', null, plata(m.saldo_pesos))), num(el('td', null, cuota == null ? '' : plata(cuota))),
+      const tdb = el('td'); tdb.append(window.ERP_BNOMBRE(banco(p.banco), 20));
+      tr.append(tdb, el('td', null, p.estacion || ''), n, num(el('td', null, plata(PMO.enPesos(p.capital, p)))), num(el('td', null, plata(m.saldo_pesos))), num(el('td', null, cuota == null ? '' : plata(cuota))),
         num(el('td', null, m.pagadas == null ? '' : `${m.pagadas} de ${m.completo ? m.filas.length : (p.cuotas_n || '?')}`)), el('td', null, vivo && sig ? ff(sig.fecha) + (p.fecha_estimada ? ' (día estimado)' : '') : ''), num(el('td', null, p.tna === '' || p.tna == null ? '' : pct(p.tna))), sit, dato);
       return tr;
     });
     const t = el('tr', 'sp-tot'); t.append(el('td', null, 'Total vigente'), el('td'), el('td'), num(el('td', null, plata(tot.capital))), num(el('td', null, plata(tot.saldo))), num(el('td', null, plata(tot.cuota))), el('td'), el('td'), el('td'), el('td'), el('td'));
     tb.replaceChildren(...trs, t);
+  });
+
+  /* ---------- vista de préstamos como en GSala Finanzas: resumen, préstamos por banco y tarjetas ---------- */
+  const V = { abierto: '', modo: 'tarjetas', q: '', banco: '', estado: 'Vigente' };
+  const M = (v) => SP().m(v);
+  const abrirLegajo = (p) => { sel = p.id; ['tb_prestamos', 'pmo_ficha', 'pmo_vista'].forEach((d) => dash.draw(d)); setTimeout(() => document.querySelectorAll('#pmo-ficha').forEach((c) => c.scrollIntoView({ behavior: 'smooth', block: 'start' })), 60); };
+  const unidadNombre = (e) => ({ Shell: 'Shell Magdalena', YPF: 'YPF Magdalena', Alvemem: 'Alvemem', Tolosa: 'Tolosa', Olmos: 'Olmos', Grupo: 'Grupo' }[e] || e || '');
+  const pagoUnico = (p) => p.sistema === 'Bullet' || (N(p.cuotas_n) <= 1 && /corto/i.test(p.tipo || ''));
+  /* lo que se debe hoy: saldo de capital más los intereses de las cuotas ya vencidas e impagas */
+  const debeHoy = (p, m) => PMO.enPesos(m.saldo + m.filas.filter((f) => f.estado === 'Vencida').reduce((a, f) => a + N(f.interes), 0), p);
+  const estadoV = (p, m) => {
+    if (p.estado === 'Cancelado') return ['verde', 'Cancelado', 'ok'];
+    if (p.estado === 'Refinanciado') return ['gris', 'Refinanciado', 'gris'];
+    if (m.vencidas) return ['rojo', 'Vencida', 'mal'];
+    if (!m.completo || (p.dato && p.dato !== 'Real')) return ['naranja', 'a confirmar', 'conf'];
+    return ['azul', 'Vigente', 'vig'];
+  };
+  const pasaFiltro = (p, m) => {
+    const e = estadoV(p, m)[1];
+    if (V.estado === 'Vigente' && !PMO.VIVO(p)) return false;
+    if (V.estado === 'Vencida' && e !== 'Vencida') return false;
+    if (V.estado === 'a confirmar' && e !== 'a confirmar') return false;
+    if (V.estado === 'Cancelado' && PMO.VIVO(p)) return false;
+    if (V.banco && banco(p.banco) !== V.banco) return false;
+    if (V.q) { const t = `${banco(p.banco)} ${p.descripcion || ''} ${p.estacion || ''} ${unidadNombre(p.estacion)} ${p.numero || ''}`.toLowerCase(); if (!V.q.toLowerCase().split(/\s+/).every((w) => t.includes(w))) return false; }
+    return true;
+  };
+  const tarjeta = (p, m, edita) => {
+    const [, etq, cls] = estadoV(p, m); const vivo = PMO.VIVO(p);
+    const c = el('article', `pmv-card pmv-${cls}`); c.tabIndex = 0; c.setAttribute('role', 'button'); c.setAttribute('aria-label', `Abrir el legajo de ${nombre(p)}`);
+    c.onclick = (ev) => { if (!ev.target.closest('button')) abrirLegajo(p); };
+    c.onkeydown = (ev) => { if ((ev.key === 'Enter' || ev.key === ' ') && ev.target === c) { ev.preventDefault(); abrirLegajo(p); } };
+    const hd = el('div', 'pmv-hd'); const tt = el('div', 'pmv-tt');
+    const b = el('b'); b.append(window.ERP_BNOMBRE(`${banco(p.banco)} · ${M(PMO.enPesos(p.capital, p))}`, 22));
+    tt.append(b, el('small', null, [p.descripcion, unidadNombre(p.estacion)].filter(Boolean).join(' · ')));
+    hd.append(tt, el('span', `pmv-pill pmv-p-${cls}`, etq)); c.append(hd);
+    const total = m.completo ? m.filas.length : N(p.cuotas_n);
+    if (pagoUnico(p)) {
+      const f = p.primer_vencimiento;
+      c.append(el('p', 'pmv-big', 'Pago único'), el('p', 'pmv-sub', p.estado === 'Cancelado' ? `cancelado${p.cancel_fecha ? ` el ${ff(p.cancel_fecha)}` : ''}` : f ? `vence el ${ff(f)}` : 'vencimiento a confirmar'));
+    } else if (total) {
+      const pag = N(m.pagadas); const big = el('p', 'pmv-big'); big.append(document.createTextNode(String(pag)), el('span', null, ` / ${total}`)); c.append(big);
+      const va = m.proxima ? m.proxima.n : pag + 1; const faltan = Math.max(0, total - pag);
+      c.append(el('p', 'pmv-sub', vivo && faltan ? `cuotas pagadas · va por la cuota ${va} · faltan ${faltan}` : 'cuotas pagadas · sin cuotas pendientes'));
+      const bar = el('div', 'pmv-cuotas'); bar.setAttribute('aria-hidden', 'true');
+      const est = m.completo ? m.filas.map((x) => x.estado) : Array.from({ length: total }, (_, i) => (i < pag ? 'Pagada' : 'Pendiente'));
+      est.slice(0, 120).forEach((e) => bar.append(el('i', e === 'Pagada' ? 'ok' : e === 'Vencida' ? 'mal' : e === 'Parcial' ? 'par' : null)));
+      if (total > 60) bar.classList.add('fina');
+      c.append(bar);
+    } else {
+      const big = el('p', 'pmv-big'); big.textContent = '—'; c.append(big, el('p', 'pmv-sub', 'cantidad de cuotas a confirmar'));
+    }
+    const k = el('div', 'pmv-k');
+    [['Original', PMO.enPesos(p.capital, p)], ['Pagado', PMO.enPesos(m.amortizado, p), 'ok'], ['Debe hoy', vivo ? debeHoy(p, m) : 0]].forEach(([t, v, x]) => { const d = el('div'); d.append(el('small', null, t), el('b', x || null, M(v))); k.append(d); });
+    c.append(k);
+    const pie = el('div', 'pmv-pie');
+    if (!vivo) pie.append(el('span', 'pmv-nota', p.estado === 'Cancelado' ? 'Préstamo cancelado' : p.estado || ''));
+    else if (!m.completo) pie.append(el('span', 'pmv-nota', 'Sin cronograma: completá tasa, cuotas o vencimiento'));
+    else {
+      const izq = el('div');
+      if (m.proxima) { const pr = el('span', 'pmv-nota'); pr.append(document.createTextNode('Próxima: '), el('b', null, ff(m.proxima.fecha)), document.createTextNode(` · ${plata(PMO.enPesos(m.proxima.pagar, p))}`)); izq.append(pr); }
+      if (m.vencidas) izq.append(el('span', 'pmv-venc', `${m.vencidas} vencida${m.vencidas > 1 ? 's' : ''}`));
+      pie.append(izq);
+      if (edita && m.proxima) { const bt = el('button', 'gs-btn pmv-pagar', p.sistema === 'Bullet' ? 'Pagar al vencimiento' : `Pagar cuota ${m.proxima.n}`); bt.type = 'button'; bt.onclick = () => pagarCuota(p, m, m.proxima.n, false); pie.append(bt); }
+    }
+    c.append(pie);
+    return c;
+  };
+  dash.draw('pmo_vista', (cont) => {
+    const todos = prestamosU().map((p) => ({ p, m: PMO.metricas(p, hoy()) }));
+    if (!todos.length) { cont.replaceChildren(); document.querySelectorAll('#tabla-prestamos').forEach((t) => { t.hidden = false; }); return; }
+    const edita = ERP.puedeEditar('prestamos');
+    const vivos = todos.filter((x) => PMO.VIVO(x.p));
+    const sum = (f) => vivos.reduce((a, x) => a + N(f(x)), 0);
+    // resumen
+    const kp = el('div', 'pmv-kpis');
+    [['Capital original', M(sum((x) => PMO.enPesos(x.p.capital, x.p)))], ['Capital amortizado', M(sum((x) => PMO.enPesos(x.m.amortizado, x.p)))], ['Saldo de capital', M(sum((x) => x.m.saldo_pesos))],
+      ['Intereses pagados (teórico)', M(sum((x) => PMO.enPesos(x.m.interes_pagado || 0, x.p)))], ['Intereses futuros estimados', M(sum((x) => PMO.enPesos(x.m.interes_futuro || 0, x.p)))], ['Operaciones', String(vivos.length)]]
+      .forEach(([k, v]) => { const d = el('div', 'pmv-kpi'); d.append(el('small', null, k), el('b', null, v)); kp.append(d); });
+    // préstamos por banco
+    const porB = new Map();
+    vivos.forEach((x) => { const b = banco(x.p.banco); const o = porB.get(b) || { b, l: [], cap: 0, int: 0, venc: 0 }; o.l.push(x); o.cap += x.m.saldo_pesos; o.int += PMO.enPesos(x.m.interes_futuro || 0, x.p); o.venc += N(x.m.vencidas); porB.set(b, o); });
+    const bancos = [...porB.values()].sort((a, b) => b.cap - a.cap);
+    const max = Math.max(1, ...bancos.map((o) => o.cap + o.int));
+    const cb = el('section', 'sp-card pmv-bancos');
+    const cbh = el('div', 'pmv-sec-h'); const cbt = el('div'); cbt.append(el('h3', null, 'Préstamos por banco'), el('p', 'sp-note', 'Tocá un banco para ver solo sus préstamos'));
+    const ley = el('div', 'pmv-ley'); ley.append(el('span', 'cap', 'Capital'), el('span', 'int', 'Intereses futuros')); cbh.append(cbt, ley); cb.append(cbh);
+    bancos.forEach((o) => {
+      const ab = V.abierto === o.b;
+      const bk = el('div', `pmv-bk${ab ? ' open' : ''}`);
+      const h = el('button', 'pmv-bkh'); h.type = 'button'; h.setAttribute('aria-expanded', String(ab));
+      h.onclick = () => { V.abierto = ab ? '' : o.b; dash.draw('pmo_vista'); };
+      const nm = el('span', 'pmv-bkn'); nm.append(el('b', null, o.b)); const sm = el('small', null, `${o.l.length} préstamo${o.l.length > 1 ? 's' : ''}`); if (o.venc) sm.append(document.createTextNode(' · '), el('span', 'pmv-venc', `${o.venc} cuota${o.venc > 1 ? 's' : ''} vencida${o.venc > 1 ? 's' : ''}`)); nm.append(sm);
+      const tr = el('span', 'pmv-tr'); const i1 = el('i', 'cap'); i1.style.width = `${(o.cap / max) * 100}%`; const i2 = el('i', 'int'); i2.style.width = `${(o.int / max) * 100}%`; tr.append(i1, i2);
+      const mt = el('span', 'pmv-bkm'); mt.append(el('b', null, M(o.cap)), el('small', null, `+ int. ${M(o.int)}`));
+      h.append(window.ERP_BLOGO(o.b, 30), nm, tr, mt, el('span', 'pmv-chev', ab ? '⌄' : '›'));
+      bk.append(h);
+      if (ab) { const g = el('div', 'pmv-grid'); o.l.sort((a, b) => b.m.saldo_pesos - a.m.saldo_pesos).forEach((x) => g.append(tarjeta(x.p, x.m, edita))); bk.append(g); }
+      cb.append(bk);
+    });
+    // todos los préstamos
+    const ct = el('section', 'sp-card pmv-todos');
+    const cth = el('div', 'pmv-sec-h'); const ctt = el('div'); ctt.append(el('h3', null, 'Todos los préstamos'), el('p', 'sp-note', 'Con buscador y filtros · cuotas pagadas y lo que se debe'));
+    const sw = el('div', 'pmv-sw'); [['tarjetas', 'Tarjetas'], ['tabla', 'Tabla']].forEach(([k, t]) => { const b = el('button', V.modo === k ? 'on' : null, t); b.type = 'button'; b.setAttribute('aria-pressed', String(V.modo === k)); b.onclick = () => { V.modo = k; dash.draw('pmo_vista'); if (k === 'tabla') dash.draw('tb_prestamos'); }; sw.append(b); });
+    cth.append(ctt, sw); ct.append(cth);
+    const fl = el('div', 'pmv-filtros');
+    const q = el('input', 'pmv-q'); q.type = 'search'; q.placeholder = 'Buscar'; q.value = V.q; q.setAttribute('aria-label', 'Buscar préstamos');
+    const sb = el('select', 'dash-select'); sb.setAttribute('aria-label', 'Banco'); sb.add(new Option('Todos los bancos', '')); [...new Set(todos.map((x) => banco(x.p.banco)))].sort().forEach((b) => sb.add(new Option(b, b))); sb.value = V.banco;
+    const se = el('select', 'dash-select'); se.setAttribute('aria-label', 'Estado'); [['Vigente', 'Vigentes'], ['Vencida', 'Con cuotas vencidas'], ['a confirmar', 'A confirmar'], ['Cancelado', 'Cancelados'], ['', 'Todos']].forEach(([v, t]) => se.add(new Option(t, v))); se.value = V.estado;
+    fl.append(q, sb, se);
+    const grid = el('div', 'pmv-grid');
+    const pinta = () => { const l = todos.filter((x) => pasaFiltro(x.p, x.m)).sort((a, b) => banco(a.p.banco).localeCompare(banco(b.p.banco)) || b.m.saldo_pesos - a.m.saldo_pesos); grid.replaceChildren(...(l.length ? l.map((x) => tarjeta(x.p, x.m, edita)) : [el('p', 'sp-note', 'Ningún préstamo coincide con la búsqueda.')])); };
+    q.addEventListener('input', () => { V.q = q.value.trim(); pinta(); });
+    sb.addEventListener('change', () => { V.banco = sb.value; pinta(); });
+    se.addEventListener('change', () => { V.estado = se.value; pinta(); });
+    ct.append(fl);
+    if (V.modo === 'tarjetas') { pinta(); ct.append(grid); }
+    document.querySelectorAll('#tabla-prestamos').forEach((t) => { t.hidden = V.modo !== 'tabla'; });
+    const foco = document.activeElement && document.activeElement.classList.contains('pmv-q');
+    cont.replaceChildren(kp, cb, ct);
+    if (foco) { q.focus(); q.setSelectionRange(q.value.length, q.value.length); }
   });
 
   /* ---------- legajo del préstamo elegido ---------- */
@@ -340,7 +462,8 @@
       const obs = el('td', null, l.observaciones || ''); obs.style.whiteSpace = 'normal'; obs.style.minWidth = '180px';
       const acc = el('td', 'gs-acciones');
       if (edita) { const ed = ERP.botonIcono('editar', 'Editar'); ed.onclick = () => ERP.editar('lineas_credito', l); const an = ERP.botonIcono('anular', 'Anular (queda registrado con el motivo)'); an.classList.add('gs-ico-peligro'); an.onclick = () => anular('lineas_credito', l, `${PMO.TIPOS_LINEA[l.tipo] || l.tipo} ${banco(l.banco)}`); acc.append(ed, an); }
-      tr.append(el('td', null, banco(l.banco)), el('td', null, l.estacion || ''), el('td', null, PMO.TIPOS_LINEA[l.tipo] || l.tipo), num(el('td', null, plata(aut))), num(el('td', null, plata(uso))), num(el('td', null, plata(Math.max(0, aut - uso)))), num(el('td', null, Number.isFinite(e.uso) ? pct(e.uso) : 'sin calificación')), el('td', null, ff(l.vencimiento)), sit, dato, obs, acc);
+      const tdb = el('td'); tdb.append(window.ERP_BNOMBRE(banco(l.banco), 20));
+      tr.append(tdb, el('td', null, l.estacion || ''), el('td', null, PMO.TIPOS_LINEA[l.tipo] || l.tipo), num(el('td', null, plata(aut))), num(el('td', null, plata(uso))), num(el('td', null, plata(Math.max(0, aut - uso)))), num(el('td', null, Number.isFinite(e.uso) ? pct(e.uso) : 'sin calificación')), el('td', null, ff(l.vencimiento)), sit, dato, obs, acc);
       return tr;
     });
     const totales = Object.keys(orden).filter((k) => sub[k]).map((k) => { const s = sub[k]; const t = el('tr', 'sp-tot'); t.append(el('td', null, `Total ${PMO.TIPOS_LINEA[k].toLowerCase()}`), el('td'), el('td'), num(el('td', null, plata(s.aut))), num(el('td', null, plata(s.uso))), num(el('td', null, plata(s.libre))), num(el('td', null, s.aut ? pct((s.uso / s.aut) * 100) : '')), el('td'), el('td'), el('td'), el('td'), el('td')); return t; });

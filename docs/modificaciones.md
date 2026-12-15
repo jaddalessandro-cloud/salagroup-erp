@@ -63,7 +63,7 @@ El importe del turno es la venta, no dinero que entró a caja: **no cambia el sa
 | Ventas físicas (`vf_resumen`, `vf_dia`, `ventas_calc`) | — | No cuentan los renglones «sin ventas» (un turno cerrado sin despacho), que solo marcan el turno como cargado |
 
 **Carga obligatoria.** Turnos Mañana, Tarde y Noche en Shell, YPF, Tolosa y Olmos. Un turno se exige cuando cierra
-(14:00, 22:00 y 06:00 del día siguiente, salvo que el Administrador cambie los horarios) y se exige desde la fecha que
+(Shell, Tolosa y Olmos a las 14:00, 22:00 y 06:00 del día siguiente; YPF a las 13:00, 21:00 y 05:00; el Administrador puede cambiar el horario de cada estación) y se exige desde la fecha que
 fije el Administrador o, si no fijó ninguna, desde el primer día con un turno cargado; nunca más de 400 días atrás. Los
 turnos atrasados se avisan en tres lugares a quien carga ventas (Tesorería, Operaciones y los perfiles generales):
 
@@ -72,12 +72,36 @@ turnos atrasados se avisan en tres lugares a quien carga ventas (Tesorería, Ope
 - un número rojo en el menú (Tesorería y Caja; Operativo y Operación del período);
 - un aviso por estación en la campana, de los que no se pueden descartar.
 
-La configuración (activar, fecha de inicio, horarios de cierre y estaciones) está en Tesorería › Caja, al pie del
+La configuración (activar, fecha de inicio, turnos y horario de cierre de cada estación) está en Tesorería › Caja, al pie del
 bloque de turnos, y solo la cambia el Administrador; se guarda en `data/erp/config/turnos`.
 
 **Permisos.** Nueva área «Ventas por turno y cantidades» con la tabla `ventas_fisicas`: la cargan Tesorería y
 Operaciones, la ve Comercial ([permisos.md](permisos.md)). Antes la tabla era del área de Operaciones, que Tesorería no
 veía. El resto de Operaciones (órdenes de trabajo, flota) sigue fuera del alcance de Tesorería.
+
+## Logos de bancos y vista de préstamos como en GSala
+
+Pedido: «agregar como estaba en GSala, todos los logos de los bancos y los préstamos en el diseño tal cual estaban ahí».
+
+**Logos.** Los 14 logos que usaba GSala (Santa Fe, Nación, Provincia, Galicia, BBVA, Santander, Macro, ICBC, Ciudad,
+Credicoop, Patagonia, HSBC, Supervielle y Mercado Pago) se copiaron, solo leyéndolos, a `src/shell/logos/bancos/` y se
+sirven desde el mismo sitio (no se cargan de afuera). El nombre del banco se reconoce con las mismas reglas que GSala; un
+banco sin logo muestra un cuadrado de color con sus iniciales. Aparecen en Finanzas › Deudas y financiamiento: los botones
+de banco, el título del banco elegido, el consolidado por banco y las tablas de préstamos y de líneas de crédito.
+
+**Préstamos.** Arriba de la tabla de préstamos se agregó la vista de GSala:
+
+- totales: capital original, capital amortizado, saldo de capital, intereses pagados, intereses futuros y cantidad de operaciones;
+- «Préstamos por banco»: cada banco con su logo, cantidad de préstamos, cuotas vencidas en rojo y una barra con el capital
+  que se debe (azul) y los intereses futuros (naranja); al tocarlo se despliegan sus préstamos;
+- «Todos los préstamos» en tarjetas, con buscador y filtros por banco y estado. Cada tarjeta muestra cuotas pagadas sobre
+  el total, por qué cuota va y cuántas faltan, una barra por cuota (verde pagada, roja vencida), Original, Pagado, «Debe
+  hoy», la próxima cuota y el botón «Pagar cuota» (el mismo pago de cuota que ya existía). Tocar la tarjeta abre el legajo.
+- El botón «Tabla» muestra la tabla de préstamos de antes, sin cambios.
+
+**Sin cambio de fórmulas.** Todas las cifras salen del mismo cálculo del cuadro de cuotas (`PMO.metricas`). Lo único
+nuevo es una suma para mostrar: «Debe hoy» = saldo de capital + interés de las cuotas ya vencidas e impagas. «Pagado» es
+el capital amortizado.
 
 ## Cambio de fórmula (etapa 7)
 

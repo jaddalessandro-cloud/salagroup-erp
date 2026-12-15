@@ -227,6 +227,24 @@ dash.draw('ch_egr_mes', (el) => {
 /* ---------- deudas por banco y planes propios ---------- */
 const bancoNorm = (b) => { const s = String(b || '').replace(/^Banco\s+/i, '').trim(); const k = s.normalize('NFD').replace(/[̀-ͯ]/g, '').toLowerCase(); return { nacion: 'Nación', 'santa fe': 'Santa Fe', frances: 'BBVA (Francés)', bbva: 'BBVA (Francés)', provincia: 'Provincia', galicia: 'Galicia', macro: 'Macro', santander: 'Santander' }[k] || s || '(sin banco)'; };
 window.ERP_BANCO = bancoNorm;
+/* logo de cada banco, como en GSala Finanzas: imagen si la hay; si no, un cuadrado con su color o sus iniciales */
+const B_IMG = [[/santa ?fe/i, 'santafe'], [/naci[oó]n|\bbna\b/i, 'nacion'], [/provincia/i, 'provincia'], [/galicia/i, 'galicia'], [/bbva|franc[eé]s/i, 'bbva'], [/santander/i, 'santander'], [/macro/i, 'macro'], [/icbc/i, 'icbc'], [/ciudad/i, 'ciudad'], [/credicoop/i, 'credicoop'], [/patagonia/i, 'patagonia'], [/hsbc/i, 'hsbc'], [/supervielle/i, 'supervielle'], [/mercado ?pago/i, 'mercadopago']];
+window.ERP_BLOGO = (nombre, tam) => {
+  const n = String(nombre || '').trim(); const t = tam || 22;
+  if (!n || n === 'Total') return null;
+  const im = B_IMG.find((b) => b[0].test(n));
+  if (im) { const i = document.createElement('img'); i.className = 'blogo'; i.src = `/logos/bancos/${im[1]}.png`; i.width = t; i.height = t; i.alt = ''; i.loading = 'lazy'; return i; }
+  const ns = 'http://www.w3.org/2000/svg'; const svg = document.createElementNS(ns, 'svg');
+  svg.setAttribute('class', 'blogo'); svg.setAttribute('width', t); svg.setAttribute('height', t); svg.setAttribute('viewBox', '0 0 24 24'); svg.setAttribute('aria-hidden', 'true');
+  const sin = /sin (banco|asignar)/i.test(n);
+  const ini = sin ? '?' : n.replace(/^\(?banco\s+(de\s+(la\s+)?)?/i, '').split(/\s+/).filter(Boolean).map((w) => w[0]).join('').slice(0, 2).toUpperCase();
+  let h = 0; for (const ch of n) h = (h * 31 + ch.charCodeAt(0)) % 360;
+  const r = document.createElementNS(ns, 'rect'); r.setAttribute('width', 24); r.setAttribute('height', 24); r.setAttribute('rx', 6); r.setAttribute('fill', sin ? '#9aa7b8' : `hsl(${h} 45% 38%)`);
+  const tx = document.createElementNS(ns, 'text'); [['x', 12], ['y', 16], ['text-anchor', 'middle'], ['font-family', 'Arial,sans-serif'], ['font-weight', 800], ['font-size', ini.length > 1 ? 10 : 13], ['fill', '#fff']].forEach(([k, v]) => tx.setAttribute(k, v)); tx.textContent = ini;
+  svg.append(r, tx); return svg;
+};
+/* nombre del banco con su logo adelante */
+window.ERP_BNOMBRE = (nombre, tam, cls) => { const s = document.createElement('span'); s.className = `bnm${cls ? ` ${cls}` : ''}`; const l = window.ERP_BLOGO(nombre, tam); if (l) s.append(l); s.append(document.createTextNode(String(nombre || ''))); return s; };
 dash.calc('deuda_bancos', {
   title: 'Deuda por banco',
   description: 'Por entidad: calificación y saldo usado de acuerdos y valores negociados, y capital original, saldo de capital, cuota y cuotas pagadas y pendientes de los préstamos. Sale del legajo cargado en el sistema (préstamos y líneas); mientras el legajo esté vacío sale de la planilla Situación. Nunca suma las dos fuentes. Agrega las financiaciones propias cargadas con ese banco. Filtra por la unidad elegida.',
@@ -267,10 +285,10 @@ dash.calc('deuda_bancos', {
 E2.bancoSel = '';
 dash.draw('sel_bancos', (div) => {
   const rows = rows2('deuda_bancos').filter((r) => r.banco !== 'Total');
-  const mk = (b, txt) => { const x = e2('button', `sp-chip${E2.bancoSel === b ? ' on' : ''}`, txt); x.type = 'button'; x.onclick = () => { E2.bancoSel = b; ['sel_bancos', 'tb_banco_ops', 'dbk', 'banco_tit'].forEach((d) => dash.draw(d)); }; return x; };
+  const mk = (b, txt) => { const x = e2('button', `sp-chip${E2.bancoSel === b ? ' on' : ''}`); x.append(b ? window.ERP_BNOMBRE(txt, 18) : document.createTextNode(txt)); x.type = 'button'; x.onclick = () => { E2.bancoSel = b; ['sel_bancos', 'tb_banco_ops', 'dbk', 'banco_tit'].forEach((d) => dash.draw(d)); }; return x; };
   div.replaceChildren(mk('', 'Todos (consolidado)'), ...rows.map((r) => mk(r.banco, r.banco)));
 });
-dash.draw('banco_tit', (el) => { el.textContent = E2.bancoSel || 'Todos los bancos'; });
+dash.draw('banco_tit', (el) => { if (E2.bancoSel) el.replaceChildren(window.ERP_BNOMBRE(E2.bancoSel, 28)); else el.textContent = 'Todos los bancos'; });
 dash.draw('dbk', (el) => {
   const r = rows2('deuda_bancos').find((x) => x.banco === (E2.bancoSel || 'Total'));
   el.setAttribute('data-where', `banco=${encodeURIComponent(E2.bancoSel || 'Total')}`);
@@ -282,7 +300,7 @@ dash.draw('tb_deuda_bancos', (tb) => {
   if (!rows.length) return window.spVacia(tb, 9, 'Sin deudas registradas para la unidad elegida.');
   tb.replaceChildren(...rows.map((r) => {
     const tr = e2('tr', r.banco === 'Total' ? 'sp-tot' : null); tr.dataset.key = encodeURIComponent(r.banco);
-    const b = e2('td'); if (r.banco !== 'Total') { const x = e2('button', 'gs-link', r.banco); x.type = 'button'; x.onclick = () => { E2.bancoSel = r.banco; ['sel_bancos', 'tb_banco_ops', 'dbk', 'banco_tit'].forEach((d) => dash.draw(d)); document.querySelectorAll('#banco-ficha').forEach((c) => c.scrollIntoView({ behavior: 'smooth' })); }; b.appendChild(x); } else b.textContent = 'Total';
+    const b = e2('td'); if (r.banco !== 'Total') { const x = e2('button', 'gs-link'); x.append(window.ERP_BNOMBRE(r.banco, 20)); x.type = 'button'; x.onclick = () => { E2.bancoSel = r.banco; ['sel_bancos', 'tb_banco_ops', 'dbk', 'banco_tit'].forEach((d) => dash.draw(d)); document.querySelectorAll('#banco-ficha').forEach((c) => c.scrollIntoView({ behavior: 'smooth' })); }; b.appendChild(x); } else b.textContent = 'Total';
     tr.append(b, ...[['capital_original', 'm'], ['saldo_prestamos', 'm'], ['saldo_lineas', 'm'], ['deuda_total', 'm'], ['cuota_mensual', 'm'], ['cuotas_pagadas', 'n'], ['cuotas_pendientes', 'n']].map(([c, f]) => e2('td', 'gs-num', f === 'm' ? window.SP.m(r[c]) : window.SP.n(r[c]))), e2('td', null, f2(r.proximo_vto)));
     return tr;
   }));

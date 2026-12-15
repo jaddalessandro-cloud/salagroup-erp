@@ -27,12 +27,21 @@ test('unidad de cada producto', () => {
 
 test('configuración: valores de fábrica y lo que se guarda', () => {
   const c = T.config(undefined);
-  assert.deepEqual(c.cierres, { Mañana: '14:00', Tarde: '22:00', Noche: '06:00' });
+  assert.deepEqual(c.horarios.Shell, { Mañana: '14:00', Tarde: '22:00', Noche: '06:00' });
+  assert.deepEqual(c.horarios.Tolosa, { Mañana: '14:00', Tarde: '22:00', Noche: '06:00' });
+  assert.deepEqual(c.horarios.Olmos, { Mañana: '14:00', Tarde: '22:00', Noche: '06:00' });
+  assert.deepEqual(c.horarios.YPF, { Mañana: '13:00', Tarde: '21:00', Noche: '05:00' }); // la YPF cierra una hora antes
   assert.deepEqual(c.estaciones.Olmos, ['Mañana', 'Tarde', 'Noche']);
   assert.equal(c.desde, ''); assert.equal(c.activa, true);
   const d = T.config({ desde: '2026-12-10', cierres: { Mañana: '13:30', Tarde: 'mal' }, estaciones: { Tolosa: ['Noche', 'Mañana'], Olmos: [] }, activa: false });
   assert.equal(d.desde, '2026-12-10'); assert.equal(d.activa, false);
-  assert.deepEqual(d.cierres, { Mañana: '13:30', Tarde: '22:00', Noche: '06:00' });
+  // un horario general guardado antes vale para todas las estaciones; lo que no es una hora, se ignora
+  assert.deepEqual(d.horarios.Shell, { Mañana: '13:30', Tarde: '22:00', Noche: '06:00' });
+  assert.deepEqual(d.horarios.YPF, { Mañana: '13:30', Tarde: '21:00', Noche: '05:00' });
+  // el horario de cada estación manda sobre el general
+  const h = T.config({ cierres: { Mañana: '13:30' }, horarios: { Olmos: { Mañana: '15:00', Noche: '7' } } });
+  assert.deepEqual(h.horarios.Olmos, { Mañana: '15:00', Tarde: '22:00', Noche: '06:00' });
+  assert.equal(h.horarios.Tolosa.Mañana, '13:30');
   assert.deepEqual(d.estaciones.Tolosa, ['Mañana', 'Noche']); assert.deepEqual(d.estaciones.Olmos, []); assert.deepEqual(d.estaciones.Shell, ['Mañana', 'Tarde', 'Noche']);
   assert.equal(T.config({ desde: '2026-02-30' }).desde, ''); // fecha que no existe
 });
@@ -47,6 +56,9 @@ test('vencimiento de cada turno: la Noche cierra al día siguiente', () => {
 
 test('pendientes: sin ninguna carga se exige solo el día de hoy, y cada turno recién cuando cerró', () => {
   assert.deepEqual(T.pendientes([], {}, '2026-12-15T09:00'), []);
+  // la YPF cierra a las 13, 21 y 5: a las 13:30 solo falta su Mañana; a las 5:30 del día siguiente, su Noche y no la de las demás
+  assert.deepEqual(txt(T.pendientes([], {}, '2026-12-15T13:30')), ['12-15 YPF Mañana']);
+  assert.deepEqual(txt(T.pendientes([], {}, '2026-12-15T21:30')).filter((x) => x.includes('Tarde')), ['12-15 YPF Tarde']);
   assert.deepEqual(txt(T.pendientes([], {}, '2026-12-15T14:00')), ['12-15 Shell Mañana', '12-15 YPF Mañana', '12-15 Tolosa Mañana', '12-15 Olmos Mañana']);
   assert.equal(T.pendientes([], {}, '2026-12-15T22:05').length, 8);
   assert.equal(T.pendientes([], SOLO_SHELL, '2026-12-15T23:59').length, 2); // la Noche de hoy todavía no cerró
