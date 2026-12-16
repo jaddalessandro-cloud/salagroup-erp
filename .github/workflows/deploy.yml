@@ -8,7 +8,7 @@ on:
   push:
     branches: [main]
     # la documentación y las herramientas del manual no cambian el sitio: no vuelven a publicarlo
-    paths-ignore: ['docs/**', 'tools/manual/**']
+    paths-ignore: ['docs/**', 'tools/manual/**', 'CLAUDE.md']
   workflow_dispatch:
 
 concurrency:

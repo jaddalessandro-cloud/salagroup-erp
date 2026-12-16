@@ -1,0 +1,69 @@
+# ERP Sala Group — guía para trabajar en este repositorio
+
+Sistema de gestión de Sala Group (grupo de estaciones de servicio): tesorería, caja y carga por
+turno, bancos y deuda, CRM, terceros, permisos por perfil y tableros.
+Publicado en https://erp-sala-group.web.app (proyecto de Firebase `erp-sala-group`).
+
+Este repositorio es **solo el ERP**. GSala Finanzas es otro sistema, con su propio repositorio
+(`jaddalessandro-cloud/gsala-finanzas`, https://gsala-finanzas.web.app): no se modifica desde acá.
+El ERP puede leer datos de GSala (solo lectura); nunca escribe ni borra nada allá.
+
+## Con quién se trabaja
+
+La persona dueña del sistema no es programadora. Responder siempre en español rioplatense, en
+lenguaje llano. Explicar qué cambió en pantalla y qué tiene que hacer ella, no cómo está programado.
+
+## Cómo está hecho
+
+- **Firebase:** Hosting + Functions v2 + Firestore + Storage. Inicio de sesión con usuarios propios;
+  el perfil viaja en el *custom claim* `role` (nueve perfiles).
+- **Código:** `src/shell/` (marco, tablero, acceso, estilos), `src/erp/` (módulos del ERP),
+  `functions/` (servidor; `functions/lib/permisos.js` es la fuente única de permisos),
+  `tools/build.mjs` arma `public/`. `firestore.rules` se genera desde los permisos
+  (`node tools/permisos-reglas.mjs --revisar`); no se edita a mano.
+- **Documentación:** `docs/` — `modificaciones.md` (registro de cada cambio), `pruebas.md`,
+  `permisos.md`, `despliegue-y-recuperacion.md`, `auditoria-inicial.md`, `rendimiento.md`,
+  `sistema-de-diseno.md`, `deuda-bancaria.md` y el manual de usuario en `docs/manual/`.
+
+## Reglas que no se negocian
+
+1. No empezar de cero ni reescribir lo que ya funciona. No eliminar módulos sin verificar.
+2. **No perder datos.** Nada destructivo sin respaldo y forma de volver atrás. Anular, no borrar.
+3. No cambiar fórmulas financieras sin documentarlo en `docs/modificaciones.md`.
+4. No duplicar funciones, formularios ni navegación. No romper integraciones.
+5. **No debilitar la seguridad.** Los permisos se aplican en el servidor y en las reglas de la base,
+   no solo ocultando botones.
+6. Google Drive es de solo lectura: nunca modificar los originales.
+7. No agregar dependencias innecesarias.
+8. **Sin simulaciones ni datos ficticios en el sistema real.** Las pruebas van en el emulador local
+   con datos inventados. En producción solo se verifica mirando (sin guardar nada), y no se crean
+   ni modifican usuarios sin autorización explícita.
+9. **Nunca subir datos reales al repositorio** (es público): ni cifras, ni clientes, ni capturas de
+   producción, ni claves. Pruebas, documentación y manual usan datos inventados.
+10. Nada está terminado hasta probarlo de verdad. Documentar cada cambio.
+
+## Probar
+
+```bash
+npm test                 # pruebas unitarias (functions)
+npm run test:reglas      # permisos contra las reglas de Firestore, en el emulador
+npm run build            # arma public/
+npm run emuladores       # levanta el sistema en la computadora, con datos de prueba
+npm run integral         # prueba integral de pantalla (con el emulador levantado)
+npm run perfiles         # cada perfil dentro y fuera de su área (con el emulador levantado)
+```
+
+El detalle de qué cubre cada prueba y los últimos resultados está en `docs/pruebas.md`.
+
+## Publicar
+
+Guardar en `main` publica solo: `.github/workflows/deploy.yml` corre las pruebas, arma y publica
+Firestore, Functions, Hosting y las reglas de Storage (autenticación por Workload Identity
+Federation, sin claves guardadas). Los cambios en `docs/`, `tools/manual/` y este archivo no
+vuelven a publicar. Después de publicar, verificar la versión en el sitio y revisar en solo lectura.
+Cómo volver atrás: `docs/despliegue-y-recuperacion.md`.
+
+## Manual de usuario
+
+`npm run manual:datos`, `npm run manual:capturas` y `npm run manual` regeneran las capturas y el PDF
+(`docs/manual/`) con datos inventados. Si cambia una pantalla, se actualiza el manual.
