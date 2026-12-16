@@ -112,8 +112,3 @@
 [data-tema="oscuro"] .tg-cap { background: #E7EEF7; }
 [data-tema="oscuro"] .tg-tabs button[aria-pressed="true"] { box-shadow: none; }
 [data-tema="oscuro"] .tg-b.azul, [data-tema="oscuro"] .tg-bub.azul { background: #3D7FE0; }
-
-/* Bancos: los logos siempre sobre fondo claro, para que se lean igual en modo oscuro */
-[data-tema="oscuro"] .tb-logo:not(.tb-logo-todos) { background: #F4F6FA; border-color: transparent; }
-[data-tema="oscuro"] .tb-card:hover { box-shadow: 0 10px 24px -14px rgba(0, 0, 0, .8); }
-[data-tema="oscuro"] .tb-card.tb-todos { background: linear-gradient(160deg, #10284A, #1B3D6B); }

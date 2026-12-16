@@ -1,9 +1,8 @@
 /* ================= Sala Group · Tesorería con el diseño de GSala Finanzas =================
  * Solo pantalla: cada número sale de los cálculos que ya existían (posicion, flujo, deuda_bancos, agenda_fin,
  * legajo de préstamos y líneas en prestamos.js / erp4.js). Acá no se guarda nada ni se cambia ninguna fórmula:
- * Tesorería se ordena por banco: «Bancos» es un directorio de tarjetas y cada banco abre su vista con cuentas,
- * préstamos y leasing, acuerdos, valores negociados, cheques y vencimientos de esa entidad (los mismos bloques de
- * siempre, filtrados por el parámetro tb_bk). Además, Dashboard y Calendario. Las cargas viven en el menú Caja.
+ * se reordena lo mismo en las siete secciones de GSala (Dashboard, Bancos y cuentas, Préstamos, Acuerdos,
+ * Valores negociados, Cheques y Calendario). Las cargas viven en el menú Caja.
  */
 (() => {
   const ERP = window.ERP, PMO = window.PMO, dash = window.dash;
@@ -32,13 +31,10 @@
   dash.draw('tg_unidad', (s) => { s.textContent = s.dataset.sola ? unidad() : `${unidad()} · al ${ff(hoy())} · importes en pesos`; });
 
   /* ---------- números comunes: deuda bancaria por banco y por tipo (legajo; si está vacío, la planilla Situación) ---------- */
-  /* banco elegido en Bancos: '' = ninguno (directorio o vista de todos); si no, la clave normalizada del banco */
-  const bkSel = () => { const v = dash.params().tb_bk; return v && v !== '*' ? v : ''; };
-  const enBk = (b) => !bkSel() || banco(b) === bkSel();
-  const deuda = (soloBanco) => {
-    const t = TG(); const leg = t.legajo(); const ok = (x) => !soloBanco || enBk(x.banco);
+  const deuda = () => {
+    const t = TG(); const leg = t.legajo();
     if (leg.activo) {
-      const P = t.prestamosU().filter(ok).map((p) => ({ ...p, banco: banco(p.banco) })), L = t.lineasU().filter(ok).map((l) => ({ ...l, banco: banco(l.banco) }));
+      const P = t.prestamosU().map((p) => ({ ...p, banco: banco(p.banco) })), L = t.lineasU().map((l) => ({ ...l, banco: banco(l.banco) }));
       const bancos = PMO.porBanco(P, L, hoy());
       const acc = L.filter((l) => l.tipo === 'ACC' && l.estado !== 'Anulado' && l.estado !== 'Baja'), vn = L.filter((l) => l.tipo === 'VN' && l.estado !== 'Anulado' && l.estado !== 'Baja'), pmo = L.filter((l) => l.tipo === 'PMO' && l.estado !== 'Anulado' && l.estado !== 'Baja');
       const todos = leg.prestamos;
@@ -50,7 +46,7 @@
       r.deuda = r.pmU + r.accU + r.vnU; r.calif = r.accA + r.vnA + r.pmA;
       return r;
     }
-    const rows = filas('deuda_bancos').filter((x) => x.banco !== 'Total' && ok(x));
+    const rows = filas('deuda_bancos').filter((x) => x.banco !== 'Total');
     const r = { fuente: 'planilla', bancos: rows.map((x) => ({ ...x, saldo_acc: x.saldo_lineas, saldo_vn: 0 })), P: [], L: [], accA: 0, accU: 0, vnA: 0, vnU: 0, pmA: 0, pmUcal: 0 };
     r.pmU = rows.reduce((a, b) => a + N(b.saldo_prestamos), 0); r.accU = rows.reduce((a, b) => a + N(b.saldo_lineas), 0); r.accA = rows.reduce((a, b) => a + N(b.calificacion), 0);
     r.accL = Math.max(0, r.accA - r.accU); r.vnL = 0; r.pmL = 0;
@@ -211,7 +207,7 @@
     }
 
     /* endeudamiento por banco + alertas */
-    const bItems = dd.bancos.map((b) => ({ l: b.banco, logo: true, go: () => abrirBanco(banco(b.banco)), seg: [{ v: N(b.saldo_prestamos), c: COLOR.pmo }, { v: N(b.saldo_acc), c: COLOR.acc }, { v: N(b.saldo_vn), c: COLOR.vn }], cap: N(b.calificacion) + N(b.calificacion_prestamos), small: N(b.calificacion) + N(b.calificacion_prestamos) ? `${pc(((N(b.saldo_prestamos) + N(b.saldo_lineas)) / (N(b.calificacion) + N(b.calificacion_prestamos))) * 100)} de ${M(N(b.calificacion) + N(b.calificacion_prestamos))}` : 'sin calificación', tip: `${b.banco} — Préstamos ${M(b.saldo_prestamos)} · ACC ${M(b.saldo_acc)} · VN ${M(b.saldo_vn)}`, go: () => { ERP.bancoSel = b.banco; ir('teso-bancos'); ['sel_bancos', 'tb_banco_ops', 'dbk', 'banco_tit'].forEach((x) => dash.draw(x)); setTimeout(() => document.querySelectorAll('#banco-ficha').forEach((x) => x.scrollIntoView({ behavior: 'smooth', block: 'start' })), 120); } }))
+    const bItems = dd.bancos.map((b) => ({ l: b.banco, logo: true, seg: [{ v: N(b.saldo_prestamos), c: COLOR.pmo }, { v: N(b.saldo_acc), c: COLOR.acc }, { v: N(b.saldo_vn), c: COLOR.vn }], cap: N(b.calificacion) + N(b.calificacion_prestamos), small: N(b.calificacion) + N(b.calificacion_prestamos) ? `${pc(((N(b.saldo_prestamos) + N(b.saldo_lineas)) / (N(b.calificacion) + N(b.calificacion_prestamos))) * 100)} de ${M(N(b.calificacion) + N(b.calificacion_prestamos))}` : 'sin calificación', tip: `${b.banco} — Préstamos ${M(b.saldo_prestamos)} · ACC ${M(b.saldo_acc)} · VN ${M(b.saldo_vn)}`, go: () => { ERP.bancoSel = b.banco; ir('teso-bancos'); ['sel_bancos', 'tb_banco_ops', 'dbk', 'banco_tit'].forEach((x) => dash.draw(x)); setTimeout(() => document.querySelectorAll('#banco-ficha').forEach((x) => x.scrollIntoView({ behavior: 'smooth', block: 'start' })), 120); } }))
       .filter((x) => x.seg.some((s) => s.v) || x.cap);
     const al = alertas(dd, pos, fl);
     const g21 = el('div', 'tg-g21');
@@ -257,183 +253,35 @@
     raiz.replaceChildren(...bloques);
   });
 
-  /* ================= Bancos: directorio de tarjetas y vista unificada de cada banco ================= */
-  /* Catálogo inicial (Argentina). «k» es el nombre normalizado (ERP_BANCO), el mismo con que se agrupan los registros;
-     «form» es como se escribe en los formularios al cargar desde la vista del banco. */
-  const CATALOGO = [
-    { k: 'Nación', nombre: 'Banco de la Nación Argentina', sigla: 'BNA', form: 'Banco Nación' },
-    { k: 'Provincia', nombre: 'Banco de la Provincia de Buenos Aires', sigla: 'BAPRO', form: 'Banco Provincia' },
-    { k: 'Galicia', nombre: 'Banco Galicia', form: 'Banco Galicia' },
-    { k: 'Santander', nombre: 'Banco Santander Argentina', form: 'Banco Santander' },
-    { k: 'BBVA (Francés)', nombre: 'Banco BBVA Argentina', form: 'Banco BBVA' },
-    { k: 'Macro', nombre: 'Banco Macro', form: 'Banco Macro' },
-    { k: 'Santa Fe', nombre: 'Banco de Santa Fe', form: 'Banco Santa Fe' },
-    { k: 'Mercado Pago', nombre: 'Mercado Pago', sigla: 'Billetera', form: 'Mercado Pago' },
-  ];
-  const SIN = '(sin banco)';
-  /* registro de bancos (Tesorería › Bancos › Registro): ocultar un banco es cambiar su estado a «Oculto»; nada se borra */
-  const registro = () => filas('bancos').filter((r) => r.nombre && r.estado !== 'Anulado');
-  const ultimoReg = (k) => registro().filter((r) => banco(r.nombre) === k).sort((a, b) => String(b.modificado || b.creado || '').localeCompare(String(a.modificado || a.creado || '')))[0];
-  const oculto = (k) => { const r = ultimoReg(k); return !!r && r.estado === 'Oculto'; };
-  const chequesU = () => { const E = window.SP_EMP_CH[dash.params().emp || 'grupo']; return filas('cheques_todos').filter((r) => !E || E.includes(r.empresa)); };
-  const chqPend = (r) => r.direccion !== 'Recibido' && ['Planificado', 'Emitido', 'Entregado'].includes(r.estado);
-  /* todos los bancos conocidos: catálogo, registro y los que aparecen en préstamos, líneas, cuentas y cheques emitidos */
-  const universo = () => {
-    const m = new Map();
-    const pon = (k, nombre, form, cat) => { if (!k || k === SIN || k === 'Total') return; if (!m.has(k)) m.set(k, { k, nombre: nombre || k, form: form || nombre || k, cat: !!cat }); };
-    CATALOGO.forEach((c) => { m.set(c.k, { ...c, cat: true }); });
-    registro().forEach((r) => pon(banco(r.nombre), r.nombre, r.nombre));
-    const dd = deuda();
-    dd.P.forEach((p) => pon(p.banco, p.banco, p.banco)); dd.L.forEach((l) => pon(l.banco, l.banco, l.banco));
-    dd.bancos.forEach((b) => pon(banco(b.banco), b.banco, b.banco));
-    cuentas().forEach((c) => pon(banco(c.banco), c.banco, c.banco));
-    chequesU().filter((r) => r.direccion !== 'Recibido' && r.banco).forEach((r) => pon(banco(r.banco), r.banco, r.banco));
-    return m;
-  };
-  /* números de cada banco, con los mismos cálculos de los bloques (deuda por banco, último saldo de cada cuenta) */
-  const metricas = () => {
-    const dd = deuda(); const cs = cuentas(); const ch = chequesU().filter(chqPend); const o = {};
-    const x = (k) => (o[k] ??= { deuda: 0, calif: 0, saldo: 0, nCtas: 0, nPrest: 0, nLin: 0, nChq: 0 });
-    dd.bancos.forEach((b) => { const r = x(banco(b.banco)); r.deuda += N(b.saldo_prestamos) + N(b.saldo_lineas); r.calif += N(b.calificacion) + N(b.calificacion_prestamos); });
-    dd.P.filter(PMO.VIVO).forEach((p) => { x(p.banco).nPrest += 1; });
-    dd.L.filter((l) => l.estado !== 'Anulado' && l.estado !== 'Baja').forEach((l) => { x(l.banco).nLin += 1; });
-    cs.forEach((c) => { const r = x(banco(c.banco)); r.nCtas += 1; r.saldo += N(c.saldo_disponible); });
-    ch.forEach((c) => { x(banco(c.banco)).nChq += 1; });
-    Object.values(o).forEach((r) => { r.ops = r.nPrest + r.nLin + r.nCtas + r.nChq; });
-    return o;
-  };
-  const SVG = 'http://www.w3.org/2000/svg';
-  const icoBancos = (t) => { const s = document.createElementNS(SVG, 'svg'); s.setAttribute('viewBox', '0 0 24 24'); s.setAttribute('width', t); s.setAttribute('height', t); s.setAttribute('aria-hidden', 'true'); s.setAttribute('class', 'tb-ico'); const p = document.createElementNS(SVG, 'path'); p.setAttribute('d', 'M3 9.5 12 4l9 5.5M5 10v8M9.5 10v8M14.5 10v8M19 10v8M3 20h18'); s.append(p); return s; };
-  const logo = (b, t) => { const w = el('span', 'tb-logo'); const l = window.ERP_BLOGO(b.form || b.nombre || b.k, t); if (l) w.append(l); return w; };
-  const opsTexto = (r) => { if (!r || !r.ops) return 'Sin operaciones vigentes'; const p = []; if (r.nPrest) p.push(`${r.nPrest} préstamo${r.nPrest > 1 ? 's' : ''}`); if (r.nLin) p.push(`${r.nLin} línea${r.nLin > 1 ? 's' : ''}`); if (r.nChq) p.push(`${r.nChq} cheque${r.nChq > 1 ? 's' : ''}`); if (r.nCtas) p.push(`${r.nCtas} cuenta${r.nCtas > 1 ? 's' : ''}`); return p.join(' · '); };
-
-  /* ---------- navegación: directorio ↔ vista de un banco (parámetro tb_bk: vacío, '*' = todos, o la clave del banco) ---------- */
-  const vista = () => {
-    const v = dash.params().tb_bk;
-    document.querySelectorAll('#tb-dir').forEach((x) => { x.hidden = !!v; });
-    document.querySelectorAll('#tb-det').forEach((x) => { x.hidden = !v; });
-    if ((ERP.bancoSel || '') !== bkSel()) { ERP.bancoSel = bkSel(); ['tb_banco_ops', 'dbk'].forEach((d) => dash.draw(d)); }
-  };
-  const abrirBanco = (k) => {
-    dash.setParams(k ? { tb_bk: k, chq_banco: null } : { tb_bk: '*' });
-    if (!ERP.nav || ERP.nav.sub !== 'teso-bancos') ERP.abrir(null, 'teso-bancos', false);
-    vista();
-    try { history.pushState(null, '', `#banco/${encodeURIComponent(k || 'todos')}`); } catch { /* sin historial */ }
-    window.scrollTo({ top: 0 });
-  };
-  const irDirectorio = () => { dash.setParams({ tb_bk: null }); vista(); dash.setLink('teso-bancos'); window.scrollTo({ top: 0 }); };
-  ERP.abrirBanco = abrirBanco;
-  // las secciones que se unieron a Bancos (préstamos, acuerdos, valores negociados, cheques) abren la vista de todos los bancos
-  const UNIDAS = ['teso-prest', 'teso-acu', 'teso-vn', 'fin-chcal', 'fin-deudas'];
-  ERP.alAbrir = (sub, parte, link) => {
-    if (sub !== 'teso-bancos') return;
-    // desde otra sección se abre la vista de todos los bancos; estando ya en la vista de un banco, se queda en ese banco
-    if (parte && UNIDAS.includes(parte)) { if (!dash.params().tb_bk || !ERP.nav || ERP.nav.sub !== 'teso-bancos') dash.setParams({ tb_bk: '*' }); } else if (link && !parte) dash.setParams({ tb_bk: null });
-    vista();
-  };
-  dash.draw('tb_vista', vista);
-
-  /* ---------- directorio: una tarjeta por banco ---------- */
-  dash.draw('tb_grid', (raiz) => {
-    if (!listo('prestamos', 'lineas_credito', 'cuentas_banco')) { raiz.replaceChildren(vacio('Cargando…')); return; }
-    const U = universo(); const mt = metricas(); const edita = ERP.puedeEditar('bancos');
-    const lista = [...U.values()].filter((b) => !oculto(b.k));
-    const nOcultos = U.size - lista.length;
-    lista.sort((a, b) => ((mt[b.k] || {}).deuda || 0) - ((mt[a.k] || {}).deuda || 0) || ((mt[b.k] || {}).ops || 0) - ((mt[a.k] || {}).ops || 0) || (a.cat === b.cat ? 0 : a.cat ? -1 : 1) || a.nombre.localeCompare(b.nombre, 'es'));
-    const item = (contenido, cls, fn, etiqueta) => { const li = el('div', 'tb-li'); li.setAttribute('role', 'listitem'); const b = el('button', `tb-card${cls ? ` ${cls}` : ''}`); b.type = 'button'; b.setAttribute('aria-label', etiqueta); b.onclick = fn; b.append(...contenido); li.append(b); return li; };
-    const kp = (pares) => { const d = el('span', 'tb-kp'); pares.forEach(([k, v, c]) => { const x = el('span'); x.append(el('small', null, k), el('b', c || null, v)); d.append(x); }); return d; };
-    const tot = Object.entries(mt).filter(([k]) => U.has(k)).reduce((t, [, r]) => { t.deuda += r.deuda; t.saldo += r.saldo; if (r.ops) t.n += 1; return t; }, { deuda: 0, saldo: 0, n: 0 });
-    const todos = el('span', 'tb-logo tb-logo-todos'); todos.append(icoBancos(26));
-    const cards = [item([todos, (() => { const n = el('span', 'tb-nom'); n.append(el('b', null, 'Todos los bancos'), el('small', null, 'Vista consolidada')); return n; })(), kp([['Deuda', M(tot.deuda)], ['En cuentas', M(tot.saldo)]]), el('span', 'tb-pie', `${tot.n} banco${tot.n === 1 ? '' : 's'} con operaciones`)], 'tb-todos', () => abrirBanco(''), 'Ver todos los bancos juntos')];
-    lista.forEach((b) => {
-      const r = mt[b.k];
-      const n = el('span', 'tb-nom'); n.append(el('b', null, b.nombre)); if (b.sigla) n.append(el('small', null, b.sigla));
-      cards.push(item([logo(b, 44), n, kp([['Deuda', r && r.deuda ? M(r.deuda) : '—'], ['En cuentas', r && r.nCtas ? M(r.saldo) : '—']]), el('span', `tb-pie${r && r.ops ? '' : ' tb-sinop'}`, opsTexto(r))], r && r.ops ? '' : 'tb-vacia', () => abrirBanco(b.k), `Abrir ${b.nombre}`));
+  /* ================= Bancos y cuentas ================= */
+  let qEnt = '';
+  dash.draw('tg_entidades', (tb) => {
+    const dd = deuda(); const cs = cuentas(); const reg = filas('bancos').filter((b) => b.nombre && b.estado !== 'Anulado');
+    const g = {};
+    const o = (b) => (g[b] ??= { banco: b, rel: '', nC: 0, nP: 0, sal: 0, cal: 0, deu: 0 });
+    if ((dash.params().emp || 'grupo') === 'grupo') reg.forEach((b) => { o(banco(b.nombre)).rel = b.estado || 'Activa'; });
+    else reg.forEach((b) => { if (g[banco(b.nombre)]) g[banco(b.nombre)].rel = b.estado || 'Activa'; });
+    dd.bancos.forEach((b) => { const x = o(banco(b.banco)); x.cal += N(b.calificacion) + N(b.calificacion_prestamos); x.deu += N(b.saldo_prestamos) + N(b.saldo_lineas); });
+    dd.P.filter(PMO.VIVO).forEach((p) => { o(banco(p.banco)).nP += 1; });
+    cs.forEach((c) => { const x = o(banco(c.banco)); x.nC += 1; x.sal += N(c.saldo_disponible); });
+    reg.forEach((b) => { if (g[banco(b.nombre)] && !g[banco(b.nombre)].rel) g[banco(b.nombre)].rel = b.estado || 'Activa'; });
+    const q = qEnt.trim().toLowerCase();
+    const rows = Object.values(g).filter((r) => !q || r.banco.toLowerCase().includes(q)).sort((a, b) => b.deu - a.deu || a.banco.localeCompare(b.banco, 'es'));
+    if (!rows.length) return window.spVacia(tb, 8, q ? 'Ningún banco coincide con la búsqueda.' : 'Todavía no hay bancos registrados para la unidad elegida.');
+    const trs = rows.map((r) => {
+      const tr = el('tr', 'tg-fila'); tr.dataset.key = encodeURIComponent(r.banco); tr.tabIndex = 0; tr.title = 'Ver el detalle del banco';
+      const abrir = () => { ERP.bancoSel = r.banco; ['sel_bancos', 'tb_banco_ops', 'dbk', 'banco_tit'].forEach((x) => dash.draw(x)); document.querySelectorAll('#banco-ficha').forEach((x) => x.scrollIntoView({ behavior: 'smooth', block: 'start' })); };
+      tr.onclick = abrir; tr.onkeydown = (e) => { if (e.key === 'Enter') abrir(); };
+      const tdb = el('td'); tdb.append(bnom(r.banco, 22)); const rel = el('td'); if (r.rel) rel.append(pill(/activa/i.test(r.rel) ? 'verde' : 'gris', r.rel)); else rel.append(el('span', 'tg-s', 'sin registrar'));
+      const db = num(el('td')); db.append(el('b', null, plata(r.deu)));
+      tr.append(tdb, rel, num(el('td', null, String(r.nC))), num(el('td', null, String(r.nP))), num(el('td', null, r.nC ? plata(r.sal) : '—')), num(el('td', null, plata(r.cal))), db, num(el('td', null, r.cal ? pc((r.deu / r.cal) * 100) : '—')));
+      return tr;
     });
-    if (nOcultos) cards.push(item([el('span', 'tb-ocu-n', String(nOcultos)), (() => { const s = el('span', 'tb-nom'); s.append(el('b', null, `banco${nOcultos > 1 ? 's' : ''} oculto${nOcultos > 1 ? 's' : ''}`), el('small', null, edita ? 'Tocá para volver a mostrarlos' : 'Los oculta quien administra Tesorería')); return s; })()], 'tb-ocultos', edita ? () => gestion(true) : () => {}, `${nOcultos} bancos ocultos`));
-    raiz.replaceChildren(...cards);
+    const tot = rows.reduce((t, r) => { t.sal += r.sal; t.cal += r.cal; t.deu += r.deu; return t; }, { sal: 0, cal: 0, deu: 0 });
+    const tt = el('tr', 'sp-tot'); tt.append(el('td', null, 'Total'), el('td'), el('td'), el('td'), num(el('td', null, plata(tot.sal))), num(el('td', null, plata(tot.cal))), num(el('td', null, plata(tot.deu))), num(el('td', null, tot.cal ? pc((tot.deu / tot.cal) * 100) : '')));
+    tb.replaceChildren(...trs, tt);
   });
-
-  /* ---------- gestionar: ocultar o volver a mostrar ---------- */
-  const gestion = (abrir) => {
-    document.querySelectorAll('#tb-gestion').forEach((x) => { x.hidden = !abrir; if (abrir) x.scrollIntoView({ behavior: 'smooth', block: 'start' }); });
-    document.querySelectorAll('#tb-gestionar').forEach((b) => b.setAttribute('aria-expanded', String(!!abrir)));
-  };
-  document.querySelectorAll('#tb-gestionar').forEach((b) => b.addEventListener('click', () => gestion(document.querySelector('#tb-gestion').hidden)));
-  document.querySelectorAll('#tb-gestion-cerrar').forEach((b) => b.addEventListener('click', () => gestion(false)));
-  const cambiar = async (b, estado, btn) => {
-    btn.disabled = true;
-    try {
-      const fila = ultimoReg(b.k);
-      if (fila) { if (fila.estado !== estado) await ERP.cambiarEstado('bancos', fila, estado); } else {
-        const db = await ERP.db(); const ahora = new Date().toISOString();
-        const id = `${(window.ERP_PREF && window.ERP_PREF.bancos) || 'BAN'}-${Date.now().toString(36).toUpperCase()}${Math.random().toString(36).slice(2, 5).toUpperCase()}`;
-        await db.collection(window.ERP_PATHS.bancos).doc(id).set({ nombre: b.form, observaciones: '', estado, creado: ahora, creado_por: ERP.uid || '', modificado: ahora, modificado_por: ERP.uid || '' });
-        await ERP.log(db, 'bancos', id, 'Alta', `nombre: ${b.form}; estado: ${estado}`);
-      }
-    } catch (e) { btn.disabled = false; window.alert(`No se pudo guardar el cambio: ${(e && e.message) || e}`); }
-  };
-  dash.draw('tb_gestion', (raiz) => {
-    const U = universo(); const mt = metricas(); const edita = ERP.puedeEditar('bancos');
-    const ul = el('ul', 'tb-gl');
-    [...U.values()].sort((a, b) => a.nombre.localeCompare(b.nombre, 'es')).forEach((b) => {
-      const oc = oculto(b.k); const r = mt[b.k];
-      const li = el('li', oc ? 'tb-gl-oc' : null); const n = el('span', 'tb-gln'); n.append(logo(b, 28)); const t = el('span'); t.append(el('b', null, b.nombre), el('small', null, `${oc ? 'Oculto · ' : ''}${opsTexto(r)}`)); n.append(t);
-      li.append(n);
-      if (edita) { const bt = boton(oc ? 'Mostrar' : 'Ocultar', (ev) => cambiar(b, oc ? 'Activa' : 'Oculto', ev.currentTarget), oc ? 'gs-btn tg-sm' : 'gs-act tg-sm'); bt.setAttribute('aria-label', `${oc ? 'Mostrar' : 'Ocultar'} ${b.nombre}`); if (!oc && r && r.ops) bt.title = 'Sus registros no se borran: solo deja de verse en la grilla'; li.append(bt); }
-      ul.append(li);
-    });
-    raiz.replaceChildren(ul);
-  });
-
-  /* ---------- vista del banco: cabecera con sus números ---------- */
-  dash.draw('tb_cab', (raiz) => {
-    if (!dash.params().tb_bk) { raiz.replaceChildren(); return; }
-    const k = bkSel(); const b = k ? (universo().get(k) || { k, nombre: k, form: k }) : null;
-    const dd = deuda(true); const cs = cuentas().filter((c) => enBk(c.banco)); const ch = chequesU().filter((r) => chqPend(r) && enBk(r.banco));
-    const h = hoy(); const prox = filas('agenda_fin').filter((r) => (r.tipo === 'prestamo' || r.tipo === 'cheque') && !r.hecho && r.fecha >= h && r.importe && (!k || r.banco === k) && TG().ag.deUnidad(r))[0];
-    const vivos = dd.P.filter(PMO.VIVO); const leas = vivos.filter((p) => /leasing/i.test(p.tipo || ''));
-    const top = el('div', 'tb-top'); top.append(boton('← Volver a Bancos', irDirectorio, 'gs-act tb-volver'));
-    const id = el('div', 'tb-id');
-    if (b) id.append(logo(b, 56)); else { const t = el('span', 'tb-logo tb-logo-todos'); t.append(icoBancos(32)); id.append(t); }
-    const tx = el('div'); tx.append(el('h2', 'tb-h', b ? b.nombre : 'Todos los bancos'), el('p', 'tg-sub', `${b && b.sigla ? `${b.sigla} · ` : ''}${unidad()} · al ${ff(h)} · importes en pesos`)); id.append(tx);
-    const k1 = stat([
-      ['Deuda total', M(dd.deuda)],
-      ['Préstamos y leasing', M(dd.pmU), null], ['Acuerdos usados', `${M(dd.accU)}${dd.accA ? ` de ${M(dd.accA)}` : ''}`, dd.accU > dd.accA ? 'tg-mal' : null],
-      ['Valores negociados', `${M(dd.vnU)}${dd.vnA ? ` de ${M(dd.vnA)}` : ''}`], ['Saldo en cuentas', cs.length ? M(cs.reduce((a, c) => a + N(c.saldo_disponible), 0)) : '—', 'tg-ok'],
-      ['Cheques a debitar', ch.length ? M(ch.reduce((a, r) => a + N(r.importe), 0)) : '—'], ['Próximo vencimiento', prox ? `${ff(prox.fecha)} · ${M(prox.importe)}` : '—'],
-    ]);
-    k1.classList.add('tb-kpis');
-    const nota = el('p', 'sp-note', `${vivos.length} préstamo${vivos.length === 1 ? '' : 's'} vigente${vivos.length === 1 ? '' : 's'}${leas.length ? ` (${leas.length} leasing)` : ''} · deuda = préstamos y leasing + acuerdos y valores negociados usados${dd.fuente === 'planilla' ? ' · según la planilla Situación, porque el legajo está vacío' : ''}.`);
-    raiz.replaceChildren(top, id, k1, nota);
-  });
-
-  /* ---------- vista del banco: próximos vencimientos (cuotas y cheques) ---------- */
-  dash.draw('tb_venc', (raiz) => {
-    if (!dash.params().tb_bk) { raiz.replaceChildren(); return; }
-    if (!listo('agenda_fin')) { raiz.replaceChildren(vacio('Cargando…')); return; }
-    const a = TG().ag; const h = hoy(); const lim = mas(h, 60); const k = bkSel();
-    const xs = filas('agenda_fin').filter((r) => (r.tipo === 'prestamo' || r.tipo === 'cheque') && !r.hecho && r.fecha <= lim && (!k || r.banco === k) && a.deUnidad(r));
-    if (!xs.length) { raiz.replaceChildren(vacio('Sin cuotas ni cheques por vencer en los próximos 60 días.')); return; }
-    const NOMBRE = { cheque: 'Cheque', prestamo: 'Cuota' };
-    const ul = el('ul', 'tg-dl');
-    xs.slice(0, 15).forEach((r) => {
-      const li = el('li', `tg-di ${r.tipo === 'cheque' ? 'chq' : 'pmo'}`); const t = el('div'); t.append(el('small', null, `${ff(r.fecha)} · ${NOMBRE[r.tipo] || r.tipo}`), el('b', null, r.titulo)); if (r.detalle) t.append(el('span', 'tg-s', r.detalle));
-      const der = el('div', 'tg-dr'); if (r.importe) der.append(el('b', r.sentido === 'entra' ? 'tg-ok' : null, `${r.sentido === 'entra' ? '+ ' : ''}${plata(r.importe)}`)); der.append(pill(r.c, r.t), boton('Ver', () => a.ir(r), 'gs-act tg-sm'));
-      li.append(t, der); ul.append(li);
-    });
-    const out = [ul]; if (xs.length > 15) out.push(el('p', 'sp-note', `Y ${xs.length - 15} más en el calendario.`));
-    raiz.replaceChildren(...out);
-  });
-  document.querySelectorAll('#tb-ver-cal').forEach((b) => b.addEventListener('click', () => { dash.setParams({ ag_tipos: 'prestamo,cheque' }); ir('teso-cal'); TG().ag.redibujar(); }));
-  /* al cargar desde la vista de un banco, el formulario ya trae ese banco */
-  const ponerBanco = (f) => {
-    const k = bkSel(); if (!k) return;
-    const x = f.elements.namedItem('banco'); if (!x) return;
-    const b = universo().get(k); x.value = (b && b.form) || k;
-    x.dispatchEvent(new Event('input', { bubbles: true }));
-  };
-  document.querySelectorAll('#btn-nuevo-cheque').forEach((b) => b.addEventListener('click', () => setTimeout(() => document.querySelectorAll('#form-cheque').forEach(ponerBanco), 120)));
+  document.querySelectorAll('[data-tg-q="ent"]').forEach((i) => i.addEventListener('input', () => { qEnt = i.value; dash.draw('tg_entidades'); }));
 
   /* deja el formulario listo para una carga nueva: sale del modo edición (como «Cancelar») y lo despliega */
   const nuevo = (f) => {
@@ -454,9 +302,9 @@
   };
   dash.draw('tg_cuentas', (tb) => {
     const h = hoy(); const edita = ERP.puedeEditar('cuentas_banco');
-    const cs = cuentas().filter((c) => enBk(c.banco)).sort((a, b) => banco(a.banco).localeCompare(banco(b.banco), 'es') || String(a.cuenta || '').localeCompare(String(b.cuenta || '')));
-    const caja = bkSel() ? [] : filas('caja_saldos').filter((r) => ERP.enUnidad(r));
-    if (!cs.length && !caja.length) return window.spVacia(tb, 7, bkSel() ? 'Este banco no tiene cuentas con saldo cargado. Agregala con «+ Nueva cuenta».' : 'Todavía no hay saldos cargados. Cargá cada cuenta con su saldo en Caja › Saldos bancarios.');
+    const cs = cuentas().sort((a, b) => banco(a.banco).localeCompare(banco(b.banco), 'es') || String(a.cuenta || '').localeCompare(String(b.cuenta || '')));
+    const caja = filas('caja_saldos').filter((r) => ERP.enUnidad(r));
+    if (!cs.length && !caja.length) return window.spVacia(tb, 7, 'Todavía no hay saldos cargados. Cargá cada cuenta con su saldo en Caja › Saldos bancarios.');
     const estado = (f) => { if (!f) return ['gris', 'SIN FECHA']; const d = PMO.dias(f, h); return d <= 7 ? ['verde', 'AL DÍA'] : d <= 30 ? ['amarillo', `HACE ${d} DÍAS`] : ['rojo', 'DESACTUALIZADO']; };
     const trs = cs.map((c) => {
       const tr = el('tr'); tr.dataset.key = encodeURIComponent(c.id || '');
@@ -482,9 +330,9 @@
   const AC = { tipo: '', banco: '' };
   dash.draw('tg_acuerdos', (raiz) => {
     if (!listo('lineas_credito', 'prestamos')) { raiz.replaceChildren(vacio('Cargando…')); return; }
-    const t = TG(); const dd = deuda(true); const todos = t.legajo().prestamos;
+    const t = TG(); const dd = deuda(); const todos = t.legajo().prestamos;
     if (dd.fuente === 'planilla') { raiz.replaceChildren(card('Todavía no hay acuerdos cargados', 'Cargá cada acuerdo, línea de valores negociados y calificación para préstamos con «+ Nuevo acuerdo». Mientras tanto, la deuda sale de la planilla Situación (ver Bancos y cuentas).', [])); return; }
-    const vivas = t.lineasU().filter((l) => l.estado !== 'Anulado' && l.estado !== 'Baja' && enBk(l.banco));
+    const vivas = t.lineasU().filter((l) => l.estado !== 'Anulado' && l.estado !== 'Baja');
     const k = stat([['Acuerdos ACC autorizados', M(dd.accA)], ['ACC utilizado', M(dd.accU), dd.accU > dd.accA ? 'tg-mal' : null], ['ACC disponible', M(dd.accL)], ['VN calificado', M(dd.vnA)], ['VN utilizado', M(dd.vnU)], ['Calificación préstamos libre', M(dd.pmL)]]);
     const medidas = vivas.filter((l) => l.tipo !== 'PMO').map((l) => ({ l, u: t.usoDe(l, todos), a: PMO.enPesos(l.autorizado, l), e: t.estadoLinea(l) })).sort((x, y) => (y.a ? y.u / y.a : 9) - (x.a ? x.u / x.a : 9));
     const grid = el('div', 'tg-g2 tg-meters');
@@ -499,8 +347,8 @@
     const tabs = el('div', 'tg-tabs'); [['', 'Todas'], ['ACC', 'Acuerdos ACC'], ['VN', 'Valores negociados'], ['PMO', 'Calificación préstamos']].forEach(([kk, tx]) => { const b = boton(tx, () => { AC.tipo = kk; dash.draw('tg_acuerdos'); }, ''); b.setAttribute('aria-pressed', AC.tipo === kk ? 'true' : 'false'); tabs.append(b); });
     const sel = el('select', 'dash-select'); sel.setAttribute('aria-label', 'Banco'); sel.append(new Option('Todos los bancos', ''));
     [...new Set(vivas.map((l) => banco(l.banco)))].sort((a, b) => a.localeCompare(b, 'es')).forEach((b) => sel.append(new Option(b, b))); sel.value = AC.banco; sel.onchange = () => { AC.banco = sel.value; dash.draw('tg_acuerdos'); };
-    const tools = el('div', 'tg-tools'); if (bkSel()) tools.append(tabs); else tools.append(tabs, sel);
-    const ls = vivas.filter((l) => (!AC.tipo || l.tipo === AC.tipo) && (bkSel() || !AC.banco || banco(l.banco) === AC.banco)).sort((a, b) => ({ ACC: 0, VN: 1, PMO: 2 }[a.tipo] ?? 9) - ({ ACC: 0, VN: 1, PMO: 2 }[b.tipo] ?? 9) || banco(a.banco).localeCompare(banco(b.banco), 'es'));
+    const tools = el('div', 'tg-tools'); tools.append(tabs, sel);
+    const ls = vivas.filter((l) => (!AC.tipo || l.tipo === AC.tipo) && (!AC.banco || banco(l.banco) === AC.banco)).sort((a, b) => ({ ACC: 0, VN: 1, PMO: 2 }[a.tipo] ?? 9) - ({ ACC: 0, VN: 1, PMO: 2 }[b.tipo] ?? 9) || banco(a.banco).localeCompare(banco(b.banco), 'es'));
     const edita = ERP.puedeEditar('lineas_credito');
     const w = el('div', 'sp-tw'); const tb = el('table', 'sp-table gs-left'); const th = el('thead'); const tr0 = el('tr');
     ['Línea', 'Estación', 'Autorizado', 'Utilizado', 'Disponible', 'Uso', 'Vence', 'Estado', ''].forEach((x, i) => tr0.append(i >= 2 && i <= 5 ? num(el('th', null, x)) : el('th', null, x))); th.append(tr0);
@@ -526,8 +374,8 @@
   /* ================= Valores negociados ================= */
   dash.draw('tg_vn', (raiz) => {
     if (!listo('lineas_credito', 'prestamos')) { raiz.replaceChildren(vacio('Cargando…')); return; }
-    const t = TG(); const dd = deuda(true); const todos = t.legajo().prestamos;
-    const vn = t.lineasU().filter((l) => l.tipo === 'VN' && l.estado !== 'Anulado' && l.estado !== 'Baja' && enBk(l.banco));
+    const t = TG(); const dd = deuda(); const todos = t.legajo().prestamos;
+    const vn = t.lineasU().filter((l) => l.tipo === 'VN' && l.estado !== 'Anulado' && l.estado !== 'Baja');
     const k = stat([['Calificación VN', M(dd.vnA)], ['Valores vigentes negociados', M(dd.vnU)], ['Disponible para descontar', M(dd.vnL)], ['Líneas de valores', String(vn.length)]]);
     const items = vn.map((l) => { const a = PMO.enPesos(l.autorizado, l), u = t.usoDe(l, todos); return { l: banco(l.banco), logo: true, sub: l.estacion || '', seg: [{ v: u, c: COLOR.vn }], cap: a, small: `de ${M(a)}`, tip: `Utilizado ${M(u)} · disponible ${M(a - u)}`, go: ERP.puedeEditar('lineas_credito') ? () => ERP.editar('lineas_credito', l) : null }; }).sort((a, b) => b.seg[0].v - a.seg[0].v);
     raiz.replaceChildren(k, card('Por banco', 'Monto vigente negociado según el último saldo informado por cada banco', items.length ? hbars(items) : vacio('No hay líneas de valores negociados cargadas. Agregalas con «+ Línea VN».')),
@@ -537,7 +385,7 @@
   /* ================= Cheques ================= */
   dash.draw('tg_cheques', (raiz) => {
     const u = dash.params().emp || 'grupo'; const E = window.SP_EMP_CH[u]; const h = hoy();
-    const all = filas('cheques_todos').filter((r) => (!E || E.includes(r.empresa)) && enBk(r.banco));
+    const all = filas('cheques_todos').filter((r) => !E || E.includes(r.empresa));
     const emP = all.filter((r) => r.direccion !== 'Recibido' && ['Emitido', 'Entregado'].includes(r.estado));
     const reC = all.filter((r) => r.direccion === 'Recibido' && ['Pendiente de cobro', 'Depositado', 'En cartera'].includes(r.estado));
     const rech = all.filter((r) => r.estado === 'Rechazado');
@@ -623,14 +471,13 @@
     document.querySelectorAll(`#${b.dataset.tgForm}`).forEach((f) => {
       nuevo(f);
       if (b.dataset.tgTipo) { const t = f.elements.namedItem('tipo'); if (t) t.value = b.dataset.tgTipo; }
-      ponerBanco(f);
       f.dispatchEvent(new CustomEvent('gs-cargado'));
       f.scrollIntoView({ behavior: 'smooth', block: 'start' });
     });
   }));
   document.querySelectorAll('[data-tg-ir]').forEach((b) => b.addEventListener('click', () => {
     ir(b.dataset.tgIr);
-    setTimeout(() => document.querySelectorAll('#form-bco').forEach((f) => { nuevo(f); ponerBanco(f); f.dispatchEvent(new CustomEvent('gs-cargado')); f.scrollIntoView({ behavior: 'smooth', block: 'start' }); }), 80);
+    setTimeout(() => document.querySelectorAll('#form-bco').forEach((f) => { nuevo(f); f.dispatchEvent(new CustomEvent('gs-cargado')); f.scrollIntoView({ behavior: 'smooth', block: 'start' }); }), 80);
   }));
   document.querySelectorAll('[data-tg-print]').forEach((b) => b.addEventListener('click', () => window.print()));
 })();

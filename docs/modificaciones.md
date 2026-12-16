@@ -79,6 +79,21 @@ bloque de turnos, y solo la cambia el Administrador; se guarda en `data/erp/conf
 Operaciones, la ve Comercial ([permisos.md](permisos.md)). Antes la tabla era del área de Operaciones, que Tesorería no
 veía. El resto de Operaciones (órdenes de trabajo, flota) sigue fuera del alcance de Tesorería.
 
+## Tesorería organizada por banco: publicada y retirada (16/12/2026)
+
+El 16/12/2026 se publicó en el ERP una reorganización de Tesorería por banco (grilla de bancos y
+vista de cada banco). Fue un error de destino: el pedido era para **GSala Finanzas**, no para el ERP.
+Se retiró el mismo día a pedido de la dueña del sistema.
+
+- **Cómo se retiró:** se revirtió el cambio completo. El código, las pruebas, el manual y los
+  permisos quedaron idénticos a la versión anterior («Tesorería como en GSala y menú Caja»), que ya
+  estaba probada y publicada. Se verificó comparando archivo por archivo: sin diferencias.
+- **Datos:** el cambio no había modificado ninguna colección ni formato, y retirarlo tampoco.
+  Lo único que pudo haber quedado es el estado «Oculto» en algún banco del registro, si alguien usó
+  «Ocultar» mientras estuvo publicado; se corrige editando el banco y volviendo su estado a «Activa».
+- **Dónde quedó el trabajo:** en GSala Finanzas, en su propio repositorio
+  (`jaddalessandro-cloud/gsala-finanzas`).
+
 ## Tesorería como en GSala y menú Caja
 
 Pedido: «tesoreria deberia ser TAL CUAL era Gsala / y debe haber otro menu que diga CAJA, exclusivamente para las cargas».
@@ -221,60 +236,6 @@ Funciones transversales, una sola de cada una:
 De GSala Finanzas no quedó ninguna función sin destino. Sus pantallas de pagos y cobranzas estaban vacías y se
 reemplazaron por el circuito del ERP.
 
-## Tesorería organizada por banco
-
-Pedido: reemplazar las pestañas por instrumento (Valores negociados, Préstamos, Cheques, ACC, más leasing) por una sola
-sección «Bancos» con una grilla de tarjetas por banco y una vista de detalle por banco, sin tocar datos ni cálculos.
-Se aplicó en la Tesorería del ERP; GSala Finanzas no se modificó (no hay acceso de escritura y es solo de lectura).
-
-**Menú.** Tesorería quedó con tres secciones: **Bancos** (`teso-bancos`, la primera), Dashboard (`teso-dash`) y
-Calendario (`teso-cal`). Préstamos, Acuerdos, Valores negociados y Cheques dejaron de ser secciones sueltas y pasaron a la
-vista de cada banco, con el mismo contenido y formato. Las direcciones viejas siguen funcionando con alias:
-`teso-prest`, `teso-acu`, `teso-vn`, `fin-chcal` y `fin-deudas` → `teso-bancos`, abriendo la parte correspondiente con
-todos los bancos juntos (`#parte-teso-prest`, `#parte-teso-acu`, `#parte-teso-vn`, `#parte-fin-chcal`).
-
-**Grilla (`tb_grid`).** Primera tarjeta «Todos los bancos» (vista consolidada); después una tarjeta por banco con logo,
-nombre, deuda, saldo en cuentas y cantidad de operaciones vigentes, ordenadas por deuda. El universo de bancos es: el
-catálogo precargado (Nación/BNA, Provincia/BAPRO, Galicia, Santander, BBVA, Macro, Santa Fe, Mercado Pago) + el Registro de
-bancos + los bancos que aparecen en préstamos, líneas, cuentas y cheques. Los logos son los SVG que ya estaban en
-`src/shell/logos/bancos/`; los bancos sin logo muestran un avatar con siglas.
-
-**Ocultar y mostrar (no destructivo).** «Gestionar bancos» cambia el estado del banco en el Registro de bancos
-(`data/erp/bancos`) a «Oculto» o «Activa» con `ERP.cambiarEstado`, que guarda el historial de estados y la auditoría. Si el
-banco no estaba en el registro (por ejemplo, uno del catálogo), se crea su fila con ese estado. No se borra ningún
-registro: los préstamos, líneas, cuentas y cheques de un banco oculto siguen guardados y siguen sumando en el Dashboard,
-en «Todos los bancos» y en los totales. No hace falta cambiar reglas: el registro de bancos ya admitía estados.
-
-**Vista de un banco.** Dirección `#banco/<banco>` (`#banco/todos` para todos). El banco elegido es el parámetro
-`tb_bk` (vacío = grilla, `*` = todos, o la clave normalizada del banco). Cabecera con «← Volver a Bancos», logo y los
-indicadores del banco; índice fijo; cuentas y saldos; próximos vencimientos a 60 días; préstamos y leasing; acuerdos;
-valores negociados; cheques; resumen de operaciones. Cada parte filtra por el banco; los altas («+ Nuevo préstamo»,
-«+ Nuevo acuerdo», «+ Línea VN», «+ Nuevo cheque», «+ Nueva cuenta») completan el banco. El banco elegido no queda
-guardado entre visitas.
-
-**Leasing.** Se agregó «Leasing» como tipo de préstamo. Usa el mismo legajo, cuadro de cuotas y cálculos que cualquier
-préstamo; no se agregó ningún campo.
-
-**Normalización de nombres (`bancoNorm`, `src/erp/erp2.js`).** Ahora reconoce las formas largas: «Banco de la Nación
-Argentina» y «BNA» → Nación; «Banco de la Provincia de Buenos Aires» y «BAPRO» → Provincia; «Nuevo Banco de Santa Fe» →
-Santa Fe; «Galicia y Buenos Aires» → Galicia; «Santander Río/Argentina» → Santander; «BBVA Francés/Argentina» → BBVA;
-«Macro SA» → Macro; «Mercado Pago» → Mercado Pago. Solo cambia cómo se **agrupan** los renglones por banco (si había
-nombres largos y cortos del mismo banco, ahora suman en un solo renglón); los totales no cambian.
-
-**Sin cambio de fórmulas.** La vista de un banco aplica un filtro por banco sobre los mismos cálculos. Las filas del
-calendario financiero (`agenda_fin`) ahora llevan además el banco, para poder filtrarlas; no cambia ningún importe.
-
-**Permisos.** `teso-bancos` pide las áreas teso, deuda, pagos y terceros (lo que reúne la vista). Ven Tesorería los
-mismos seis perfiles que antes (Administrador, Gerencia, Consulta, Administración, Finanzas y Tesorería); RRHH,
-Operaciones y Comercial no. Las reglas de la base no cambian. Cada parte de la vista se oculta si el perfil no puede leer
-sus datos (`data-lee`).
-
-**Archivos.** `src/erp/index.html`, `src/erp/teso.js` (grilla, gestión, cabecera, vencimientos, navegación),
-`src/erp/erp.js` (alias, `#banco/…`, `ERP.alAbrir`), `src/erp/erp4.js` (filtro por banco de préstamos, banco en la agenda),
-`src/erp/erp2.js` (`bancoNorm`), `src/erp/calc.js` (filtro de cheques), `functions/lib/permisos.js`, estilos `.tb-*` en
-`src/shell/sistema.css` y `oscuro.css`, prueba «16 · Bancos» en `tests/integral-bloques2.cjs`, capítulo 5 del manual.
-Respaldo: el estado anterior es el commit 35f12b0.
-
 ## Archivos del código por etapa
 
 | Etapa | Cambios principales |
@@ -285,5 +246,4 @@ Respaldo: el estado anterior es el commit 35f12b0.
 | 5 | `tools/build.mjs`, `src/shell/datos.js`, `src/shell/main.js` |
 | 6 | `src/erp/calc.js`, `src/erp/erp2.js`, `src/erp/erp4.js`, `src/shell/control.js`, `src/shell/vinculos.js`, `tests/integral*.cjs`, `tests/integridad.cjs` |
 | 7 | `src/erp/calc.js` (signo del impuesto 2025, hora local), `src/erp/erp.js`, `src/erp/erp2.js`, `src/shell/cliente.js`, `src/shell/rediseno.css`, `src/erp/app.css`, `src/erp/index.html`, `tests/integridad.cjs`, `tools/manual/` (datos de ejemplo, capturas y armado del PDF), `docs/manual/` |
-| Tesorería por banco | `src/erp/teso.js`, `src/erp/index.html`, `src/erp/erp.js`, `src/erp/erp2.js`, `src/erp/erp4.js`, `src/erp/calc.js`, `functions/lib/permisos.js`, `src/shell/sistema.css`, `src/shell/oscuro.css`, `tests/integral-bloques2.cjs`, `tools/manual/` |
 | Ventas por turno | `src/erp/turnos.js` (reglas: turnos exigidos, importe, precio sugerido, códigos), `src/erp/erp5.js` (formulario, grilla del día, aviso, configuración), `src/erp/erp.js`, `src/erp/erp2.js`, `src/erp/calc.js` (aviso de la campana), `src/erp/index.html`, `src/shell/sistema.css`, `src/shell/oscuro.css`, `functions/lib/permisos.js`, `firestore.rules`, `functions/test/turnos.test.js`, `tests/integral-bloques.cjs`, `tests/perfiles.cjs`, `tests/e2e.cjs` |

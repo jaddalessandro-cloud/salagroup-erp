@@ -225,14 +225,7 @@ dash.draw('ch_egr_mes', (el) => {
 });
 
 /* ---------- deudas por banco y planes propios ---------- */
-const bancoNorm = (b) => {
-  const s = String(b || '').replace(/^Banco\s+/i, '').trim(); const k = s.normalize('NFD').replace(/[̀-ͯ]/g, '').toLowerCase();
-  const fijo = { nacion: 'Nación', 'santa fe': 'Santa Fe', frances: 'BBVA (Francés)', bbva: 'BBVA (Francés)', provincia: 'Provincia', galicia: 'Galicia', macro: 'Macro', santander: 'Santander', 'mercado pago': 'Mercado Pago', mercadopago: 'Mercado Pago' }[k];
-  if (fijo) return fijo;
-  // nombres largos de los mismos bancos («Banco de la Nación Argentina», «Banco Santander Argentina», «Nuevo Banco de Santa Fe»)
-  const largo = [[/^(de la )?nacion( argentina)?$|^bna$/, 'Nación'], [/^(de la )?provincia de buenos aires$|^bapro$/, 'Provincia'], [/^(nuevo banco )?de santa fe$/, 'Santa Fe'], [/^galicia( y buenos aires)?$/, 'Galicia'], [/^santander( (rio|argentina))?$/, 'Santander'], [/^bbva( (frances|argentina))?$/, 'BBVA (Francés)'], [/^macro( sa)?$/, 'Macro']].find(([re]) => re.test(k.replace(/^nuevo banco /, '')));
-  return largo ? largo[1] : s || '(sin banco)';
-};
+const bancoNorm = (b) => { const s = String(b || '').replace(/^Banco\s+/i, '').trim(); const k = s.normalize('NFD').replace(/[̀-ͯ]/g, '').toLowerCase(); return { nacion: 'Nación', 'santa fe': 'Santa Fe', frances: 'BBVA (Francés)', bbva: 'BBVA (Francés)', provincia: 'Provincia', galicia: 'Galicia', macro: 'Macro', santander: 'Santander' }[k] || s || '(sin banco)'; };
 window.ERP_BANCO = bancoNorm;
 /* logo de cada banco, como en GSala Finanzas: imagen si la hay; si no, un cuadrado con su color o sus iniciales */
 const B_IMG = [[/santa ?fe/i, 'santafe'], [/naci[oó]n|\bbna\b/i, 'nacion'], [/provincia/i, 'provincia'], [/galicia/i, 'galicia'], [/bbva|franc[eé]s/i, 'bbva'], [/santander/i, 'santander'], [/macro/i, 'macro'], [/icbc/i, 'icbc'], [/ciudad/i, 'ciudad'], [/credicoop/i, 'credicoop'], [/patagonia/i, 'patagonia'], [/hsbc/i, 'hsbc'], [/supervielle/i, 'supervielle'], [/mercado ?pago/i, 'mercadopago']];

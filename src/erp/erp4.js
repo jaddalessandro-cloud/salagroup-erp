@@ -222,12 +222,9 @@
     return ['azul', 'AL DÍA'];
   };
   const siguiente = (m) => m.filas.find((f) => f.estado !== 'Pagada' && f.fecha >= hoy()) || m.proxima;
-  /* banco elegido en Tesorería › Bancos: la vista del banco muestra solo sus préstamos (sin banco elegido, todos) */
-  const bkVista = () => { const v = dash.params().tb_bk; return v && v !== '*' ? v : ''; };
-  const delBk = (p) => !bkVista() || banco(p.banco) === bkVista();
   dash.draw('tb_prestamos', (tb) => {
-    const ps = prestamosU().filter(delBk).map((p) => ({ p, m: PMO.metricas(p, hoy()) })).sort((a, b) => banco(a.p.banco).localeCompare(banco(b.p.banco)) || b.m.saldo_pesos - a.m.saldo_pesos);
-    if (!ps.length) return window.spVacia(tb, 11, bkVista() ? 'Este banco no tiene préstamos ni leasing cargados para la unidad elegida.' : legajo().activo ? 'No hay préstamos cargados para la unidad elegida.' : 'El legajo de préstamos está vacío. Se puede traer de GSala Finanzas (arriba) o cargar con el formulario.');
+    const ps = prestamosU().map((p) => ({ p, m: PMO.metricas(p, hoy()) })).sort((a, b) => banco(a.p.banco).localeCompare(banco(b.p.banco)) || b.m.saldo_pesos - a.m.saldo_pesos);
+    if (!ps.length) return window.spVacia(tb, 11, legajo().activo ? 'No hay préstamos cargados para la unidad elegida.' : 'El legajo de préstamos está vacío. Se puede traer de GSala Finanzas (arriba) o cargar con el formulario.');
     const tot = { capital: 0, saldo: 0, cuota: 0 };
     const trs = ps.map(({ p, m }) => {
       const tr = el('tr', sel === p.id ? 'pm-sel' : null); tr.dataset.key = encodeURIComponent(p.id);
@@ -313,7 +310,7 @@
     return c;
   };
   dash.draw('pmo_vista', (cont) => {
-    const todos = prestamosU().filter(delBk).map((p) => ({ p, m: PMO.metricas(p, hoy()) }));
+    const todos = prestamosU().map((p) => ({ p, m: PMO.metricas(p, hoy()) }));
     if (!todos.length) { cont.replaceChildren(); document.querySelectorAll('#tabla-prestamos').forEach((t) => { t.hidden = false; }); return; }
     const edita = ERP.puedeEditar('prestamos');
     const vivos = todos.filter((x) => PMO.VIVO(x.p));
@@ -346,14 +343,14 @@
     });
     // todos los préstamos
     const ct = el('section', 'sp-card pmv-todos');
-    const cth = el('div', 'pmv-sec-h'); const ctt = el('div'); ctt.append(el('h3', null, bkVista() ? 'Préstamos y leasing del banco' : 'Todos los préstamos'), el('p', 'sp-note', 'Con buscador y filtros · cuotas pagadas y lo que se debe'));
+    const cth = el('div', 'pmv-sec-h'); const ctt = el('div'); ctt.append(el('h3', null, 'Todos los préstamos'), el('p', 'sp-note', 'Con buscador y filtros · cuotas pagadas y lo que se debe'));
     const sw = el('div', 'pmv-sw'); [['tarjetas', 'Tarjetas'], ['tabla', 'Tabla']].forEach(([k, t]) => { const b = el('button', V.modo === k ? 'on' : null, t); b.type = 'button'; b.setAttribute('aria-pressed', String(V.modo === k)); b.onclick = () => { V.modo = k; dash.draw('pmo_vista'); if (k === 'tabla') dash.draw('tb_prestamos'); }; sw.append(b); });
     cth.append(ctt, sw); ct.append(cth);
     const fl = el('div', 'pmv-filtros');
     const q = el('input', 'pmv-q'); q.type = 'search'; q.placeholder = 'Buscar'; q.value = V.q; q.setAttribute('aria-label', 'Buscar préstamos');
     const sb = el('select', 'dash-select'); sb.setAttribute('aria-label', 'Banco'); sb.add(new Option('Todos los bancos', '')); [...new Set(todos.map((x) => banco(x.p.banco)))].sort().forEach((b) => sb.add(new Option(b, b))); sb.value = V.banco;
     const se = el('select', 'dash-select'); se.setAttribute('aria-label', 'Estado'); [['Vigente', 'Vigentes'], ['Vencida', 'Con cuotas vencidas'], ['a confirmar', 'A confirmar'], ['Cancelado', 'Cancelados'], ['', 'Todos']].forEach(([v, t]) => se.add(new Option(t, v))); se.value = V.estado;
-    if (bkVista()) { V.banco = ''; fl.append(q, se); } else fl.append(q, sb, se);
+    fl.append(q, sb, se);
     const grid = el('div', 'pmv-grid');
     const pinta = () => { const l = todos.filter((x) => pasaFiltro(x.p, x.m)).sort((a, b) => banco(a.p.banco).localeCompare(banco(b.p.banco)) || b.m.saldo_pesos - a.m.saldo_pesos); grid.replaceChildren(...(l.length ? l.map((x) => tarjeta(x.p, x.m, edita)) : [el('p', 'sp-note', 'Ningún préstamo coincide con la búsqueda.')])); };
     q.addEventListener('input', () => { V.q = q.value.trim(); pinta(); });
@@ -363,8 +360,7 @@
     if (V.modo === 'tarjetas') { pinta(); ct.append(grid); }
     document.querySelectorAll('#tabla-prestamos').forEach((t) => { t.hidden = V.modo !== 'tabla'; });
     const foco = document.activeElement && document.activeElement.classList.contains('pmv-q');
-    // con un banco elegido, «Préstamos por banco» sería un solo renglón: se omite
-    if (bkVista()) cont.replaceChildren(kp, ct); else cont.replaceChildren(kp, cb, ct);
+    cont.replaceChildren(kp, cb, ct);
     if (foco) { q.focus(); q.setSelectionRange(q.value.length, q.value.length); }
   });
 
@@ -577,12 +573,12 @@
         if (!r.fecha_debito || r.estado === 'Anulado') return;
         const entra = r.direccion === 'Recibido'; const hecho = window.ERP_OK.cheque.includes(r.estado);
         const [c, t] = r.estado === 'Rechazado' ? ['rojo', 'RECHAZADO'] : sit(r.fecha_debito, hecho);
-        out.push({ id: `cheque:${r.id}`, tipo: 'cheque', banco: r.banco ? banco(r.banco) : '', fecha: r.fecha_debito, titulo: `Cheque${r.numero ? ` ${r.numero}` : ''} · ${r.beneficiario || '(sin dato)'}`, detalle: [entra ? 'Recibido' : 'Emitido', r.banco && banco(r.banco)].filter(Boolean).join(' · '), importe: N(r.importe), sentido: entra ? 'entra' : 'sale', empresa: r.empresa || '', estacion: r.estacion || '', c, t: hecho ? (entra ? 'COBRADO' : 'PAGADO') : t, hecho, ir: 'fin-chcal', ref: r.fecha_debito });
+        out.push({ id: `cheque:${r.id}`, tipo: 'cheque', fecha: r.fecha_debito, titulo: `Cheque${r.numero ? ` ${r.numero}` : ''} · ${r.beneficiario || '(sin dato)'}`, detalle: [entra ? 'Recibido' : 'Emitido', r.banco && banco(r.banco)].filter(Boolean).join(' · '), importe: N(r.importe), sentido: entra ? 'entra' : 'sale', empresa: r.empresa || '', estacion: r.estacion || '', c, t: hecho ? (entra ? 'COBRADO' : 'PAGADO') : t, hecho, ir: 'fin-chcal', ref: r.fecha_debito });
       });
       (prestamos || []).filter(PMO.VIVO).forEach((p) => {
         PMO.metricas(p, h).filas.forEach((f) => {
           const hecho = f.estado === 'Pagada'; const [c, t] = sit(f.fecha, hecho, f.estado === 'Parcial');
-          out.push({ id: `prestamo:${p.id}:${f.n}`, tipo: 'prestamo', banco: banco(p.banco), fecha: f.fecha, titulo: `Cuota ${f.n} · ${banco(p.banco)}`, detalle: `${p.descripcion || p.id}${p.fecha_estimada ? ' · día estimado' : ''}`, importe: r2(PMO.enPesos(hecho ? f.cuota : Math.max(0, f.pagar - N(f.pagado)), p)), sentido: 'sale', empresa: '', estacion: p.estacion || '', c, t: hecho ? 'PAGADA' : t, hecho, ir: 'teso-prest', ref: p.id });
+          out.push({ id: `prestamo:${p.id}:${f.n}`, tipo: 'prestamo', fecha: f.fecha, titulo: `Cuota ${f.n} · ${banco(p.banco)}`, detalle: `${p.descripcion || p.id}${p.fecha_estimada ? ' · día estimado' : ''}`, importe: r2(PMO.enPesos(hecho ? f.cuota : Math.max(0, f.pagar - N(f.pagado)), p)), sentido: 'sale', empresa: '', estacion: p.estacion || '', c, t: hecho ? 'PAGADA' : t, hecho, ir: 'teso-prest', ref: p.id });
         });
       });
       (cuotasPlan || []).forEach((q) => {

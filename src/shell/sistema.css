@@ -367,7 +367,7 @@ td.pm-det { max-width: 190px; overflow: hidden; text-overflow: ellipsis; white-s
 img.blogo { background: #fff; }
 .bnm { display: inline-flex; align-items: center; gap: 8px; }
 .sp-chip .bnm { gap: 6px; }
-.pmv-intro { margin-top: 10px; }
+.pmv-intro { margin-top: -4px; }
 .pmv { display: flex; flex-direction: column; gap: 16px; margin-bottom: 16px; }
 .pmv-kpis { display: grid; grid-template-columns: repeat(6, minmax(0, 1fr)); gap: 10px; }
 .pmv-kpi { background: var(--su-tarjeta, #fff); border: 1px solid var(--su-linea, #E3E8EF); border-radius: 12px; padding: 10px 12px; display: flex; flex-direction: column; gap: 4px; }
@@ -596,66 +596,3 @@ tr.tg-fila:hover td { background: var(--su-tarjeta2, #F6F8FB); }
 .tg-h1.tg-dup { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; }
 .tg-ph:has(.tg-dup) { align-items: center; margin-top: -8px; }
 .tg-q { border: 1px solid var(--su-linea, #DDE4EE); border-radius: 10px; padding: 7px 12px; font: inherit; font-size: 14px; background: var(--su-tarjeta, #fff); color: inherit; }
-
-/* ---------- Tesorería › Bancos: directorio de tarjetas y vista de cada banco ---------- */
-.tb-vista { display: none; }
-.tb-grid { display: grid; grid-template-columns: repeat(5, minmax(0, 1fr)); gap: 14px; margin-bottom: 12px; }
-@media (max-width: 1400px) { .tb-grid { grid-template-columns: repeat(4, minmax(0, 1fr)); } }
-@media (max-width: 1080px) { .tb-grid { grid-template-columns: repeat(3, minmax(0, 1fr)); } }
-@media (max-width: 640px) { .tb-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 10px; } }
-.tb-li { display: flex; min-width: 0; }
-.tb-card { all: unset; box-sizing: border-box; cursor: pointer; flex: 1; min-width: 0; display: grid; grid-template-rows: auto auto 1fr auto; gap: 10px; padding: 16px; background: var(--su-tarjeta, #fff); border: 1px solid var(--su-linea, #DDE4EE); border-radius: 16px; transition: transform .15s ease, box-shadow .15s ease, border-color .15s ease; }
-.tb-card:hover { transform: translateY(-2px); border-color: var(--su-celeste, #4FB3E8); box-shadow: 0 10px 24px -14px rgba(11, 31, 58, .45); }
-.tb-card:focus-visible { outline: 3px solid var(--su-celeste, #4FB3E8); outline-offset: 2px; }
-.tb-logo { width: 52px; height: 52px; border-radius: 14px; display: grid; place-items: center; background: var(--su-fondo, #F3F6FA); border: 1px solid var(--su-linea, #DDE4EE); overflow: hidden; }
-.tb-logo .blogo { width: 70%; height: 70%; object-fit: contain; border-radius: 6px; }
-.tb-logo-todos { background: var(--tg-navy, #0B1F3A); color: #fff; border-color: transparent; }
-.tb-ico { fill: none; stroke: currentColor; stroke-width: 1.8; stroke-linecap: round; stroke-linejoin: round; }
-.tb-nom { display: grid; gap: 2px; min-width: 0; }
-.tb-nom b { font-family: var(--su-tit); font-size: 15px; line-height: 1.25; color: var(--su-tinta, #0B1F3A); }
-.tb-nom small { font-size: 12px; color: var(--su-suave, #5A6A80); }
-.tb-kp { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; align-self: end; }
-.tb-kp > span { display: grid; gap: 1px; min-width: 0; }
-.tb-kp small { font-size: 11px; text-transform: uppercase; letter-spacing: .04em; color: var(--su-suave, #5A6A80); }
-.tb-kp b { font-size: 15px; font-variant-numeric: tabular-nums; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
-.tb-pie { font-size: 12px; color: var(--su-suave, #5A6A80); border-top: 1px solid var(--su-linea, #DDE4EE); padding-top: 8px; }
-.tb-pie.tb-sinop { font-style: italic; }
-.tb-card.tb-vacia .tb-kp b { color: var(--su-suave, #5A6A80); font-weight: 600; }
-.tb-card.tb-todos { background: linear-gradient(160deg, var(--tg-navy, #0B1F3A), #16365F); border-color: transparent; color: #fff; }
-.tb-card.tb-todos .tb-nom b, .tb-card.tb-todos .tb-kp b { color: #fff; }
-.tb-card.tb-todos .tb-nom small, .tb-card.tb-todos .tb-kp small, .tb-card.tb-todos .tb-pie { color: rgba(255, 255, 255, .72); border-color: rgba(255, 255, 255, .18); }
-.tb-card.tb-todos .tb-logo-todos { background: rgba(255, 255, 255, .12); }
-.tb-card.tb-ocultos { border-style: dashed; background: transparent; grid-template-rows: auto auto; align-content: center; justify-items: start; }
-.tb-ocu-n { font-family: var(--su-tit); font-size: 28px; font-weight: 800; color: var(--su-suave, #5A6A80); }
-.tb-gest { margin-bottom: 14px; }
-.tb-gl { list-style: none; margin: 0; padding: 0; display: grid; grid-template-columns: repeat(auto-fill, minmax(280px, 1fr)); gap: 8px; }
-.tb-gl li { display: flex; align-items: center; justify-content: space-between; gap: 10px; padding: 8px 10px; border: 1px solid var(--su-linea, #DDE4EE); border-radius: 12px; background: var(--su-tarjeta, #fff); }
-.tb-gl li.tb-gl-oc { opacity: .62; }
-.tb-gln { display: flex; align-items: center; gap: 10px; min-width: 0; }
-.tb-gln > span:last-child { display: grid; min-width: 0; }
-.tb-gln b { font-size: 13.5px; }
-.tb-gln small { font-size: 12px; color: var(--su-suave, #5A6A80); }
-.tb-gln .tb-logo { width: 36px; height: 36px; border-radius: 10px; }
-/* vista del banco */
-.tb-cab { display: grid; gap: 14px; margin-bottom: 8px; }
-.tb-top { display: flex; }
-.tb-volver { font-weight: 600; }
-.tb-id { display: flex; align-items: center; gap: 16px; }
-.tb-id .tb-logo { width: 72px; height: 72px; border-radius: 18px; }
-.tb-h { margin: 0; font-family: var(--su-tit); font-size: clamp(22px, 2.6vw, 30px); letter-spacing: -.01em; }
-.tb-kpis { grid-template-columns: repeat(auto-fit, minmax(150px, 1fr)); }
-.tb-indice { position: sticky; top: 0; z-index: 3; display: flex; gap: 6px; flex-wrap: wrap; padding: 8px 0; margin-bottom: 6px; background: var(--su-fondo, #F3F6FA); border-bottom: 1px solid var(--su-linea, #DDE4EE); }
-.tb-indice a { font-size: 13px; font-weight: 600; text-decoration: none; color: var(--su-tinta, #0B1F3A); padding: 6px 12px; border-radius: 999px; border: 1px solid var(--su-linea, #DDE4EE); background: var(--su-tarjeta, #fff); }
-.tb-indice a:hover { border-color: var(--su-celeste, #4FB3E8); }
-.tb-bloque { margin-top: 26px; scroll-margin-top: 64px; }
-.tb-bloque .tg-h1.tg-bh { font-size: clamp(19px, 2vw, 23px); }
-@media (max-width: 640px) {
-  .tb-card { padding: 12px; gap: 8px; border-radius: 14px; }
-  .tb-logo { width: 42px; height: 42px; border-radius: 12px; }
-  .tb-kp { grid-template-columns: 1fr; }
-  .tb-id .tb-logo { width: 56px; height: 56px; }
-  .tb-indice { overflow-x: auto; flex-wrap: nowrap; }
-  .tb-indice a { white-space: nowrap; }
-}
-@media print { .tb-indice, .tb-volver { display: none !important; } }
-.tb-sin { display: none !important; }

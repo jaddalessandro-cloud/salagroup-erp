@@ -1,11 +1,10 @@
 <h1>Tesorería y Caja</h1>
-<p class="baj">Tesorería muestra la posición financiera organizada por banco: en <samp>Bancos</samp> cada banco tiene su tarjeta y, al tocarla, todo lo de ese banco junto (cuentas, préstamos y leasing, acuerdos, valores negociados y cheques). Además, el Dashboard y el Calendario. Caja es el menú de las cargas diarias: ventas por turno, movimientos de caja, saldos bancarios y extractos.</p>
+<p class="baj">Tesorería muestra la posición financiera con el diseño de GSala Finanzas: dashboard, bancos, préstamos, acuerdos, valores negociados, cheques y calendario. Caja es el menú de las cargas diarias: ventas por turno, movimientos de caja, saldos bancarios y extractos.</p>
 
 <aside class="perfil">
 <p><strong>Quién ve y quién carga</strong></p>
 <ul>
-  <li><strong>Bancos:</strong> la ven quienes pueden ver caja y bancos, deudas, pagos y cheques. Ocultar o mostrar un banco puede quien carga en Tesorería.</li>
-  <li><strong>Préstamos, leasing, acuerdos y valores negociados:</strong> cargan Administrador, Gerencia y Finanzas. Consulta, Administración y Tesorería solo los ven.</li>
+  <li><strong>Préstamos, acuerdos y valores negociados:</strong> cargan Administrador, Gerencia y Finanzas. Consulta, Administración y Tesorería solo los ven.</li>
   <li><strong>Cheques:</strong> cargan Administrador, Gerencia, Administración, Finanzas y Tesorería. Consulta solo los ve.</li>
   <li><strong>Caja y bancos</strong> (movimientos de caja, saldos, extractos y conciliación): cargan Administrador, Gerencia y Tesorería. Consulta, Administración y Finanzas solo los ven.</li>
   <li><strong>Ventas por turno</strong> (cantidad y precio de cada combustible): cargan Administrador, Gerencia, Tesorería y Operaciones. Comercial y Consulta solo las ven.</li>
@@ -17,11 +16,11 @@
 <table>
   <thead><tr><th style="width:22%">Menú</th><th>Secciones</th></tr></thead>
   <tbody>
-    <tr><td><strong>Tesorería</strong></td><td>Bancos · Dashboard · Calendario. Préstamos, leasing, acuerdos, valores negociados y cheques ya no son secciones sueltas: están dentro de <samp>Bancos</samp>, filtrados por el banco que se elige.</td></tr>
+    <tr><td><strong>Tesorería</strong></td><td>Dashboard · Bancos y cuentas · Préstamos · Acuerdos · Valores negociados · Cheques · Calendario. Es la misma organización que tenía GSala Finanzas.</td></tr>
     <tr><td><strong>Caja</strong></td><td>Ventas por turno · Movimientos de caja · Saldos bancarios · Extractos y conciliación. Solo cargas: lo de todos los días.</td></tr>
   </tbody>
 </table>
-<p>Lo que se carga en Caja se ve enseguida en Tesorería: el saldo de caja y los saldos bancarios forman el dinero propio disponible del Dashboard y la lista de cuentas de cada banco en <samp>Bancos</samp>.</p>
+<p>Lo que se carga en Caja se ve enseguida en Tesorería: el saldo de caja y los saldos bancarios forman el dinero propio disponible del Dashboard y la lista de cuentas de <samp>Bancos y cuentas</samp>.</p>
 
 <h2>Tesorería › Dashboard</h2>
 <p>La posición financiera de la unidad elegida arriba (Grupo, Shell, YPF, Alvemem, Tolosa u Olmos), en una sola pantalla.</p>
@@ -55,14 +54,14 @@
     <tr><td><strong>Saldos bancarios</strong></td><td>El saldo más reciente de cada cuenta, cargado en <samp>Caja › Saldos bancarios</samp>.</td></tr>
     <tr><td><strong>Cheques en cartera</strong></td><td>Cheques recibidos que todavía no se acreditaron.</td></tr>
     <tr><td><strong>Cheques emitidos pendientes</strong></td><td>Cheques emitidos y entregados que todavía no se debitaron.</td></tr>
-    <tr><td><strong>Deudas financieras</strong></td><td>Préstamos y descubiertos, de <samp>Tesorería › Bancos</samp> (préstamos y acuerdos).</td></tr>
+    <tr><td><strong>Deudas financieras</strong></td><td>Préstamos y descubiertos, de <samp>Tesorería › Préstamos</samp> y <samp>Acuerdos</samp>.</td></tr>
     <tr><td><strong>Pagos pendientes</strong></td><td>Cuentas por pagar, egresos pendientes y facturas recibidas sin pagar.</td></tr>
     <tr><td><strong>Cobros pendientes</strong></td><td>Cuentas por cobrar y facturas emitidas sin cobrar.</td></tr>
     <tr><td><strong>Compromisos próximos 90 días</strong></td><td>Cheques planificados y cuotas que vencen en los próximos tres meses.</td></tr>
   </tbody>
 </table>
 <p>Al pie, la <strong>Disponibilidad financiera neta</strong> resume todo en una sola cifra, con la fórmula escrita debajo.</p>
-<aside class="ojo"><p>La posición vale lo que valen los datos que la alimentan. Si un cuadro dice <strong>«Sin datos»</strong>, todavía no hay registros que lo respalden. Y si los saldos bancarios tienen varios días, la posición también: la fecha de cada saldo se ve en <samp>Tesorería › Bancos</samp> (en la vista de cada banco).</p></aside>
+<aside class="ojo"><p>La posición vale lo que valen los datos que la alimentan. Si un cuadro dice <strong>«Sin datos»</strong>, todavía no hay registros que lo respalden. Y si los saldos bancarios tienen varios días, la posición también: la fecha de cada saldo se ve en <samp>Tesorería › Bancos y cuentas</samp>.</p></aside>
 
 <fig src="05-flujo" class="w85">Flujo de fondos por semana: gráfico y tabla.</fig>
 <ol class="pasos">
@@ -75,41 +74,20 @@
 <aside class="tip"><p>Un flujo neto en rojo o una línea de saldo que baja de cero avisan con tiempo que en esa semana va a faltar plata. Tocá <samp>Tesorería › Calendario</samp> para ver qué vence esos días.</p></aside>
 
 
-<h2>Tesorería › Bancos</h2>
-<p>Es la primera pantalla de Tesorería: una tarjeta por banco, con su logo, el nombre, la deuda, el saldo en cuentas y cuántas operaciones vigentes tiene. Los bancos con más deuda aparecen primero.</p>
-<fig src="05-bancos" class="w85">Tesorería › Bancos: la tarjeta «Todos los bancos» y una tarjeta por banco.</fig>
+<h2>Tesorería › Bancos y cuentas</h2>
+<p>El maestro de entidades y cuentas.</p>
+<fig src="05-bancos" class="w85">Bancos y cuentas: entidades financieras y cuentas bancarias y cajas.</fig>
 <ul>
-  <li><strong>Todos los bancos</strong> (la primera tarjeta, azul oscuro): abre la vista consolidada, con las operaciones de todos los bancos juntas.</li>
-  <li><strong>Bancos precargados:</strong> Nación (BNA), Provincia (BAPRO), Galicia, Santander, BBVA, Macro, Santa Fe y Mercado Pago aparecen siempre, aunque todavía no tengan operaciones. También aparecen los bancos del <strong>Registro de bancos</strong> y los que figuran en préstamos, líneas, cuentas o cheques.</li>
-  <li>Los nombres se reconocen aunque estén escritos distinto («Banco de la Nación Argentina», «Nación», «BNA»): todo queda en la misma tarjeta.</li>
-  <li><kbd class="b">+ Agregar banco</kbd> agrega un banco al registro. Más abajo siguen el <strong>control cruzado con la planilla Situación</strong>, las planillas anteriores y el <strong>Registro de bancos</strong>.</li>
+  <li><strong>Entidades financieras:</strong> cada banco con su relación, cantidad de cuentas y de préstamos, saldo en cuentas, calificación, deuda y uso. Con el buscador se filtra por nombre. Al tocar un banco se abre su detalle más abajo.</li>
+  <li><strong>Cuentas bancarias y cajas:</strong> el último saldo de cada cuenta y de la caja de cada estación, con la fecha y el estado (<span class="est ve">AL DÍA</span> hasta 7 días, después avisa cuántos días tiene). <kbd class="b">Actualizar saldo</kbd> abre el formulario de <samp>Caja › Saldos bancarios</samp> con la cuenta ya completada.</li>
+  <li><strong>Detalle por banco:</strong> los botones <kbd class="b">Todos (consolidado)</kbd> y el nombre de cada banco eligen qué mirar: capital original, saldo de capital, descubiertos y valores, deuda vigente, cuotas e intereses, y cada operación.</li>
+  <li><strong>Control cruzado con la planilla Situación:</strong> compara lo cargado en el sistema con la planilla de Drive, para detectar diferencias.</li>
+  <li><strong>Registro de bancos:</strong> <kbd>+ Nuevo banco</kbd> agrega un banco a la lista única que aparece en todos los formularios. <kbd>+ Nueva cuenta</kbd> lleva a <samp>Caja › Saldos bancarios</samp>.</li>
 </ul>
+<aside><p><strong>Cómo se calcula la deuda.</strong> Deuda = acuerdos y valores negociados utilizados + saldo de capital de los préstamos vigentes. Calificación = acuerdos + valores negociados + calificación para préstamos.</p></aside>
 
-<h3>Ocultar un banco o volver a mostrarlo</h3>
-<fig src="05-gestion" class="w85">Gestionar bancos: cada banco con su botón Ocultar o Mostrar.</fig>
-<ol class="pasos">
-  <li>Tocá <kbd class="b">Gestionar bancos</kbd>.</li>
-  <li>En el banco que no querés ver, tocá <kbd class="b">Ocultar</kbd>. Sale de la grilla y aparece una tarjeta punteada «N bancos ocultos».</li>
-  <li>Para que vuelva, tocá esa tarjeta (o <kbd class="b">Gestionar bancos</kbd>) y <kbd>Mostrar</kbd>.</li>
-  <li>Tocá <kbd class="b">Listo</kbd> para cerrar.</li>
-</ol>
-<aside class="ojo"><p><strong>Ocultar no borra nada.</strong> El banco queda en el Registro de bancos con estado «Oculto» y el cambio queda en el historial. Sus préstamos, líneas, cuentas y cheques siguen guardados y se siguen sumando en el Dashboard, en «Todos los bancos» y en los totales: solo deja de verse su tarjeta.</p></aside>
-
-<h3>La vista de un banco</h3>
-<p>Al tocar la tarjeta de un banco se abre todo lo de ese banco en una sola página. La dirección del navegador cambia a <samp>#banco/</samp> y el nombre, así que se puede guardar como favorito o compartir. <kbd class="b">← Volver a Bancos</kbd> regresa a la grilla.</p>
-<fig src="05-banco" class="w85">Vista de un banco: indicadores, índice de secciones, cuentas y próximos vencimientos.</fig>
-<ul>
-  <li><strong>Indicadores del banco:</strong> deuda total, préstamos y leasing, acuerdos usados, valores negociados, saldo en cuentas, cheques a debitar y el próximo vencimiento.</li>
-  <li><strong>Índice:</strong> los botones <kbd class="b">Cuentas</kbd>, <kbd class="b">Vencimientos</kbd>, <kbd class="b">Préstamos y leasing</kbd>, <kbd class="b">Acuerdos</kbd>, <kbd class="b">Valores negociados</kbd>, <kbd class="b">Cheques</kbd> y <kbd class="b">Resumen</kbd> llevan a cada parte. El índice queda fijo arriba al bajar.</li>
-  <li><strong>Cuentas y saldos:</strong> el último saldo de cada cuenta del banco, con la fecha y el estado (<span class="est ve">AL DÍA</span> hasta 7 días). <kbd class="b">Actualizar saldo</kbd> abre <samp>Caja › Saldos bancarios</samp> con la cuenta completada.</li>
-  <li><strong>Próximos vencimientos:</strong> cuotas de préstamos y leasing y cheques del banco de hoy a 60 días, más lo vencido sin registrar. <kbd class="b">Ver en el calendario</kbd> abre el Calendario.</li>
-  <li>Después siguen <strong>Préstamos y leasing</strong>, <strong>Acuerdos</strong>, <strong>Valores negociados</strong> y <strong>Cheques</strong> con el mismo formato que se explica abajo, pero solo con lo de ese banco, y al final el <strong>Resumen de operaciones</strong>: todas las operaciones del banco en una tabla.</li>
-  <li>Los botones de alta (<kbd>+ Nuevo préstamo</kbd>, <kbd>+ Nuevo acuerdo</kbd>, <kbd>+ Línea VN</kbd>, <kbd>+ Nuevo cheque</kbd>) abren el formulario con el banco ya elegido.</li>
-</ul>
-<aside><p><strong>Cómo se calcula la deuda.</strong> Deuda = acuerdos y valores negociados utilizados + saldo de capital de los préstamos y leasing vigentes. Calificación = acuerdos + valores negociados + calificación para préstamos. Son las mismas fórmulas de siempre: la vista de un banco solo filtra.</p></aside>
-
-<h2>Préstamos y leasing</h2>
-<p>Dentro de la vista de un banco (o de «Todos los bancos»). El legajo de cada préstamo bancario y de cada leasing (se cargan igual, eligiendo el <var>Tipo</var> «Leasing»). En la vista de un banco no aparece el bloque por banco. Arriba, los totales (capital original, amortizado, saldo, intereses pagados y futuros). Debajo, <strong>Préstamos por banco</strong>: cada banco con su logo, una barra azul (capital que se debe) y naranja (intereses futuros), y las cuotas vencidas en rojo; al tocarlo se despliegan sus préstamos. Al final, <strong>Todos los préstamos</strong> en tarjetas, con buscador y filtros; el botón <kbd class="b">Tabla</kbd> muestra la misma lista como tabla.</p>
+<h2>Tesorería › Préstamos</h2>
+<p>El legajo de cada préstamo bancario. Arriba, los totales (capital original, amortizado, saldo, intereses pagados y futuros). Debajo, <strong>Préstamos por banco</strong>: cada banco con su logo, una barra azul (capital que se debe) y naranja (intereses futuros), y las cuotas vencidas en rojo; al tocarlo se despliegan sus préstamos. Al final, <strong>Todos los préstamos</strong> en tarjetas, con buscador y filtros; el botón <kbd class="b">Tabla</kbd> muestra la misma lista como tabla.</p>
 <fig src="05-prestamos" class="w85">Préstamos: totales y préstamos por banco.</fig>
 <h3>Consultar un préstamo</h3>
 <fig src="05-prestamos-lista" class="w85">Tarjetas de préstamos: cuotas pagadas sobre el total, la barra de cuotas (verde pagada, roja vencida), lo original, lo pagado y lo que se debe hoy.</fig>
@@ -158,8 +136,8 @@
 <h3>Cargar un préstamo</h3>
 <fig src="05-form-prestamo">Formulario «Cargar un préstamo» con un ejemplo.</fig>
 <ol class="pasos">
-  <li>En <samp>Tesorería › Bancos</samp>, abrí el banco y tocá <kbd>+ Nuevo préstamo</kbd> (arriba a la derecha) o desplegá <kbd class="b">Cargar un préstamo</kbd>.</li>
-  <li>Revisá el <var>Banco</var> <n>1</n> (viene el del banco abierto), completá <var>Unidad</var>, <var>Descripción</var> y el <var>Tipo</var> (para un leasing, elegí «Leasing») (para qué es el préstamo).</li>
+  <li>En <samp>Tesorería › Préstamos</samp>, tocá <kbd>+ Nuevo préstamo</kbd> (arriba a la derecha) o desplegá <kbd class="b">Cargar un préstamo</kbd>.</li>
+  <li>Completá <var>Banco</var> <n>1</n>, <var>Unidad</var> y <var>Descripción</var> (para qué es el préstamo).</li>
   <li>Cargá el <var>Capital</var> <n>2</n> y elegí el <var>Sistema</var> <n>3</n>: Francés (cuota fija), Alemán (amortización fija), Americano (se paga interés y el capital al final) o Bullet (todo al vencimiento).</li>
   <li>Completá <var>Cantidad de cuotas</var> <n>4</n>, <var>TNA (%)</var> <n>5</n>, <var>Frecuencia</var> y <var>Primer vencimiento</var> <n>6</n>.</li>
   <li>Si el dato viene del contrato o de un resumen, anotalo en <var>Fuente del dato</var> y adjuntá el documento.</li>
@@ -169,13 +147,13 @@
 <aside class="tip"><p><strong>Préstamos que ya venían pagándose.</strong> No hace falta cargar los pagos anteriores uno por uno. Completá <var>Cuotas pagadas al corte</var>, <var>Saldo de capital al corte</var> y <var>Fecha del corte</var> con lo que informa el banco, y el sistema arranca desde ahí.</p></aside>
 <aside class="ej"><p>Compra de una camioneta para la Shell: <var>Banco</var> Banco Federal, <var>Capital</var> 48.000.000, <var>Sistema</var> Francés, <var>Cantidad de cuotas</var> 24, <var>TNA</var> 42 %, <var>Frecuencia</var> Mensual, con primer vencimiento a 30 días.</p></aside>
 
-<h2>Acuerdos</h2>
+<h2>Tesorería › Acuerdos</h2>
 <p>Los acuerdos en cuenta corriente (ACC), las líneas de valores negociados (VN) y la calificación para préstamos de cada banco.</p>
 <fig src="05-acuerdos" class="w85">Acuerdos y calificaciones: indicadores, utilización y todas las líneas.</fig>
 <ul>
   <li><strong>Indicadores:</strong> ACC autorizado, utilizado y disponible; VN calificado y utilizado; calificación para préstamos libre.</li>
   <li><strong>Utilización:</strong> una barra por acuerdo y línea de valores, con su estado (<span class="est ve">NORMAL</span>, <span class="est am">ATENCIÓN</span>, <span class="est ro">CRÍTICO</span>).</li>
-  <li><strong>Todas las líneas:</strong> con las solapas <kbd class="b">Todas</kbd>, <kbd class="b">Acuerdos ACC</kbd>, <kbd class="b">Valores negociados</kbd> y <kbd class="b">Calificación préstamos</kbd>, y, en «Todos los bancos», el filtro por banco. Cada renglón se edita con el lápiz o se anula (queda registrado con el motivo).</li>
+  <li><strong>Todas las líneas:</strong> con las solapas <kbd class="b">Todas</kbd>, <kbd class="b">Acuerdos ACC</kbd>, <kbd class="b">Valores negociados</kbd> y <kbd class="b">Calificación préstamos</kbd>, y el filtro por banco. Cada renglón se edita con el lápiz o se anula (queda registrado con el motivo).</li>
 </ul>
 <h3>Cargar o actualizar una línea</h3>
 <ol class="pasos">
@@ -185,18 +163,18 @@
 </ol>
 <p>El uso de la calificación para préstamos no se carga: el sistema lo calcula con el saldo de los préstamos vigentes de ese banco.</p>
 
-<h2>Valores negociados</h2>
+<h2>Tesorería › Valores negociados</h2>
 <p>Las líneas de descuento de cada banco: calificación, lo negociado vigente y lo disponible para descontar, con una barra por banco.</p>
 <fig src="05-valores" class="w85">Valores negociados por banco.</fig>
-<p>El total vigente de cada banco sale de su línea VN. Los cheques que se entregan al banco se registran en <strong>Cheques</strong>, en la misma vista del banco.</p>
+<p>El total vigente de cada banco sale de su línea VN. Los cheques que se entregan al banco se registran en <samp>Tesorería › Cheques</samp>.</p>
 
-<h2>Cheques</h2>
+<h2>Tesorería › Cheques</h2>
 <p>Los cheques emitidos (los que pagamos) y los recibidos (los que cobramos), físicos y electrónicos.</p>
 <fig src="05-cheques" class="w85">Cheques: indicadores, cheques por semana y listado.</fig>
 <ul>
   <li><strong>Indicadores:</strong> emitidos a debitar, recibidos en cartera, lo que vence en los próximos 7 días y la cantidad de rechazados.</li>
   <li><strong>Cheques a debitar por semana:</strong> lo que va a debitar el banco, tomando el día hábil siguiente cuando la fecha cae en feriado o fin de semana.</li>
-  <li><strong>Solapas</strong> <kbd class="b">Emitidos</kbd>, <kbd class="b">Recibidos</kbd> y <kbd class="b">Todos</kbd>, y el listado con filtros por empresa, banco (solo en «Todos los bancos»), estado y beneficiario, buscador y exportación.</li>
+  <li><strong>Solapas</strong> <kbd class="b">Emitidos</kbd>, <kbd class="b">Recibidos</kbd> y <kbd class="b">Todos</kbd>, y el listado con filtros por empresa, banco, estado y beneficiario, buscador y exportación.</li>
   <li><kbd class="b">Ver en calendario</kbd> abre <samp>Tesorería › Calendario</samp> mostrando solo los cheques.</li>
   <li>Al pie, <kbd class="b">Calendario de cheques y resumen del mes</kbd> despliega el calendario por fecha de pago y el resumen del mes.</li>
 </ul>
@@ -328,14 +306,14 @@
 <h3>Actualizar un saldo bancario</h3>
 <fig src="05-form-saldo">Formulario «Cargar o actualizar el saldo de una cuenta».</fig>
 <ol class="pasos">
-  <li>En <samp>Caja › Saldos bancarios</samp>, desplegá <kbd class="b">Cargar o actualizar el saldo de una cuenta</kbd>. Desde <samp>Tesorería › Bancos</samp> (en la vista de cada banco), el botón <kbd class="b">Actualizar saldo</kbd> de cada cuenta abre este mismo formulario con la cuenta ya completada.</li>
+  <li>En <samp>Caja › Saldos bancarios</samp>, desplegá <kbd class="b">Cargar o actualizar el saldo de una cuenta</kbd>. Desde <samp>Tesorería › Bancos y cuentas</samp>, el botón <kbd class="b">Actualizar saldo</kbd> de cada cuenta abre este mismo formulario con la cuenta ya completada.</li>
   <li>Elegí el <var>Banco</var> <n>1</n> y escribí la <var>Cuenta</var> <n>2</n> tal como figura en las cargas anteriores.</li>
   <li>Cargá el <var>Saldo disponible</var> <n>3</n> que muestra el home banking y, si lo tenés, el <var>Saldo contable</var>.</li>
   <li>Revisá la <var>Fecha de actualización</var> <n>4</n>.</li>
   <li>Tocá <kbd>Guardar</kbd> <n>5</n>.</li>
 </ol>
 <p>Cada carga queda guardada como una foto del saldo a esa fecha. La posición financiera usa siempre la más reciente de cada cuenta, así que no hay que borrar las anteriores.</p>
-<aside><p>Las cuentas que figuran <strong>«Sin saldo cargado»</strong> no suman en la posición hasta que se les cargue un saldo real. El registro único de bancos está en <samp>Tesorería › Bancos</samp> (en la vista de cada banco) (<kbd>+ Nuevo banco</kbd>): lo que se agrega ahí aparece para elegir en todos los formularios del sistema.</p></aside>
+<aside><p>Las cuentas que figuran <strong>«Sin saldo cargado»</strong> no suman en la posición hasta que se les cargue un saldo real. El registro único de bancos está en <samp>Tesorería › Bancos y cuentas</samp> (<kbd>+ Nuevo banco</kbd>): lo que se agrega ahí aparece para elegir en todos los formularios del sistema.</p></aside>
 
 
 <h2>Caja › Extractos y conciliación</h2>

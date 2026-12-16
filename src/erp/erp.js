@@ -520,8 +520,6 @@ dash.draw('sel_chq_banco', (sel) => {
   const bancos = d.status === 'ok' && Array.isArray(d.data) ? [...new Set(d.data.map((r) => r.banco).filter(Boolean))].sort() : [];
   sel.replaceChildren(new Option('Todos los bancos', ''), ...bancos.map((b) => new Option(b, b)));
   sel.value = dash.params().chq_banco || '';
-  // Dentro de la vista de un banco (Tesorería › Bancos) el banco ya está elegido: se oculta el selector
-  const bk = dash.params().tb_bk; const lb = sel.closest('label'); if (lb) lb.classList.toggle('tb-sin', !!bk && bk !== '*'); // con clase y no con hidden: lo oculto no se vuelve a dibujar
 });
 
 /* ---------- RRHH: cumpleaños ---------- */
@@ -736,7 +734,7 @@ dash.draw('migas', (nav) => {
   // secciones que se unieron a otra: se abre la sección que las contiene y se va directo a esa parte
   const seccionesDe = (mod) => [...document.querySelectorAll(`[data-panel="${mod}"] [data-subpanel]`)].map((x) => x.dataset.subpanel).filter((x) => ERP.ve(x));
   ERP.seccionesDe = seccionesDe;
-  const ALIAS = window.ERP_ALIAS = {"fin-balance": "fin-resultados", "teso-flujo": "teso-dash", "teso-pos": "teso-dash", "teso-tablero": "teso-dash", "fin-deudas": "teso-bancos", "teso-prest": "teso-bancos", "teso-acu": "teso-bancos", "teso-vn": "teso-bancos", "fin-chcal": "teso-bancos", "teso-extractos": "caja-ext", "teso-conc": "caja-ext", "compras-pagos": "compras-oc", "adm-seg": "adm-con", "adm-tra": "adm-soc", "ope-dia": "ope-res", "flota-mant": "flota-unid", "com-calc": "com-ventas", "com-costos": "com-precios", "est-ind": "est-comp", "pry-lista": "pry-tablero"};
+  const ALIAS = window.ERP_ALIAS = {"fin-balance": "fin-resultados", "teso-flujo": "teso-dash", "teso-pos": "teso-dash", "teso-tablero": "teso-dash", "fin-deudas": "teso-prest", "teso-extractos": "caja-ext", "teso-conc": "caja-ext", "compras-pagos": "compras-oc", "adm-seg": "adm-con", "adm-tra": "adm-soc", "ope-dia": "ope-res", "flota-mant": "flota-unid", "com-calc": "com-ventas", "com-costos": "com-precios", "est-ind": "est-comp", "pry-lista": "pry-tablero"};
   ERP.abrir = (mod, sub, link) => {
     let parte = null;
     if (sub && ALIAS[sub]) { parte = sub; sub = ALIAS[sub]; mod = modDe(sub) || mod; }
@@ -747,7 +745,6 @@ dash.draw('migas', (nav) => {
     if (mod !== 'dash') { const ok = seccionesDe(mod); if (!ok.length) { mod = 'dash'; sub = null; parte = null; } else if (!ok.includes(sub)) { sub = ok[0]; parte = null; } }
     // la unidad de negocio elegida se mantiene al cambiar de módulo
     document.querySelectorAll('[data-panel]').forEach((s) => { s.hidden = s.dataset.panel !== mod; });
-    if (sub && ERP.alAbrir) ERP.alAbrir(sub, parte, link); // Tesorería › Bancos: directorio o vista de un banco
     if (sub) abrirSub(mod, sub);
     ERP.nav = { mod, sub };
     tabs.forEach((t) => { if (t.dataset.tab !== mod) expandir(t.dataset.tab, false); });
@@ -775,16 +772,12 @@ dash.draw('migas', (nav) => {
   document.querySelectorAll('.gs-subtab[data-sub]').forEach((t) => t.addEventListener('click', () => ERP.abrir(modDe(t.dataset.sub), t.dataset.sub, true)));
   document.querySelectorAll('.gs-go[data-go]').forEach((b) => b.addEventListener('click', () => { document.querySelectorAll('#panel-notif').forEach((p) => { p.hidden = true; }); const m = modDe(b.dataset.go); if (m) ERP.abrir(m, b.dataset.go, true); else ERP.abrir(b.dataset.go, null, true); }));
   const viejos = { 'flota-tablero': 'flota-unid', 'rep-roi': 'pry-roi', 'fin-cheques': 'fin-chcal', est: 'est-comp', rep: 'pry-roi', 'grupo-res': 'dash', empresa: 'est-ind', resumen: 'ope-res', pyl: 'fin-resultados', dia: 'ope-dia', roi: 'pry-roi', grupo: 'com', flota: 'flota-unid', rrhh: 'rrhh-costo', compras: 'compras-costos', com: 'com-ventas' };
-  // #banco/<banco>: vista de un banco de Tesorería › Bancos (#banco/todos = todos juntos)
-  const deBanco = (x) => { const m = /^banco\/(.+)$/.exec(x); if (!m) return x; const k = decodeURIComponent(m[1]); dash.setParams(k === 'todos' ? { tb_bk: '*' } : { tb_bk: k, chq_banco: null }); return 'teso-bancos'; };
-  const h0 = (location.hash || '').slice(1);
-  if (dash.params().tb_bk && !/^banco\//.test(h0)) dash.setParams({ tb_bk: null }); // el banco elegido no queda guardado entre visitas
-  let h = deBanco(h0);
+  let h = (location.hash || '').slice(1);
   h = viejos[h] || h;
   if (modDe(h)) ERP.abrir(modDe(h), h, false);
   else if (tabs.some((t) => t.dataset.tab === h)) ERP.abrir(h, null, false);
   else ERP.abrir('dash', null, false);
-  window.addEventListener('popstate', () => { const x0 = (location.hash || '').slice(1); if (x0 === 'teso-bancos') dash.setParams({ tb_bk: null }); const x = deBanco(x0); if (modDe(x)) ERP.abrir(modDe(x), x, false); else if (tabs.some((t) => t.dataset.tab === x)) ERP.abrir(x, null, false); });
+  window.addEventListener('popstate', () => { const x = (location.hash || '').slice(1); if (modDe(x)) ERP.abrir(modDe(x), x, false); else if (tabs.some((t) => t.dataset.tab === x)) ERP.abrir(x, null, false); });
 
   document.querySelectorAll('#btn-menu').forEach((b) => b.addEventListener('click', () => { const min = !app.classList.contains('gs-min'); app.classList.toggle('gs-min', min); b.setAttribute('aria-expanded', String(!min)); }));
   document.querySelectorAll('#buscar').forEach((inp) => {
