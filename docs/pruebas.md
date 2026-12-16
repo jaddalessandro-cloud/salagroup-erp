@@ -52,7 +52,7 @@ ser rechazado por el servidor.
 | 13 | Cheques | Emitidos y recibidos, serie de cheques, depósito, débito, rechazo y anulación; cada estado mueve la cartera y el banco una sola vez | 20 | Bien |
 | 14 | Planes de pago | Préstamos (cuadro de cuotas, pago, anulación del pago, tasa variable), líneas de crédito y planes de la planilla: saldo, cuotas pagadas y pendientes | 47 | Bien |
 | 15 | Caja | Ingresos y egresos, saldo = inicial + ingresos − egresos, anulación | 19 | Bien |
-| 16 | Bancos | Saldos, movimientos y su efecto en la posición | 11 | Bien |
+| 16 | Bancos | Saldos, movimientos y su efecto en la posición; grilla de bancos, vista de cada banco, ocultar y mostrar | 24 | Bien |
 | 17 | Conciliaciones | Importar un extracto, emparejar cada línea con su registro del mismo banco, sin emparejar dos veces el mismo | 9 | Bien |
 | 18 | Flujo de fondos | Cada operación del circuito medida por lo que cambia en el flujo (ver «Doble cómputo») | 73 | Bien |
 | 19 | Reportes | Los totales de cada reporte coinciden con la suma de sus filas y entre sí | 9 | Bien |
@@ -171,6 +171,14 @@ secciones viejas: ahora esperan once módulos (con Caja), abren las cargas en Ca
 ventas por turno) y los préstamos y acuerdos en Tesorería, y comprueban que todos los alias viejos lleven a su sección
 nueva. La insignia de turnos sin cargar queda en Caja y en Ventas por turno. En la primera corrida la prueba de perfiles no
 vio la pantalla del ERP a tiempo en el primer ingreso después de levantar los emuladores; repetida pasó sin problemas.
+
+**Tesorería organizada por banco.** Antes de publicar se repitió todo en emuladores limpios: `npm test` 68 de 68, reglas
+39 de 39, reglas al día, punta a punta bien, perfiles 2.721 comprobaciones sin problemas y la integral con 610
+comprobaciones bien. El punto 16 (Bancos) suma 13 comprobaciones nuevas: Tesorería abre la grilla; la grilla empieza por
+«Todos los bancos» y trae el banco cargado y los ocho del catálogo; tocar una tarjeta abre la vista con dirección propia;
+cheques y acuerdos de la vista son solo de ese banco; el alta de un préstamo trae el banco; «← Volver a Bancos» vuelve;
+ocultar saca el banco de la grilla, deja su registro en «Oculto» y no borra cheques, líneas ni cuentas; mostrar lo
+devuelve; y las direcciones viejas abren la vista de todos los bancos.
 
 ## Verificación en el sitio publicado
 

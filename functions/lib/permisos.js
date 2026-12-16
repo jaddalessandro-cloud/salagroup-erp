@@ -125,8 +125,9 @@ export const SECCION_AREAS = {
   'dash-resultados': ['resultados', 'deuda', 'teso'],
   'fin-tablero': ['resultados', 'deuda', 'pagos', 'teso'], 'fin-resultados': ['resultados', 'deuda', 'teso'], 'fin-egresos': ['resultados', 'pagos'],
   'fin-planes': ['deuda'], 'fin-ctas': ['pagos'],
-  'teso-dash': ['resultados', 'deuda', 'pagos', 'teso'], 'teso-bancos': ['teso', 'deuda'], 'teso-prest': ['deuda'], 'teso-acu': ['deuda'], 'teso-vn': ['deuda'],
-  'teso-cal': ['deuda', 'pagos', 'adm'], 'fin-chcal': ['pagos', 'teso', 'terceros'],
+  // Bancos reúne cuentas, préstamos y leasing, acuerdos, valores negociados y cheques de cada banco
+  'teso-bancos': ['teso', 'deuda', 'pagos', 'terceros'], 'teso-dash': ['resultados', 'deuda', 'pagos', 'teso'],
+  'teso-cal': ['deuda', 'pagos', 'adm'],
   'caja-ventas': ['ventas'], 'teso-caja': ['teso'], 'caja-bancos': ['teso'], 'caja-ext': ['teso', 'pagos'],
   'adm-tablero': ['adm'], 'adm-prov': ['terceros'], 'adm-fac': ['pagos', 'terceros'], 'adm-con': ['adm'], 'adm-soc': ['adm'], 'adm-venc': ['adm'],
   'compras-oc': ['pagos'],

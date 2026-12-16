@@ -190,7 +190,7 @@ const EN_PAGINA = () => {
   }
   if (quiere('03-menu')) {
     await A.clic({ sel: '#menu .sp-tab', txt: 'Tesorería' });
-    await A.recorte('03-menu', '#menu', { pad: 0, maxAlto: 700, marcas: [{ sel: '#menu .sp-tab', txt: 'Tesorería', n: 1, pos: 'e' }, { sel: '#menu .gs-subnav-btn', txt: 'Préstamos', n: 2, pos: 'e' }, { sel: '#menu .gs-side-colapsar, #menu [aria-label*="menú"], #btn-menu', n: 3, pos: 'w' }] });
+    await A.recorte('03-menu', '#menu', { pad: 0, maxAlto: 700, marcas: [{ sel: '#menu .sp-tab', txt: 'Tesorería', n: 1, pos: 'e' }, { sel: '#menu .gs-subnav-btn', txt: 'Calendario', n: 2, pos: 'e' }, { sel: '#menu .gs-side-colapsar, #menu [aria-label*="menú"], #btn-menu', n: 3, pos: 'w' }] });
     await A.ir('dash-resultados');
   }
   if (quiere('03-buscar')) {
@@ -280,9 +280,14 @@ const EN_PAGINA = () => {
   await A.recorte('05-posicion', { sel: '#parte-teso-pos' }, { maxAlto: 520 });
   await A.recorte('05-flujo', { sel: '#parte-teso-flujo' }, { maxAlto: 980, marcas: [{ sel: '#teso-dash [data-flujo]', txt: 'Día', n: 1, pos: 'n' }, { sel: '#teso-dash [data-flujo]', txt: 'Semana', n: 2, pos: 'n' }, { sel: '#teso-dash [data-flujo]', txt: 'Mes', n: 3, pos: 'n' }] });
   await p.evaluate(() => { const d = document.getElementById('tg-detalle'); if (d) d.open = false; });
+  // Bancos: la grilla, gestionar bancos y la vista de un banco
   await A.ir('teso-bancos'); await A.pantalla('05-bancos', { alto: 1100 });
-  await A.ir('teso-prest'); await A.pantalla('05-prestamos', { alto: 1080 });
-  await A.recorte('05-prestamos-lista', { sel: '#teso-prest .pmv-todos', tiene: 'Todos los préstamos' }, { maxAlto: 640 });
+  if (quiere('05-gestion')) { await A.clic('#tb-gestionar', 500); await A.recorte('05-gestion', '#tb-gestion', { maxAlto: 620 }); await A.clic('#tb-gestion-cerrar', 300); }
+  const abrirBanco = async (k) => { await p.evaluate((x) => window.ERP.abrirBanco(x), k); await p.waitForTimeout(900); await p.evaluate(() => window.scrollTo(0, 0)); };
+  await abrirBanco('del Plata'); await A.pantalla('05-banco', { alto: 1250 });
+  await abrirBanco(''); // el resto de las capturas, con todos los bancos juntos
+  await A.recorte('05-prestamos', '#parte-teso-prest', { maxAlto: 1080 });
+  await A.recorte('05-prestamos-lista', { sel: '#parte-teso-prest .pmv-todos', tiene: 'Todos los préstamos' }, { maxAlto: 640 });
   if (quiere('05-prestamo') || quiere('05-pagar-cuota')) {
     const id = await p.evaluate(() => { const r = (window.dash.data('prestamos').data || []).find((x) => /Capital de trabajo/.test(x.descripcion)); return r && r.id; });
     await p.evaluate((x) => window.ERP.verPrestamo(x), id); await p.waitForTimeout(700);
@@ -297,12 +302,13 @@ const EN_PAGINA = () => {
   await A.recorte('05-form-prestamo', '#form-pmo', { maxAlto: 620, marcas: [campo('form-pmo', 'Banco', 1), campo('form-pmo', 'Capital', 2), campo('form-pmo', 'Sistema', 3), campo('form-pmo', 'Cantidad de cuotas', 4), campo('form-pmo', 'TNA', 5), campo('form-pmo', 'Primer vencimiento', 6)] });
   await A.plegar('form-pmo');
 
-  await A.ir('teso-acu'); await A.pantalla('05-acuerdos', { alto: 1100 });
-  await A.ir('teso-vn'); await A.pantalla('05-valores', { alto: 900 });
+  await abrirBanco('');
+  await A.recorte('05-acuerdos', '#parte-teso-acu', { maxAlto: 1100 });
+  await A.recorte('05-valores', '#parte-teso-vn', { maxAlto: 900 });
   await A.ir('teso-cal'); await A.pantalla('05-calendario', { alto: 1120 });
-  await A.ir('fin-chcal'); await A.pantalla('05-cheques', { alto: 1120 });
+  await abrirBanco(''); await A.recorte('05-cheques', '#parte-fin-chcal', { maxAlto: 1120 });
   await A.recorte('05-cheques-lista', '#tabla-cheques', { maxAlto: 460 });
-  console.log('CHEQUES:', await p.evaluate(() => [...document.querySelectorAll('#fin-chcal .sp-card')].filter((e) => e.offsetParent).map((e) => `${String(e.className).replace(/ /g, '.')}#${e.id}:${e.innerText.replace(/\s+/g, ' ').slice(0, 50)}`).join(' | ')));
+  console.log('CHEQUES:', await p.evaluate(() => [...document.querySelectorAll('#parte-fin-chcal .sp-card')].filter((e) => e.offsetParent).map((e) => `${String(e.className).replace(/ /g, '.')}#${e.id}:${e.innerText.replace(/\s+/g, ' ').slice(0, 50)}`).join(' | ')));
   await A.form('form-cheque', { direccion: 'Emitido', estado: 'Emitido', empresa: 'Shell (DSB)', banco: 'Banco del Plata', cuenta: 'CC 0142-7', tipo: 'E-Cheq', numero: '48210950', beneficiario: 'Transportes La Unión SRL', importe: 3320000, moneda: 'ARS', fecha_emision: hoy, fecha_pago: dia(30), concepto: 'Fletes de noviembre' });
   await A.recorte('05-form-cheque', '#form-cheque', { maxAlto: 660, marcas: [campo('form-cheque', 'Tipo de movimiento', 1), campo('form-cheque', 'Estado', 2), campo('form-cheque', 'Empresa', 3), campo('form-cheque', 'Banco', 4), campo('form-cheque', 'Beneficiario', 5), campo('form-cheque', 'Importe', 6), campo('form-cheque', 'Fecha de pago', 7), campo('form-cheque', 'Cantidad de cheques', 8)] });
   await A.plegar('form-cheque');

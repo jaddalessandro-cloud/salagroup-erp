@@ -740,7 +740,8 @@ const ERP_FILTRO_CH = (rows) => {
   const p = dash.params();
   const q = String(p.chq_benef || '').toLowerCase();
   return rows.filter((r) => (!p.chq_emp || r.empresa === p.chq_emp) && (!p.chq_banco || r.banco === p.chq_banco) && (!p.chq_estado || r.estado === p.chq_estado)
-    && (!p.chq_dir || r.direccion === p.chq_dir) && (!q || String(r.beneficiario || '').toLowerCase().includes(q)));
+    && (!p.chq_dir || r.direccion === p.chq_dir)
+    && (!p.tb_bk || p.tb_bk === '*' || window.ERP_BANCO(r.banco) === p.tb_bk) && (!q || String(r.beneficiario || '').toLowerCase().includes(q)));
 };
 window.ERP_FILTRO_CH = ERP_FILTRO_CH;
 dash.calc('cheques_mes', {

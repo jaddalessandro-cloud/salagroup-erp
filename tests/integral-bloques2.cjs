@@ -38,6 +38,51 @@ const util = (h) => {
   return { escribir, borrar, editar, bajar, medidor, estado };
 };
 
+/* ============ 16 · Tesorería › Bancos: grilla, vista de cada banco, ocultar y volver a mostrar ============ */
+async function bancos(h) {
+  const { S, ver, abrir, filas } = h; const p = S.p;
+  console.log('16 · Tesorería › Bancos');
+  const visible = (id) => p.evaluate((id) => !document.getElementById(id).hidden, id);
+  const tarjetas = () => p.$$eval('.tb-grid .tb-card', (x) => x.map((b) => b.getAttribute('aria-label')));
+  await abrir(p, 'teso-bancos'); await p.waitForTimeout(700);
+  ver(16, (await visible('tb-dir')) && !(await visible('tb-det')), 'Tesorería › Bancos abre la grilla de bancos');
+  let t = await tarjetas();
+  ver(16, t[0] === 'Ver todos los bancos juntos' && t.some((n) => /Prueba Uno/.test(n)), 'la grilla empieza por «Todos los bancos» y muestra el banco cargado', t);
+  ver(16, ['Nación', 'Provincia', 'Galicia', 'Santander', 'BBVA', 'Macro', 'Santa Fe', 'Mercado Pago'].every((c) => t.some((n) => n.includes(c))), 'la grilla trae precargados los bancos del catálogo', t);
+  // vista de un banco
+  await p.locator('.tb-card[aria-label*="Prueba Uno"]').click(); await p.waitForTimeout(900);
+  const k = await p.evaluate(() => window.dash.params().tb_bk);
+  ver(16, (await visible('tb-det')) && (await p.evaluate(() => location.hash)).startsWith('#banco/'), 'tocar la tarjeta abre la vista del banco con dirección propia', k);
+  const chq = await p.$$eval('#tabla-cheques tbody tr', (x) => x.map((r) => (r.children[4] || {}).textContent || '').filter(Boolean));
+  ver(16, chq.length > 0 && chq.every((b) => /Prueba Uno/.test(b)), 'los cheques de la vista son solo de ese banco', chq.slice(0, 5));
+  const lin = await p.$$eval('#parte-teso-acu tbody tr td:first-child', (x) => x.map((t) => t.textContent).filter((t) => t && t !== 'Total'));
+  ver(16, lin.length > 0 && lin.every((b) => /Prueba Uno/.test(b)), 'los acuerdos de la vista son solo de ese banco', lin);
+  await p.click('[data-tg-form="form-pmo"]'); await p.waitForTimeout(500);
+  ver(16, /Prueba Uno/.test(await p.evaluate(() => document.querySelector('#form-pmo [name=banco]').value)), 'el alta de un préstamo desde la vista del banco trae el banco elegido');
+  await p.evaluate(() => { const f = document.getElementById('form-pmo'); f.reset(); });
+  // volver
+  await p.click('.tb-volver'); await p.waitForTimeout(700);
+  ver(16, (await visible('tb-dir')) && (await p.evaluate(() => location.hash)) === '#teso-bancos', '«← Volver a Bancos» vuelve a la grilla');
+  // ocultar un banco con operaciones: no borra nada y se puede volver a mostrar
+  const antes = { ch: (await filas(p, 'cheques_reg')).length, ln: (await filas(p, 'lineas_credito')).length, bc: (await filas(p, 'cuentas_banco')).length };
+  await p.click('#tb-gestionar'); await p.waitForTimeout(400);
+  await p.locator('#tb-gestion button[aria-label*="Ocultar"][aria-label*="Prueba Uno"]').click(); await p.waitForTimeout(1800);
+  t = await tarjetas();
+  ver(16, !t.some((n) => /Prueba Uno/.test(n)) && t.some((n) => /bancos ocultos/.test(n)), 'Ocultar saca el banco de la grilla y lo cuenta como oculto', t);
+  const reg = (await filas(p, 'bancos')).filter((r) => /Prueba Uno/.test(r.nombre));
+  ver(16, reg.some((r) => r.estado === 'Oculto'), 'el registro del banco queda con estado «Oculto»', reg.map((r) => r.estado));
+  const desp = { ch: (await filas(p, 'cheques_reg')).length, ln: (await filas(p, 'lineas_credito')).length, bc: (await filas(p, 'cuentas_banco')).length };
+  ver(16, JSON.stringify(antes) === JSON.stringify(desp), 'ocultar un banco no borra sus cheques, líneas ni cuentas', [antes, desp]);
+  await p.locator('#tb-gestion button[aria-label*="Mostrar"][aria-label*="Prueba Uno"]').click(); await p.waitForTimeout(1800);
+  t = await tarjetas();
+  ver(16, t.some((n) => /Prueba Uno/.test(n)) && !t.some((n) => /bancos ocultos/.test(n)), 'Mostrar lo devuelve a la grilla', t);
+  await p.click('#tb-gestion-cerrar');
+  // una sección vieja (por ejemplo Acuerdos) abre la vista de todos los bancos
+  await abrir(p, 'teso-dash'); await abrir(p, 'teso-acu'); await p.waitForTimeout(500);
+  ver(16, (await p.evaluate(() => window.dash.params().tb_bk)) === '*' && (await visible('tb-det')), 'las direcciones viejas (Acuerdos, Préstamos, Cheques) abren la vista de todos los bancos');
+  await abrir(p, 'teso-bancos');
+}
+
 /* ============ 7 · edición ============ */
 async function edicion(h) {
   const { S, ver, enBase, espera } = h; const p = S.p; const { editar, medidor, estado } = util(h);
@@ -636,4 +681,4 @@ async function rendimiento(h) {
   console.log('   medidas:', JSON.stringify(S.medidas));
 }
 
-module.exports = [edicion, eliminacion, validacion, duplicados, reportes, documentacion, drive, permisos, respaldos, auditoria, rendimiento];
+module.exports = [bancos, edicion, eliminacion, validacion, duplicados, reportes, documentacion, drive, permisos, respaldos, auditoria, rendimiento];
