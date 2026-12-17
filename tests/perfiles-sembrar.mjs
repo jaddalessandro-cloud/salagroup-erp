@@ -1,11 +1,11 @@
 /**
  * Deja el emulador listo para la prueba de perfiles (tests/perfiles.cjs): un usuario de cada perfil
- * y registros inventados en todas las colecciones y planillas. Solo corre contra los emuladores locales.
+ * y registros inventados en todas las colecciones (también las guardadas sin pantalla) y planillas. Solo corre contra los emuladores locales.
  *
  *   FIREBASE_AUTH_EMULATOR_HOST=127.0.0.1:9099 FIRESTORE_EMULATOR_HOST=127.0.0.1:8080 node tests/perfiles-sembrar.mjs
  */
 import { createRequire } from 'node:module';
-import { PERFILES, NOMBRES, COLECCION_AREA, PLANILLA_AREAS } from '../functions/lib/permisos.js';
+import { PERFILES, NOMBRES, COLECCION_AREA, PLANILLA_AREAS, CONGELADAS } from '../functions/lib/permisos.js';
 import { DOMINIO } from '../functions/lib/reglas.js';
 
 if (!process.env.FIRESTORE_EMULATOR_HOST || !process.env.FIREBASE_AUTH_EMULATOR_HOST) { console.error('Solo para los emuladores: faltan FIRESTORE_EMULATOR_HOST y FIREBASE_AUTH_EMULATOR_HOST.'); process.exit(1); }
@@ -69,7 +69,8 @@ const FORMA = {
   proyectos: { nombre: 'Remodelación de prueba', estacion: E, presupuesto: 2000000, ejecutado: 500000, avance: 0.25, estado: 'En curso' },
 };
 let n = 0;
-for (const col of Object.keys(COLECCION_AREA)) {
+const TODAS = [...Object.keys(COLECCION_AREA), ...CONGELADAS];
+for (const col of TODAS) {
   if (!FORMA[col]) throw new Error(`falta la forma de ${col}`);
   for (const i of [1, 2]) { await db.doc(`data/erp/${col}/base-${i}`).set(FORMA[col]); n += 1; }
 }
@@ -86,5 +87,5 @@ await db.doc('datasets/drive_archivos__2').set({ origen: 'drive', parte_de: 'dri
 await db.doc('datasets/planilla_sin_clasificar').set({ rows: [{ dato: 'reservado' }] });
 await db.doc('sistema/respaldo').set({ ok: true });
 
-console.log(`Emulador listo: ${PERFILES.length} usuarios (uno por perfil), ${n} registros en ${Object.keys(COLECCION_AREA).length} colecciones y ${Object.keys(PLANILLA_AREAS).length} planillas.`);
+console.log(`Emulador listo: ${PERFILES.length} usuarios (uno por perfil), ${n} registros en ${TODAS.length} colecciones y ${Object.keys(PLANILLA_AREAS).length} planillas.`);
 process.exit(0);

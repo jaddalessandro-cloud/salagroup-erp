@@ -53,8 +53,8 @@ inventados. Tiene que terminar con `INTEGRAL OK`.
 SITIO=https://erp-sala-group.web.app/ USUARIO=… CL=… npm run integridad
 ```
 
-Tiene que terminar con `INTEGRIDAD OK`. Revisa que ninguna factura tenga dos egresos, que ningún pago de cuota quede sin
-su egreso, que no haya vínculos rotos y el estado del respaldo y de la sincronización de Drive. Solo imprime cantidades.
+Tiene que terminar con `INTEGRIDAD OK`. Revisa que ninguna factura tenga dos egresos ni dos pagos, que ninguna cuota tenga más de
+un egreso, que no haya vínculos rotos y el estado del respaldo y de la sincronización de Drive. Solo imprime cantidades.
 
 4. Si el cambio toca cálculos, comparar la foto de resultados de antes y de después (`npm run resultados -- foto.json`):
    solo pueden diferir los valores que el cambio se propuso modificar.
@@ -93,21 +93,22 @@ Volver atrás el código no cambia los datos. Si la versión fallada llegó a gu
 
 Historial → Auditoría del servidor → en la fila de la baja, **Recuperar**. Vuelve tal como estaba. Solo Administrador.
 
-Los comprobantes (facturas, egresos, cheques, pagos, órdenes de compra, cuentas y movimientos de caja) no se borran:
+Los comprobantes (facturas, egresos, pagos, órdenes de compra, cuentas y movimientos de caja) no se borran:
 se **anulan** con motivo y quedan guardados. Para revertir una anulación, se cambia el estado del registro.
 
 ### Pérdida o daño de muchos registros
 
 1. Configuración → Respaldos → **Bajar el último respaldo** (o pedir uno anterior, de los últimos 30 días).
 2. Configuración → **Importar datos** → elegir ese archivo.
-3. Comprobar con el control de integridad y mirando Tesorería › Posición y flujo.
+3. Comprobar con el control de integridad y mirando Inicio y Finanzas › Egresos.
 
 La importación escribe cada registro con su mismo código: restaura lo que falta y repone lo dañado, sin duplicar.
 Importar dos veces el mismo respaldo deja todo igual. Lo cargado **después** del respaldo no se pierde, salvo que sea
 un registro que el respaldo también trae: en ese caso queda la versión del respaldo.
 
-La prueba integral ensaya este procedimiento completo: borra siete colecciones, restaura el respaldo y compara que
-la cantidad de registros, el flujo de fondos, la posición y los egresos den exactamente lo mismo que antes.
+La prueba integral ensaya este procedimiento completo: borra colecciones enteras (también de las guardadas sin
+pantalla: bancos, préstamos, cheques y proyectos), restaura el respaldo y compara que la cantidad de registros, el
+saldo de caja y los egresos den exactamente lo mismo que antes.
 
 ### Un usuario que no puede entrar
 

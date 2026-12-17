@@ -14,6 +14,10 @@
  *
  * Aparte de los perfiles hay una habilitación reservada, por persona (marca «reservado» en la credencial):
  * las colecciones de RESERVADAS se leen y se escriben solo con esa marca, sea cual sea el perfil.
+ *
+ * Lo que se retiró del ERP (bancos, préstamos, cheques, extractos y Proyectos: ahora se llevan en GSala Finanzas o
+ * dejaron de usarse) queda en CONGELADAS: sin pantalla, lo leen solo los perfiles generales y no se escribe
+ * (el Administrador conserva la escritura únicamente para restaurar un respaldo).
  */
 export const PERFILES = ['admin', 'gerencia', 'consulta', 'administracion', 'finanzas', 'tesoreria', 'rrhh', 'operaciones', 'comercial', 'contador'];
 export const NOMBRES = {
@@ -24,10 +28,9 @@ export const GENERALES = ['admin', 'gerencia', 'consulta'];
 
 /** Áreas de datos, en el orden en que se muestran. */
 export const AREAS = {
-  resultados: 'Resultados y balance',
-  deuda: 'Deudas y planes de pago',
-  pagos: 'Pagos, cobros y cheques',
-  teso: 'Caja y bancos',
+  deuda: 'Planes de pago',
+  pagos: 'Pagos y cobros',
+  teso: 'Movimientos de caja',
   adm: 'Vencimientos, contratos y trámites',
   terceros: 'Clientes y proveedores',
   com: 'Comercial',
@@ -35,24 +38,28 @@ export const AREAS = {
   ope: 'Operaciones y flota',
   rrhh: 'Recursos humanos',
   haberes: 'Recibos de haberes',
-  pry: 'Proyectos',
   docs: 'Documentos de Drive',
 };
 
 /** Colección de la base (data/erp/<colección>) → área. */
 export const COLECCION_AREA = {
   vencimientos: 'adm', contratos: 'adm', societaria: 'adm', seguros: 'adm', tramites: 'adm',
-  egresos: 'pagos', pagos_prov: 'pagos', cheques: 'pagos', cheques_estado: 'pagos', cuentas: 'pagos', facturas: 'pagos', ordenes_compra: 'pagos',
+  egresos: 'pagos', pagos_prov: 'pagos', cuentas: 'pagos', facturas: 'pagos', ordenes_compra: 'pagos',
   proveedores: 'terceros', clientes: 'terceros',
-  prestamos: 'deuda', lineas_credito: 'deuda', planes_fin: 'deuda', plan_cuotas: 'deuda',
-  caja: 'teso', cuentas_banco: 'teso', extractos: 'teso', extracto_mov: 'teso', conciliacion: 'teso', bancos: 'teso',
+  planes_fin: 'deuda', plan_cuotas: 'deuda',
+  caja: 'teso',
   oportunidades: 'com', precios: 'com', tienda: 'com',
   flota: 'ope', ordenes_trabajo: 'ope', mantenimientos: 'ope',
   ventas_fisicas: 'ventas', // cantidades vendidas y carga por turno: la cargan Tesorería (en Caja) y Operaciones
   legajos: 'rrhh',
   recibos: 'haberes', // recibos de haberes: los cargan el Contador y Recursos Humanos (el módulo llega en una fase posterior; el permiso ya queda definido)
-  proyectos: 'pry',
 };
+/**
+ * Colecciones congeladas (fase 2 de la reingeniería): las nueve bancarias, que pasan a GSala Finanzas, y Proyectos.
+ * No tienen área: las leen solo los perfiles generales y ninguna pantalla las escribe. Siguen en el respaldo diario.
+ */
+export const CONGELADAS = ['prestamos', 'lineas_credito', 'bancos', 'cuentas_banco', 'extractos', 'extracto_mov', 'conciliacion', 'cheques', 'cheques_estado', 'proyectos'];
+export const esCongelada = (col) => CONGELADAS.includes(col);
 /** Colecciones de funcionamiento del sistema, con reglas propias (ver puedeLeer y puedeEditar). */
 export const DE_SISTEMA = ['config', 'notif_estado', 'historial'];
 /** Áreas con datos personales que el perfil Consulta no lee, aunque sea general. */
@@ -65,20 +72,18 @@ export const leenRecibos = () => PERFILES.filter((p) => leeArea(p, 'haberes'));
 
 /** Planilla importada (datasets/<id>) → áreas que la usan. Alcanza con leer una de ellas. Lo que no figura acá lo ven solo los perfiles generales. */
 export const PLANILLA_AREAS = {
-  ventas_netas: ['resultados', 'com'], volumenes: ['resultados'], costos_litro: ['resultados', 'com'], gastos_fijos: ['resultados'],
-  gastos_empresas: ['resultados'], supuestos: ['resultados'], balance_2025: ['resultados'], cajas_alvemem: ['resultados'],
-  ventas_diarias: ['resultados', 'ope'], diario_alvemem: ['resultados', 'ope'], ventas_ypf_puntos: ['com', 'ope'],
-  deudas_bancarias: ['deuda'], lineas_bancarias: ['deuda'], planes_pago: ['deuda'],
-  cheques: ['pagos'],
-  inversion_rubros: ['pry'], supuestos_propuesta: ['pry'],
+  ventas_netas: ['com'], costos_litro: ['com'],
+  gastos_fijos: ['pagos'], gastos_empresas: ['pagos'], // los pagos de las planillas de gastos fijos se muestran en Finanzas › Egresos
+  ventas_diarias: ['ope'], diario_alvemem: ['ope'], ventas_ypf_puntos: ['com', 'ope'],
+  planes_pago: ['deuda'],
   drive_carpetas: ['docs'], drive_archivos: ['docs'],
 };
 
 /** Qué áreas lee cada perfil por área. */
 export const LEE = {
-  administracion: ['resultados', 'deuda', 'pagos', 'teso', 'adm', 'terceros', 'com', 'pry', 'docs'],
-  finanzas: ['resultados', 'deuda', 'pagos', 'teso', 'adm', 'terceros', 'com', 'pry', 'docs'],
-  tesoreria: ['resultados', 'deuda', 'pagos', 'teso', 'ventas', 'adm', 'terceros', 'docs'],
+  administracion: ['deuda', 'pagos', 'teso', 'adm', 'terceros', 'com', 'docs'],
+  finanzas: ['deuda', 'pagos', 'teso', 'adm', 'terceros', 'com', 'docs'],
+  tesoreria: ['deuda', 'pagos', 'teso', 'ventas', 'adm', 'terceros', 'docs'],
   rrhh: ['rrhh', 'haberes', 'adm', 'docs'],
   operaciones: ['ope', 'ventas', 'adm', 'terceros', 'com', 'docs'],
   comercial: ['com', 'terceros', 'ope', 'ventas', 'docs'],
@@ -110,7 +115,7 @@ export function puedeLeer(perfil, col, reservado = false) {
   if (!PERFILES.includes(perfil)) return false;
   if (esReservada(col)) return reservado === true;
   if (col === 'config' || col === 'notif_estado') return true;
-  if (col === 'historial') return esGeneral(perfil);
+  if (col === 'historial' || esCongelada(col)) return esGeneral(perfil);
   const area = COLECCION_AREA[col];
   return area ? leeArea(perfil, area) : esGeneral(perfil);
 }
@@ -118,7 +123,7 @@ export function puedeLeer(perfil, col, reservado = false) {
 export function puedeEditar(perfil, col, reservado = false) {
   if (!edita(perfil)) return false;
   if (esReservada(col)) return reservado === true; // el historial reservado solo admite altas (lo exigen las reglas)
-  if (col === 'config') return perfil === 'admin';
+  if (col === 'config' || esCongelada(col)) return perfil === 'admin'; // lo congelado solo se escribe para restaurar un respaldo
   if (col === 'historial' || col === 'notif_estado') return true; // historial: solo agregar, a nombre propio (lo exigen las reglas)
   const area = COLECCION_AREA[col];
   return area ? editaArea(perfil, area) : (perfil === 'admin' || perfil === 'gerencia');
@@ -136,23 +141,18 @@ export const planillasDe = (perfil) => Object.keys(PLANILLA_AREAS).filter((id) =
 /**
  * Qué áreas hay que leer para ver cada sección de la pantalla (hacen falta todas: una sección que mezcla
  * datos de varias áreas mostraría totales incompletos si faltara alguna). Las secciones que no figuran
- * acá las ven solo los perfiles generales.
+ * acá las ven solo los perfiles generales (Operativo › Ventas del período y RRHH › Costo laboral, que leen planillas
+ * reservadas a esos perfiles).
  */
 export const SECCION_AREAS = {
-  'dash-resultados': ['resultados', 'deuda', 'teso'],
-  'fin-tablero': ['resultados', 'deuda', 'pagos', 'teso'], 'fin-resultados': ['resultados', 'deuda', 'teso'], 'fin-egresos': ['resultados', 'pagos'],
-  'fin-planes': ['deuda'], 'fin-ctas': ['pagos'],
-  'teso-dash': ['resultados', 'deuda', 'pagos', 'teso'], 'teso-bancos': ['teso', 'deuda'], 'teso-prest': ['deuda'], 'teso-acu': ['deuda'], 'teso-vn': ['deuda'],
-  'teso-cal': ['deuda', 'pagos', 'adm'], 'fin-chcal': ['pagos', 'teso', 'terceros'],
-  'caja-ventas': ['ventas'], 'teso-caja': ['teso'], 'caja-bancos': ['teso'], 'caja-ext': ['teso', 'pagos'],
+  'fin-egresos': ['pagos'], 'fin-planes': ['deuda'], 'fin-ctas': ['pagos'],
+  'caja-ventas': ['ventas'], 'teso-caja': ['teso'],
   'adm-tablero': ['adm'], 'adm-prov': ['terceros'], 'adm-fac': ['pagos', 'terceros'], 'adm-con': ['adm'], 'adm-soc': ['adm'], 'adm-venc': ['adm'],
   'compras-oc': ['pagos'],
-  'ope-tablero': ['ope'], 'ope-per': ['ope', 'ventas'], 'ope-res': ['resultados', 'deuda', 'teso', 'ope'], 'ope-ot': ['ope'], 'flota-unid': ['ope'],
+  'ope-tablero': ['ope'], 'ope-per': ['ope', 'ventas'], 'ope-ot': ['ope'], 'flota-unid': ['ope'],
   'com-tablero': ['com'], 'adm-cli': ['terceros'], 'com-opor': ['com'], 'com-precios': ['com'], 'com-tienda': ['com'], 'com-ventas': ['com', 'ope', 'ventas'],
-  'est-comp': ['resultados', 'deuda', 'teso'],
-  'rrhh-tablero': ['rrhh'], 'rrhh-costo': ['resultados', 'deuda', 'teso', 'rrhh'], 'rrhh-leg': ['rrhh'], 'rrhh-cumple': ['rrhh'],
-  'pry-tablero': ['pry', 'pagos'], 'pry-roi': ['pry'],
-  'docs-drive': ['docs'], 'rep-met': ['resultados'],
+  'rrhh-tablero': ['rrhh'], 'rrhh-leg': ['rrhh'], 'rrhh-cumple': ['rrhh'],
+  'docs-drive': ['docs'],
   'adm-notif': [],
 };
 /** ¿El perfil ve esta sección? */
@@ -166,5 +166,5 @@ export function veSeccion(perfil, sub) {
 /** Tabla perfil × área para mostrar y documentar: 'edita', 'lee' o ''. */
 export const tabla = () => PERFILES.map((p) => ({
   perfil: p, nombre: NOMBRES[p],
-  areas: Object.fromEntries(Object.keys(AREAS).map((a) => [a, editaArea(p, a) && a !== 'resultados' && a !== 'docs' ? 'edita' : leeArea(p, a) ? 'lee' : ''])),
+  areas: Object.fromEntries(Object.keys(AREAS).map((a) => [a, editaArea(p, a) && a !== 'docs' ? 'edita' : leeArea(p, a) ? 'lee' : ''])),
 }));

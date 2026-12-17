@@ -193,7 +193,8 @@
     const primero = lineas.find((l) => !l.c.value) || lineas[0]; if (primero) primero.c.focus();
     return d;
   };
-  ERP.turnos = { abrir };
+  /* Inicio usa estos tres para sus tarjetas «Ventas del día» y «Turnos pendientes» */
+  ERP.turnos = { abrir, lee, seccion, pendientes: () => (lee() ? T.pendientes(filas(DS), cfg(), ahora()) : []) };
   /* «Editar» en la tabla de cantidades abre el turno entero */
   ERP.editores = ERP.editores || {};
   ERP.editores[DS] = (r) => abrir({ fecha: r.fecha, estacion: r.estacion, turno: T.LISTA.includes(r.turno) ? r.turno : '' });

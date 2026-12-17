@@ -1,4 +1,4 @@
-/* ================= Sala Group · etapa 2: Drive, Tesorería, deudas, administración, operación, comercial, proyectos ================= */
+/* ================= Sala Group · etapa 2: Drive, egresos, planes de pago, caja, administración, operación y comercial ================= */
 const E2 = window.ERP;
 const h2 = () => window.SP_HOY();
 const e2 = (tag, cls, txt) => { const x = document.createElement(tag); if (cls) x.className = cls; if (txt != null) x.textContent = txt; return x; };
@@ -11,10 +11,11 @@ const addDias = (iso, n) => { const [y, m, d] = iso.split('-').map(Number); retu
 const addMeses = (iso, n) => { const [y, m, d] = iso.split('-').map(Number); const t = new Date(Date.UTC(y, m - 1 + n, 1)); const dim = new Date(Date.UTC(t.getUTCFullYear(), t.getUTCMonth() + 1, 0)).getUTCDate(); return `${t.getUTCFullYear()}-${String(t.getUTCMonth() + 1).padStart(2, '0')}-${String(Math.min(d, dim)).padStart(2, '0')}`; };
 
 /* ---------- registros nuevos: rutas, prefijos, estados ---------- */
-const NUEVOS = { pagos_prov: 'PAG', egresos: 'EGR', caja: 'CAJ', cuentas_banco: 'BCO', extractos: 'EXT', extracto_mov: 'MOV', planes_fin: 'PLF', clientes: 'CLI', proveedores: 'PRV', facturas: 'FAC', contratos: 'CON', societaria: 'SOC', seguros: 'SEG', tramites: 'TRA', ventas_fisicas: 'VF', precios: 'PRE', tienda: 'TIE', proyectos: 'PRY' };
+const NUEVOS = { pagos_prov: 'PAG', egresos: 'EGR', caja: 'CAJ', planes_fin: 'PLF', clientes: 'CLI', proveedores: 'PRV', facturas: 'FAC', contratos: 'CON', societaria: 'SOC', seguros: 'SEG', tramites: 'TRA', ventas_fisicas: 'VF', precios: 'PRE', tienda: 'TIE' };
+/* Las colecciones retiradas (bancarias y Proyectos) quedan congeladas: no tienen ruta de escritura. Sus nombres se conservan abajo solo para que el historial se siga leyendo. */
 Object.entries(NUEVOS).forEach(([ds, p]) => { window.ERP_PATHS[ds] = `data/erp/${ds}`; window.ERP_PREF[ds] = p; });
 Object.assign(window.ERP_ETIQ, { sesion: 'Sesión', pagos_prov: 'Pagos a proveedores', egresos: 'Egresos', caja: 'Caja', cuentas_banco: 'Cuentas bancarias', extractos: 'Extractos', extracto_mov: 'Movimientos de extracto', planes_fin: 'Planes de pago propios', clientes: 'Clientes', proveedores: 'Proveedores', facturas: 'Facturación', contratos: 'Contratos', societaria: 'Documentación societaria', seguros: 'Seguros', tramites: 'Trámites', ventas_fisicas: 'Operación diaria', precios: 'Precios', tienda: 'Tienda', proyectos: 'Proyectos', conciliacion: 'Conciliación' });
-Object.assign(window.ERP_OK, { pago: ['Pagado'], factura: ['Pagada', 'Cobrada'], contrato: ['Renovado', 'Finalizado'], poliza: ['Renovada'], doc: ['Presentado'], tramite: ['Finalizado'], plan: ['Cancelado'], proyecto: ['Finalizado'] });
+Object.assign(window.ERP_OK, { pago: ['Pagado'], factura: ['Pagada', 'Cobrada'], contrato: ['Renovado', 'Finalizado'], poliza: ['Renovada'], doc: ['Presentado'], tramite: ['Finalizado'], plan: ['Cancelado'] });
 window.ERP_ESTADOS.compra = ['Pendiente de pago', 'Pago parcial', 'Pendiente de gestión', 'Pagada', 'Anulada'];
 Object.assign(window.ERP_ESTADOS, {
   pago: ['Pendiente', 'Programado', 'Pendiente de gestión', 'Pagado', 'Anulado'],
@@ -23,7 +24,6 @@ Object.assign(window.ERP_ESTADOS, {
   poliza: ['Vigente', 'Pendiente de gestión', 'Renovada', 'Anulada'],
   doc: ['Vigente', 'Pendiente de gestión', 'Presentado', 'Anulado'],
   tramite: ['Iniciado', 'En curso', 'Pendiente de gestión', 'Finalizado', 'Anulado'],
-  proyecto: ['Planificado', 'En ejecución', 'Pendiente de gestión', 'Finalizado', 'Cancelado'],
 });
 /* planes propios: al darlos de alta se arma el calendario de cuotas */
 E2.antes = E2.antes || {};
@@ -35,11 +35,6 @@ E2.antes.planes_fin = (fila, prev, edicion) => {
   const paso = fila.frecuencia === 'Semanal' ? 7 : fila.frecuencia === 'Quincenal' ? 15 : 0;
   const ini = fila.primer_vencimiento || h2();
   fila.cuotas = Array.from({ length: n }, (_, i) => ({ n: i + 1, vence: paso ? addDias(ini, paso * i) : addMeses(ini, i), capital: Math.round((cap / n) * 100) / 100, interes: Math.round((int / n) * 100) / 100, importe: imp, pagado: 0, fecha_pago: '' }));
-};
-E2.antes.cuentas_banco = (fila, prev) => {
-  if (!fila.fecha_actualizacion) fila.fecha_actualizacion = h2();
-  // una cuenta traída sin saldo pasa a vigente cuando se le carga el primero
-  if (prev && prev.estado === 'Sin saldo cargado' && typeof fila.saldo_disponible === 'number') fila.estado = 'Vigente';
 };
 
 /* ---------- Google Drive: carpeta ESTACIONES (en vivo) ---------- */
@@ -76,8 +71,8 @@ dash.calc('drive_docs', {
     const por = Object.fromEntries((carpetas || []).map((c) => [c.id, c]));
     const ruta = (id) => { const p = []; let c = por[id]; let g = 0; while (c && g++ < 12) { p.unshift(c.nombre); c = por[c.carpeta_id]; } return p; };
     const clas = [
-      [/RESUMENES BANCARIOS/, 'Extractos bancarios', 'Caja', 'caja-ext'], [/CAJAS/, 'Planillas de caja', 'Caja', 'teso-caja'], [/ACUERDOS CHEQUES/, 'Cheques', 'Finanzas', 'fin-cheques'],
-      [/PRESTAMOS/, 'Préstamos', 'Tesorería', 'teso-prest'], [/PLANES AFIP|PLANES DE PAGO/, 'Planes de pago', 'Finanzas', 'fin-planes'], [/BANCO SANTA FE REQUISITOS/, 'Bancos', 'Tesorería', 'teso-bancos'],
+      [/RESUMENES BANCARIOS/, 'Extractos bancarios', 'GSala Finanzas', 'teso'], [/CAJAS/, 'Planillas de caja', 'Caja', 'teso-caja'], [/ACUERDOS CHEQUES/, 'Cheques', 'GSala Finanzas', 'teso'],
+      [/PRESTAMOS/, 'Préstamos', 'GSala Finanzas', 'teso'], [/PLANES AFIP|PLANES DE PAGO/, 'Planes de pago', 'Finanzas', 'fin-planes'], [/BANCO SANTA FE REQUISITOS/, 'Bancos', 'GSala Finanzas', 'teso'],
       [/BALANCES|DDJJ|IVA|ESTATUTO|ESCRITURA|CESION/, 'Documentación societaria e impositiva', 'Administración', 'adm-soc'], [/BMW|MERCEDES/, 'Vehículos', 'Flota', 'flota-unid'],
       [/CARPETAS MEDICAS|DATOS PERSONALES|CUOTA ALIMENTARIA|CARTAS DOCUMENTO/, 'RRHH · confidencial', 'RRHH', 'rrhh-leg'], [/SUELDOS|FRANCOS|VACACIONES|ALTAS Y BAJAS|FONDOS FAL|PEDIDOS DE ROPA|EMPLEADOS/, 'Recursos humanos', 'RRHH', 'rrhh-leg'],
       [/CUENTAS CORRIENTES MAYORISTAS|RECIBOS/, 'Clientes', 'Comercial', 'adm-cli'], [/PROVEEDORES|BELPE|ANDREANI|FACTURAS/, 'Proveedores y facturas', 'Administración', 'adm-prov'], [/GASTOS FIJOS/, 'Egresos', 'Finanzas', 'fin-egresos'],
@@ -224,101 +219,7 @@ dash.draw('ch_egr_mes', (el) => {
     .on('mousemove', (ev, r) => tip.show(ev, [window.SP.mesLargo(r.mes), `Total: ${window.SP.m(r.total)}`, `Pendiente: ${window.SP.m(r.total - r.pagado)}`])).on('mouseleave', tip.hide);
 });
 
-/* ---------- deudas por banco y planes propios ---------- */
-const bancoNorm = (b) => { const s = String(b || '').replace(/^Banco\s+/i, '').trim(); const k = s.normalize('NFD').replace(/[̀-ͯ]/g, '').toLowerCase(); return { nacion: 'Nación', 'santa fe': 'Santa Fe', frances: 'BBVA (Francés)', bbva: 'BBVA (Francés)', provincia: 'Provincia', galicia: 'Galicia', macro: 'Macro', santander: 'Santander' }[k] || s || '(sin banco)'; };
-window.ERP_BANCO = bancoNorm;
-/* logo de cada banco, como en GSala Finanzas: imagen si la hay; si no, un cuadrado con su color o sus iniciales */
-const B_IMG = [[/santa ?fe/i, 'santafe'], [/naci[oó]n|\bbna\b/i, 'nacion'], [/provincia/i, 'provincia'], [/galicia/i, 'galicia'], [/bbva|franc[eé]s/i, 'bbva'], [/santander/i, 'santander'], [/macro/i, 'macro'], [/icbc/i, 'icbc'], [/ciudad/i, 'ciudad'], [/credicoop/i, 'credicoop'], [/patagonia/i, 'patagonia'], [/hsbc/i, 'hsbc'], [/supervielle/i, 'supervielle'], [/mercado ?pago/i, 'mercadopago']];
-window.ERP_BLOGO = (nombre, tam) => {
-  const n = String(nombre || '').trim(); const t = tam || 22;
-  if (!n || n === 'Total') return null;
-  const im = B_IMG.find((b) => b[0].test(n));
-  if (im) { const i = document.createElement('img'); i.className = 'blogo'; i.src = `/logos/bancos/${im[1]}.png`; i.width = t; i.height = t; i.alt = ''; i.loading = 'lazy'; return i; }
-  const ns = 'http://www.w3.org/2000/svg'; const svg = document.createElementNS(ns, 'svg');
-  svg.setAttribute('class', 'blogo'); svg.setAttribute('width', t); svg.setAttribute('height', t); svg.setAttribute('viewBox', '0 0 24 24'); svg.setAttribute('aria-hidden', 'true');
-  const sin = /sin (banco|asignar)/i.test(n);
-  const ini = sin ? '?' : n.replace(/^\(?banco\s+(de\s+(la\s+)?)?/i, '').split(/\s+/).filter(Boolean).map((w) => w[0]).join('').slice(0, 2).toUpperCase();
-  let h = 0; for (const ch of n) h = (h * 31 + ch.charCodeAt(0)) % 360;
-  const r = document.createElementNS(ns, 'rect'); r.setAttribute('width', 24); r.setAttribute('height', 24); r.setAttribute('rx', 6); r.setAttribute('fill', sin ? '#9aa7b8' : `hsl(${h} 45% 38%)`);
-  const tx = document.createElementNS(ns, 'text'); [['x', 12], ['y', 16], ['text-anchor', 'middle'], ['font-family', 'Arial,sans-serif'], ['font-weight', 800], ['font-size', ini.length > 1 ? 10 : 13], ['fill', '#fff']].forEach(([k, v]) => tx.setAttribute(k, v)); tx.textContent = ini;
-  svg.append(r, tx); return svg;
-};
-/* nombre del banco con su logo adelante */
-window.ERP_BNOMBRE = (nombre, tam, cls) => { const s = document.createElement('span'); s.className = `bnm${cls ? ` ${cls}` : ''}`; const l = window.ERP_BLOGO(nombre, tam); if (l) s.append(l); s.append(document.createTextNode(String(nombre || ''))); return s; };
-dash.calc('deuda_bancos', {
-  title: 'Deuda por banco',
-  description: 'Por entidad: calificación y saldo usado de acuerdos y valores negociados, y capital original, saldo de capital, cuota y cuotas pagadas y pendientes de los préstamos. Sale del legajo cargado en el sistema (préstamos y líneas); mientras el legajo esté vacío sale de la planilla Situación. Nunca suma las dos fuentes. Agrega las financiaciones propias cargadas con ese banco. Filtra por la unidad elegida.',
-  inputs: ['lineas_bancarias', 'planes_fin', 'prestamos', 'lineas_credito'],
-  fn: (lineas, planes, prest, lcred) => {
-    const g = {};
-    const o = (b) => (g[b] ??= { banco: b, calificacion: 0, calificacion_prestamos: 0, saldo_lineas: 0, capital_original: 0, saldo_prestamos: 0, cuota_mensual: 0, cuotas_pagadas: 0, cuotas_pendientes: 0, cuotas_vencidas: 0, intereses_pendientes: 0, proximo_vto: '', operaciones: 0, a_confirmar: 0 });
-    const leg = window.PMO.legajo(prest, lcred);
-    const enU = (r) => window.ERP.enUnidad(r);
-    if (leg.activo) {
-      window.PMO.porBanco(leg.prestamos.filter(enU).map((p) => ({ ...p, banco: bancoNorm(p.banco) })), leg.lineas.filter(enU).map((l) => ({ ...l, banco: bancoNorm(l.banco) })), h2())
-        .forEach((x) => { const y = o(x.banco); Object.keys(y).forEach((k) => { if (k !== 'banco' && x[k] != null) y[k] = x[k]; }); });
-    }
-    (leg.activo ? [] : (lineas || [])).filter((r) => window.ERP.enUnidad(r)).forEach((r) => {
-      const x = o(bancoNorm(r.banco)); x.operaciones += 1;
-      if (r.tipo === 'Línea') { x.calificacion += n2(r.calificacion); x.saldo_lineas += n2(r.saldo); return; }
-      x.capital_original += n2(r.monto); x.saldo_prestamos += n2(r.saldo); x.cuota_mensual += n2(r.cuota);
-      const m = /(\d+)\s*de\s*(\d+)/.exec(r.plazo || '');
-      if (m) { x.cuotas_pagadas += Number(m[1]) - 1; x.cuotas_pendientes += Number(m[2]) - Number(m[1]) + 1; }
-      if (r.vencimiento && (!x.proximo_vto || r.vencimiento < x.proximo_vto)) x.proximo_vto = r.vencimiento;
-    });
-    (planes || []).filter((p) => window.ERP.enUnidad(p) && p.estado !== 'Cancelado' && p.estado !== 'Anulado' && (p.tipo === 'Préstamo bancario' || p.banco)).forEach((p) => {
-      const x = o(bancoNorm(p.banco || p.acreedor)); x.operaciones += 1;
-      const cu = Array.isArray(p.cuotas) ? p.cuotas : [];
-      x.capital_original += n2(p.capital);
-      const pend = cu.filter((c) => n2(c.pagado) < n2(c.importe));
-      x.saldo_prestamos += d3.sum(pend, (c) => n2(c.importe) - n2(c.pagado));
-      x.cuotas_pagadas += cu.length - pend.length; x.cuotas_pendientes += pend.length;
-      x.intereses_pendientes += d3.sum(pend, (c) => n2(c.interes));
-      if (pend[0]) { x.cuota_mensual += n2(pend[0].importe); if (!x.proximo_vto || pend[0].vence < x.proximo_vto) x.proximo_vto = pend[0].vence; }
-    });
-    const rows = Object.values(g).map((x) => ({ ...x, deuda_total: x.saldo_lineas + x.saldo_prestamos, fuente: leg.activo ? 'legajo' : 'planilla' }));
-    rows.sort((a, b) => b.deuda_total - a.deuda_total);
-    if (rows.length) rows.push(rows.reduce((t, r) => { Object.keys(r).forEach((k) => { if (typeof r[k] === 'number') t[k] = (t[k] || 0) + r[k]; }); if (r.proximo_vto && (!t.proximo_vto || r.proximo_vto < t.proximo_vto)) t.proximo_vto = r.proximo_vto; return t; }, { banco: 'Total', fuente: leg.activo ? 'legajo' : 'planilla' }));
-    return rows;
-  },
-});
-E2.bancoSel = '';
-dash.draw('sel_bancos', (div) => {
-  const rows = rows2('deuda_bancos').filter((r) => r.banco !== 'Total');
-  const mk = (b, txt) => { const x = e2('button', `sp-chip${E2.bancoSel === b ? ' on' : ''}`); x.append(b ? window.ERP_BNOMBRE(txt, 18) : document.createTextNode(txt)); x.type = 'button'; x.onclick = () => { E2.bancoSel = b; ['sel_bancos', 'tb_banco_ops', 'dbk', 'banco_tit'].forEach((d) => dash.draw(d)); }; return x; };
-  div.replaceChildren(mk('', 'Todos (consolidado)'), ...rows.map((r) => mk(r.banco, r.banco)));
-});
-dash.draw('banco_tit', (el) => { if (E2.bancoSel) el.replaceChildren(window.ERP_BNOMBRE(E2.bancoSel, 28)); else el.textContent = 'Todos los bancos'; });
-dash.draw('dbk', (el) => {
-  const r = rows2('deuda_bancos').find((x) => x.banco === (E2.bancoSel || 'Total'));
-  el.setAttribute('data-where', `banco=${encodeURIComponent(E2.bancoSel || 'Total')}`);
-  if (!r) { el.textContent = '—'; return; }
-  window.spFmt(el, r[el.dataset.field]);
-});
-dash.draw('tb_deuda_bancos', (tb) => {
-  const rows = rows2('deuda_bancos');
-  if (!rows.length) return window.spVacia(tb, 9, 'Sin deudas registradas para la unidad elegida.');
-  tb.replaceChildren(...rows.map((r) => {
-    const tr = e2('tr', r.banco === 'Total' ? 'sp-tot' : null); tr.dataset.key = encodeURIComponent(r.banco);
-    const b = e2('td'); if (r.banco !== 'Total') { const x = e2('button', 'gs-link'); x.append(window.ERP_BNOMBRE(r.banco, 20)); x.type = 'button'; x.onclick = () => { E2.bancoSel = r.banco; ['sel_bancos', 'tb_banco_ops', 'dbk', 'banco_tit'].forEach((d) => dash.draw(d)); document.querySelectorAll('#banco-ficha').forEach((c) => c.scrollIntoView({ behavior: 'smooth' })); }; b.appendChild(x); } else b.textContent = 'Total';
-    tr.append(b, ...[['capital_original', 'm'], ['saldo_prestamos', 'm'], ['saldo_lineas', 'm'], ['deuda_total', 'm'], ['cuota_mensual', 'm'], ['cuotas_pagadas', 'n'], ['cuotas_pendientes', 'n']].map(([c, f]) => e2('td', 'gs-num', f === 'm' ? window.SP.m(r[c]) : window.SP.n(r[c]))), e2('td', null, f2(r.proximo_vto)));
-    return tr;
-  }));
-});
-dash.draw('tb_banco_ops', (tb) => {
-  const leg = window.PMO.legajo(rows2('prestamos'), rows2('lineas_credito'));
-  const delBanco = (r) => E2.enUnidad(r) && (!E2.bancoSel || bancoNorm(r.banco) === E2.bancoSel);
-  const lin = leg.activo ? [] : rows2('lineas_bancarias').filter(delBanco);
-  const delLegajo = !leg.activo ? [] : [
-    ...leg.lineas.filter(delBanco).map((l) => ({ origen: 'Legajo', empresa: l.estacion, banco: bancoNorm(l.banco), op: window.PMO.TIPOS_LINEA[l.tipo] || l.tipo, cal: window.PMO.enPesos(l.autorizado, l), orig: null, saldo: l.tipo === 'PMO' ? null : window.PMO.enPesos(l.utilizado, l), cuota: null, plazo: '', tasa: null, vto: l.vencimiento || '' })),
-    ...leg.prestamos.filter((p) => window.PMO.VIVO(p) && delBanco(p)).map((p) => { const m = window.PMO.metricas(p, h2()); const sig = m.filas.find((f) => f.estado !== 'Pagada' && f.fecha >= h2()) || m.proxima; return { origen: 'Legajo', empresa: p.estacion, banco: bancoNorm(p.banco), op: p.descripcion, cal: null, orig: window.PMO.enPesos(p.capital, p), saldo: m.saldo_pesos, cuota: m.proxima && p.sistema !== 'Bullet' ? window.PMO.enPesos(m.proxima.pagar, p) : null, plazo: m.completo ? `${m.pagadas} de ${m.filas.length} pagas` : (m.pagadas != null && p.cuotas_n ? `${m.pagadas} de ${p.cuotas_n} pagas` : 'sin cuadro'), tasa: p.tna === '' || p.tna == null ? null : n2(p.tna) / 100, vto: sig ? sig.fecha : '' }; }),
-  ];
-  const pl = rows2('planes_fin').filter((p) => E2.enUnidad(p) && (p.tipo === 'Préstamo bancario' || p.banco) && (!E2.bancoSel || bancoNorm(p.banco || p.acreedor) === E2.bancoSel));
-  const rows = [...delLegajo, ...lin.map((r) => ({ origen: 'Planilla Situación', empresa: r.empresa, banco: bancoNorm(r.banco), op: r.linea, cal: r.calificacion, orig: r.monto, saldo: r.saldo, cuota: r.cuota, plazo: r.plazo, tasa: r.tasa, vto: r.vencimiento })),
-    ...pl.map((p) => { const cu = Array.isArray(p.cuotas) ? p.cuotas : []; const pend = cu.filter((c) => n2(c.pagado) < n2(c.importe)); return { origen: 'Cargado en el sistema', empresa: p.estacion, banco: bancoNorm(p.banco || p.acreedor), op: p.nombre, cal: null, orig: n2(p.capital), saldo: d3.sum(pend, (c) => n2(c.importe) - n2(c.pagado)), cuota: pend[0] ? n2(pend[0].importe) : null, plazo: `${cu.length - pend.length} de ${cu.length} pagas`, tasa: p.tasa ? n2(p.tasa) / 100 : null, vto: pend[0] ? pend[0].vence : '' }; })];
-  if (!rows.length) return window.spVacia(tb, 10, 'Sin operaciones para el banco y la unidad elegidos.');
-  tb.replaceChildren(...rows.map((r) => { const tr = e2('tr'); tr.append(e2('td', null, r.empresa), e2('td', null, r.banco), e2('td', null, r.op), e2('td', 'gs-num', r.cal == null ? '' : window.SP.m(r.cal)), e2('td', 'gs-num', r.orig == null ? '' : window.SP.m(r.orig)), e2('td', 'gs-num', r.saldo == null ? '' : window.SP.m(r.saldo)), e2('td', 'gs-num', r.cuota == null ? '' : window.SP.m(r.cuota)), e2('td', null, r.plazo || ''), e2('td', 'gs-num', r.tasa == null ? '' : window.SP.p(r.tasa)), e2('td', null, f2(r.vto)), e2('td', null, r.origen)); return tr; }));
-});
+/* ---------- planes de pago propios ---------- */
 /* planes propios: comparación y ficha con calendario de cuotas */
 dash.calc('planes_fin_res', {
   title: 'Planes de pago propios',
@@ -382,7 +283,7 @@ dash.draw('plan_ficha', (div) => {
   div.replaceChildren(cab, w);
 });
 
-/* ---------- Tesorería ---------- */
+/* ---------- caja ---------- */
 const SIGNO_CAJA = { 'Saldo inicial': 1, Ingreso: 1, 'Depósito recibido': 1, Egreso: -1, Retiro: -1, 'Depósito en banco': -1 };
 const signoCaja = (r) => (SIGNO_CAJA[r.tipo] != null ? SIGNO_CAJA[r.tipo] : r.sentido === 'Salida' ? -1 : 1);
 dash.calc('caja_saldos', {
@@ -394,234 +295,6 @@ dash.calc('caja_saldos', {
     return g.map(([estacion, o]) => ({ estacion, ...o }));
   },
 });
-dash.calc('posicion', {
-  title: 'Posición financiera',
-  description: 'Para la unidad elegida: efectivo (saldos de caja), bancos (último saldo disponible de cada cuenta), cheques recibidos en cartera, cheques emitidos pendientes, deuda financiera (legajo de préstamos y líneas, o la planilla Situación si el legajo está vacío, más planes propios), pagos y cobros pendientes, compromisos de los próximos 90 días y la disponibilidad neta. "n" cuenta los registros que respaldan cada cifra.',
-  inputs: ['caja_saldos', 'cuentas_banco', 'cheques_todos', 'deuda_bancos', 'cuentas', 'egresos_todos', 'facturas', 'planes_pago', 'planes_fin', 'plan_cuotas'],
-  fn: (caja, bancos, ch, deuda, cuentas, egr, fac, planes, pfin, pcuotas) => {
-    const U = window.ERP;
-    const hoy = window.SP_HOY(), lim = (() => { const [y, m, d] = hoy.split('-').map(Number); return new Date(Date.UTC(y, m - 1, d + 90)).toISOString().slice(0, 10); })();
-    const cj = (caja || []).filter((r) => U.enUnidad(r));
-    /* solo cuentas con un saldo cargado: las que se dieron de alta sin saldo no cuentan como dato */
-    const bc = (bancos || []).filter((r) => U.enUnidad(r) && typeof r.saldo_disponible === 'number' && r.estado !== 'Anulado');
-    const ultimos = Object.values(bc.reduce((o, r) => { const k = `${r.banco}|${r.cuenta}`; if (!o[k] || (r.fecha_actualizacion || '') > (o[k].fecha_actualizacion || '')) o[k] = r; return o; }, {}));
-    const c = (ch || []).filter((r) => U.enUnidad(r));
-    const cart = c.filter((r) => r.direccion === 'Recibido' && ['Emitido', 'Entregado', 'Pendiente de cobro', 'Depositado'].includes(r.estado));
-    const emit = c.filter((r) => r.direccion !== 'Recibido' && ['Emitido', 'Entregado'].includes(r.estado));
-    const plan = c.filter((r) => r.estado === 'Planificado' && (r.fecha_debito || '') <= lim);
-    const tot = (deuda || []).find((r) => r.banco === 'Total');
-    const repite = window.SP_CTA_REPITE(fac);
-    const cu = (cuentas || []).filter((r) => U.enUnidad(r) && r.estado !== 'Saldado' && r.estado !== 'Anulado' && !repite(r));
-    const eg = (egr || []).filter((r) => U.enUnidad(r) && r.estado !== 'Pagado' && r.estado !== 'Anulado' && r.origen !== 'Planilla gastos fijos');
-    const fe = (fac || []).filter((r) => U.enUnidad(r) && r.tipo === 'Emitida' && !['Cobrada', 'Anulada'].includes(r.estado));
-    const pl = (planes || []).filter((r) => r.tipo === 'Plan' && r.estado !== 'Caduco' && r.cuotas_pendientes > 0 && U.enUnidad({ empresa: r.empresa }));
-    const pagadas = window.SP_PLAN_PAGADAS(pcuotas);
-    const cuotas90 = d3.sum(pl, (r) => d3.sum(window.SP_CUOTAS_A_PAGAR(r, hoy, pagadas).filter((q) => q.fecha <= lim), (q) => q.importe))
-      + d3.sum((pfin || []).filter((p) => U.enUnidad(p)), (p) => d3.sum((p.cuotas || []).filter((x) => x.vence <= lim && n2(x.pagado) < n2(x.importe)), (x) => n2(x.importe) - n2(x.pagado)));
-    const r = {
-      efectivo: d3.sum(cj, (x) => x.saldo), efectivo_n: cj.length,
-      bancos: d3.sum(ultimos, (x) => n2(x.saldo_disponible)), bancos_n: ultimos.length,
-      cheques_cartera: d3.sum(cart, (x) => n2(x.importe)), cheques_cartera_n: cart.length,
-      cheques_emitidos: d3.sum(emit, (x) => n2(x.importe)), cheques_emitidos_n: emit.length,
-      deuda_financiera: tot ? tot.deuda_total : 0, deuda_financiera_n: tot ? tot.operaciones : 0,
-      pagos_pendientes: d3.sum(cu.filter((x) => x.tipo === 'Pagar'), (x) => n2(x.monto)) + d3.sum(eg, (x) => x.importe), pagos_pendientes_n: cu.filter((x) => x.tipo === 'Pagar').length + eg.length,
-      cobros_pendientes: d3.sum(cu.filter((x) => x.tipo === 'Cobrar'), (x) => n2(x.monto)) + d3.sum(fe, (x) => n2(x.total)), cobros_pendientes_n: cu.filter((x) => x.tipo === 'Cobrar').length + fe.length,
-      compromisos_90: d3.sum(plan, (x) => n2(x.importe)) + cuotas90, compromisos_90_n: plan.length + pl.length,
-    };
-    r.disponibilidad_neta = r.efectivo + r.bancos + r.cheques_cartera + r.cobros_pendientes - r.cheques_emitidos - r.pagos_pendientes;
-    r.disponibilidad_neta_n = r.efectivo_n + r.bancos_n;
-    return [r];
-  },
-});
-dash.draw('pos', (el) => {
-  el.setAttribute('data-row', '0');
-  const r = rows2('posicion')[0];
-  if (!r) { el.textContent = '—'; return; }
-  const f = el.dataset.field;
-  el.classList.toggle('gs-sin', !r[`${f}_n`]);
-  if (!r[`${f}_n`]) { el.textContent = 'Sin datos'; return; }
-  window.spFmt(el, r[f]);
-});
-/* flujo de fondos */
-dash.calc('flujo', {
-  title: 'Flujo de fondos',
-  description: 'Por período (día, semana o mes, según la vista elegida) desde hoy: ingresos y egresos proyectados (cheques, cuotas de planes y préstamos, cuentas, facturas, órdenes de compra y egresos pendientes con fecha) y realizados (caja, egresos pagados y cheques cumplidos), con el saldo inicial de caja y bancos. Las cuotas de préstamos salen del cuadro de cada préstamo del legajo; si el legajo está vacío se estiman con la planilla Situación (día 1 de cada mes cuando no informa el día).',
-  inputs: ['cheques_todos', 'planes_pago', 'planes_fin', 'lineas_bancarias', 'cuentas', 'facturas', 'egresos_todos', 'caja', 'posicion', 'prestamos', 'lineas_credito', 'plan_cuotas'],
-  fn: (ch, planes, pfin, lineas, cuentas, fac, egr, caja, pos, prest, lcred, pcuotas) => {
-    const U = window.ERP, p = dash.params();
-    const g = p.flujo_g || 'semana';
-    const hoy = window.SP_HOY();
-    const nPer = g === 'dia' ? 30 : g === 'semana' ? 13 : 12;
-    const mas = (iso, k) => { const [y, m, d] = iso.split('-').map(Number); return new Date(Date.UTC(y, m - 1, d + k)).toISOString().slice(0, 10); };
-    const lunes = (iso) => { const [y, m, d] = iso.split('-').map(Number); const t = new Date(Date.UTC(y, m - 1, d)); t.setUTCDate(t.getUTCDate() - ((t.getUTCDay() + 6) % 7)); return t.toISOString().slice(0, 10); };
-    const clave = (iso) => (g === 'dia' ? iso : g === 'semana' ? lunes(iso) : iso.slice(0, 7));
-    const per = []; let c = g === 'mes' ? hoy.slice(0, 7) : clave(hoy);
-    for (let i = 0; i < nPer; i++) { per.push(c); if (g === 'dia') c = mas(c, 1); else if (g === 'semana') c = mas(c, 7); else { const [y, m] = c.split('-').map(Number); c = new Date(Date.UTC(y, m, 1)).toISOString().slice(0, 7); } }
-    const fin = g === 'mes' ? `${per[per.length - 1]}-31` : g === 'semana' ? mas(per[per.length - 1], 6) : per[per.length - 1];
-    const ini = g === 'mes' ? `${per[0]}-01` : per[0];
-    const o = Object.fromEntries(per.map((k) => [k, { periodo: k, ing_proy: 0, ing_real: 0, egr_proy: 0, egr_real: 0 }]));
-    const add = (iso, campo, v) => { if (!iso || iso < ini || iso > fin) return; const k = clave(iso); if (o[k]) o[k][campo] += v; };
-    (ch || []).filter((r) => U.enUnidad(r)).forEach((r) => {
-      const rec = r.direccion === 'Recibido';
-      if (['Acreditado', 'Debitado / Pagado'].includes(r.estado)) add(r.fecha_cobro || r.fecha_debito, rec ? 'ing_real' : 'egr_real', n2(r.importe));
-      else if (!['Anulado', 'Rechazado'].includes(r.estado)) add(r.fecha_debito, rec ? 'ing_proy' : 'egr_proy', n2(r.importe));
-    });
-    /* planes de la planilla: las cuotas que ya figuran pagadas en el sistema no se proyectan otra vez; lo pagado entra como realizado en su fecha */
-    const pagadas = window.SP_PLAN_PAGADAS(pcuotas);
-    const delPlan = new Set((planes || []).filter((r) => U.enUnidad({ empresa: r.empresa })).map((r) => r.plan));
-    (pcuotas || []).filter((q) => delPlan.has(q.plan_id) && n2(q.pagado) > 0 && q.fecha_pago).forEach((q) => add(q.fecha_pago, 'egr_real', n2(q.pagado)));
-    (planes || []).filter((r) => r.tipo === 'Plan' && r.estado !== 'Caduco' && r.cuotas_pendientes > 0 && U.enUnidad({ empresa: r.empresa })).forEach((r) => {
-      window.SP_CUOTAS_A_PAGAR(r, hoy, pagadas).forEach((q) => { if (q.fecha <= fin) add(q.fecha, 'egr_proy', q.importe); });
-      if (r.tipo !== 'Plan' && r.fecha_debito) add(r.fecha_debito, 'egr_proy', r.importe_cuota);
-    });
-    (pfin || []).filter((x) => U.enUnidad(x)).forEach((x) => (x.cuotas || []).forEach((q) => { const s = n2(q.importe) - n2(q.pagado); if (s > 0) add(q.vence, 'egr_proy', s); if (n2(q.pagado) > 0 && q.fecha_pago) add(q.fecha_pago, 'egr_real', n2(q.pagado)); }));
-    /* préstamos: con el legajo cargado, cada cuota sin pagar va en su fecha (los pagos ya registrados entran como egresos); si no, la estimación de la planilla */
-    const leg = window.PMO.legajo(prest, lcred);
-    if (leg.activo) window.PMO.cuotasPendientes(leg.prestamos.filter((x) => U.enUnidad(x)), hoy).forEach((q) => add(q.fecha, 'egr_proy', q.importe));
-    (leg.activo ? [] : (lineas || [])).filter((r) => U.enUnidad(r) && r.tipo === 'Préstamo').forEach((r) => {
-      const m = /(\d+)\s*de\s*(\d+)/.exec(r.plazo || '');
-      if (r.vencimiento) add(r.vencimiento, 'egr_proy', n2(r.saldo));
-      else if (m && r.cuota) { const rest = Number(m[2]) - Number(m[1]) + 1; let s = `${hoy.slice(0, 7)}-01`; if (s < hoy) { const [y, mm] = hoy.split('-').map(Number); s = new Date(Date.UTC(y, mm, 1)).toISOString().slice(0, 10); } for (let i = 0; i < rest && s <= fin; i++) { add(s, 'egr_proy', n2(r.cuota)); const [y, mm] = s.split('-').map(Number); s = new Date(Date.UTC(y, mm, 1)).toISOString().slice(0, 10); } }
-    });
-    const repite = window.SP_CTA_REPITE(fac);
-    (cuentas || []).filter((r) => U.enUnidad(r) && !['Saldado', 'Anulado'].includes(r.estado) && !repite(r)).forEach((r) => add(r.vencimiento, r.tipo === 'Cobrar' ? 'ing_proy' : 'egr_proy', n2(r.monto)));
-    (fac || []).filter((r) => U.enUnidad(r) && r.tipo === 'Emitida' && !['Cobrada', 'Anulada'].includes(r.estado)).forEach((r) => add(r.vence, 'ing_proy', n2(r.total)));
-    /* una factura pagada con cheque deja un egreso y un cheque emitido: es un solo movimiento y cuenta el cheque, en la fecha en que debita */
-    const conCheque = new Set((ch || []).filter((r) => r.factura_id && r.direccion !== 'Recibido' && !['Anulado', 'Rechazado'].includes(r.estado)).map((r) => r.factura_id));
-    (egr || []).filter((r) => U.enUnidad(r) && r.origen !== 'Planilla gastos fijos' && !(r.vinculo && conCheque.has(r.vinculo))).forEach((r) => add(r.fecha, r.estado === 'Pagado' ? 'egr_real' : 'egr_proy', r.importe));
-    /* los movimientos de caja de estos períodos ya están dentro del saldo de caja: se muestran como realizados y se descuentan del saldo de partida, para no contarlos dos veces */
-    let enCaja = 0;
-    const deCaja = (r, campo, signo) => { add(r.fecha, campo, n2(r.importe)); if (r.fecha && r.fecha >= ini && r.fecha <= fin && o[clave(r.fecha)]) enCaja += signo * n2(r.importe); };
-    (caja || []).filter((r) => U.enUnidad(r) && r.tipo !== 'Saldo inicial' && r.estado !== 'Anulado').forEach((r) => { if (['Ingreso', 'Depósito recibido'].includes(r.tipo) || (r.sentido === 'Entrada' && !['Egreso', 'Retiro', 'Depósito en banco'].includes(r.tipo))) deCaja(r, 'ing_real', 1); else if (['Egreso', 'Retiro'].includes(r.tipo)) deCaja(r, 'egr_real', -1); });
-    const p0 = (pos || [])[0] || {};
-    let saldo = n2(p0.efectivo) + n2(p0.bancos) - enCaja;
-    return per.map((k) => { const r = o[k]; const neto = r.ing_proy + r.ing_real - r.egr_proy - r.egr_real; const si = saldo; saldo += neto; return { ...r, saldo_inicial: si, neto, saldo_final: saldo }; });
-  },
-});
-dash.draw('tb_flujo', (tb) => {
-  const rows = rows2('flujo');
-  if (!rows.length) return window.spVacia(tb, 8, '—');
-  const g = dash.params().flujo_g || 'semana';
-  tb.replaceChildren(...rows.map((r) => { const tr = e2('tr'); tr.dataset.key = r.periodo; tr.append(e2('td', null, g === 'mes' ? window.SP.mesLargo(r.periodo) : g === 'semana' ? `Semana del ${f2(r.periodo)}` : f2(r.periodo)), ...['saldo_inicial', 'ing_proy', 'ing_real', 'egr_proy', 'egr_real', 'neto', 'saldo_final'].map((c) => { const td = e2('td', 'gs-num', window.SP.m(r[c])); if (r[c] < 0) td.classList.add('sp-neg'); return td; })); return tr; }));
-});
-dash.draw('ch_flujo_f', (el) => {
-  const rows = rows2('flujo');
-  el.replaceChildren();
-  if (!rows.length) return;
-  const width = el.clientWidth || 600, height = 260;
-  const y = d3.scaleLinear().domain([Math.min(0, d3.min(rows, (r) => Math.min(-r.egr_proy - r.egr_real, r.saldo_final))), Math.max(1, d3.max(rows, (r) => Math.max(r.ing_proy + r.ing_real, r.saldo_final)))]).nice();
-  const m = { t: 10, r: 8, b: 24, l: window.spMargen(el, y.ticks(5).map(window.SP.ejeM)) }, W = width - m.l - m.r, H = height - m.t - m.b;
-  y.range([H, 0]);
-  const x = d3.scaleBand().domain(rows.map((r) => r.periodo)).range([0, W]).padding(0.25);
-  const svg = d3.select(el).append('svg').attr('width', '100%').attr('height', height).attr('viewBox', `0 0 ${width} ${height}`).attr('role', 'img').attr('aria-label', 'Flujo de fondos: ingresos, egresos y saldo proyectado');
-  const gg = svg.append('g').attr('transform', `translate(${m.l},${m.t})`);
-  window.spGrid(gg, y, W, window.SP.ejeM);
-  const cada = Math.max(1, Math.ceil(rows.length / Math.max(2, Math.floor(W / 60))));
-  const gr = dash.params().flujo_g || 'semana';
-  gg.append('g').attr('transform', `translate(0,${H})`).call(d3.axisBottom(x).tickValues(x.domain().filter((_, i) => i % cada === 0)).tickFormat((k) => (gr === 'mes' ? window.SP.mes(k) : `${k.slice(8, 10)}/${k.slice(5, 7)}`)).tickSizeOuter(0)).call(window.SP.axisStyle);
-  const tip = window.SP.tip(el);
-  const on = (ev, r) => tip.show(ev, [r.periodo, `Ingresos: ${window.SP.m(r.ing_proy + r.ing_real)}`, `Egresos: ${window.SP.m(r.egr_proy + r.egr_real)}`, `Saldo final: ${window.SP.m(r.saldo_final)}`]);
-  gg.selectAll('rect.i').data(rows).join('rect').attr('class', 'i').attr('x', (r) => x(r.periodo)).attr('width', x.bandwidth() / 2).attr('y', (r) => y(r.ing_proy + r.ing_real)).attr('height', (r) => y(0) - y(r.ing_proy + r.ing_real)).style('fill', 'var(--st-verde)').on('mousemove', on).on('mouseleave', tip.hide);
-  gg.selectAll('rect.e').data(rows).join('rect').attr('class', 'e').attr('x', (r) => x(r.periodo) + x.bandwidth() / 2).attr('width', x.bandwidth() / 2).attr('y', y(0)).attr('height', (r) => y(-(r.egr_proy + r.egr_real)) - y(0)).style('fill', 'var(--st-rojo)').on('mousemove', on).on('mouseleave', tip.hide);
-  gg.append('path').datum(rows).attr('d', d3.line().x((r) => x(r.periodo) + x.bandwidth() / 2).y((r) => y(r.saldo_final))).style('fill', 'none').style('stroke', 'var(--st-azul)').style('stroke-width', 2).style('pointer-events', 'none');
-});
-/* conciliación bancaria */
-dash.calc('conciliacion_res', {
-  title: 'Conciliación bancaria',
-  description: 'Cada movimiento del extracto elegido contra los cheques y egresos del sistema del mismo banco: mismo importe y fecha a ±3 días concilia; importe a menos de 1% marca diferencia de importe; mismo importe a 4 a 15 días marca diferencia de fecha; si no, es un débito o crédito no registrado. Las conciliaciones manuales mandan.',
-  inputs: ['extracto_mov', 'extractos', 'cheques_todos', 'egresos', 'conciliacion', 'pagos_prov'],
-  fn: (movs, exts, ch, egr, man, pagos) => {
-    const sel = dash.params().conc_ext || '';
-    const ext = (exts || []).find((x) => x.id === sel);
-    if (!ext) return [];
-    const B = window.ERP_BANCO;
-    const banco = B(ext.banco);
-    const cand = [
-      ...(ch || []).filter((r) => B(r.banco) === banco && r.estado !== 'Anulado').map((r) => ({ id: r.id, tipo: 'Cheque', fecha: r.fecha_debito, importe: (r.direccion === 'Recibido' ? 1 : -1) * n2(r.importe), desc: `${r.beneficiario}` })),
-      ...(egr || []).filter((r) => B(r.banco) === banco && r.estado !== 'Anulado').map((r) => ({ id: r.id, tipo: 'Egreso', fecha: r.fecha, importe: -n2(r.importe), desc: r.concepto })),
-      ...(pagos || []).filter((r) => B(r.banco) === banco && r.estado !== 'Anulado').map((r) => ({ id: r.id, tipo: 'Pago a proveedor', fecha: r.fecha, importe: -n2(r.importe), desc: r.oc_id })),
-    ];
-    const man2 = Object.fromEntries((man || []).map((m) => [m.id, m]));
-    const usados = new Set();
-    const dd = (a, b) => Math.abs(window.ERP_DIAS(a, b));
-    return (movs || []).filter((m) => m.extracto === sel).sort((a, b) => a.fecha.localeCompare(b.fecha)).map((m) => {
-      const imp = n2(m.importe);
-      const x = man2[m.id];
-      if (x && x.estado) return { ...m, estado: x.estado, registro: x.registro || '', obs: x.obs || '' };
-      let c = cand.find((k) => !usados.has(k.id) && Math.abs(k.importe - imp) < 0.01 && dd(k.fecha, m.fecha) <= 3);
-      if (c) { usados.add(c.id); return { ...m, estado: 'Conciliado', registro: `${c.tipo} ${c.id}`, obs: '' }; }
-      c = cand.find((k) => !usados.has(k.id) && dd(k.fecha, m.fecha) <= 3 && Math.abs(k.importe - imp) <= Math.abs(imp) * 0.01);
-      if (c) return { ...m, estado: 'Diferencia de importe', registro: `${c.tipo} ${c.id} (${window.SP.$(c.importe)})`, obs: '' };
-      c = cand.find((k) => !usados.has(k.id) && Math.abs(k.importe - imp) < 0.01 && dd(k.fecha, m.fecha) <= 15);
-      if (c) return { ...m, estado: 'Diferencia de fecha', registro: `${c.tipo} ${c.id} (${c.fecha})`, obs: '' };
-      return { ...m, estado: imp < 0 ? 'Débito no registrado' : 'Crédito no registrado', registro: '', obs: '' };
-    });
-  },
-});
-dash.draw('sel_extracto', (sel) => {
-  const ex = rows2('extractos').filter((r) => E2.enUnidad(r)).sort((a, b) => String(b.periodo).localeCompare(String(a.periodo)));
-  sel.replaceChildren(new Option('Elegí un extracto', ''), ...ex.map((x) => new Option(`${x.banco} · ${x.cuenta || ''} · ${x.periodo || ''}`, x.id)));
-  sel.value = dash.params().conc_ext || '';
-  sel.onchange = () => dash.setParams({ conc_ext: sel.value || null });
-});
-dash.draw('sel_extracto_imp', (sel) => {
-  const ex = rows2('extractos').filter((r) => E2.enUnidad(r));
-  const v = sel.value;
-  sel.replaceChildren(new Option('Elegí el extracto', ''), ...ex.map((x) => new Option(`${x.banco} · ${x.cuenta || ''} · ${x.periodo || ''}`, x.id)));
-  sel.value = v;
-});
-const COL_CONC = { Conciliado: 'verde', 'Conciliado manual': 'verde', 'Diferencia de importe': 'naranja', 'Diferencia de fecha': 'amarillo', 'Débito no registrado': 'rojo', 'Crédito no registrado': 'rojo', Pendiente: 'naranja' };
-dash.draw('tb_conc', (tb) => {
-  const rows = rows2('conciliacion_res');
-  if (!dash.params().conc_ext) return window.spVacia(tb, 7, 'Elegí un extracto para conciliar.');
-  if (!rows.length) return window.spVacia(tb, 7, 'El extracto no tiene movimientos importados. Importalos desde un CSV.');
-  tb.replaceChildren(...rows.map((r) => {
-    const tr = e2('tr'); tr.dataset.key = encodeURIComponent(r.id);
-    const st = e2('td'); st.appendChild(e2('span', `gs-st ${COL_CONC[r.estado] || 'gris'}`, r.estado.toUpperCase()));
-    const acc = e2('td', 'gs-acciones');
-    if (E2.puedeEditar('conciliacion')) {
-      const obs = e2('input'); obs.className = 'gs-inp-s'; obs.placeholder = 'Observación'; obs.value = r.obs || '';
-      const ok = e2('button', 'gs-act', 'Conciliar'); ok.type = 'button';
-      const pe = e2('button', 'gs-act', 'Pendiente'); pe.type = 'button';
-      const msg = e2('span', 'gs-pop-err');
-      const guardar = async (estado) => { if (!(await window.ERP.confirmar({ tipo: 'modificar', titulo: estado === 'Pendiente' ? 'Volver a pendiente el movimiento' : 'Conciliar movimiento', accion: estado === 'Pendiente' ? 'Vas a **volver a pendiente** este movimiento del extracto.' : 'Vas a **conciliar a mano** este movimiento del extracto.', registro: [['Movimiento', r.id], ['Fecha', f2(r.fecha)], ['Concepto', r.concepto], ['Importe', window.ERP.plata2(r.importe)], ['Registro del sistema', r.registro || 'Ninguno'], ['Observación', obs.value.trim()]], cambios: [['Estado', r.estado, estado]], consecuencias: ['No cambia ningún importe: solo la marca de conciliación de este movimiento.', 'Se puede volver a cambiar cuando haga falta.'], boton: estado === 'Pendiente' ? 'Volver a pendiente' : 'Conciliar' }))) return; try { const db = await E2.db(); await db.doc(`data/erp/conciliacion/${r.id}`).set({ estado, registro: r.registro, obs: obs.value.trim(), fecha: new Date().toISOString(), usuario: E2.uid || '' }); await E2.log(db, 'conciliacion', r.id, 'Conciliación', `${estado}${obs.value ? ' · ' + obs.value : ''}`); if (window.ERP_AVISAR) window.ERP_AVISAR(`Movimiento ${r.id}: ${estado}.`); } catch { msg.textContent = 'Sin permiso de editor.'; } };
-      ok.onclick = () => guardar('Conciliado manual'); pe.onclick = () => guardar('Pendiente');
-      acc.append(obs, ok, pe, msg);
-    }
-    const c = e2('td', null, r.concepto); c.style.whiteSpace = 'normal'; c.style.minWidth = '200px';
-    const tdI = e2('td', 'gs-num', window.SP.$(r.importe)); if (r.importe < 0) tdI.classList.add('sp-neg');
-    tr.append(e2('td', null, f2(r.fecha)), c, tdI, st, e2('td', null, r.registro), acc);
-    return tr;
-  }));
-});
-dash.draw('conc_res', (el) => {
-  const rows = rows2('conciliacion_res');
-  const k = el.dataset.k;
-  el.textContent = window.SP.n(k === 'ok' ? rows.filter((r) => r.estado.startsWith('Conciliado')).length : k === 'dif' ? rows.filter((r) => r.estado.startsWith('Diferencia')).length : rows.filter((r) => r.estado.includes('no registrado') || r.estado === 'Pendiente').length);
-});
-/* importación de movimientos de extracto (CSV) */
-const parseNum = (s) => { let t = String(s || '').replace(/[$\s]/g, ''); if (!t) return 0; const neg = /^\(.*\)$/.test(t) || t.startsWith('-'); t = t.replace(/[()-]/g, ''); if (/,\d{1,2}$/.test(t)) t = t.replace(/\./g, '').replace(',', '.'); else t = t.replace(/,/g, ''); const v = Number(t); return Number.isFinite(v) ? (neg ? -v : v) : 0; };
-const parseFecha = (s) => { const t = String(s || '').trim(); let m = /^(\d{1,2})[/-](\d{1,2})[/-](\d{2,4})/.exec(t); if (m) { const y = m[3].length === 2 ? `20${m[3]}` : m[3]; return `${y}-${m[2].padStart(2, '0')}-${m[1].padStart(2, '0')}`; } m = /^(\d{4})-(\d{2})-(\d{2})/.exec(t); return m ? m[0] : ''; };
-E2.importarCSV = async (texto, extId) => {
-  const lineas = texto.replace(/\r/g, '').split('\n').filter((l) => l.trim());
-  if (lineas.length < 2) throw new Error('El archivo no tiene movimientos.');
-  const sep = (lineas[0].match(/;/g) || []).length >= (lineas[0].match(/,/g) || []).length ? ';' : ',';
-  const split = (l) => { const out = []; let cur = '', q = false; for (const ch of l) { if (ch === '"') q = !q; else if (ch === sep && !q) { out.push(cur); cur = ''; } else cur += ch; } out.push(cur); return out.map((x) => x.trim()); };
-  const cab = split(lineas[0]).map((x) => x.normalize('NFD').replace(/[̀-ͯ]/g, '').toLowerCase());
-  const idx = (re) => cab.findIndex((c) => re.test(c));
-  const iF = idx(/fecha/), iC = idx(/concepto|descrip|detalle|referencia/), iI = idx(/^importe|monto/), iD = idx(/debito|debe/), iCr = idx(/credito|haber/);
-  if (iF < 0 || (iI < 0 && iD < 0 && iCr < 0)) throw new Error('No se encontraron las columnas Fecha e Importe (o Débito/Crédito).');
-  const movs = lineas.slice(1).map(split).map((c) => ({ fecha: parseFecha(c[iF]), concepto: iC >= 0 ? c[iC] : '', importe: iI >= 0 ? parseNum(c[iI]) : parseNum(c[iCr]) - Math.abs(parseNum(c[iD])) })).filter((m) => m.fecha && m.importe);
-  if (!movs.length) throw new Error('El archivo no tiene movimientos con fecha e importe.');
-  const ya = rows2('extracto_mov').filter((m) => m.extracto === extId).length;
-  const neto = movs.reduce((a, m) => a + m.importe, 0);
-  const conf = await window.ERP.confirmar({ tipo: 'agregar', titulo: 'Importar movimientos del extracto', accion: `Vas a **importar** ${movs.length} movimientos al extracto ${extId}.`, registro: [['Extracto', extId], ['Movimientos', String(movs.length)], ['Desde', f2(movs.map((m) => m.fecha).sort()[0])], ['Hasta', f2(movs.map((m) => m.fecha).sort().pop())], ['Suma neta', window.ERP.plata2(neto)]], consecuencias: ['Los movimientos quedan disponibles para conciliar contra lo cargado en el sistema.', 'No cambia ningún saldo ni pago: es solo la copia del extracto del banco.'], advertencias: [ya ? `Este extracto ya tiene ${ya} movimientos importados: los primeros ${Math.min(ya, movs.length)} se reemplazan por los de este archivo.` : ''], boton: 'Importar' });
-  if (!conf) return null;
-  const db = await E2.db();
-  for (let i = 0; i < movs.length; i++) await db.collection('data/erp/extracto_mov').doc(`MOV-${extId}-${String(i + 1).padStart(4, '0')}`).set({ ...movs[i], extracto: extId, creado: new Date().toISOString(), creado_por: E2.uid || '' });
-  await E2.log(db, 'extracto_mov', extId, 'Importación de extracto', `${movs.length} movimientos`);
-  return movs.length;
-};
 
 /* ---------- operación diaria (sólo cantidades) y ventas calculadas ---------- */
 const enRangoDia = (iso) => enRango(iso);
@@ -697,70 +370,17 @@ dash.draw('lg_vf', (div) => { const rows = rows2('vf_dia'); const keys = [...new
 dash.draw('ch_vc_dia', (el) => { const rows = d3.rollups(rows2('ventas_calc').filter((r) => r.importe != null), (a) => d3.sum(a, (r) => r.importe), (r) => r.fecha).map(([fecha, v]) => ({ fecha, Ventas: v })).sort((a, b) => a.fecha.localeCompare(b.fecha)); chLineas(el, rows, ['Ventas'], window.SP.ejeM, 'Ventas diarias en pesos calculadas'); });
 dash.draw('ch_tienda_dia', (el) => { const rows = d3.rollups(rows2('tienda').filter((r) => E2.enUnidad(r) && enRango(r.fecha)), (a) => d3.sum(a, (r) => n2(r.importe)), (r) => r.fecha).map(([fecha, v]) => ({ fecha, Tienda: v })).sort((a, b) => a.fecha.localeCompare(b.fecha)); chLineas(el, rows, ['Tienda'], window.SP.ejeM, 'Ventas diarias de tienda'); });
 
-/* ---------- proyectos ---------- */
-dash.calc('proyectos_res', {
-  title: 'Seguimiento de proyectos',
-  description: 'Por proyecto: presupuesto aprobado, ejecutado (gastos cargados en el proyecto más egresos vinculados), desvío, beneficio anual esperado y real, ROI (beneficio anual real o esperado sobre inversión ejecutada o aprobada) y recupero en años.',
-  inputs: ['proyectos', 'egresos'],
-  fn: (pr, egr) => (pr || []).map((p) => {
-    const vinc = d3.sum((egr || []).filter((e) => e.proyecto === p.id && e.estado !== 'Anulado'), (e) => n2(e.importe));
-    const ejec = n2(p.ejecutado) + vinc;
-    const pres = n2(p.presupuesto) || n2(p.inversion);
-    const benef = n2(p.beneficio_real) || 0;
-    const benefE = n2(p.beneficio_esperado);
-    const base = ejec || pres;
-    return { id: p.id, nombre: p.nombre, estacion: p.estacion, estado: p.estado, inversion: n2(p.inversion), presupuesto: pres, ejecutado: ejec, egresos_vinculados: vinc, desvio: ejec - pres, desvio_pct: pres ? (ejec - pres) / pres : null, avance: n2(p.avance) / 100, beneficio_esperado: benefE, beneficio_real: benef, roi_esperado: pres ? benefE / pres : null, roi_real: base && benef ? benef / base : null, recupero_anios: (benef || benefE) ? (pres || ejec) / (benef || benefE) : null, inicio: p.inicio, fin: p.fin };
-  }),
-});
-E2.pry = '';
-dash.draw('sel_proyecto', (sel) => {
-  const pr = rows2('proyectos_res');
-  if (!E2.pry && pr[0]) E2.pry = pr[0].id;
-  sel.replaceChildren(...(pr.length ? pr.map((p) => new Option(p.nombre, p.id)) : [new Option('Sin proyectos', '')]));
-  sel.value = E2.pry;
-  sel.onchange = () => { E2.pry = sel.value; ['pk', 'pry_tit'].forEach((d) => dash.draw(d)); };
-});
-dash.draw('pry_tit', (el) => { const p = rows2('proyectos_res').find((x) => x.id === E2.pry); el.textContent = p ? `${p.nombre} · ${p.estacion || ''} · ${p.estado || ''}` : 'Sin proyectos cargados'; });
-dash.draw('pk', (el) => {
-  const p = rows2('proyectos_res').find((x) => x.id === E2.pry);
-  el.setAttribute('data-where', `id=${encodeURIComponent(E2.pry || '')}`);
-  if (!p) { el.textContent = '—'; return; }
-  const v = p[el.dataset.field];
-  if (v == null) { el.textContent = 'Sin datos'; return; }
-  window.spFmt(el, v);
-  if (el.dataset.field === 'desvio' || el.dataset.field === 'desvio_pct') el.classList.toggle('sp-neg', v > 0);
-});
-
 /* ---------- tableros por área ---------- */
 dash.calc('kpis', {
   title: 'Indicadores de los tableros por área',
   description: 'Indicadores de cada área para la unidad elegida, con su color de estado: verde al día, amarillo atención, rojo crítico, azul programado, naranja requiere gestión y gris sin datos.',
-  inputs: ['posicion', 'deuda_bancos', 'cheques_todos', 'egresos_resumen', 'vencimientos', 'facturas', 'contratos', 'seguros', 'societaria', 'tramites', 'clientes', 'proveedores', 'vf_resumen', 'ventas_calc', 'tienda_res', 'legajos', 'cumpleanos', 'flota', 'mantenimientos', 'proyectos_res', 'planes_pago', 'planes_fin_res', 'conciliacion', 'extracto_mov', 'notificaciones'],
-  fn: (pos, deuda, ch, egr, venc, fac, con, seg, soc, tra, cli, prov, vf, vc, ti, leg, cum, flota, mant, pry, planes, pfin, conc, movs, notif) => {
+  inputs: ['vencimientos', 'facturas', 'contratos', 'seguros', 'societaria', 'tramites', 'clientes', 'proveedores', 'vf_resumen', 'ventas_calc', 'tienda_res', 'legajos', 'cumpleanos', 'flota', 'mantenimientos'],
+  fn: (venc, fac, con, seg, soc, tra, cli, prov, vf, vc, ti, leg, cum, flota, mant) => {
     const U = window.ERP, hoy = window.SP_HOY(), C = window.ERP_CFG_DEF;
     const out = [];
     const k = (area, label, valor, fmt, color, ir, nota, n) => out.push({ area, label, valor, fmt, color: n === 0 ? 'gris' : color, ir, nota: n === 0 ? 'Sin datos cargados' : nota || '', n: n == null ? 1 : n });
     const dias = (iso) => (iso ? window.ERP_DIAS(hoy, iso) : null);
     const venceCol = (rows, campo, ok) => { const v = rows.filter((r) => r[campo] && !ok.includes(r.estado) && !['Anulado', 'Anulada'].includes(r.estado)); const venc2 = v.filter((r) => dias(r[campo]) < 0).length; const prox = v.filter((r) => dias(r[campo]) >= 0 && dias(r[campo]) <= C.amarillo_dias).length; return { venc: venc2, prox, color: venc2 ? 'rojo' : prox ? 'amarillo' : 'verde' }; };
-    const p = (pos || [])[0] || {};
-    const tot = (deuda || []).find((r) => r.banco === 'Total') || {};
-    const chU = (ch || []).filter((r) => U.enUnidad(r));
-    const chPend = chU.filter((r) => r.direccion !== 'Recibido' && ['Emitido', 'Entregado'].includes(r.estado));
-    const chVenc = chPend.filter((r) => r.fecha_debito < hoy);
-    const ch7 = chPend.filter((r) => dias(r.fecha_debito) >= 0 && dias(r.fecha_debito) <= 7);
-    const egrT = d3.sum(egr || [], (r) => r.total), egrP = d3.sum(egr || [], (r) => r.pendiente);
-    /* Finanzas */
-    k('fin', 'Egresos del período', egrT, 'm', egrP > 0 ? 'amarillo' : 'verde', 'fin-egresos', `${window.SP.m(egrP)} pendiente`, (egr || []).length);
-    k('fin', 'Concepto con más gasto', (egr || [])[0] ? (egr || [])[0].total : 0, 'm', 'azul', 'fin-egresos', (egr || [])[0] ? `${egr[0].categoria} · ${window.SP.p(egr[0].participacion)}` : '', (egr || []).length);
-    k('fin', 'Deuda financiera', tot.deuda_total || 0, 'm', tot.proximo_vto && dias(tot.proximo_vto) <= 30 ? 'amarillo' : 'azul', 'teso-prest', tot.proximo_vto ? `próximo vencimiento ${tot.proximo_vto.split('-').reverse().join('/')}` : '', tot.operaciones || 0);
-    k('fin', 'Compromisos próximos 90 días', p.compromisos_90 || 0, 'm', 'azul', 'teso-flujo', '', p.compromisos_90_n || 0);
-    /* Tesorería */
-    k('teso', 'Saldos bancarios', p.bancos || 0, 'm', 'verde', 'teso-bancos', `${p.bancos_n || 0} cuentas`, p.bancos_n || 0);
-    k('teso', 'Caja disponible', p.efectivo || 0, 'm', (p.efectivo || 0) < 0 ? 'rojo' : 'verde', 'teso-caja', '', p.efectivo_n || 0);
-    k('teso', 'Disponibilidad neta', p.disponibilidad_neta || 0, 'm', (p.disponibilidad_neta || 0) < 0 ? 'rojo' : 'verde', 'teso-dash', 'caja + bancos + cartera + cobros − cheques − pagos', p.disponibilidad_neta_n || 0);
-    k('teso', 'Cheques pendientes de débito', d3.sum(chPend, (r) => n2(r.importe)), 'm', chVenc.length ? 'rojo' : ch7.length ? 'amarillo' : 'azul', 'fin-chcal', `${chVenc.length} vencidos sin confirmar`, chPend.length);
-    const sinConc = (movs || []).length - (conc || []).filter((x) => String(x.estado).startsWith('Conciliado')).length;
-    k('teso', 'Movimientos de extracto sin conciliar manualmente', sinConc, 'n', sinConc ? 'naranja' : 'verde', 'caja-ext', '', (movs || []).length);
     /* Administración */
     const fU = (fac || []).filter((r) => U.enUnidad(r)); const fV = venceCol(fU, 'vence', ['Pagada', 'Cobrada']);
     k('adm', 'Facturas pendientes', fU.filter((r) => !['Pagada', 'Cobrada', 'Anulada'].includes(r.estado)).length, 'n', fV.color, 'adm-fac', `${fV.venc} vencidas · ${fV.prox} por vencer`, fU.length);
@@ -799,19 +419,6 @@ dash.calc('kpis', {
     k('flota', 'Seguros vencidos o por vencer', segF.venc + segF.prox, 'n', segF.color, 'flota-unid', `${segF.venc} vencidos`, fl.length);
     const mV = venceCol((mant || []).filter((r) => U.enUnidad(r)), 'proximo', ['Realizado']);
     k('flota', 'Mantenimientos pendientes', mV.venc + mV.prox, 'n', mV.color, 'flota-mant', '', (mant || []).length);
-    /* Proyectos */
-    const pr = (pry || []).filter((r) => U.enUnidad(r));
-    k('pry', 'Inversión aprobada', d3.sum(pr, (r) => r.presupuesto), 'm', 'azul', 'pry-lista', '', pr.length);
-    k('pry', 'Inversión ejecutada', d3.sum(pr, (r) => r.ejecutado), 'm', d3.sum(pr, (r) => r.ejecutado) > d3.sum(pr, (r) => r.presupuesto) ? 'rojo' : 'verde', 'pry-tablero', '', pr.length);
-    k('pry', 'Avance promedio', pr.length ? d3.mean(pr, (r) => r.avance) : 0, 'p', 'azul', 'pry-tablero', '', pr.length);
-    /* Deudas y financiamiento */
-    k('deudas', 'Deuda total', tot.deuda_total || 0, 'm', 'azul', 'teso-prest', tot.fuente === 'legajo' ? 'según el legajo cargado' : tot.fuente === 'planilla' ? 'según la planilla Situación' : '', tot.operaciones || 0);
-    k('deudas', 'Cuotas pendientes (préstamos y planes propios)', tot.cuotas_pendientes || 0, 'n', 'azul', 'teso-prest', tot.cuotas_vencidas ? `${tot.cuotas_vencidas} ${tot.cuotas_vencidas === 1 ? 'vencida' : 'vencidas'} sin pago registrado` : '', tot.operaciones || 0);
-    k('deudas', 'Próximo vencimiento', tot.proximo_vto ? dias(tot.proximo_vto) : 0, 'dias', tot.proximo_vto && dias(tot.proximo_vto) <= 7 ? 'amarillo' : 'azul', 'teso-prest', tot.proximo_vto ? tot.proximo_vto.split('-').reverse().join('/') : '', tot.proximo_vto ? 1 : 0);
-    const plU = (planes || []).filter((r) => r.tipo === 'Plan' && U.enUnidad({ empresa: r.empresa }));
-    k('deudas', 'Planes ARCA/ARBA caducos', plU.filter((r) => r.estado === 'Caduco').length, 'n', plU.some((r) => r.estado === 'Caduco') ? 'rojo' : 'verde', 'fin-planes', `${plU.length} planes en la planilla`, plU.length);
-    const pv = (pfin || []).filter((r) => U.enUnidad(r));
-    k('deudas', 'Planes propios con cuotas vencidas', pv.filter((r) => r.vencidas).length, 'n', pv.some((r) => r.vencidas) ? 'rojo' : 'verde', 'fin-planes', '', pv.length);
     return out;
   },
 });
@@ -828,8 +435,6 @@ dash.draw('kpi_area', (div) => {
     return c;
   }));
 });
-dash.draw('unidad_nombre', (el) => { el.textContent = unidadTxt(); });
-dash.draw('empresa_corta', (el) => { el.textContent = { grupo: 'Grupo Sala', shell: 'Shell', ypf: 'YPF', alvemem: 'Alvemem', tolosa: 'Alvemem (empresa)', olmos: 'Alvemem (empresa)' }[dash.params().emp || 'grupo'] || 'Grupo Sala'; });
 dash.draw('unidad_corta', (el) => { el.textContent = { grupo: 'Grupo Sala', shell: 'Shell', ypf: 'YPF', alvemem: 'Alvemem', tolosa: 'Alvemem Tolosa', olmos: 'Alvemem Olmos' }[dash.params().emp || 'grupo'] || 'Grupo Sala'; });
 
 /* ---------- ficha individual ---------- */
@@ -852,8 +457,8 @@ dash.draw('ficha', (div) => {
   const nombre = String(fila.razon_social || fila.proveedor || fila.tercero || fila.cliente || fila.beneficiario || '').toLowerCase().trim();
   const rel = e2('ul', 'gs-dia-lista');
   if (nombre && ['clientes', 'proveedores'].includes(ds)) {
-    const fuentes = [['facturas', 'tercero', 'total', 'fecha'], ['egresos', 'beneficiario', 'importe', 'fecha'], ['ordenes_compra', 'proveedor', 'monto', 'fecha'], ['cuentas', 'tercero', 'monto', 'vencimiento'], ['cheques_todos', 'beneficiario', 'importe', 'fecha_debito'], ['contratos', 'contraparte', 'monto', 'inicio']];
-    fuentes.forEach(([src, campo, imp, fe]) => rows2(src).filter((r) => String(r[campo] || '').toLowerCase().trim() === nombre).forEach((r) => rel.appendChild(e2('li', 'gs-dia-item', `${window.ERP_ETIQ[src] || 'Cheques'} · ${f2(r[fe])} · ${r[imp] != null ? window.SP.$(n2(r[imp])) : ''} · ${r.estado || ''} · ${r.id}`))));
+    const fuentes = [['facturas', 'tercero', 'total', 'fecha'], ['egresos', 'beneficiario', 'importe', 'fecha'], ['ordenes_compra', 'proveedor', 'monto', 'fecha'], ['cuentas', 'tercero', 'monto', 'vencimiento'], ['contratos', 'contraparte', 'monto', 'inicio']];
+    fuentes.forEach(([src, campo, imp, fe]) => rows2(src).filter((r) => String(r[campo] || '').toLowerCase().trim() === nombre).forEach((r) => rel.appendChild(e2('li', 'gs-dia-item', `${window.ERP_ETIQ[src] || src} · ${f2(r[fe])} · ${r[imp] != null ? window.SP.$(n2(r[imp])) : ''} · ${r.estado || ''} · ${r.id}`))));
     if (!rel.children.length) rel.appendChild(e2('li', 'gs-vacio', 'Sin operaciones relacionadas con este nombre.'));
   }
   const hist = e2('ul', 'gs-dia-lista');
@@ -913,7 +518,7 @@ E2.exportarPDF = async (ds, btn) => {
 /* ---------- bloques que se arman una sola vez (herramientas, leyenda, pie de formulario, configuración) ---------- */
 const montar = (name, fn) => dash.draw(name, { mount: (el) => { fn(el); return true; }, update: () => {} });
 const COL_OPTS = [['', 'Todos los estados'], ['rojo', 'Vencido / impago'], ['amarillo', 'Por vencer'], ['azul', 'Programado'], ['naranja', 'Pendiente de gestión'], ['verde', 'Pagado / cumplido'], ['gris', 'Anulado']];
-const TB_DRAW = { cheques_todos: 'tb_cheques', historial: 'tb_hist', egresos_todos: 'tb_egr_todos' };
+const TB_DRAW = { historial: 'tb_hist', egresos_todos: 'tb_egr_todos' };
 montar('tools', (el) => {
   const ds = el.dataset.for;
   const redraw = () => dash.draw(TB_DRAW[ds] || 'tb_store');
@@ -1052,7 +657,7 @@ montar('estado_sel', (box) => {
   form.addEventListener('gs-cargado', () => { sync(); const si = ok.includes(inp.value); pago.hidden = !si; fp.required = si; });
   sync(); syncPago();
 });
-const EVS = [['cumple', 'Cumpleaños'], ['cheques', 'Cheques (a emitir, a vencer, vencidos, rechazados)'], ['venc', 'Vencimientos administrativos'], ['cuentas', 'Cobros y pagos pendientes'], ['planes', 'Planes de pago ARCA/ARBA'], ['prestamos', 'Vencimiento de préstamos'], ['deuda', 'Uso de la calificación bancaria'], ['rentabilidad', 'Caídas de rentabilidad (EBITDA negativo)'], ['flota', 'VTV y seguros de flota'], ['mant', 'Mantenimientos de flota'], ['ordenes', 'Órdenes de trabajo'], ['turnos', 'Carga diaria de ventas por turno'], ['compras', 'Pagos a proveedores']];
+const EVS = [['cumple', 'Cumpleaños'], ['venc', 'Vencimientos administrativos'], ['cuentas', 'Cobros y pagos pendientes'], ['planes', 'Planes de pago ARCA/ARBA'], ['flota', 'VTV y seguros de flota'], ['mant', 'Mantenimientos de flota'], ['ordenes', 'Órdenes de trabajo'], ['turnos', 'Carga diaria de ventas por turno'], ['compras', 'Pagos a proveedores']];
 const PERFS = ['Administración', 'Finanzas', 'Tesorería', 'Recursos Humanos', 'Operaciones', 'Comercial', 'Gerencia'];
 montar('cfg_filas', (tb) => {
   const C = window.ERP_CFG(rows2('config'));
@@ -1068,27 +673,6 @@ montar('cfg_filas', (tb) => {
     tr.append(e2('td', null, lab), t1, t2, d, t3);
     tb.appendChild(tr);
   });
-});
-/* tabla comparativa de empresas (antes escrita celda por celda) */
-const FILAS_EMP = [["Ventas netas", "sp-tot", "ventas_netas", "m", 0], ["Margen bruto", "sp-tot", "margen_bruto", "m", 0], ["Margen bruto %", "sp-sub", "pct_margen_bruto", "p", 0], ["Personal (sueldos est. + cargas)", "", "personal", "m", 0], ["Energía, servicios, alquiler y seguros", "", "estructura", "m", 0], ["Ingresos Brutos", "", "comerciales", "m", 0], ["Otros gastos (Shell)", "", "otros_gastos", "m", 0], ["Gastos operativos", "sp-tot", "gastos_operativos", "m", 0], ["EBITDA", "sp-tot", "ebitda", "m", 1], ["EBITDA %", "sp-sub", "pct_ebitda", "p", 1], ["Resultado financiero (intereses est.)", "", "resultado_financiero", "m", 1], ["Gastos bancarios", "gs-fila-banc", "bancarios", "m", 0], ["Resultado financiero con gastos bancarios", "gs-fin-banc", "fin_con_banc", "m", 1], ["Ganancias", "", "ganancias", "m", 1], ["Resultado neto (con gastos bancarios)", "sp-tot", "resultado_neto", "m", 1], ["Neto %", "sp-sub", "pct_resultado_neto", "p", 1], ["Resultado neto sin gastos bancarios", "sp-tot", "neto_sin_banc", "m", 1], ["Memo: cuotas de préstamos y planes (caja)", "sp-memo", "servicio_deuda", "m", 0], ["Meses con datos", "sp-memo", "meses_con_datos", "n", 0]];
-const EMPS = ['shell', 'ypf', 'tolosa', 'olmos', 'alvemem', 'grupo'];
-dash.draw('tb_empresas', (tb) => {
-  const d = dash.data('pl_empresas_rangos');
-  const [a, b] = window.SP.rango();
-  const rows = d.status === 'ok' && Array.isArray(d.data) ? d.data : [];
-  tb.replaceChildren(...FILAS_EMP.map(([lab, cls, campo, fmt, signo]) => {
-    const tr = e2('tr', cls || null);
-    tr.appendChild(e2('td', null, lab));
-    EMPS.forEach((emp) => {
-      const td = e2('td');
-      td.setAttribute('data-source', 'pl_empresas_rangos'); td.setAttribute('data-field', campo); td.setAttribute('data-where', window.SP.where({ empresa: emp, desde: a, hasta: b }));
-      td.dataset.fmt = fmt; if (signo) td.dataset.signo = '1';
-      const r = rows.find((x) => x.empresa === emp && x.desde === a && x.hasta === b);
-      if (r && (r.meses_con_datos > 0 || campo === 'meses_con_datos')) window.spFmt(td, r[campo]); else td.textContent = '—';
-      tr.appendChild(td);
-    });
-    return tr;
-  }));
 });
 /* bloque de documentos de Drive dentro de cada módulo */
 dash.draw('drive_mod', (div) => {
@@ -1210,17 +794,7 @@ dash.draw('saludo', (el) => {
 /* ---------- listeners de esta etapa (sólo escuchan) ---------- */
 (() => {
   document.querySelectorAll('.gs-export-pdf[data-for]').forEach((b) => b.addEventListener('click', () => E2.exportarPDF(b.dataset.for, b)));
-  document.querySelectorAll('[data-flujo]').forEach((b) => b.addEventListener('click', () => dash.setParams({ flujo_g: b.dataset.flujo })));
   document.querySelectorAll('#drive-q').forEach((i) => i.addEventListener('input', () => { E2.dq.q = i.value; dash.draw('tb_drive'); }));
-  document.querySelectorAll('form#form-importar').forEach((form) => form.addEventListener('submit', async (ev) => {
-    ev.preventDefault();
-    const ok = form.querySelectorAll('.gs-saved'), err = form.querySelectorAll('.gs-unsaved');
-    ok.forEach((m) => { m.hidden = true; }); err.forEach((m) => { m.hidden = true; });
-    const ext = form.elements.namedItem('extracto').value, file = form.elements.namedItem('archivo').files[0];
-    if (!ext || !file) { err.forEach((m) => { m.hidden = false; }); return; }
-    try { const n = await E2.importarCSV(await file.text(), ext); if (n == null) return; form.reset(); ok.forEach((m) => { m.hidden = false; }); if (window.ERP_AVISAR) window.ERP_AVISAR(`Importados ${n} movimientos al extracto ${ext}.`); dash.setParams({ conc_ext: ext }); } catch { err.forEach((m) => { m.hidden = false; }); }
-  }));
-  document.querySelectorAll('#btn-nuevo-cheque').forEach((b) => b.addEventListener('click', () => { E2.abrir('teso', 'fin-chcal', true); setTimeout(() => document.querySelectorAll('#form-cheque').forEach((f) => { f.reset(); f.scrollIntoView({ behavior: 'smooth', block: 'start' }); const s = f.elements.namedItem('estado'); if (s) s.value = 'Emitido'; }), 50); }));
   /* ficha individual: clic en el código de cualquier tabla de registros */
   document.addEventListener('click', (ev) => {
     const td = ev.target.closest && ev.target.closest('tbody[data-ds] tr td:first-child');
@@ -1256,13 +830,11 @@ dash.draw('saludo', (el) => {
   document.querySelectorAll('#f-todo').forEach((b) => b.addEventListener('click', () => setFechas('2000-01-01', '2099-12-31')));
   document.querySelectorAll('#f-2026').forEach((b) => b.addEventListener('click', () => setFechas('2026-01-01', '2026-12-31')));
   const sync2 = () => {
-    const g = dash.params().flujo_g || 'semana';
     const pf = dash.params(); const todo = (pf.fecha_desde || '') <= '2000-01-01' && (pf.fecha_hasta || '') >= '2099-12-31';
     document.querySelectorAll('#f-desde').forEach((i) => { if (document.activeElement !== i) i.value = todo ? '' : (pf.fecha_desde || '2026-01-01'); });
     document.querySelectorAll('#f-hasta').forEach((i) => { if (document.activeElement !== i) i.value = todo ? '' : (pf.fecha_hasta || '2026-12-31'); });
     document.querySelectorAll('#f-todo').forEach((b) => b.classList.toggle('on', todo));
     document.querySelectorAll('#f-2026').forEach((b) => b.classList.toggle('on', pf.fecha_desde === '2026-01-01' && pf.fecha_hasta === '2026-12-31'));
-    document.querySelectorAll('[data-flujo]').forEach((b) => b.classList.toggle('on', b.dataset.flujo === g));
   };
   sync2(); dash.onData(sync2);
 })();

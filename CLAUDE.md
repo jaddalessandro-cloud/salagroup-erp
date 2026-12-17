@@ -1,7 +1,9 @@
 # ERP Sala Group — guía para trabajar en este repositorio
 
-Sistema de gestión de Sala Group (grupo de estaciones de servicio): tesorería, caja y carga por
-turno, bancos y deuda, CRM, terceros, permisos por perfil y tableros.
+Sistema de gestión de Sala Group (grupo de estaciones de servicio): egresos y planes de pago, caja y
+carga por turno, administración, comercial (CRM), terceros, recursos humanos, permisos por perfil y
+tableros. El ERP no calcula resultados ni lleva bancos, deuda bancaria o cheques: eso está en GSala
+Finanzas, que le pide al ERP un resumen de solo lectura (`docs/resumen-gsala.md`).
 Publicado en https://erp-sala-group.web.app (proyecto de Firebase `erp-sala-group`).
 
 Este repositorio es **solo el ERP**. GSala Finanzas es otro sistema, con su propio repositorio
@@ -23,7 +25,8 @@ lenguaje llano. Explicar qué cambió en pantalla y qué tiene que hacer ella, n
   (`node tools/permisos-reglas.mjs --revisar`); no se edita a mano.
 - **Documentación:** `docs/` — `modificaciones.md` (registro de cada cambio), `pruebas.md`,
   `permisos.md`, `despliegue-y-recuperacion.md`, `auditoria-inicial.md`, `rendimiento.md`,
-  `sistema-de-diseno.md`, `deuda-bancaria.md` y el manual de usuario en `docs/manual/`.
+  `sistema-de-diseno.md`, `resumen-gsala.md`, `deuda-bancaria.md` (histórico) y el manual de usuario en
+  `docs/manual/`.
 
 ## Reglas que no se negocian
 

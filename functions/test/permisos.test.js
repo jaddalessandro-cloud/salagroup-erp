@@ -3,7 +3,7 @@ import assert from 'node:assert/strict';
 import {
   PERFILES, NOMBRES, GENERALES, AREAS, COLECCION_AREA, DE_SISTEMA, PLANILLA_AREAS, LEE, EDITA, SECCION_AREAS,
   puedeLeer, puedeEditar, puedeLeerPlanilla, planillasDe, leeArea, editaArea, edita, veSeccion, tabla, perfilNombre,
-  RESERVADAS, SIN_CONSULTA, esReservada, leenRecibos,
+  RESERVADAS, SIN_CONSULTA, esReservada, leenRecibos, CONGELADAS, esCongelada,
 } from '../lib/permisos.js';
 
 const POR_AREA = PERFILES.filter((p) => !GENERALES.includes(p));
@@ -57,13 +57,13 @@ test('un perfil por área no lee ni edita fuera de su área', () => {
   // nadie fuera de RRHH y los generales lee legajos
   POR_AREA.filter((p) => !['rrhh', 'contador'].includes(p)).forEach((p) => assert.equal(puedeLeer(p, 'legajos'), false, `${p} no lee legajos`));
   // Tesorería ve la deuda pero no la modifica; Finanzas ve la caja pero no la modifica
-  assert.equal(puedeLeer('tesoreria', 'prestamos'), true);
-  assert.equal(puedeEditar('tesoreria', 'prestamos'), false);
+  assert.equal(puedeLeer('tesoreria', 'planes_fin'), true);
+  assert.equal(puedeEditar('tesoreria', 'planes_fin'), false);
   assert.equal(puedeEditar('tesoreria', 'caja'), true);
   assert.equal(puedeLeer('finanzas', 'caja'), true);
   assert.equal(puedeEditar('finanzas', 'caja'), false);
-  assert.equal(puedeEditar('finanzas', 'prestamos'), true);
-  // Comercial y Operaciones no ven pagos, deuda ni bancos
+  assert.equal(puedeEditar('finanzas', 'planes_fin'), true);
+  // Comercial y Operaciones no ven pagos, planes de pago, caja ni lo retirado
   ['comercial', 'operaciones'].forEach((p) => ['egresos', 'cheques', 'prestamos', 'caja', 'cuentas_banco', 'facturas'].forEach((c) => assert.equal(puedeLeer(p, c), false, `${p} no lee ${c}`)));
   assert.equal(puedeEditar('comercial', 'clientes'), true);
   assert.equal(puedeEditar('operaciones', 'clientes'), false);
@@ -97,26 +97,32 @@ test('planillas: cada perfil lee solo las de sus áreas, también cuando vienen 
   assert.equal(puedeLeerPlanilla('comercial', 'deudas_bancarias'), false);
   assert.equal(puedeLeerPlanilla('operaciones', 'ventas_diarias'), true);
   assert.equal(puedeLeerPlanilla('operaciones', 'balance_2025'), false);
-  assert.equal(puedeLeerPlanilla('tesoreria', 'deudas_bancarias'), true);
-  assert.equal(puedeLeerPlanilla('tesoreria', 'inversion_rubros'), false);
+  assert.equal(puedeLeerPlanilla('tesoreria', 'planes_pago'), true);
+  assert.equal(puedeLeerPlanilla('tesoreria', 'gastos_fijos'), true, 'los pagos de las planillas de gastos fijos se ven en Finanzas › Egresos');
+  // las planillas de lo retirado (bancos, cheques, balance, proyectos) y las del estado de resultados quedan para los perfiles generales
+  ['deudas_bancarias', 'lineas_bancarias', 'cheques', 'balance_2025', 'inversion_rubros', 'supuestos_propuesta', 'supuestos', 'volumenes', 'cajas_alvemem'].forEach((id) => {
+    POR_AREA.forEach((p) => assert.equal(puedeLeerPlanilla(p, id), false, `${p} no lee la planilla ${id}`));
+    GENERALES.forEach((p) => assert.equal(puedeLeerPlanilla(p, id), true));
+  });
   POR_AREA.forEach((p) => assert.equal(puedeLeerPlanilla(p, 'planilla_desconocida'), false));
   assert.deepEqual(planillasDe('rrhh').sort(), ['drive_archivos', 'drive_carpetas']);
 });
 
 test('secciones: hacen falta todas las áreas que mezcla', () => {
   assert.equal(veSeccion('rrhh', 'rrhh-leg'), true);
-  assert.equal(veSeccion('rrhh', 'rrhh-costo'), false);   // usa los resultados
+  assert.equal(veSeccion('rrhh', 'rrhh-costo'), false);   // usa planillas reservadas a los perfiles generales
   assert.equal(veSeccion('rrhh', 'teso-prest'), false);
   assert.equal(veSeccion('rrhh', 'adm-venc'), true);
   assert.equal(veSeccion('rrhh', 'adm-fac'), false);
-  assert.equal(veSeccion('tesoreria', 'teso-dash'), true);
+  assert.equal(veSeccion('tesoreria', 'teso-caja'), true);
+  assert.equal(veSeccion('tesoreria', 'fin-egresos'), true);
   assert.equal(veSeccion('tesoreria', 'caja-ventas'), true);
   assert.equal(veSeccion('finanzas', 'caja-ventas'), false); // las ventas por turno son de Tesorería y Operaciones
   assert.equal(veSeccion('tesoreria', 'pry-tablero'), false);
   assert.equal(veSeccion('comercial', 'adm-cli'), true);
   assert.equal(veSeccion('comercial', 'com-ventas'), true);
   assert.equal(veSeccion('comercial', 'fin-ctas'), false);
-  assert.equal(veSeccion('operaciones', 'ope-res'), false); // usa los resultados
+  assert.equal(veSeccion('operaciones', 'ope-res'), false); // usa planillas reservadas a los perfiles generales
   assert.equal(veSeccion('finanzas', 'com-ventas'), false); // usa las ventas físicas de Operaciones
   POR_AREA.forEach((p) => {
     assert.equal(veSeccion(p, 'adm-notif'), true);
@@ -154,7 +160,8 @@ test('la tabla para mostrar marca lectura y edición', () => {
   assert.equal(t.rrhh.rrhh, 'edita');
   assert.equal(t.rrhh.deuda, '');
   assert.equal(t.tesoreria.deuda, 'lee');
-  assert.equal(t.finanzas.resultados, 'lee'); // las planillas no se editan desde la pantalla
+  assert.equal(t.finanzas.docs, 'lee'); // Drive no se edita desde la pantalla
+  assert.equal('resultados' in t.finanzas || 'pry' in t.finanzas, false, 'las áreas retiradas ya no figuran');
   assert.ok(editaArea('gerencia', 'teso') && leeArea('consulta', 'teso'));
 });
 
@@ -199,4 +206,20 @@ test('espacio reservado: se entra con la habilitación individual, no por perfil
   });
   // la habilitación no abre nada más
   assert.equal(puedeLeer('rrhh', 'prestamos', true), false);
+});
+
+test('lo retirado queda congelado: solo lo leen los perfiles generales y solo el Administrador lo escribe (para restaurar un respaldo)', () => {
+  assert.deepEqual([...CONGELADAS].sort(), ['bancos', 'cheques', 'cheques_estado', 'conciliacion', 'cuentas_banco', 'extracto_mov', 'extractos', 'lineas_credito', 'prestamos', 'proyectos']);
+  CONGELADAS.forEach((c) => {
+    assert.equal(esCongelada(c), true);
+    assert.equal(c in COLECCION_AREA, false, `${c} ya no pertenece a ningún área`);
+    PERFILES.forEach((p) => {
+      assert.equal(puedeLeer(p, c), GENERALES.includes(p), `${p} y la lectura de ${c}`);
+      assert.equal(puedeEditar(p, c), p === 'admin', `${p} y la escritura de ${c}`);
+    });
+  });
+  // ya no existen las áreas ni las secciones de lo retirado
+  assert.equal('resultados' in AREAS || 'pry' in AREAS, false);
+  ['teso-dash', 'teso-bancos', 'teso-prest', 'teso-acu', 'teso-vn', 'teso-cal', 'fin-chcal', 'caja-bancos', 'caja-ext', 'fin-tablero', 'fin-resultados', 'est-comp', 'pry-tablero', 'pry-roi', 'rep-met', 'dash-resultados']
+    .forEach((s) => { assert.equal(s in SECCION_AREAS, false, s); POR_AREA.forEach((p) => assert.equal(veSeccion(p, s), false, `${p} no ve ${s}`)); });
 });

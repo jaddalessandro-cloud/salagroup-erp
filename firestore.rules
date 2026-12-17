@@ -22,15 +22,17 @@ service cloud.firestore {
     function general()  { return role() in ['admin', 'gerencia', 'consulta']; }
     // espacio reservado: colecciones que se leen y se escriben solo con la habilitación individual
     function reservada(col) { return col in ['black_cheques', 'black_historial']; }
+    // colecciones congeladas (retiradas del ERP): las leen solo los perfiles generales y las escribe solo el Administrador, para restaurar un respaldo
+    function congelada(col) { return col in ['prestamos', 'lineas_credito', 'bancos', 'cuentas_banco', 'extractos', 'extracto_mov', 'conciliacion', 'cheques', 'cheques_estado', 'proyectos']; }
     // reparto de un importe entre estaciones: estaciones válidas, colecciones que lo admiten y su campo de importe (functions/lib/estaciones.js)
     function estaciones() { return ['shell', 'ypf', 'tolosa', 'olmos']; }
     function repartible(col) { return col in ['egresos', 'facturas', 'ordenes_compra', 'cuentas', 'contratos', 'vencimientos']; }
     function campoImporte(col) { return col in ['egresos'] ? 'importe' : col in ['facturas'] ? 'total' : col in ['ordenes_compra', 'cuentas', 'contratos', 'vencimientos'] ? 'monto' : ''; }
     // área de cada colección de data/erp
     function areaDe(col) {
-      return col in ['prestamos', 'lineas_credito', 'planes_fin', 'plan_cuotas'] ? 'deuda'
-        : col in ['egresos', 'pagos_prov', 'cheques', 'cheques_estado', 'cuentas', 'facturas', 'ordenes_compra'] ? 'pagos'
-        : col in ['caja', 'cuentas_banco', 'extractos', 'extracto_mov', 'conciliacion', 'bancos'] ? 'teso'
+      return col in ['planes_fin', 'plan_cuotas'] ? 'deuda'
+        : col in ['egresos', 'pagos_prov', 'cuentas', 'facturas', 'ordenes_compra'] ? 'pagos'
+        : col in ['caja'] ? 'teso'
         : col in ['vencimientos', 'contratos', 'societaria', 'seguros', 'tramites'] ? 'adm'
         : col in ['proveedores', 'clientes'] ? 'terceros'
         : col in ['oportunidades', 'precios', 'tienda'] ? 'com'
@@ -38,15 +40,14 @@ service cloud.firestore {
         : col in ['flota', 'ordenes_trabajo', 'mantenimientos'] ? 'ope'
         : col in ['legajos'] ? 'rrhh'
         : col in ['recibos'] ? 'haberes'
-        : col in ['proyectos'] ? 'pry'
         : '';
     }
     // áreas que lee y que edita cada perfil por área (los generales leen todo; Administrador y Gerencia editan todo)
     function leeArea(a) {
       return (general() && !(role() == 'consulta' && a in ['haberes']))
-        || (role() == 'administracion' && a in ['resultados', 'deuda', 'pagos', 'teso', 'adm', 'terceros', 'com', 'pry', 'docs'])
-        || (role() == 'finanzas' && a in ['resultados', 'deuda', 'pagos', 'teso', 'adm', 'terceros', 'com', 'pry', 'docs'])
-        || (role() == 'tesoreria' && a in ['resultados', 'deuda', 'pagos', 'teso', 'ventas', 'adm', 'terceros', 'docs'])
+        || (role() == 'administracion' && a in ['deuda', 'pagos', 'teso', 'adm', 'terceros', 'com', 'docs'])
+        || (role() == 'finanzas' && a in ['deuda', 'pagos', 'teso', 'adm', 'terceros', 'com', 'docs'])
+        || (role() == 'tesoreria' && a in ['deuda', 'pagos', 'teso', 'ventas', 'adm', 'terceros', 'docs'])
         || (role() == 'rrhh' && a in ['rrhh', 'haberes', 'adm', 'docs'])
         || (role() == 'operaciones' && a in ['ope', 'ventas', 'adm', 'terceros', 'com', 'docs'])
         || (role() == 'comercial' && a in ['com', 'terceros', 'ope', 'ventas', 'docs'])
@@ -67,12 +68,10 @@ service cloud.firestore {
     // planillas importadas: alcanza con leer una de las áreas que las usan; las que no figuran, solo los perfiles generales
     function leePlanilla(base) {
       return general()
-        || (base in ['ventas_netas', 'volumenes', 'costos_litro', 'gastos_fijos', 'gastos_empresas', 'supuestos', 'balance_2025', 'cajas_alvemem', 'ventas_diarias', 'diario_alvemem'] && leeArea('resultados'))
-        || (base in ['deudas_bancarias', 'lineas_bancarias', 'planes_pago'] && leeArea('deuda'))
-        || (base in ['cheques'] && leeArea('pagos'))
+        || (base in ['planes_pago'] && leeArea('deuda'))
+        || (base in ['gastos_fijos', 'gastos_empresas'] && leeArea('pagos'))
         || (base in ['ventas_netas', 'costos_litro', 'ventas_ypf_puntos'] && leeArea('com'))
         || (base in ['ventas_diarias', 'diario_alvemem', 'ventas_ypf_puntos'] && leeArea('ope'))
-        || (base in ['inversion_rubros', 'supuestos_propuesta'] && leeArea('pry'))
         || (base in ['drive_carpetas', 'drive_archivos'] && leeArea('docs'));
     }
     // <<< permisos
@@ -82,6 +81,7 @@ service cloud.firestore {
     function editor()   { return activo() && role() in ['admin', 'gerencia']; }
     // Registros de data/erp/<colección>. Configuración y avisos los leen todos; el historial, solo los perfiles generales.
     // Una colección que no está en la tabla queda para los perfiles generales.
+    // Las congeladas (retiradas del ERP) no tienen área: las leen los generales y solo el Administrador las escribe.
     function marca()    { return request.auth.token.get('reservado', false) == true; }
     // Cada evaluación de reglas tiene un tope de 1000 expresiones: por eso el área se resuelve una sola vez (let) y las
     // comprobaciones de abajo están escritas en su forma más corta. tests/reglas-firestore.test.mjs vigila los casos más pesados.
@@ -93,7 +93,7 @@ service cloud.firestore {
     function editaCol(col) {
       let a = areaDe(col);
       return activo() && role() != 'consulta' && (reservada(col) ? marca() : (col == 'notif_estado'
-        || (a != '' ? editaArea(a) : role() in ['admin', 'gerencia'])));
+        || (a != '' ? editaArea(a) : (role() == 'admin' || (role() == 'gerencia' && !congelada(col))))));
     }
     function tamOk()    { return request.resource.data.keys().size() < 200; }
 

@@ -15,7 +15,6 @@ const NUEVOS = [
   ['Subir un documento (foto o PDF)', null, null, 'M12 16V4M7 9l5-5 5 5M4 16v3a1 1 0 001 1h14a1 1 0 001-1v-3', 'subir'],
   ['Factura', 'adm-fac', 'facturas', 'M7 3h10v18l-2-1.5L13 21l-2-1.5L9 21l-2-1.5zM9 8h6M9 12h6'],
   ['Egreso', 'fin-egresos', 'egresos', 'M12 3v18M17 8l-5-5-5 5'],
-  ['Cheque', 'fin-chcal', 'cheques_reg', 'M3 7h18v10H3zM6 13h6M15 11h3'],
   ['Orden de compra', 'compras-oc', 'ordenes_compra', 'M4 5h2l2 10h10l2-7H7M9 19a1 1 0 100 .1M17 19a1 1 0 100 .1'],
   ['Pago a proveedor', 'compras-oc', 'pagos_prov', 'M3 7h18v10H3zM12 9v6M9.5 10.5A2 2 0 0112 9.5h.5a1.5 1.5 0 010 3h-1a1.5 1.5 0 000 3h.5a2 2 0 002.5-1'],
   ['Vencimiento', 'adm-venc', 'vencimientos', 'M4 6h16v14H4zM4 10h16M8 3v5M16 3v5'],
@@ -74,7 +73,7 @@ const montarMeses = () => {
 const montarBuscador = () => {
   const capa = el('div', 'r-paleta'); capa.hidden = true; capa.setAttribute('role', 'dialog'); capa.setAttribute('aria-label', 'Buscar');
   const caja = el('div', 'r-paleta-caja');
-  const inp = el('input', 'r-paleta-inp'); inp.type = 'search'; inp.placeholder = 'Buscá una sección o una acción (por ejemplo: cheques, nueva factura, flujo)…'; inp.setAttribute('aria-label', 'Buscar');
+  const inp = el('input', 'r-paleta-inp'); inp.type = 'search'; inp.placeholder = 'Buscá una sección o una acción (por ejemplo: egresos, nueva factura, turnos)…'; inp.setAttribute('aria-label', 'Buscar');
   const lista = el('ul', 'r-paleta-lista'); lista.setAttribute('role', 'listbox');
   const pie = el('p', 'r-paleta-pie', '↑ ↓ para moverte · Enter para abrir · Esc para cerrar');
   caja.append(inp, lista, pie); capa.appendChild(caja); document.body.appendChild(capa);

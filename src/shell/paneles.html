@@ -24,7 +24,7 @@
 <h2>Qué puede cada perfil</h2>
 <div class="sp-card sp-tw">
 <table class="sp-table gs-left us-permisos" id="us-permisos"></table>
-<p class="sp-note"><b>Carga</b>: ve los datos del área y además da de alta y modifica. <b>Ve</b>: solo consulta. <b>—</b>: el servidor no le entrega esos datos, así que tampoco aparecen en los menús, los indicadores ni los avisos. Los resultados y los documentos de Drive llegan de planillas y carpetas: se consultan, no se cargan desde acá. Una sección que combina varias áreas (por ejemplo, la posición financiera) solo se muestra a quien ve todas. Borrar comprobantes, administrar usuarios, la configuración y la importación de datos siguen siendo exclusivos de Administrador. Un cambio de perfil rige desde el próximo ingreso de la persona (como máximo, una hora después).</p>
+<p class="sp-note"><b>Carga</b>: ve los datos del área y además da de alta y modifica. <b>Ve</b>: solo consulta. <b>—</b>: el servidor no le entrega esos datos, así que tampoco aparecen en los menús, los indicadores ni los avisos. Las ventas históricas y los documentos de Drive llegan de planillas y carpetas: se consultan, no se cargan desde acá. Una sección que combina varias áreas (por ejemplo, el resumen operativo) solo se muestra a quien ve todas. Borrar comprobantes, administrar usuarios, la configuración y la importación de datos siguen siendo exclusivos de Administrador. Un cambio de perfil rige desde el próximo ingreso de la persona (como máximo, una hora después).</p>
 </div>
 
 <h2>Google Drive · carpeta ESTACIONES</h2>
@@ -40,8 +40,6 @@
 <p class="sp-note">El sistema lee las planillas cada 2 horas y actualiza los tableros solo. Es de solo lectura: nunca modifica los archivos. Cada planilla tiene que estar compartida, como Lector, con la cuenta del servidor. Sirven planillas de Google o archivos Excel guardados en Drive.</p>
 <div class="gs-fields">
 <label class="gs-wide">PLANES DE PAGO (planes ARCA/ARBA, calendario de cuotas)<input name="planes_pago" maxlength="300" placeholder="https://docs.google.com/spreadsheets/d/…"></label>
-<label class="gs-wide">Situación (líneas, préstamos y calificación por banco)<input name="lineas_bancarias" maxlength="300" placeholder="https://docs.google.com/spreadsheets/d/…"></label>
-<label class="gs-wide">Gestión de cheques emitidos (hoja Base_Cheques)<input name="cheques" maxlength="300" placeholder="https://drive.google.com/file/d/…"></label>
 </div>
 <ul class="sp-note" id="pla-estado"></ul>
 <button type="submit" class="gs-btn" data-solo-admin hidden>Guardar y leer ahora</button>
@@ -51,7 +49,7 @@
 <h2>Lectura de comprobantes con IA</h2>
 <form class="sp-card" id="ia-form">
 <p class="sp-take gs-take-s" id="ia-estado">—</p>
-<p class="sp-note">Permite completar facturas, órdenes de compra, egresos, cheques y pagos desde una foto o un PDF (botón «Completar desde una foto o PDF» en cada formulario). La lectura la hace Claude, de Anthropic, a través de Google Cloud: se factura en el mismo proyecto de Firebase, aproximadamente entre 1 y 3 centavos de dólar por lectura. El sistema no guarda nada solo: completa el formulario y la persona revisa y confirma.</p>
+<p class="sp-note">Permite completar facturas, órdenes de compra, egresos y pagos desde una foto o un PDF (botón «Completar desde una foto o PDF» en cada formulario). La lectura la hace Claude, de Anthropic, a través de Google Cloud: se factura en el mismo proyecto de Firebase, aproximadamente entre 1 y 3 centavos de dólar por lectura. El sistema no guarda nada solo: completa el formulario y la persona revisa y confirma.</p>
 <div data-solo-admin hidden>
 <ol class="sp-note gs-ia-pasos">
 <li>Abrí <a id="ia-enlace" href="#" target="_blank" rel="noopener">Claude en Google Cloud</a> con la cuenta dueña del proyecto y tocá <b>Habilitar</b> (una sola vez; si pide aceptar condiciones, aceptalas).</li>
@@ -85,10 +83,24 @@
 </div>
 <div class="sp-card" id="vd-gsala">
 <h3>Comparación con GSala Finanzas</h3>
-<p class="sp-note">Compara, registro por registro, los bancos, préstamos y líneas del ERP contra los de GSala Finanzas. Solo lee: no modifica nada en ninguno de los dos sistemas.</p>
+<p class="sp-note">Los bancos, préstamos, líneas y cheques se llevan en GSala Finanzas. Lo que el ERP tenía cargado queda guardado, sin pantalla, hasta comprobar que GSala lo tiene todo. Esta comparación lo revisa registro por registro. Solo lee: no modifica nada en ninguno de los dos sistemas.</p>
 <button type="button" class="gs-btn" id="vd-comparar">Comparar ahora</button> <button type="button" class="gs-act" id="vd-gs-csv" hidden>Bajar la planilla de diferencias (CSV)</button>
 <p class="us-msg" id="vd-gs-msg" role="status" hidden></p>
 <div class="sp-tw" id="vd-gs-tabla" hidden><table class="sp-table gs-left"><thead><tr><th>Qué es</th><th>Código</th><th>Nombre</th><th>Situación</th><th>Diferencia</th></tr></thead><tbody id="vd-gs-filas"></tbody></table></div>
+</div>
+<div class="sp-card" id="vd-resumen">
+<h3>Resumen para GSala Finanzas</h3>
+<p class="sp-note">El estado de resultados se ve en GSala Finanzas. Para armarlo, GSala le pide al ERP un resumen de ventas, gastos, compras y planes de pago: solo totales por estación, rubro y mes, sin comprobantes ni nombres. Es de solo lectura y está apagado hasta que generes una clave. La clave se muestra una sola vez: copiala y cargala en GSala; no la pegues en ningún otro lado.</p>
+<p class="sp-take gs-take-s" id="vd-res-estado">—</p>
+<button type="button" class="gs-btn" id="vd-res-generar">Generar una clave nueva</button> <button type="button" class="gs-act" id="vd-res-revocar" hidden>Apagar el resumen (revocar la clave)</button>
+<p class="us-msg" id="vd-res-msg" role="status" hidden></p>
+<p class="sp-note" id="vd-res-clave" hidden></p>
+</div>
+<div class="sp-card" id="vd-proyectos">
+<h3>Planilla de entrega de Proyectos</h3>
+<p class="sp-note">Proyectos ya no forma parte del ERP. Sus registros quedan guardados, sin pantalla, y siguen en el respaldo diario. Esta planilla los entrega completos: cada proyecto con todos sus campos, los egresos que tenía vinculados y la lista de adjuntos. Solo lee: no modifica nada.</p>
+<button type="button" class="gs-btn" id="vd-pry-csv">Bajar la planilla de Proyectos (CSV)</button>
+<p class="us-msg" id="vd-pry-msg" role="status" hidden></p>
 </div>
 <div class="sp-grid2">
 <div class="sp-card sp-tw"><h3>Accesos</h3><table class="sp-table gs-left"><thead><tr><th>Fecha</th><th>Persona</th><th>Evento</th><th>Detalle</th><th>IP</th></tr></thead><tbody id="acc-filas"></tbody></table></div>

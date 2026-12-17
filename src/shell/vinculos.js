@@ -14,10 +14,9 @@ export const clave = (s) => sinPuntosSocietarios(String(s || '').normalize('NFD'
 export const DONDE = {
   facturas: (r) => ['tercero', r.tipo === 'Emitida' ? 'clientes' : 'proveedores'],
   cuentas: (r) => ['tercero', r.tipo === 'Cobrar' ? 'clientes' : 'proveedores'],
-  cheques_reg: (r) => ['beneficiario', r.direccion === 'Recibido' ? 'clientes' : 'proveedores'],
   egresos: () => ['beneficiario', 'proveedores'],
 };
-const COL_REAL = { cheques_reg: 'cheques' };
+const COL_REAL = {};
 
 /** Busca el código del tercero por nombre (sin importar orden de palabras, tildes ni mayúsculas). */
 export const buscarTercero = (padron, nombre) => {

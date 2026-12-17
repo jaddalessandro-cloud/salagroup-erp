@@ -10,7 +10,7 @@
 import { readFileSync, writeFileSync } from 'node:fs';
 import { fileURLToPath } from 'node:url';
 import { IDS as ESTACIONES, CAMPO_IMPORTE } from '../functions/lib/estaciones.js';
-import { PERFILES, GENERALES, AREAS, COLECCION_AREA, PLANILLA_AREAS, LEE, EDITA, SIN_CONSULTA, RESERVADAS, leenRecibos, editaArea } from '../functions/lib/permisos.js';
+import { PERFILES, GENERALES, AREAS, COLECCION_AREA, PLANILLA_AREAS, LEE, EDITA, SIN_CONSULTA, RESERVADAS, CONGELADAS, leenRecibos, editaArea } from '../functions/lib/permisos.js';
 
 const lista = (a) => `[${a.map((x) => `'${x}'`).join(', ')}]`;
 const porArea = (mapa) => Object.keys(AREAS).map((a) => [a, Object.keys(mapa).filter((k) => [].concat(mapa[k]).includes(a))]).filter(([, ks]) => ks.length);
@@ -23,6 +23,8 @@ export function bloqueFirestore(sangria = '    ') {
     `function general()  { return role() in ${lista(GENERALES)}; }`,
     '// espacio reservado: colecciones que se leen y se escriben solo con la habilitación individual',
     `function reservada(col) { return col in ${lista(RESERVADAS)}; }`,
+    '// colecciones congeladas (retiradas del ERP): las leen solo los perfiles generales y las escribe solo el Administrador, para restaurar un respaldo',
+    `function congelada(col) { return col in ${lista(CONGELADAS)}; }`,
     '// reparto de un importe entre estaciones: estaciones válidas, colecciones que lo admiten y su campo de importe (functions/lib/estaciones.js)',
     `function estaciones() { return ${lista(ESTACIONES)}; }`,
     `function repartible(col) { return col in ${lista(Object.keys(CAMPO_IMPORTE))}; }`,

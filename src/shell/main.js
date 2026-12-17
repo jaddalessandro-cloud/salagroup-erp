@@ -4,7 +4,7 @@
  * 1. Ingreso con usuario y contraseña (Firebase Authentication).
  * 2. Cambio obligatorio de la contraseña provisoria.
  * 3. Carga de datos con permisos controlados por el servidor (reglas de Firestore).
- * 4. Ejecuta el código del ERP (prestamos.js, turnos.js, calc.js, app.js, erp.js, erp2.js, erp3.js, erp4.js, erp5.js, teso.js) sobre el adaptador `dash`.
+ * 4. Ejecuta el código del ERP (turnos.js, calc.js, app.js, erp.js, erp2.js, erp3.js, erp5.js) sobre el adaptador `dash`.
  */
 import { initializeApp } from 'firebase/app';
 import {
@@ -25,7 +25,6 @@ import { montarPulido } from './pulido.js';
 import { montarInteractivo } from './interactivo.js';
 import { montarCliente } from './cliente.js';
 import { montarCRM } from './crm.js';
-import { montarCheques } from './cheques.js';
 import { montarVinculos } from './vinculos.js';
 import { montarControl } from './control.js';
 import { montarMiDia } from './midia.js';
@@ -41,7 +40,7 @@ const local = ['localhost', '127.0.0.1'].includes(location.hostname);
 
 /* El código del ERP se baja por adelantado, todo junto, mientras la persona escribe su usuario y contraseña.
  * Al ingresar ya está en la memoria del navegador y solo queda ejecutarlo, en orden. */
-const ERP_ARCHIVOS = ['/vendor/d3.min.js', ...['prestamos', 'turnos', 'calc', 'app', 'erp', 'erp2', 'erp3', 'erp4', 'erp5', 'teso'].map((f) => `/erp/${f}.js`)].map((u) => `${u}?v=__VERSION__`);
+const ERP_ARCHIVOS = ['/vendor/d3.min.js', ...['turnos', 'calc', 'app', 'erp', 'erp2', 'erp3', 'erp5'].map((f) => `/erp/${f}.js`)].map((u) => `${u}?v=__VERSION__`);
 let adelantado = null;
 const adelantar = () => { adelantado = adelantado || Promise.all(ERP_ARCHIVOS.map((u) => fetch(u).then((r) => (r.ok ? r.arrayBuffer() : null)).catch(() => null))); return adelantado; };
 
@@ -224,7 +223,6 @@ async function iniciarERP(ctx, user, role) {
   montarInteractivo(role);
   montarCliente(datos, role);
   montarCRM(datos);
-  montarCheques();
   montarVinculos(role);
   montarControl(role);
   montarMiDia(role);
@@ -239,7 +237,11 @@ async function iniciarERP(ctx, user, role) {
   if (!ya) ctx.llamar('registrarIngreso')({}).then(() => { try { sessionStorage.setItem('sg_ingreso_srv', '1'); } catch { /* */ } }).catch(() => {});
   // enlace directo a una sección (#modulo)
   const destino = decodeURIComponent(location.hash.slice(1));
-  if (destino) { const b = document.querySelector(`[data-go="${CSS.escape(destino)}"], .sp-tab[data-tab="${CSS.escape(destino)}"]`); if (b) b.click(); }
+  if (destino) {
+    const b = document.querySelector(`[data-go="${CSS.escape(destino)}"], .sp-tab[data-tab="${CSS.escape(destino)}"]`);
+    if (b) b.click();
+    else if (window.ERP_RETIRADAS && window.ERP_RETIRADAS[destino]) window.ERP.abrir(null, destino, false); // dirección de algo retirado: Inicio con su aviso
+  }
 }
 
 arrancar();

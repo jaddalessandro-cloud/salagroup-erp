@@ -24,21 +24,24 @@ Qué puede ver y cargar cada perfil, dónde está definido y cómo se cambia.
 
 | Área | Administración | Finanzas | Tesorería | Recursos Humanos | Operaciones | Comercial | Contador |
 |---|---|---|---|---|---|---|---|
-| Resultados y balance | Ve | Ve | Ve | — | — | — | — |
-| Deudas y planes de pago | Ve | Carga | Ve | — | — | — | — |
-| Pagos, cobros y cheques | Carga | Carga | Carga | — | — | — | — |
-| Caja y bancos | Ve | Ve | Carga | — | — | — | — |
+| Planes de pago | Ve | Carga | Ve | — | — | — | — |
+| Pagos y cobros | Carga | Carga | Carga | — | — | — | — |
+| Movimientos de caja | Ve | Ve | Carga | — | — | — | — |
 | Vencimientos, contratos y trámites | Carga | Ve | Ve | Ve | Ve | — | — |
 | Clientes y proveedores | Carga | Carga | Carga | — | Ve | Carga | — |
 | Comercial | Ve | Ve | — | — | Ve | Carga | — |
-| Operaciones y flota | — | — | — | — | Carga | Ve | — |
 | Ventas por turno y cantidades | — | — | Carga | — | Carga | Ve | — |
+| Operaciones y flota | — | — | — | — | Carga | Ve | — |
 | Recursos humanos | — | — | — | Carga | — | — | Ve |
 | Recibos de haberes | — | — | — | Carga | — | — | Carga |
-| Proyectos | Ve | Ve | — | — | — | — | — |
 | Documentos de Drive | Ve | Ve | Ve | Ve | Ve | Ve | — |
 
 La misma tabla se ve dentro del sistema, en Configuración → Usuarios y sistema → «Qué puede cada perfil».
+
+Desde la fase 2 de la reingeniería ya no existen las áreas «Resultados y balance» ni «Proyectos», y tres cambiaron de
+nombre porque perdieron una parte: «Deudas y planes de pago» es «Planes de pago», «Pagos, cobros y cheques» es «Pagos y
+cobros» y «Caja y bancos» es «Movimientos de caja». Ningún perfil ganó acceso a nada con el cambio. La redefinición de
+los perfiles Finanzas y Tesorería, ahora que bancos y deuda se llevan en GSala Finanzas, queda para decidir.
 
 El **Contador** es un perfil externo: entra solo a Recursos Humanos, lee los legajos y carga los recibos de
 haberes (la pantalla de recibos llega en una fase posterior; el permiso ya está definido y probado). Recursos Humanos
@@ -65,6 +68,23 @@ quien las carga puede borrarlas. El historial y la auditoría no se editan ni se
 Un reparto entre estaciones que no suma 100 % y el importe del registro se rechaza a cualquier perfil, incluido
 Administrador.
 
+## Colecciones guardadas sin pantalla (congeladas)
+
+Diez colecciones dejaron de tener pantalla en la fase 2 y quedan guardadas tal cual estaban: las nueve bancarias
+(`prestamos`, `lineas_credito`, `bancos`, `cuentas_banco`, `extractos`, `extracto_mov`, `conciliacion`, `cheques`,
+`cheques_estado`) y `proyectos`. Están en `CONGELADAS`, en `functions/lib/permisos.js`.
+
+| Quién | Qué puede |
+|---|---|
+| Perfiles por área (Administración, Finanzas, Tesorería, Recursos Humanos, Operaciones, Comercial, Contador) | Nada: el servidor no se las entrega |
+| Gerencia y Consulta | Leerlas pidiéndolas al servidor. No las escriben |
+| Administrador | Leerlas y escribirlas (mantenimiento, respaldo y restauración) |
+
+El navegador no las pide para ningún perfil: no suman en ningún total, aviso ni indicador. Entran en el respaldo
+diario, en la foto de datos y en «Exportar / Importar datos». Las nueve bancarias se borran del ERP recién cuando estén
+cargadas y verificadas en GSala Finanzas, con un respaldo probado guardado fuera del sistema y la conformidad escrita
+del dueño; `proyectos` queda congelada.
+
 ## Habilitación reservada
 
 Además del perfil, una cuenta puede tener la marca «reservado», que da acceso a las colecciones del espacio reservado
@@ -81,11 +101,11 @@ marca no cambia nada de lo que ven hoy.
 ## Qué significa en la pantalla
 
 - **Una sección que combina áreas solo se muestra a quien ve todas.** Así nadie ve un total armado con la mitad de los
-  datos. Ejemplos: la posición financiera pide resultados, deudas, pagos y caja; «Costo laboral» pide resultados y
-  recursos humanos; «Resultados por estación» pide resultados y operaciones.
+  datos. Ejemplos: «Facturación» pide pagos y terceros; Comercial › «Ventas» pide comercial, operaciones y ventas por
+  turno. Las secciones que cruzan datos de todo el grupo («Costo laboral», «Volúmenes y día puntual») son solo de los
+  perfiles que ven todas las áreas.
 - Consecuencias de la tabla actual:
-  - Recursos Humanos ve legajos, cumpleaños y vencimientos, pero no «Costo laboral» (usa resultados).
-  - Operaciones no ve «Resultados por estación» ni Proyectos.
+  - Recursos Humanos ve legajos, cumpleaños y vencimientos, pero no «Costo laboral».
   - Administración y Finanzas no ven Comercial › Ventas ni la carga por turno (usan las ventas por turno).
   - Comercial ve Operaciones (órdenes de trabajo, flota) y las ventas por turno porque Ventas se arma con ellas.
   - Las ventas por turno (cantidad y precio por litro de cada combustible) las cargan Tesorería, en Caja › Ventas por turno, y
@@ -93,7 +113,8 @@ marca no cambia nada de lo que ven hoy.
   - Comercial y Operaciones ven la ficha de clientes y proveedores **sin saldos, comprobantes ni antigüedad de deuda**
     (son del área de pagos y cobros). La pantalla lo dice en la ficha en vez de mostrar ceros.
   - Tesorería ve la ficha del cliente sin sus oportunidades comerciales.
-- El Dashboard de quien no ve resultados muestra «Mi día» con sus avisos y accesos, sin los indicadores del grupo.
+- El Inicio es el mismo para todos: ventas del día, turnos pendientes, gastos del mes y vencimientos, cada tarjeta
+  solo si el perfil lee esos datos. No muestra resultados, deuda ni saldos bancarios a nadie.
 - El índice de documentos de Drive lo ven todos los perfiles activos.
 - Un adjunto se abre con la sesión de cualquier perfil activo que tenga su ubicación exacta (la ubicación solo figura
   en el registro al que pertenece, que sí está protegido por área). Listar carpetas de adjuntos es solo para
@@ -135,13 +156,15 @@ registros inventados. Para cada uno comprueba, contra la tabla:
 - qué registros y planillas llegan al navegador;
 - qué responde el servidor si se le pide el resto con la credencial de esa persona (lectura de cada colección y
   planilla, historial, auditoría, accesos, claves privadas);
-- alta, modificación y baja en las 34 colecciones, más configuración, planillas y su propio usuario; borrar un
+- alta, modificación y baja en las 34 colecciones (las 24 con pantalla y las 10 guardadas sin pantalla), más configuración, planillas y su propio usuario; borrar un
   registro que no es recién cargado (solo Administrador) y descartar lo recién cargado por uno mismo;
 - las colecciones reservadas (nadie las lee sin la habilitación individual) y las fotos de datos;
+- las colecciones guardadas sin pantalla: el navegador no las pide, las leen solo los perfiles generales y las escribe
+  solo el Administrador;
 - menús, secciones, formularios, enlaces directos a secciones prohibidas y «Nueva operación»;
 - que ningún gráfico o indicador visible se haya armado con datos que el perfil no recibe (`dash.parciales()`);
 - funciones del servidor (alta de usuarios, cambio de perfil, copia completa, foto de datos, habilitación reservada,
-  lectura con IA) y adjuntos.
+  clave del resumen para GSala, lectura con IA) y adjuntos.
 
 Resultado de la etapa 4 (nueve perfiles): 2.643 comprobaciones, todas correctas. Con el perfil Contador, los recibos de
 haberes y la regla de tres niveles para quitar (fase 1 de la reingeniería): 3.474 comprobaciones, todas correctas.

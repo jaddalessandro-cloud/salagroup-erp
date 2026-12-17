@@ -29,7 +29,7 @@ export function crearPermisos(role, colecciones) {
     lee: (ds) => (colDe[ds] ? P.puedeLeer(role, colDe[ds]) : P.puedeLeerPlanilla(role, ds)),
     /** ¿da de alta y modifica registros de este conjunto de datos? */
     // (un nombre que no es una colección: los perfiles generales siguen como estaban; los de área, no editan)
-    edita: (ds) => { const c = col(ds); return c ? P.puedeEditar(role, c) : general && P.edita(role); },
+    edita: (ds) => { const c = col(ds) || (P.esCongelada(ds) ? ds : null); return c ? P.puedeEditar(role, c) : general && P.edita(role); },
     editaArea: (a) => P.editaArea(role, a),
     leeArea: (a) => P.leeArea(role, a),
     /** ¿ve esta sección de la pantalla? */

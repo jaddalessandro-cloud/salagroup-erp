@@ -4,7 +4,9 @@
  *   · lo que el navegador recibe (registros y planillas), y lo que el servidor responde si se le pide el resto;
  *   · altas en todas las colecciones (dentro y fuera de su área);
  *   · menús, secciones, formularios, indicadores y avisos de la pantalla;
- *   · funciones del servidor y adjuntos.
+ *   · funciones del servidor y adjuntos;
+ *   · las colecciones guardadas sin pantalla (bancos, préstamos, cheques, proyectos): el navegador no las pide,
+ *     las leen solo los perfiles generales y las escribe solo el Administrador.
  *
  * Antes: emuladores levantados con el sitio armado (npm run emuladores) y `node tests/perfiles-sembrar.mjs`.
  * Uso:   NODE_PATH=$(npm root -g) node tests/perfiles.cjs            (opcional: PERFILES=rrhh,finanzas  FOTOS=carpeta)
@@ -32,7 +34,8 @@ const ALTA = {
 (async () => {
   const P = await import('../functions/lib/permisos.js');
   const perfiles = (process.env.PERFILES ? process.env.PERFILES.split(',') : P.PERFILES);
-  const colecciones = Object.keys(P.COLECCION_AREA);
+  const vivas = Object.keys(P.COLECCION_AREA);
+  const colecciones = [...vivas, ...P.CONGELADAS]; // las guardadas sin pantalla se prueban igual contra el servidor
   const planillas = [...Object.keys(P.PLANILLA_AREAS), 'planilla_sin_clasificar'];
   const navegador = await chromium.launch({ args: ['--no-proxy-server'] });
 
@@ -61,9 +64,8 @@ const ALTA = {
     const hist = await p.evaluate(() => { const d = window.dash.data('historial'); return { st: d.status, n: d.data.length }; });
     ver(general ? hist.st === 'ok' && hist.n >= 1 : hist.st === 'restringido' && hist.n === 0, `historial ${general ? 'llega al pedirlo' : 'no llega'}`, JSON.stringify(hist));
     const estados = await p.evaluate(({ colecciones, planillas }) => {
-      const ds = (c) => (c === 'cheques' ? 'cheques_reg' : c);
       const uno = (id) => { const d = window.dash.data(id); return { st: d.status, n: Array.isArray(d.data) ? d.data.length : 0 }; };
-      return { col: Object.fromEntries(colecciones.map((c) => [c, uno(ds(c))])), pla: Object.fromEntries(planillas.map((id) => [id, uno(id)])), perfil: window.ERP.perfil, quien: document.querySelector('#cta-quien').textContent };
+      return { col: Object.fromEntries(colecciones.map((c) => [c, uno(c)])), pla: Object.fromEntries(planillas.map((id) => [id, uno(id)])), perfil: window.ERP.perfil, quien: document.querySelector('#cta-quien').textContent };
     }, { colecciones, planillas });
     ver(estados.perfil === P.NOMBRES[perfil], 'la pantalla muestra el perfil del servidor', estados.perfil);
     ver(estados.quien.includes(P.NOMBRES[perfil]), 'el pie del menú nombra el perfil', estados.quien);
@@ -71,11 +73,12 @@ const ALTA = {
       const lee = P.puedeLeer(perfil, c), e = estados.col[c];
       // los recibos de haberes tienen el permiso definido pero todavía no tienen pantalla: el navegador no los pide (se prueban abajo, contra el servidor)
       if (c === 'recibos') { ver(e.st === 'missing', 'recibos de haberes: el navegador todavía no los pide', JSON.stringify(e)); continue; }
+      // las colecciones guardadas sin pantalla no viajan al navegador de nadie, ni siquiera de quien podría leerlas
+      if (P.esCongelada(c)) { ver(e.st === 'missing' && e.n === 0, `${c} (guardada, sin pantalla): el navegador no la pide`, JSON.stringify(e)); continue; }
       ver(lee ? e.st === 'ok' && e.n === 2 : e.st === 'restringido' && e.n === 0, `registros de ${c}: ${lee ? 'llegan' : 'no llegan'}`, JSON.stringify(e));
     }
     for (const id of planillas) {
       const lee = P.puedeLeerPlanilla(perfil, id), e = estados.pla[id];
-      if (id === 'cheques') continue; // en la pantalla «cheques» nombra otra cosa; se comprueba abajo contra el servidor
       ver(lee ? e.st === 'ok' : e.st !== 'ok', `planilla ${id}: ${lee ? 'llega' : 'no llega'}`, JSON.stringify(e));
     }
     if (P.puedeLeerPlanilla(perfil, 'drive_archivos')) ver(estados.pla.drive_archivos.n === 3, 'el índice de Drive partido en dos documentos llega entero', String(estados.pla.drive_archivos.n));
@@ -202,17 +205,17 @@ const ALTA = {
     // inicio
     await p.evaluate(() => window.ERP.abrir('dash', null, true)); await p.waitForTimeout(500);
     const inicio = await p.evaluate(() => ({
-      resultados: !document.querySelector('#kpis-dash').hasAttribute('data-sin-permiso'),
+      texto: document.querySelector('[data-panel="dash"]').innerText,
       tarjetas: [...document.querySelectorAll('.md-tile .md-tile-tit')].map((x) => x.textContent),
       flujo: !!document.querySelector('.md-flujo'),
       nuevo: [...document.querySelectorAll('.r-nuevo-op span')].map((x) => x.textContent),
       parciales: window.dash.parciales(),
       kpis: (window.dash.data('kpis').data || []).length,
     }));
-    ver(inicio.resultados === P.veSeccion(perfil, 'dash-resultados'), 'resultados del período en el inicio según perfil');
+    ver(!/EBITDA|margen|resultado|saldo bancario|deuda bancaria|pr[eé]stamo|cheque|proyecto/i.test(inicio.texto), 'el inicio no muestra resultados, deuda, bancos ni proyectos', (inicio.texto.match(/EBITDA|margen|resultado|saldo bancario|deuda bancaria|pr[eé]stamo|cheque|proyecto/i) || [''])[0]);
     ver(inicio.flujo === P.leeArea(perfil, 'pagos'), 'flujo de 14 días en el inicio según perfil');
     ver(!inicio.parciales.length, 'ninguna sección a la vista muestra totales armados con datos que el perfil no lee', JSON.stringify(inicio.parciales.slice(0, 4)));
-    const NUEVOS = { Factura: ['adm-fac', 'facturas'], Egreso: ['fin-egresos', 'egresos'], Cheque: ['fin-chcal', 'cheques'], 'Orden de compra': ['compras-oc', 'ordenes_compra'], 'Pago a proveedor': ['compras-oc', 'pagos_prov'], Vencimiento: ['adm-venc', 'vencimientos'], Proveedor: ['adm-prov', 'proveedores'], Cliente: ['adm-cli', 'clientes'] };
+    const NUEVOS = { Factura: ['adm-fac', 'facturas'], Egreso: ['fin-egresos', 'egresos'], 'Orden de compra': ['compras-oc', 'ordenes_compra'], 'Pago a proveedor': ['compras-oc', 'pagos_prov'], Vencimiento: ['adm-venc', 'vencimientos'], Proveedor: ['adm-prov', 'proveedores'], Cliente: ['adm-cli', 'clientes'] };
     const nuevosEsperados = Object.entries(NUEVOS).filter(([, [s, c]]) => ve(s) && P.puedeEditar(perfil, c)).map(([t]) => t);
     ver(igual(inicio.nuevo.filter((t) => NUEVOS[t]).sort(), nuevosEsperados.sort()), '«Nueva operación» ofrece solo lo que el perfil carga', `${inicio.nuevo.join(', ')} · esperado: ${nuevosEsperados.join(', ')}`);
     // indicadores y avisos: solo de secciones que el perfil ve
@@ -236,6 +239,7 @@ const ALTA = {
       out.perfil = await cod(() => window.__sg.llamar('cambiarPerfil')({ uid: window.ERP.uid, perfil: 'admin' }));
       out.respaldo = await cod(() => window.__sg.llamar('bajarRespaldo')({}));
       out.foto = await cod(() => window.__sg.llamar('fotoDatos')({ modo: 'listar' }));
+      out.resumen = await cod(() => window.__sg.llamar('claveResumenGsala')({ accion: 'estado' }));
       if (perfil !== 'admin') out.reservado = await cod(() => window.__sg.llamar('habilitarReservado')({ uid: window.ERP.uid, activo: true }));
       out.leer = await cod(() => window.__sg.llamar('leerImagen')({ datos: '', tipo: 'image/png', destino: 'facturas' }));
       const a = await window.claude.use('assets');
@@ -247,8 +251,9 @@ const ALTA = {
       ver(/permission-denied/.test(servidor.perfil), 'cambiarse el perfil: rechazado', servidor.perfil);
       ver(/permission-denied/.test(servidor.respaldo), 'bajar el respaldo: rechazado', servidor.respaldo);
       ver(/permission-denied/.test(servidor.foto), 'foto de datos: rechazada', servidor.foto);
+      ver(/permission-denied/.test(servidor.resumen), 'clave del resumen para GSala: rechazada', servidor.resumen);
       ver(/permission-denied/.test(servidor.reservado), 'darse la habilitación reservada: rechazado', servidor.reservado);
-    } else ver(servidor.foto === 'ok', 'foto de datos: el Administrador la consulta', servidor.foto);
+    } else { ver(servidor.foto === 'ok', 'foto de datos: el Administrador la consulta', servidor.foto); ver(servidor.resumen === 'ok', 'clave del resumen para GSala: el Administrador la consulta', servidor.resumen); }
     ver(/permission-denied/.test(servidor.leer) === !P.editaArea(perfil, 'pagos'), `lectura de comprobantes con IA ${P.editaArea(perfil, 'pagos') ? 'habilitada' : 'rechazada'}`, servidor.leer);
     ver((servidor.subir === 'ok') === (perfil !== 'consulta'), `subir un adjunto ${perfil !== 'consulta' ? 'aceptado' : 'rechazado'}`, servidor.subir);
     const cubo = await p.evaluate(() => window.__sg.st.app.options.storageBucket);

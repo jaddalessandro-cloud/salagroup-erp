@@ -342,7 +342,7 @@ function montarAnulados(datos) {
     if (QUITAR.SIN_NIVELES.includes(col) || QUITAR.MAESTROS[col]) return [];
     const t = QUITAR.seAparta(col) ? datos.leer(`${ds}_anulados`) : datos.leer(ds);
     const lista = t && t.status === 'ok' && Array.isArray(t.data) ? t.data.filter((r) => QUITAR.estaAnulado(r)) : [];
-    return lista.map((r) => ({ ds: ds === 'cheques_reg' ? 'cheques_todos' : ds, col, r }));
+    return lista.map((r) => ({ ds, col, r }));
   }).sort((a, b) => String(b.r.anulado_el || b.r.modificado || '').localeCompare(String(a.r.anulado_el || a.r.modificado || '')));
   ERP.anulados = filas;
   dash.draw('anulados_n', (e) => { const n = filas().length; e.textContent = n ? `${n} registro${n === 1 ? '' : 's'} anulado${n === 1 ? '' : 's'}` : 'Sin registros anulados'; });
@@ -362,7 +362,7 @@ function montarAnulados(datos) {
 }
 
 /* ---------- foto de datos y comparación con GSala (solo Administrador; todo es de lectura) ---------- */
-function montarVerificacion(ctx, role) {
+function montarVerificacion(ctx, role, datos) {
   const $ = (s) => document.querySelector(s);
   if (role !== 'admin' || !$('#vd-foto')) return;
   const decir = (sel, t, tipo) => { const e = $(sel); if (!e) return; e.textContent = t || ''; e.className = `us-msg ${tipo || ''}`; e.hidden = !t; };
@@ -421,6 +421,47 @@ function montarVerificacion(ctx, role) {
       $('#vd-gs-filas').replaceChildren(...comp.filas.slice().sort((x, y) => orden(x) - orden(y) || x.coleccion.localeCompare(y.coleccion)).slice(0, 400).map((f) => { const tr = el('tr'); const d = el('td', null, f.detalle || ''); d.style.whiteSpace = 'normal'; tr.append(el('td', null, f.coleccion), el('td', null, f.id), el('td', null, f.nombre || ''), el('td', null, f.situacion), d); return tr; }));
     } catch (e) { decir('#vd-gs-msg', error(e), 'err'); } finally { b.disabled = false; }
   });
+  /* planilla de entrega de Proyectos: los registros congelados, sus egresos vinculados y sus adjuntos (solo lectura) */
+  $('#vd-pry-csv').addEventListener('click', async (ev) => {
+    const b = ev.currentTarget; b.disabled = true; decir('#vd-pry-msg', 'Leyendo los proyectos guardados…');
+    try {
+      const pry = await datos.todo('proyectos'); const egr = (await datos.todo('egresos')).filter((e) => String(e.proyecto || '').trim());
+      const plano = (v) => (v == null ? '' : typeof v.toDate === 'function' ? v.toDate().toISOString() : typeof v === 'object' ? JSON.stringify(v) : v);
+      const campos = [...new Set(pry.flatMap((p) => Object.keys(p)))].filter((k) => k !== 'id' && k !== 'adjuntos').sort();
+      const adj = pry.flatMap((p) => (Array.isArray(p.adjuntos) ? p.adjuntos : []).map((a) => [p.id, p.nombre || '', (a && a.nombre) || '', (a && a.url) || '']));
+      const de = (e) => pry.find((p) => p.id === e.proyecto || (p.codigo && p.codigo === e.proyecto));
+      await csv(`entrega-proyectos-${window.SP_HOY()}.csv`, [
+        ['PROYECTOS', `${pry.length} registros`], ['Código', ...campos, 'Adjuntos (cantidad)'],
+        ...pry.map((p) => [p.id, ...campos.map((k) => plano(p[k])), Array.isArray(p.adjuntos) ? p.adjuntos.length : 0]),
+        [], ['EGRESOS VINCULADOS', `${egr.length} registros`], ['Proyecto', 'Nombre del proyecto', 'Egreso', 'Fecha', 'Concepto', 'Rubro', 'Beneficiario', 'Importe', 'Estación', 'Estado'],
+        ...egr.map((e) => [e.proyecto, (de(e) || {}).nombre || '', e.id, e.fecha || '', e.concepto || '', e.categoria || '', e.beneficiario || '', e.importe ?? '', e.estacion || '', e.estado || '']),
+        [], ['ADJUNTOS', `${adj.length} archivos`], ['Proyecto', 'Nombre del proyecto', 'Archivo', 'Dirección'], ...adj,
+      ]);
+      decir('#vd-pry-msg', `Planilla generada: ${pry.length} proyectos, ${egr.length} egresos vinculados y ${adj.length} adjuntos.`, 'ok');
+    } catch (e) { decir('#vd-pry-msg', error(e), 'err'); } finally { b.disabled = false; }
+  });
+  /* resumen para GSala Finanzas: la clave la genera y la apaga el Administrador; el servidor guarda solo su huella */
+  const claveRes = ctx.llamar('claveResumenGsala');
+  const pintarRes = (r) => { $('#vd-res-estado').textContent = r.activa ? `Encendido · clave vigente terminada en …${r.termina}` : 'Apagado · nadie puede consultar el resumen'; $('#vd-res-revocar').hidden = !r.activa; $('#vd-res-generar').textContent = r.activa ? 'Cambiar la clave' : 'Generar una clave'; };
+  claveRes({ accion: 'estado' }).then(pintarRes).catch(() => { $('#vd-res-estado').textContent = 'No se pudo consultar el estado.'; });
+  $('#vd-res-generar').addEventListener('click', async (ev) => {
+    const b = ev.currentTarget;
+    if (!(await confirmar({ tipo: 'modificar', titulo: 'Generar la clave del resumen para GSala', accion: 'Vas a **generar una clave** para que GSala Finanzas consulte el resumen del ERP.', registro: [['Qué entrega', 'Totales de ventas, gastos, compras y planes de pago por estación, rubro y mes'], ['Qué no entrega', 'Comprobantes, clientes, proveedores ni conceptos']], consecuencias: ['El resumen queda **encendido**: quien tenga la clave puede leer esos totales.', 'Si ya había una clave, **deja de servir** en el acto.', 'La clave se muestra **una sola vez**. Se puede apagar cuando quieras.'], boton: 'Generar la clave' }))) return;
+    b.disabled = true; decir('#vd-res-msg', 'Generando…');
+    try {
+      const r = await claveRes({ accion: 'generar' }); pintarRes(r);
+      const caja = $('#vd-res-clave'); const cod = el('code', null, r.clave); const cop = el('button', 'gs-act', 'Copiar'); cop.type = 'button';
+      cop.onclick = async () => { try { await navigator.clipboard.writeText(r.clave); cop.textContent = 'Copiada'; } catch { cop.textContent = 'Seleccioná el texto y copialo'; } };
+      caja.replaceChildren('Clave nueva (no se vuelve a mostrar): ', cod, ' ', cop); caja.hidden = false;
+      decir('#vd-res-msg', 'Clave generada. Copiala ahora y cargala en GSala Finanzas.', 'ok');
+    } catch (e) { decir('#vd-res-msg', error(e), 'err'); } finally { b.disabled = false; }
+  });
+  $('#vd-res-revocar').addEventListener('click', async (ev) => {
+    const b = ev.currentTarget;
+    if (!(await confirmar({ tipo: 'modificar', titulo: 'Apagar el resumen para GSala', accion: 'Vas a **revocar la clave** del resumen para GSala Finanzas.', registro: [['Resumen', 'Ventas, gastos, compras y planes de pago en totales']], consecuencias: ['El resumen queda **apagado**: GSala deja de poder consultarlo hasta que generes otra clave.', 'No se borra ningún dato.'], boton: 'Apagar el resumen' }))) return;
+    b.disabled = true;
+    try { pintarRes(await claveRes({ accion: 'revocar' })); $('#vd-res-clave').hidden = true; decir('#vd-res-msg', 'Resumen apagado.', 'ok'); } catch (e) { decir('#vd-res-msg', error(e), 'err'); } finally { b.disabled = false; }
+  });
   $('#vd-gs-csv').addEventListener('click', () => { if (comp) csv(`diferencias-erp-gsala-${window.SP_HOY()}.csv`, [['Qué es', 'Código', 'Nombre', 'Situación', 'Diferencia'], ...comp.filas.map((f) => [f.coleccion, f.id, f.nombre || '', f.situacion, f.detalle || ''])]); });
 }
 
@@ -431,5 +472,5 @@ export function montarCimientos(ctx, datos, user, role) {
   montarImputacion();
   montarSinRepartir();
   montarAnulados(datos);
-  montarVerificacion(ctx, role);
+  montarVerificacion(ctx, role, datos);
 }

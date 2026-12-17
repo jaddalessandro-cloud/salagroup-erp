@@ -37,23 +37,15 @@ export const revisar = () => {
     if (r.numero) { const k = `${r.tipo}|${r.comprobante}|${String(r.numero).replace(/\D/g, '')}|${clave(r.tercero)}`; if (vistasF[k]) out.push({ grupo: 'Facturas repetidas', texto: `${r.comprobante || 'Factura'} ${r.numero} de ${r.tercero}: ${vistasF[k]} y ${r.id}` }); else vistasF[k] = r.id; }
     if (!['Pagada', 'Cobrada'].includes(r.estado) && !r.vence) out.push({ grupo: 'Facturas pendientes sin vencimiento', texto: `${r.id} · ${r.tercero || ''} · ${fecha(r.fecha)}` });
   });
-  filas('cheques_todos').forEach((r) => {
-    if (['Emitido', 'Entregado'].includes(r.estado) && r.fecha_debito && r.fecha_debito < masDias(hoy, -2)) out.push({ grupo: 'Cheques emitidos vencidos sin confirmar el débito', texto: `${r.id} · ${r.beneficiario || ''} · ${fecha(r.fecha_debito)}` });
-    if (['Pendiente de cobro', 'Depositado'].includes(r.estado) && r.fecha_debito && r.fecha_debito < masDias(hoy, -3)) out.push({ grupo: 'Cheques recibidos vencidos sin confirmar la acreditación', texto: `${r.id} · ${r.beneficiario || ''} · ${fecha(r.fecha_debito)}` });
-  });
   const repite = window.SP_CTA_REPITE ? window.SP_CTA_REPITE(filas('facturas')) : () => null;
   filas('cuentas').filter((r) => !['Saldado'].includes(r.estado) && !/anulad/i.test(r.estado || '')).forEach((r) => { const f = repite(r); if (f) out.push({ grupo: 'Cuentas corrientes que repiten una factura (no se suman)', texto: `${r.id} · ${r.tercero || ''} · ${r.comprobante || ''} repite ${f}. Conviene anularla: el saldo ya está en la factura.` }); });
-  /* cargas a mano que podrían ser el mismo movimiento: no tienen vínculo entre sí y el flujo de fondos las contaría dos veces */
+  /* cargas a mano que podrían ser el mismo movimiento: no tienen vínculo entre sí y quedarían contadas dos veces */
   const vivo = (r) => !/anulad/i.test(r.estado || '');
   const mismo = (a, b) => Math.abs((Number(a) || 0) - (Number(b) || 0)) < 0.01 && (Number(a) || 0) > 0;
-  const egr = filas('egresos').filter(vivo), chq = filas('cheques_reg').filter(vivo), caja = filas('caja').filter(vivo);
-  egr.filter((e) => !e.origen_id && /cheq/i.test(e.medio || '')).forEach((e) => {
-    const c = chq.find((x) => x.direccion !== 'Recibido' && !x.factura_id && mismo(x.importe, e.importe));
-    if (c) out.push({ grupo: 'Egresos pagados con cheque que coinciden con un cheque emitido', texto: `${e.id} · ${e.concepto || ''} y el cheque ${c.id}${c.numero ? ` n.º ${c.numero}` : ''} tienen el mismo importe. Si son el mismo pago, el flujo de fondos lo cuenta dos veces.` });
-  });
+  const egr = filas('egresos').filter(vivo), caja = filas('caja').filter(vivo);
   egr.filter((e) => e.estado === 'Pagado' && /efectivo/i.test(e.medio || '')).forEach((e) => {
     const c = caja.find((x) => ['Egreso', 'Retiro'].includes(x.tipo) && x.fecha === e.fecha && mismo(x.importe, e.importe));
-    if (c) out.push({ grupo: 'Egresos en efectivo que coinciden con un movimiento de caja', texto: `${e.id} · ${e.concepto || ''} y el movimiento de caja ${c.id} son del ${fecha(e.fecha)} y del mismo importe. Si son el mismo pago, el flujo de fondos lo cuenta dos veces.` });
+    if (c) out.push({ grupo: 'Egresos en efectivo que coinciden con un movimiento de caja', texto: `${e.id} · ${e.concepto || ''} y el movimiento de caja ${c.id} son del ${fecha(e.fecha)} y del mismo importe. Si son el mismo pago, quedó cargado dos veces.` });
   });
   let sueltos = 0;
   // solo los que se pueden vincular: el nombre coincide con un cliente o proveedor cargado (un nombre libre, como el banco de una cuota, no es un error)
@@ -100,7 +92,7 @@ export function montarControl(role) {
           d.append(ul); box.append(d);
         });
       }
-      box.append(el('p', 'sp-note', 'Revisa CUIT (dígito verificador), clientes y proveedores repetidos, facturas repetidas o sin vencimiento, cheques vencidos sin confirmar y comprobantes sin vincular. Se actualiza solo.'));
+      box.append(el('p', 'sp-note', 'Revisa CUIT (dígito verificador), clientes y proveedores repetidos, facturas repetidas o sin vencimiento, egresos en efectivo repetidos en caja y comprobantes sin vincular. Se actualiza solo.'));
     });
   }
 

@@ -74,7 +74,7 @@ async function corrida(navegador, P) {
     const mayores = (l) => l.sort((a, b) => b[1][1] - a[1][1]).slice(0, 5).map(([id, v]) => `${id} ${v[0]} (${Math.round(v[1] / 1024)} KB)`);
     return { registros: suma(c, 0), registrosKb: Math.round(suma(c, 1) / 1024), colecciones: c.length, filasPlanillas: suma(pl, 0), planillasKb: Math.round(suma(pl, 1) / 1024), planillas: pl.length,
       mayores: mayores(c), mayoresPlanillas: mayores(pl), nodos: document.querySelectorAll('*').length };
-  }, { cols: [...Object.keys(P.COLECCION_AREA).map((c) => (c === 'cheques' ? 'cheques_reg' : c)), 'historial', 'notif_estado'], planillas: Object.keys(P.PLANILLA_AREAS) });
+  }, { cols: [...Object.keys(P.COLECCION_AREA), 'historial', 'notif_estado'], planillas: Object.keys(P.PLANILLA_AREAS) });
 
   /* 4 · cambio de sección: del pedido a la pantalla dibujada */
   const cambios = await p.evaluate(async () => {

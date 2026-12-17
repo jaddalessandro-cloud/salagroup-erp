@@ -1,5 +1,10 @@
 # Deuda bancaria: legajo de préstamos y líneas (etapa 3)
 
+> **Documento histórico.** Desde la fase 2 de la reingeniería (diciembre de 2026) la deuda bancaria, los bancos, los
+> cheques y la conciliación se llevan en **GSala Finanzas**, no en el ERP. Las pantallas y los cálculos que describe este
+> documento se retiraron ([modificaciones.md](modificaciones.md), «Reingeniería · fase 2: retiros»). Los registros
+> quedaron guardados sin pantalla hasta completar la migración. Se conserva como referencia de cómo estaba hecho.
+
 La deuda bancaria se administra en **Finanzas › Deudas y financiamiento**. Hasta esta etapa había dos lugares: la
 planilla Situación que lee el ERP y el sitio aparte GSala Finanzas. Desde ahora hay un solo legajo, dentro del ERP,
 con los mismos cálculos que tenía GSala. Este documento explica qué se guarda, cómo se calcula y cómo se trajo.

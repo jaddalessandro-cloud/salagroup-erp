@@ -8,15 +8,15 @@ import { collection, doc, onSnapshot, getDocs, setDoc, updateDoc, deleteDoc, add
 import { seAparta, estaAnulado } from '../../functions/lib/quitar.js';
 
 // colección de Firestore → nombre del conjunto de datos en el ERP
+// (las colecciones congeladas —bancarias y Proyectos— no están: ninguna pantalla las lee; se bajan solo para la copia de datos)
 export const COLECCIONES = {
-  vencimientos: 'vencimientos', cuentas: 'cuentas', flota: 'flota', oportunidades: 'oportunidades', cheques: 'cheques_reg',
-  cheques_estado: 'cheques_estado', legajos: 'legajos', ordenes_trabajo: 'ordenes_trabajo', ordenes_compra: 'ordenes_compra',
+  vencimientos: 'vencimientos', cuentas: 'cuentas', flota: 'flota', oportunidades: 'oportunidades',
+  legajos: 'legajos', ordenes_trabajo: 'ordenes_trabajo', ordenes_compra: 'ordenes_compra',
   mantenimientos: 'mantenimientos', notif_estado: 'notif_estado', historial: 'historial', config: 'config', egresos: 'egresos',
-  caja: 'caja', cuentas_banco: 'cuentas_banco', extractos: 'extractos', extracto_mov: 'extracto_mov', conciliacion: 'conciliacion',
+  caja: 'caja',
   planes_fin: 'planes_fin', clientes: 'clientes', proveedores: 'proveedores', facturas: 'facturas', contratos: 'contratos',
   societaria: 'societaria', seguros: 'seguros', tramites: 'tramites', ventas_fisicas: 'ventas_fisicas', precios: 'precios',
-  tienda: 'tienda', proyectos: 'proyectos', pagos_prov: 'pagos_prov', plan_cuotas: 'plan_cuotas',
-  prestamos: 'prestamos', lineas_credito: 'lineas_credito', bancos: 'bancos',
+  tienda: 'tienda', pagos_prov: 'pagos_prov', plan_cuotas: 'plan_cuotas',
 };
 
 import { perfilNombre } from '../../functions/lib/permisos.js';

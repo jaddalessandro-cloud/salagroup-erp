@@ -2,7 +2,8 @@
  * Circuito compra → factura → pago → egreso.
  * - «Pagar» o «Cobrar» una factura la marca saldada y deja vinculado lo que corresponde:
  *   factura recibida sin orden de compra → egreso (origen_id = factura); con orden de compra → pago de la orden;
- *   pago o cobro con cheque → el cheque emitido o recibido.
+ *   pago o cobro con cheque → banco, número y fecha del cheque quedan anotados en la factura; el cheque se administra
+ *   en GSala Finanzas (el ERP ya no lleva cheques).
  * - Desde una orden de compra, «Registrar factura» abre la factura recibida completa y la vincula a la orden.
  * - En Cuentas corrientes se marca la fila que repite una factura (no se suma dos veces).
  */
@@ -27,7 +28,8 @@ const saldarFactura = async (r, d) => {
   // lo que nace de la factura va a la misma estación; si la factura está repartida, con el mismo reparto
   const her = window.ERP_EST.heredar(r, importe);
   const hecho = [];
-  await E.cambiarEstado('facturas', r, cobro ? 'Cobrada' : 'Pagada', { fecha_pago: d.fecha, medio_pago: d.medio, ...(d.operacion ? { operacion_pago: d.operacion } : {}) });
+  await E.cambiarEstado('facturas', r, cobro ? 'Cobrada' : 'Pagada', { fecha_pago: d.fecha, medio_pago: d.medio, ...(d.operacion ? { operacion_pago: d.operacion } : {}),
+    ...(CHEQUE.includes(d.medio) ? { ...(d.banco ? { cheque_banco: d.banco } : {}), ...(d.numero ? { cheque_numero: d.numero } : {}), ...(d.fechaCheque ? { cheque_fecha: d.fechaCheque } : {}) } : {}) });
   hecho.push(cobro ? 'factura cobrada' : 'factura pagada');
   const texto = `${r.comprobante || 'Factura'} ${r.numero || r.id}`.trim();
   if (!cobro && importe > 0) {
@@ -49,16 +51,7 @@ const saldarFactura = async (r, d) => {
       hecho.push('egreso');
     }
   }
-  if (CHEQUE.includes(d.medio) && d.numero && importe > 0) {
-    const id = nuevoId('CHQ');
-    await db.doc(`data/erp/cheques/${id}`).set({
-      direccion: cobro ? 'Recibido' : 'Emitido', beneficiario: r.tercero || '(sin dato)', fecha_emision: d.fecha, fecha_pago: d.fechaCheque || d.fecha, importe,
-      banco: d.banco || '', numero: d.numero, estado: cobro ? 'Pendiente de cobro' : 'Emitido',
-      estacion: her.estacion, factura_id: r.id, ...(r.tercero_id ? { tercero_id: r.tercero_id } : {}), observaciones: `${cobro ? 'Cobro' : 'Pago'} de ${texto}`, ...marca,
-    });
-    await E.log(db, 'cheques_reg', id, 'Alta', `Cheque ${cobro ? 'recibido' : 'emitido'} por ${texto} (${r.id})`);
-    hecho.push(`cheque ${cobro ? 'recibido' : 'emitido'} n.º ${d.numero}`);
-  }
+  if (CHEQUE.includes(d.medio) && d.numero) hecho.push(`cheque n.º ${d.numero} anotado en la factura`);
   return hecho;
 };
 
@@ -74,12 +67,12 @@ const formPago = (r, listo, cancelar) => {
   const nro = el('input'); nro.maxLength = 30; nro.placeholder = 'Número';
   const fc = el('input'); fc.type = 'date'; fc.value = hoy();
   const lb = campo('Banco', bco, 'ci-chq'); const ln = campo('N.º de cheque *', nro, 'ci-chq'); const lf = campo('Fecha de pago del cheque', fc, 'ci-chq');
-  const dl = el('datalist'); dl.id = 'ci-bancos'; [...new Set(filas('cheques_todos').map((c) => c.banco).filter(Boolean))].sort().forEach((b) => dl.append(new Option(b)));
+  const dl = el('datalist'); dl.id = 'ci-bancos'; document.querySelectorAll('#lista-bancos option').forEach((o) => dl.append(new Option(o.value)));
   const ver = () => { const c = CHEQUE.includes(mp.value); [lb, ln, lf].forEach((x) => { x.style.display = c ? '' : 'none'; }); nro.required = c; };
   mp.addEventListener('change', ver);
   const oc = r.oc_id && filas('ordenes_compra').find((o) => o.id === r.oc_id);
   const que = cobro ? 'Se marca la factura como cobrada' : oc ? `Se marca la factura como pagada y se registra el pago de la orden ${oc.numero || oc.id}` : 'Se marca la factura como pagada y se genera el egreso';
-  const nota = el('p', 'ci-que', `${que}. Con cheque, además queda cargado el cheque ${cobro ? 'recibido' : 'emitido'}.`);
+  const nota = el('p', 'ci-que', `${que}. Con cheque, el banco, el número y la fecha quedan anotados en la factura; el cheque se carga en GSala Finanzas.`);
   const ok = el('button', 'gs-btn', `Registrar ${cobro ? 'cobro' : 'pago'} de ${plata(num(r.total))}`); ok.type = 'submit';
   const no = el('button', 'gs-act', 'Cancelar'); no.type = 'button'; no.onclick = () => cancelar && cancelar();
   const err = el('p', 'ci-err'); err.style.display = 'none';
@@ -91,7 +84,7 @@ const formPago = (r, listo, cancelar) => {
     const E = window.ERP; const conCheque = CHEQUE.includes(mp.value); const total = num(r.total);
     const conf = await E.confirmar({ tipo: 'agregar', titulo: cobro ? 'Registrar cobro de factura' : 'Registrar pago de factura', accion: `Vas a **registrar el ${cobro ? 'cobro' : 'pago'}** de esta factura.`,
       registro: [['Factura', `${r.comprobante || 'Factura'} ${r.numero || r.id}`.trim()], [cobro ? 'Cliente' : 'Proveedor', r.tercero || ''], ['Importe', E.plata2(total)], ['Estación', E.estacionDe(r)], [cobro ? 'Fecha de cobro' : 'Fecha de pago', fecha(fp.value)], ['Medio', mp.value], ['N.º de operación', op.value.trim()], ...(conCheque ? [['Cheque', `${bco.value.trim() || 'sin banco'} N.º ${nro.value.trim()} · ${fecha(fc.value)}`]] : [])],
-      consecuencias: [`La factura pasa a **${cobro ? 'Cobrada' : 'Pagada'}**: ${cobro ? 'lo que nos deben' : 'lo que debemos'} baja ${E.plata2(total)}.`, cobro ? '' : oc ? `Se registra el pago de la orden ${oc.numero || oc.id}.` : `Se genera un egreso por ${E.plata2(total)} en ${E.estacionDe(r)}${r.imputacion ? ', con el mismo reparto de la factura' : ''}.`, conCheque ? `Queda cargado el cheque ${cobro ? 'recibido' : 'emitido'} por ${E.plata2(total)}.` : '', 'Se puede deshacer: volviendo la factura a su estado anterior (pide motivo) y anulando lo generado.'], boton: cobro ? 'Registrar cobro' : 'Registrar pago' });
+      consecuencias: [`La factura pasa a **${cobro ? 'Cobrada' : 'Pagada'}**: ${cobro ? 'lo que nos deben' : 'lo que debemos'} baja ${E.plata2(total)}.`, cobro ? '' : oc ? `Se registra el pago de la orden ${oc.numero || oc.id}.` : `Se genera un egreso por ${E.plata2(total)} en ${E.estacionDe(r)}${r.imputacion ? ', con el mismo reparto de la factura' : ''}.`, conCheque ? 'Los datos del cheque quedan anotados en la factura. **El cheque se carga en GSala Finanzas**: el ERP ya no lleva cheques.' : '', 'Se puede deshacer: volviendo la factura a su estado anterior (pide motivo) y anulando lo generado.'], boton: cobro ? 'Registrar cobro' : 'Registrar pago' });
     if (!conf) return;
     ok.disabled = true;
     try {

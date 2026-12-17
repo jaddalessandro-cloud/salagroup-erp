@@ -42,6 +42,10 @@ seguridad del sitio no admite recursos externos. Inter y Plus Jakarta Sans tiene
 
 ## Simplificación (diciembre 2026)
 
+> Desde la fase 2 de la reingeniería el Inicio, Tesorería, los cheques, la deuda bancaria y el estado de resultados que
+> nombra este documento ya no están en el ERP (ver [modificaciones.md](modificaciones.md), «Reingeniería · fase 2:
+> retiros»). Las secciones que siguen quedan como registro de cómo se llegó al diseño actual.
+
 Objetivo: que cada cosa esté en un solo lugar y que el inicio sea un resumen corto.
 
 **Resumen (antes «Centro de control»).** Queda en cuatro bloques: la frase del día, cuatro tarjetas de acción
@@ -167,6 +171,8 @@ para funcionar en los dos modos sin reglas propias.
 
 ## Etapa 3 · deuda bancaria unificada (diciembre 2026)
 
+> Pantallas retiradas en la fase 2 de la reingeniería: se llevan en GSala Finanzas.
+
 El detalle de datos y cálculos está en `docs/deuda-bancaria.md`. En lo visual:
 
 - **Finanzas › Deudas y financiamiento** ordena la pantalla en: indicadores, aviso de fuente (legajo o planilla),
@@ -179,3 +185,14 @@ El detalle de datos y cálculos está en `docs/deuda-bancaria.md`. En lo visual:
   (`ERP.calendario`) y la lista del mes o del día. Colores de estado: los mismos del resto del sistema.
 - **Tesorería › Bancos y conciliación** suma el registro único de bancos y el estado de cada cuenta.
 - Un importe que no coincide entre legajo y planilla se marca con `td.pm-dif`.
+
+## Reingeniería · fase 2 (diciembre 2026)
+
+- **Inicio** (`src/shell/midia.js`): cuatro tarjetas (`.md-tile`) —ventas del día, turnos pendientes, gastos del mes y
+  vencimientos de siete días— y el gráfico de cobros y pagos pendientes de catorce días (`.md-flujo`), con «A cobrar» y
+  «A pagar» por separado y sin la diferencia. No hay indicadores de resultados ni de deuda.
+- **Aviso de una dirección retirada** (`#aviso-retiro`): un renglón debajo del encabezado del Inicio, con el enlace a
+  GSala Finanzas cuando corresponde. Usa el estilo de nota del sistema; no es una ventana ni tapa la pantalla.
+- **Pagar o cobrar con cheque**: el cuadro de pago pide banco, número y fecha del cheque (`label.ci-chq`) y los anota en
+  la factura.
+

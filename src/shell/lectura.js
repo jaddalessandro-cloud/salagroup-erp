@@ -6,7 +6,6 @@ const FORMULARIOS = {
   facturas: 'factura o nota de crédito/débito',
   ordenes_compra: 'orden de compra o factura del proveedor',
   egresos: 'factura, ticket o comprobante del gasto',
-  cheques_reg: 'cheque o e-cheq',
   pagos_prov: 'comprobante de pago o transferencia',
 };
 const MAX_LADO = 2000;
@@ -109,11 +108,6 @@ const completar = (form, ds, d, avisos, acciones) => {
     poner(form, 'beneficiario', d.emisor, m); poner(form, 'medio', d.medio_pago, m); poner(form, 'banco', d.banco, m); poner(form, 'vence', vence, m);
     poner(form, 'observaciones', [d.comprobante, d.numero, d.emisor_cuit ? `CUIT ${d.emisor_cuit}` : ''].filter(Boolean).join(' · '), m);
     avisos.push(ponerImportes(form, d, 'importe', m));
-  } else if (ds === 'cheques_reg') {
-    poner(form, 'numero', d.numero_cheque || d.numero, m); poner(form, 'banco', d.banco, m);
-    poner(form, 'beneficiario', d.receptor, m); poner(form, 'cuit', d.receptor_cuit, m);
-    poner(form, 'importe', d.total, m); poner(form, 'moneda', d.moneda, m);
-    poner(form, 'fecha_emision', fecha, m); poner(form, 'fecha_pago', fpago || vence, m); poner(form, 'concepto', d.concepto, m);
   } else if (ds === 'pagos_prov') {
     poner(form, 'fecha', fpago || fecha, m); poner(form, 'importe', d.total, m); poner(form, 'medio', d.medio_pago, m);
     poner(form, 'banco', d.banco, m); poner(form, 'comprobante_nro', d.numero_operacion || d.numero, m);
@@ -167,7 +161,7 @@ const aplicarLectura = (ctx, form, ds, file, d, estado) => {
 };
 
 export function montarLectura(ctx, role) {
-  // la lectura completa formularios de pagos, cobros y cheques: la tiene quien puede cargarlos (igual que en el servidor)
+  // la lectura completa formularios de pagos y cobros: la tiene quien puede cargarlos (igual que en el servidor)
   void role;
   if (!window.ERP_PERMISOS || !window.ERP_PERMISOS.editaArea('pagos')) return;
   Object.entries(FORMULARIOS).forEach(([ds, que]) => document.querySelectorAll(`form.gs-form[data-ds="${ds}"]`).forEach((form) => {
@@ -200,14 +194,14 @@ export function montarLectura(ctx, role) {
 
 /* ---------- subir un documento sin elegir antes el formulario ---------- */
 // El sistema lee el archivo, reconoce qué es y abre el formulario que corresponde ya completado.
-const SECCION = { facturas: 'adm-fac', cheques_reg: 'fin-chcal', pagos_prov: 'compras-oc', ordenes_compra: 'compras-oc', egresos: 'fin-egresos' };
-const NOMBRE = { facturas: 'Factura', cheques_reg: 'Cheque', pagos_prov: 'Pago a proveedor', ordenes_compra: 'Orden de compra', egresos: 'Egreso' };
+const SECCION = { facturas: 'adm-fac', pagos_prov: 'compras-oc', ordenes_compra: 'compras-oc', egresos: 'fin-egresos' };
+const NOMBRE = { facturas: 'Factura', pagos_prov: 'Pago a proveedor', ordenes_compra: 'Orden de compra', egresos: 'Egreso' };
 const PROPIAS = /\b(dsb|magdalena|alvemem|sala group|grupo sala)\b/;
-/** A qué formulario va cada documento. Devuelve null cuando no se puede decidir solo. */
+/** A qué formulario va cada documento. Devuelve null cuando no se puede decidir solo, y 'gsala' para un cheque (el ERP ya no los lleva). */
 export const destinoDe = (d, ocs = []) => {
   const t = d && d.tipo_documento;
   if (['factura', 'nota_credito', 'nota_debito'].includes(t)) return 'facturas';
-  if (t === 'cheque') return 'cheques_reg';
+  if (t === 'cheque') return 'gsala';
   if (t === 'orden_compra') return 'ordenes_compra';
   if (t === 'recibo') return 'egresos';
   if (t === 'comprobante_pago') {
@@ -259,7 +253,8 @@ function montarSubida(ctx) {
       const { datos, tipo } = await prepararArchivo(file);
       const d = await ctx.llamar('leerImagen')({ datos, tipo, destino: 'auto' });
       const ds = destinoDe(d, (window.dash.data('oc_saldos').data) || []);
-      if (ds) abrirEn(ds, file, d);
+      if (ds === 'gsala') mostrar('', el('span', null, `«${file.name || 'La imagen'}» es un cheque. Los cheques se cargan en GSala Finanzas: el ERP ya no los lleva.`));
+      else if (ds) abrirEn(ds, file, d);
       else {
         const hijos = [el('span', null, `No pude reconocer qué documento es «${file.name || 'la imagen'}». Elegí dónde cargarlo:`)];
         Object.keys(SECCION).forEach((k) => { const b = el('button', 'gs-act', NOMBRE[k]); b.type = 'button'; b.addEventListener('click', () => abrirEn(k, file, d)); hijos.push(b); });

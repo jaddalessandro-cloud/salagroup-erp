@@ -1,9 +1,11 @@
 /**
  * Prueba integral: recorre los 25 puntos del plan de pruebas con operaciones reales sobre los emuladores
- * (ingreso, altas por formulario, edición, anulación, baja, pagos, cheques, planes, caja, bancos, conciliación,
- * flujo de fondos, exportaciones, adjuntos, auditoría, respaldo y restauración). Las cifras son inventadas.
+ * (ingreso, altas por formulario, edición, anulación, baja, pagos, planes, caja, exportaciones, adjuntos,
+ * auditoría, respaldo y restauración). Las cifras son inventadas.
  * El foco está en que un mismo movimiento no se compute dos veces: cada operación se mide por lo que cambia
- * en el flujo de fondos, en la posición y en el consolidado de egresos.
+ * en el consolidado de egresos, en la caja y en lo pendiente de cobro y de pago.
+ * Bancos, cheques, préstamos, conciliación, resultados y proyectos se retiraron del ERP (fase 2): se comprueba
+ * que no queden pantallas ni formularios, que las direcciones viejas abran Inicio y que lo guardado siga guardado.
  *
  * Antes: emuladores con el sitio armado y `node tests/integral-sembrar.mjs`.
  * Uso:   NODE_PATH=$(npm root -g) node tests/integral.cjs      (INFORME=archivo.json guarda el resultado)
@@ -18,7 +20,7 @@ const FS = `http://127.0.0.1:8080/v1/projects/${PROYECTO}/databases/(default)/do
 const CLAVE_INI = process.env.CLAVE_INICIAL || 'Provisoria2026x';
 const ADMIN = 'integral.admin';
 
-const PUNTOS = ['', 'Inicio y cierre de sesión', 'Cambio de contraseña', 'Permisos por perfil', 'Navegación entre módulos', 'Filtros por empresa', 'Carga de registros', 'Edición de registros', 'Eliminación autorizada', 'Validación de campos', 'Prevención de duplicados', 'Cálculos financieros', 'Calendarios de vencimientos', 'Cheques', 'Planes de pago', 'Caja', 'Bancos', 'Conciliaciones', 'Flujo de fondos', 'Reportes', 'Exportaciones', 'Documentación', 'Google Drive', 'Auditoría', 'Respaldos', 'Rendimiento'];
+const PUNTOS = ['', 'Inicio y cierre de sesión', 'Cambio de contraseña', 'Permisos por perfil', 'Navegación entre módulos', 'Filtros por empresa', 'Carga de registros', 'Edición de registros', 'Eliminación autorizada', 'Validación de campos', 'Prevención de duplicados', 'Cálculos financieros', 'Calendarios de vencimientos', 'Pagos y cobros con cheque', 'Planes de pago', 'Caja', 'Retiros de la fase 2', 'Resumen para GSala', 'Sin doble cómputo', 'Reportes', 'Exportaciones', 'Documentación', 'Google Drive', 'Auditoría', 'Respaldos', 'Rendimiento'];
 const res = PUNTOS.map(() => ({ bien: 0, mal: [] }));
 const ver = (punto, ok, texto, detalle) => { if (ok) res[punto].bien += 1; else { res[punto].mal.push(`${texto}${detalle !== undefined ? ` → ${typeof detalle === 'string' ? detalle : JSON.stringify(detalle)}` : ''}`); console.log(`   MAL  [${punto}] ${texto}${detalle !== undefined ? ` → ${typeof detalle === 'string' ? detalle : JSON.stringify(detalle)}` : ''}`); } };
 const cerca = (a, b) => Math.abs(a - b) < 0.011;
@@ -88,19 +90,20 @@ const espera = (ms) => new Promise((ok) => setTimeout(ok, ms));
     const nuevos = (await filas(p, ds)).filter((x) => !antes.has(x.id)).map((x) => x.id);
     return { ...r, ds, id: nuevos[0] || null, ids: nuevos };
   };
-  /** totales del flujo de fondos (vista mensual, 12 meses), de la posición y del consolidado de egresos, para la empresa elegida */
+  /** consolidado de egresos, caja, cobros y pagos pendientes (los de Inicio) y cuotas de planes, para la empresa elegida */
   const foto = async (p, emp = 'grupo') => {
-    await p.evaluate((emp) => window.dash.setParams({ emp, flujo_g: 'mes' }), emp); await p.waitForTimeout(250);
+    await p.evaluate((emp) => window.dash.setParams({ emp }), emp); await p.waitForTimeout(250);
     return p.evaluate(() => {
       const D = (id) => { const d = window.dash.data(id); return Array.isArray(d.data) ? d.data : []; };
       const s = (a, f) => a.reduce((t, r) => t + (Number(f(r)) || 0), 0);
-      const fl = D('flujo'), pos = D('posicion')[0] || {}, eg = D('egresos_todos').filter((r) => window.ERP.enUnidad(r));
+      const en = (r) => window.ERP.enUnidad(r);
+      const eg = D('egresos_todos').filter(en), caja = D('caja_saldos').filter(en), pen = window.ERP.pendientes(), cuotas = D('planes_cuotas');
+      const pagado = s(eg.filter((r) => r.estado === 'Pagado'), (r) => r.importe), consolidado = s(eg, (r) => r.importe);
       return {
-        egr: s(fl, (r) => r.egr_proy + r.egr_real), egr_real: s(fl, (r) => r.egr_real), egr_proy: s(fl, (r) => r.egr_proy),
-        ing: s(fl, (r) => r.ing_proy + r.ing_real), ing_real: s(fl, (r) => r.ing_real), ing_proy: s(fl, (r) => r.ing_proy),
-        saldo0: fl[0] ? fl[0].saldo_inicial : 0, saldoFin: fl.length ? fl[fl.length - 1].saldo_final : 0,
-        efectivo: pos.efectivo || 0, bancos: pos.bancos || 0, cartera: pos.cheques_cartera || 0, emitidos: pos.cheques_emitidos || 0, pagar: pos.pagos_pendientes || 0, cobrar: pos.cobros_pendientes || 0, comp90: pos.compromisos_90 || 0, neta: pos.disponibilidad_neta || 0, deuda: pos.deuda_financiera || 0,
-        consolidado: s(eg, (r) => r.importe), consolidadoN: eg.length, pagado: s(eg.filter((r) => r.estado === 'Pagado'), (r) => r.importe),
+        consolidado, consolidadoN: eg.length, pagado, pendiente: consolidado - pagado,
+        efectivo: s(caja, (r) => r.saldo),
+        cobrar: s(pen.filter((x) => x.lado === 'entra'), (x) => x.imp), pagar: s(pen.filter((x) => x.lado === 'sale'), (x) => x.imp),
+        planPend: s(cuotas.filter((c) => !(Number(c.pagado) > 0)), (c) => c.importe), planPag: s(cuotas, (c) => c.pagado),
       };
     });
   };
@@ -171,7 +174,7 @@ const espera = (ms) => new Promise((ok) => setTimeout(ok, ms));
     botones: [...document.querySelectorAll('.gs-subnav-btn[data-go]')].map((b) => b.dataset.go), alias: window.ERP_ALIAS,
   }));
   const todas = Object.values(mapa.secciones).flat();
-  ver(4, Object.keys(mapa.secciones).length === 11, 'once módulos (con Caja)', Object.keys(mapa.secciones).length);
+  ver(4, Object.keys(mapa.secciones).length === 9, 'nueve módulos (sin Tesorería ni Proyectos)', Object.keys(mapa.secciones));
   let abiertas = 0; const vacias = [];
   for (const s of todas) {
     await abrir(p, s);

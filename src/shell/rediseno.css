@@ -345,6 +345,7 @@ table.sp-table .r-vacia { display: none; }
 .md-tile { position: relative; text-align: left; font: inherit; display: flex; flex-direction: column; gap: 4px; padding: 14px 16px 12px; background: #fff; border: 1px solid var(--r-borde); border-radius: 14px; cursor: pointer; overflow: hidden; transition: box-shadow var(--r-dur), transform var(--r-dur), border-color var(--r-dur); }
 .md-tile::before { content: ""; position: absolute; inset: 0 auto 0 0; width: 4px; background: #12A150; }
 .md-t-aviso::before { background: #E3A008; } .md-t-urgente::before { background: #D92D20; }
+.md-t-info::before { background: var(--r-sky); }
 .md-tile:hover { box-shadow: 0 8px 22px rgba(11, 31, 58, .10); transform: translateY(-2px); border-color: color-mix(in srgb, var(--r-sky) 40%, var(--r-borde)); }
 .md-tile-cab { display: flex; align-items: center; gap: 8px; }
 .md-ico { width: 30px; height: 30px; border-radius: 9px; display: grid; place-items: center; background: var(--r-suave); flex: none; }
@@ -487,3 +488,8 @@ table.sp-table .r-vacia { display: none; }
 .cf-lim-form { display: flex; flex-wrap: wrap; gap: 6px; align-items: center; margin-top: 8px; flex-basis: 100%; }
 .cf-lim-form input { font: inherit; font-size: 14px; padding: 7px 9px; border: 1px solid var(--r-borde, #C9D3E0); border-radius: 8px; width: 170px; }
 @media (max-width: 560px) { .cf-reg { grid-template-columns: minmax(0, 1fr); gap: 1px 0; } .cf-reg dd { margin-bottom: 6px; } .cf-pie .gs-act { flex: 1 1 140px; } .imp-fila { grid-template-columns: minmax(60px, 1fr) 76px auto auto minmax(90px, 1fr); } }
+
+/* Aviso de una línea al abrir la dirección de algo que se retiró del ERP (Tesorería, estado de resultados, Proyectos). */
+.su-retiro { display: flex; flex-wrap: wrap; gap: 4px 10px; align-items: baseline; margin: 0 0 14px; font-weight: 600; }
+.su-retiro[hidden] { display: none; }
+.su-retiro a { font-weight: 700; color: inherit; text-decoration: underline; }

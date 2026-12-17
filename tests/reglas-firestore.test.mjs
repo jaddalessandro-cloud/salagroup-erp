@@ -42,9 +42,12 @@ test('editar admite campos vacíos pero no importes en texto', async () => {
   await assertFails(updateDoc(doc(db, 'data/erp/facturas/F2'), { total: 'mil' }));
 });
 
-test('cheques: importe y fecha de pago obligatorios', async () => {
-  const db = como('gerencia');
-  await assertSucceeds(setDoc(doc(db, 'data/erp/cheques/C1'), { beneficiario: 'X', importe: 500, fecha_pago: '2026-12-20', direccion: 'Emitido' }));
+test('cheques (colección congelada): solo el Administrador los escribe, para restaurar un respaldo, y con lo mínimo de siempre', async () => {
+  const chq = { beneficiario: 'X', importe: 500, fecha_pago: '2026-12-20', direccion: 'Emitido' };
+  await assertFails(setDoc(doc(como('gerencia'), 'data/erp/cheques/C0'), chq));
+  await assertFails(setDoc(doc(como('tesoreria'), 'data/erp/cheques/C0'), chq));
+  const db = como('admin');
+  await assertSucceeds(setDoc(doc(db, 'data/erp/cheques/C1'), chq));
   await assertFails(setDoc(doc(db, 'data/erp/cheques/C2'), { beneficiario: 'X', importe: 500 }));
 });
 
@@ -55,31 +58,39 @@ test('Gerencia anula pero no borra comprobantes; Administrador sí puede borrar'
   await assertSucceeds(deleteDoc(doc(como('admin'), 'data/erp/facturas/F2')));
 });
 
-test('préstamos y líneas de crédito: alta con lo mínimo, importes numéricos, se anulan y solo Administrador borra', async () => {
-  const g = como('gerencia');
+test('préstamos y líneas de crédito (colecciones congeladas): solo el Administrador las escribe, con lo mínimo y los importes numéricos de siempre', async () => {
+  const g = como('admin'), ger = como('gerencia');
   const pmo = { banco: 'Banco Uno', estacion: 'Shell', capital: 1200000, cuotas_n: 12, tna: 60, primer_vencimiento: '2026-02-15', estado: 'Vigente', pagos: [] };
+  // ni Gerencia ni los perfiles por área las escriben: quedaron guardadas, sin pantalla
+  await assertFails(setDoc(doc(ger, 'data/erp/prestamos/P0'), pmo));
+  await assertFails(setDoc(doc(como('finanzas'), 'data/erp/prestamos/P0'), pmo));
+  await assertFails(setDoc(doc(como('tesoreria'), 'data/erp/prestamos/P0'), pmo));
   await assertSucceeds(setDoc(doc(g, 'data/erp/prestamos/P1'), pmo));
   await assertFails(setDoc(doc(g, 'data/erp/prestamos/P2'), { ...pmo, capital: 0 }));
   await assertFails(setDoc(doc(g, 'data/erp/prestamos/P3'), { ...pmo, capital: '1200000' }));
   await assertFails(setDoc(doc(g, 'data/erp/prestamos/P4'), { ...pmo, banco: '' }));
   await assertFails(setDoc(doc(g, 'data/erp/prestamos/P5'), { ...pmo, primer_vencimiento: '15/02/2026' }));
   await assertFails(setDoc(doc(como('consulta'), 'data/erp/prestamos/P6'), pmo));
-  // registrar un pago o el saldo al corte es una edición; el saldo en texto se rechaza
-  await assertSucceeds(updateDoc(doc(g, 'data/erp/prestamos/P1'), { pagos: [{ id: 'a', n: 1, importe: 135390.49, fecha: '2026-02-15', estado: 'Pagado' }], corte_saldo: '' }));
   await assertFails(updateDoc(doc(g, 'data/erp/prestamos/P1'), { corte_saldo: 'setecientos mil' }));
+  await assertFails(updateDoc(doc(ger, 'data/erp/prestamos/P1'), { estado: 'Cancelado' }));
   await assertFails(updateDoc(doc(como('consulta'), 'data/erp/prestamos/P1'), { estado: 'Cancelado' }));
-  await assertSucceeds(updateDoc(doc(g, 'data/erp/prestamos/P1'), { estado: 'Anulado', motivo_anulacion: 'cargado dos veces' }));
-  await assertFails(deleteDoc(doc(g, 'data/erp/prestamos/P1')));
-  await assertSucceeds(deleteDoc(doc(como('admin'), 'data/erp/prestamos/P1')));
+  // los perfiles generales las siguen leyendo (historial y respaldo); los perfiles por área, no
+  await assertSucceeds(getDoc(doc(ger, 'data/erp/prestamos/P1')));
+  await assertSucceeds(getDoc(doc(como('consulta'), 'data/erp/prestamos/P1')));
+  await assertFails(getDoc(doc(como('finanzas'), 'data/erp/prestamos/P1')));
+  await assertFails(getDoc(doc(como('tesoreria'), 'data/erp/prestamos/P1')));
+  await assertFails(deleteDoc(doc(ger, 'data/erp/prestamos/P1')));
+  await assertSucceeds(deleteDoc(doc(g, 'data/erp/prestamos/P1')));
 
   const lin = { banco: 'Banco Uno', estacion: 'Shell', tipo: 'VN', autorizado: 1000000, utilizado: 250000 };
+  await assertFails(setDoc(doc(ger, 'data/erp/lineas_credito/L0'), lin));
   await assertSucceeds(setDoc(doc(g, 'data/erp/lineas_credito/L1'), lin));
   await assertFails(setDoc(doc(g, 'data/erp/lineas_credito/L2'), { ...lin, tipo: '' }));
   await assertFails(setDoc(doc(g, 'data/erp/lineas_credito/L3'), { ...lin, autorizado: 'un millón' }));
   await assertFails(updateDoc(doc(g, 'data/erp/lineas_credito/L1'), { utilizado: '250000' }));
   await assertSucceeds(updateDoc(doc(g, 'data/erp/lineas_credito/L1'), { utilizado: 300000 }));
-  await assertFails(deleteDoc(doc(g, 'data/erp/lineas_credito/L1')));
-  await assertSucceeds(deleteDoc(doc(como('admin'), 'data/erp/lineas_credito/L1')));
+  await assertFails(deleteDoc(doc(ger, 'data/erp/lineas_credito/L1')));
+  await assertSucceeds(deleteDoc(doc(g, 'data/erp/lineas_credito/L1')));
 });
 
 test('datos del traspaso y de respaldo: los escribe solo el servidor', async () => {
@@ -234,7 +245,7 @@ test('configuración y claves privadas', async () => {
 });
 
 /* ---------- los diez perfiles: cada uno contra cada colección, según functions/lib/permisos.js ---------- */
-const { PERFILES, GENERALES, COLECCION_AREA, PLANILLA_AREAS, puedeLeer, puedeEditar, puedeLeerPlanilla } = await import('../functions/lib/permisos.js');
+const { PERFILES, GENERALES, COLECCION_AREA, CONGELADAS, PLANILLA_AREAS, puedeLeer, puedeEditar, puedeLeerPlanilla } = await import('../functions/lib/permisos.js');
 const sinReglas = (f) => env.withSecurityRulesDisabled((c) => f(c.firestore()));
 // lo mínimo que piden las reglas para dar de alta en cada colección
 const ALTA = {
@@ -250,9 +261,10 @@ const SE_REEMPLAZAN = ['ventas_fisicas', 'plan_cuotas']; // detalle que se vuelv
 const debe = (ok, p) => (ok ? assertSucceeds(p) : assertFails(p));
 
 for (const perfil of PERFILES) {
-  test(`${perfil}: lee y escribe solo las colecciones de sus áreas`, async () => {
+  test(`${perfil}: lee y escribe solo las colecciones de sus áreas; lo congelado lo leen los perfiles generales y lo escribe solo Administrador`, async () => {
     const db = como(perfil, `u-${perfil}`);
-    for (const col of Object.keys(COLECCION_AREA)) {
+    for (const col of [...Object.keys(COLECCION_AREA), ...CONGELADAS]) {
+      if (CONGELADAS.includes(col)) { assert.equal(puedeLeer(perfil, col), GENERALES.includes(perfil), `${perfil} lee ${col}`); assert.equal(puedeEditar(perfil, col), perfil === 'admin', `${perfil} edita ${col}`); }
       await sinReglas((f) => setDoc(doc(f, `data/erp/${col}/base`), ejemplo(col)));
       const lee = puedeLeer(perfil, col), edita = puedeEditar(perfil, col);
       await debe(lee, getDoc(doc(db, `data/erp/${col}/base`)));

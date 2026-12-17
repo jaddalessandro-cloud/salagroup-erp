@@ -1,7 +1,9 @@
 /**
  * Segunda parte de los bloques de la prueba integral (los llama tests/integral.cjs después de integral-bloques.cjs):
  * edición, bajas y anulaciones, validación, duplicados, reportes y exportaciones, adjuntos, Google Drive,
- * permisos por perfil, respaldo y restauración, auditoría y rendimiento con volumen.
+ * permisos por perfil, respaldo y restauración, auditoría y rendimiento con volumen. Bancos, cheques, préstamos,
+ * conciliación, resultados y proyectos se retiraron del ERP en la fase 2: acá solo se comprueba que lo guardado
+ * siga guardado, respaldado y fuera del alcance de los perfiles por área.
  */
 const fs = require('node:fs');
 const CUADRO = require('./cuadro.cjs');
@@ -53,28 +55,23 @@ async function edicion(h) {
   ver(7, d.telefono === '221 555 0202' && d.razon_social === PROV && d.cuit === antes.cuit && d.estado === antes.estado, 'cambia el dato editado y conserva los demás', [d.telefono, d.razon_social]);
   ver(7, d.creado === antes.creado && d.creado_por === antes.creado_por && d.modificado > antes.modificado && d.modificado_por === S.uid, 'conserva quién lo cargó y anota quién y cuándo lo modificó');
   ver(7, (await enBase('data/erp/proveedores')).length === nProv, 'la cantidad de proveedores no cambia', nProv);
-  await paso('editar un proveedor no mueve ningún importe', { egr: 0, ing: 0, consolidado: 0, neta: 0 });
+  await paso('editar un proveedor no mueve ningún importe', { consolidado: 0, pagado: 0, pagar: 0, cobrar: 0, efectivo: 0 });
 
-  // un egreso pendiente: cambiar el importe mueve el flujo por la diferencia, no por el total otra vez
+  // un egreso pendiente: cambiar el importe mueve el consolidado por la diferencia, no por el total otra vez
   r = await editar(p, 'fin-egresos', 'form-egr', S.ids.egr2, { neto: 60000 });
   ver(7, r.ok && !r.id, 'editar el importe de un egreso pendiente', r.mensaje || r.invalido);
   const e2 = await enBase(`data/erp/egresos/${S.ids.egr2}`);
   ver(7, Math.abs(e2.importe - 60000) < 0.01 && e2.concepto === 'Honorarios de prueba' && e2.estacion === 'YPF', 'el egreso queda con el importe nuevo y sus otros datos', [e2.importe, e2.concepto]);
-  await paso('importe editado de 50.000 a 60.000 (se suma la diferencia, no el total)', { egr_proy: 10000, consolidado: 10000, consolidadoN: 0, pagar: 10000 });
+  await paso('importe editado de 50.000 a 60.000 (se suma la diferencia, no el total)', { pendiente: 10000, consolidado: 10000, consolidadoN: 0, pagado: 0 });
   await estado('egresos', S.ids.egr2, 'Pagado');
-  await paso('el egreso pasa a pagado (de proyectado a realizado)', { egr: 0, egr_proy: -60000, egr_real: 60000, pagar: -60000, consolidado: 0 });
-
-  // saldo bancario: editar la cuenta no agrega una segunda
-  r = await editar(p, 'caja-bancos', 'form-bco', S.ids.bco, { saldo_disponible: 1100000 });
-  ver(7, r.ok && !r.id, 'editar el saldo de una cuenta bancaria', r.mensaje || r.invalido);
-  await paso('saldo bancario editado (cuenta la diferencia)', { bancos: 100000, saldoFin: 100000 }, 16);
+  await paso('el egreso pasa a pagado (de pendiente a pagado)', { pendiente: -60000, pagado: 60000, consolidado: 0, consolidadoN: 0 });
 
   // editar sin cambiar nada no altera importes
   r = await editar(p, 'fin-egresos', 'form-egr', S.ids.egr1, {});
   ver(7, r.ok, 'guardar un egreso sin cambios', r.mensaje || r.invalido);
   const e1 = await enBase(`data/erp/egresos/${S.ids.egr1}`);
   ver(7, Math.abs(e1.importe - 121000) < 0.01 && Math.abs(e1.impuestos - 21000) < 0.01, 'abrir y guardar un egreso no altera su total ni sus impuestos', [e1.importe, e1.impuestos]);
-  await paso('guardar sin cambios', { egr: 0, consolidado: 0, egr_real: 0 });
+  await paso('guardar sin cambios', { consolidado: 0, pagado: 0, consolidadoN: 0 });
 
   // cancelar una edición no guarda nada
   await p.evaluate((id) => { const fila = window.dash.data('proveedores').data.find((x) => x.id === id); window.ERP.editar('proveedores', fila); const f = document.getElementById('form-prv'); f.elements.telefono.value = '000'; f.querySelector('.gs-btn-cancel').click(); }, id);
@@ -132,14 +129,12 @@ async function eliminacion(h) {
   const an = await enBase(`data/erp/egresos/${S.ids.egr3}`);
   ver(8, an && an.estado === 'Anulado' && an.motivo_anulacion === 'Motivo de la prueba integral' && an.anulado_por === S.uid && /^\d{4}-/.test(an.anulado_el || ''), 'el egreso anulado queda guardado con motivo, persona y fecha', an && [an.estado, an.motivo_anulacion]);
   ver(8, Math.abs(an.importe - 30000) < 0.01, 'y conserva su importe (no se borra ni se pone en cero)');
-  await paso('egreso anulado: sale del flujo y del consolidado', { egr_real: -30000, consolidado: -30000, consolidadoN: -1 });
+  await paso('egreso anulado: sale del consolidado', { pagado: -30000, consolidado: -30000, consolidadoN: -1 });
   await abrir(p, 'fin-egresos'); await p.waitForTimeout(300);
   ver(8, (await p.locator('[data-subpanel="fin-egresos"] tbody[data-path="data/erp/egresos"] tr:has-text("Mantenimiento de prueba") button[title^="Anular"]').count()) === 0, 'un egreso anulado no ofrece anularlo otra vez');
-  await estado('cheques_reg', S.ids.chq1, 'Anulado', { motivo_anulacion: 'prueba integral' });
-  await paso('cheque emitido anulado: deja de comprometer fondos', { emitidos: -70000, egr_proy: -70000, neta: 70000 }, 13);
   await estado('facturas', S.ids.fac5, 'Anulada', { motivo_anulacion: 'prueba integral' });
-  await paso('factura emitida anulada: deja de contarse como cobro pendiente', { cobrar: -100000, ing_proy: -100000 });
-  ver(8, (await enBase(`data/erp/facturas/${S.ids.fac5}`)).estado === 'Anulada' && (await enBase(`data/erp/cheques/${S.ids.chq1}`)).estado === 'Anulado', 'la factura y el cheque anulados siguen en la base');
+  await paso('factura emitida anulada: deja de contarse como cobro pendiente', { cobrar: -100000, consolidado: 0 });
+  ver(8, (await enBase(`data/erp/facturas/${S.ids.fac5}`)).estado === 'Anulada', 'la factura anulada sigue en la base');
   await espera(1200);
   aud = (await enBase('auditoria')) || [];
   ver(23, aud.some((x) => x.registro === S.ids.egr3 && x.accion === 'Modificación' && (x.campos || []).includes('estado') && (x.campos || []).includes('motivo_anulacion')), 'auditoría del servidor: la anulación queda como modificación del estado con su motivo');
@@ -160,19 +155,6 @@ async function validacion(h) {
   ver(9, !r.ok, 'egreso con importe negativo: no se guarda', r.mensaje || r.invalido);
   r = await cargar(p, 'adm-fac', 'form-fac', { tipo: 'Recibida', comprobante: 'Factura A', numero: '0009-00000001', fecha: hoy, vence: mas(5), categoria: 'Servicios', estacion: 'Shell', neto: 1000 });
   ver(9, !r.ok, 'factura sin proveedor: no se guarda', r.mensaje || r.invalido);
-  const chq = { direccion: 'Emitido', estado: 'Emitido', empresa: 'Shell (DSB)', banco: BANCO, cuenta: 'CC 100/1', tipo: 'E-Cheq', beneficiario: PROV, importe: 1000, fecha_emision: hoy, fecha_pago: mas(5) };
-  r = await cargar(p, 'fin-chcal', 'form-cheque', chq);
-  ver(9, !r.ok && (r.invalido || []).includes('numero'), 'cheque emitido sin número: no se guarda', r.invalido || r.mensaje);
-  r = await cargar(p, 'fin-chcal', 'form-cheque', { ...chq, numero: '5999', fecha_pago: mas(-3) });
-  ver(9, !r.ok && /anterior a la de emisión/.test(r.mensaje || ''), 'cheque con fecha de pago anterior a la emisión: avisa el motivo', r.mensaje || r.invalido);
-  r = await cargar(p, 'fin-chcal', 'form-cheque', { ...chq, numero: '5999', fecha_pago: mas(400) });
-  ver(9, !r.ok && /360 días/.test(r.mensaje || ''), 'cheque a más de 360 días: avisa el motivo', r.mensaje || r.invalido);
-  r = await cargar(p, 'fin-chcal', 'form-cheque', { direccion: 'Recibido', estado: 'Pendiente de cobro', empresa: 'Shell (DSB)', banco: BANCO, tipo: 'Físico', numero: '9999', beneficiario: CLI, cuit: '30-1234567', importe: 1000, fecha_emision: hoy, fecha_pago: mas(5) });
-  ver(9, !r.ok && /CUIT/.test(r.mensaje || ''), 'cheque recibido con CUIT incompleto: avisa el motivo', r.mensaje || r.invalido);
-  r = await cargar(p, 'teso-prest', 'form-pmo', { banco: BANCO, estacion: 'Shell', descripcion: 'Préstamo mal cargado', tipo: 'Amortizable', capital: 100000, moneda: 'ARS', sistema: 'Francés', cuotas_n: 6, tna: 50, frecuencia: 'Mensual', base: '30/360', desembolso: mas(10), primer_vencimiento: mas(-10) });
-  ver(9, !r.ok, 'préstamo con primer vencimiento anterior al desembolso: no se guarda', r.mensaje || r.invalido);
-  r = await cargar(p, 'teso-acu', 'form-lin', { banco: BANCO, autorizado: -5, utilizado: 0, tipo: 'ACC', estacion: 'Shell' });
-  ver(9, !r.ok, 'línea de crédito con importe negativo: no se guarda', r.mensaje || r.invalido);
   const n1 = await cuenta();
   ver(9, JSON.stringify(n0) === JSON.stringify(n1), 'ningún intento rechazado dejó un registro a medias', [n0, n1]);
 
@@ -182,8 +164,8 @@ async function validacion(h) {
   ver(9, (await escribir('data/erp/egresos/EGR-MAL-2', { concepto: 'Directo', importe: 'cien', estado: 'Pendiente', fecha: hoy }, tk)) === 403, 'servidor: rechaza un importe que no es número');
   ver(9, (await escribir('data/erp/egresos/EGR-MAL-3', { concepto: 'Directo', importe: 100, estado: 'Pendiente', fecha: '14/12/2026' }, tk)) === 403, 'servidor: rechaza una fecha mal formada');
   ver(9, (await escribir('data/erp/facturas/FAC-MAL-1', { fecha: hoy, total: 100, tipo: 'Recibida' }, tk)) === 403, 'servidor: rechaza una factura sin proveedor o cliente');
-  ver(9, (await escribir('data/erp/cheques/CHQ-MAL-1', { beneficiario: 'Alguien', importe: 100 }, tk)) === 403, 'servidor: rechaza un cheque sin fecha de pago');
-  ver(9, (await escribir('data/erp/prestamos/PMO-MAL-1', { banco: BANCO, capital: 0 }, tk)) === 403, 'servidor: rechaza un préstamo sin capital');
+  ver(9, (await escribir('data/erp/cheques/CHQ-MAL-1', { beneficiario: 'Alguien', importe: 100 }, tk)) === 403, 'servidor: rechaza un cheque sin fecha de pago (colección guardada, sin pantalla)');
+  ver(9, (await escribir('data/erp/prestamos/PMO-MAL-1', { banco: BANCO, capital: 0 }, tk)) === 403, 'servidor: rechaza un préstamo sin capital (colección guardada, sin pantalla)');
   ver(9, (await escribir(`data/erp/egresos/${S.ids.egr1}?updateMask.fieldPaths=importe`, { importe: 'mucho' }, tk)) === 403, 'servidor: rechaza cambiar un importe por un texto');
   ver(9, (await escribir('data/erp/egresos/EGR-BIEN-1', { concepto: 'Directo', importe: 100, estado: 'Pendiente', fecha: hoy, estacion: 'Shell' }, tk)) === 200, 'servidor: acepta un egreso bien formado');
   ver(9, (await borrar('data/erp/egresos/EGR-BIEN-1', tk)) === 200, 'y Administrador puede borrarlo');
@@ -208,25 +190,22 @@ async function duplicados(h) {
   const prov2 = r.id;
   r = await cargar(p, 'adm-fac', 'form-fac', { tipo: 'Recibida', comprobante: 'Factura A', numero: '0001-00000101', tercero: PROV, fecha: hoy, vence: mas(5), categoria: 'Servicios', estacion: 'Shell', neto: 200000, iva: 42000 });
   const fac2 = r.id;
-  r = await cargar(p, 'fin-egresos', 'form-egr', { fecha: mas(30), concepto: 'Pago con cheque cargado aparte', categoria: 'Servicios', beneficiario: PROV, medio: 'Cheque', estacion: 'Shell', estado: 'Pendiente', neto: 10000 });
-  const egC = r.id;
   r = await cargar(p, 'fin-egresos', 'form-egr', { fecha: hoy, concepto: 'Gasto en efectivo cargado también en caja', categoria: 'Servicios', medio: 'Efectivo', estacion: 'Shell', estado: 'Pagado', neto: 20000 });
   const egE = r.id;
-  ver(10, prov2 && fac2 && egC && egE, 'cargas repetidas a propósito', [prov2, fac2, egC, egE]);
+  ver(10, prov2 && fac2 && egE, 'cargas repetidas a propósito', [prov2, fac2, egE]);
   c = await control();
   ver(10, tiene(c, /Proveedores repetidos \(1\)/), 'avisa el proveedor repetido aunque esté escrito distinto', c);
   ver(10, tiene(c, /CUIT inválido \(1\)/), 'avisa el CUIT con dígito verificador equivocado', c);
   ver(10, tiene(c, /Facturas repetidas \(1\)/), 'avisa la factura cargada dos veces', c);
-  ver(10, tiene(c, /Egresos pagados con cheque que coinciden con un cheque emitido \(1\)/), 'avisa el egreso con cheque que coincide con un cheque cargado aparte', c);
+  ver(10, !tiene(c, /cheque/i), 'el control ya no revisa cheques (se llevan en GSala Finanzas)', c);
   ver(10, tiene(c, /Egresos en efectivo que coinciden con un movimiento de caja \(1\)/), 'avisa el egreso en efectivo que coincide con un movimiento de caja', c);
   // al anular las cargas repetidas, los avisos se van y los importes vuelven
   await estado('facturas', fac2, 'Anulada', { motivo_anulacion: 'cargada dos veces' });
-  await estado('egresos', egC, 'Anulado', { motivo_anulacion: 'cargado dos veces' });
   await estado('egresos', egE, 'Anulado', { motivo_anulacion: 'cargado dos veces' });
   await p.evaluate(async (id) => { const db = await window.claude.use('db'); await db.doc(`data/erp/proveedores/${id}`).delete(); }, prov2); await p.waitForTimeout(500);
   c = await control();
-  ver(10, !tiene(c, /Proveedores repetidos|CUIT inválido|Facturas repetidas|Egresos pagados con cheque|Egresos en efectivo/), 'corregidas las cargas, los avisos desaparecen', c);
-  await paso('cargas repetidas y luego anuladas: los totales vuelven a donde estaban', { egr: 0, consolidado: 0, pagar: 0, neta: 0 });
+  ver(10, !tiene(c, /Proveedores repetidos|CUIT inválido|Facturas repetidas|Egresos en efectivo/), 'corregidas las cargas, los avisos desaparecen', c);
+  await paso('cargas repetidas y luego anuladas: los totales vuelven a donde estaban', { consolidado: 0, pagado: 0, pagar: 0, cobrar: 0 });
 
   // clientes desde Excel: no repite los que ya están ni los que vienen dos veces en la planilla
   const ExcelJS = require(path.join(__dirname, '..', 'functions', 'node_modules', 'exceljs'));
@@ -262,13 +241,12 @@ async function reportes(h) {
     window.dash.setParams({ emp });
     const D = (id) => { const d = window.dash.data(id); return Array.isArray(d.data) ? d.data : []; };
     const s = (a, f) => a.reduce((t, r) => t + (Number(f(r)) || 0), 0);
-    const eg = D('egresos_todos').filter((r) => window.ERP.enUnidad(r)), cat = D('egresos_resumen'), mes = D('egresos_mes'), prov = D('egresos_prov'), pos = D('posicion')[0] || {}, fl = D('flujo'), ct = D('ctas_resumen');
+    const eg = D('egresos_todos').filter((r) => window.ERP.enUnidad(r)), cat = D('egresos_resumen'), mes = D('egresos_mes'), prov = D('egresos_prov'), ct = D('ctas_resumen');
     return {
       total: s(eg, (r) => r.importe), pagado: s(eg.filter((r) => r.estado === 'Pagado'), (r) => r.importe),
       cat: s(cat, (r) => r.total), catPagado: s(cat, (r) => r.pagado), catPartes: cat.every((r) => Math.abs(r.pagado + r.pendiente - r.total) < 0.01), catPct: s(cat, (r) => r.participacion),
       mes: s(mes, (r) => r.total), prov: s(prov, (r) => r.total), provN: s(prov, (r) => r.n), conBenef: eg.filter((r) => r.beneficiario).length,
-      neta: pos.disponibilidad_neta, netaCalc: pos.efectivo + pos.bancos + pos.cheques_cartera + pos.cobros_pendientes - pos.cheques_emitidos - pos.pagos_pendientes,
-      cadena: fl.every((r, i) => Math.abs(r.saldo_final - (r.saldo_inicial + r.ing_proy + r.ing_real - r.egr_proy - r.egr_real)) < 0.02 && (!i || Math.abs(r.saldo_inicial - fl[i - 1].saldo_final) < 0.02)), meses: fl.length,
+      retirados: ['flujo', 'posicion', 'pl_rangos', 'pl_empresas', 'deuda_resumen', 'cheques_todos', 'roi', 'proyectos_res', 'balance_kpis', 'agenda_fin', 'conciliacion_res'].filter((id) => { try { const d = window.dash.data(id); return d && d.status === 'ok'; } catch { return false; } }),
       cobrar: (ct.find((x) => x.tipo === 'Cobrar') || {}).pendiente, pagar: (ct.find((x) => x.tipo === 'Pagar') || {}).pendiente,
     };
   }, emp);
@@ -277,8 +255,7 @@ async function reportes(h) {
   ver(19, Math.abs(g.catPct - 1) < 0.0001, 'las participaciones por concepto suman 100 %', g.catPct);
   ver(19, cerca(g.mes, g.total), 'egresos por mes: suma lo mismo que el detalle', [g.mes, g.total]);
   ver(19, g.provN === g.conBenef && g.prov <= g.total + 0.01, 'egresos por proveedor: cada egreso figura una sola vez', [g.provN, g.conBenef]);
-  ver(19, cerca(g.neta, g.netaCalc), 'posición: disponibilidad neta = efectivo + bancos + cartera + por cobrar − cheques emitidos − por pagar', [g.neta, g.netaCalc]);
-  ver(19, g.cadena && g.meses >= 12, 'flujo de fondos: cada mes cierra (saldo inicial + ingresos − egresos = saldo final) y abre con el cierre del anterior', g.meses);
+  ver(19, g.retirados.length === 0, 'los cálculos retirados (flujo, posición, resultados, deuda, cheques, ROI, proyectos) ya no existen en el ERP', g.retirados);
   const u = {}; for (const e of ['shell', 'ypf', 'alvemem']) u[e] = await rep(e);
   ver(19, cerca(u.shell.total + u.ypf.total + u.alvemem.total, g.total), 'egresos por concepto: las tres empresas suman el grupo');
   ver(5, cerca(g.cobrar, 80000) && cerca(u.shell.cobrar, 80000) && cerca(u.ypf.cobrar, 0), 'cuentas por cobrar: el resumen respeta la empresa elegida', [g.cobrar, u.shell.cobrar, u.ypf.cobrar]);
@@ -345,7 +322,7 @@ async function documentacion(h) {
   const con = await fetch(ST(ruta), { headers: { Authorization: `Firebase ${await token(p)}` } });
   const bytes = Buffer.from(await con.arrayBuffer());
   ver(21, con.status === 200 && bytes.equals(contenido), 'con sesión se abre y es el mismo archivo', [con.status, bytes.length]);
-  await paso('adjuntar un comprobante no cambia importes', { egr: 0, consolidado: 0, egr_real: 0 });
+  await paso('adjuntar un comprobante no cambia importes', { consolidado: 0, pagado: 0, pagar: 0 });
   // se abre desde la tabla con la sesión de la persona
   await abrir(p, 'fin-egresos'); await p.waitForTimeout(400);
   const enlace = p.locator('[data-subpanel="fin-egresos"] a.gs-adj:has-text("Comprobante de prueba.pdf")').first();
@@ -452,8 +429,9 @@ async function permisos(h) {
   /* Consulta: ve todo, no carga nada */
   let q = await abrirComo('consulta'); let tk = await token(q); let m = await mira(q);
   ver(3, m.perfil === 'Consulta' && m.formularios === 0, 'Consulta: no ve ningún formulario de carga', [m.perfil, m.formularios]);
-  ver(3, m.menu.length === 11 && !m.usuarios, 'Consulta: ve los once módulos y no administra usuarios', m.menu.length);
+  ver(3, m.menu.length === 9 && !m.usuarios, 'Consulta: ve los nueve módulos y no administra usuarios', m.menu.length);
   ver(3, (await pedir('data/erp/egresos', tk)) === 200 && (await pedir('data/erp/legajos', tk)) === 200, 'Consulta: el servidor le deja leer todas las áreas');
+  ver(3, (await pedir('data/erp/prestamos', tk)) === 200 && (await escribir('data/erp/prestamos/PMO-CONS-1', { banco: BANCO, capital: 1000 }, tk)) === 403, 'Consulta: lo retirado y guardado (préstamos) lo puede leer un perfil general, pero no escribir');
   ver(3, (await escribir('data/erp/egresos/EGR-CONS-1', { concepto: 'x', importe: 100, estado: 'Pendiente', fecha: hoy }, tk)) === 403, 'Consulta: el servidor rechaza una carga');
   ver(3, (await escribir(`data/erp/egresos/${S.ids.egr1}?updateMask.fieldPaths=concepto`, { concepto: 'cambiado' }, tk)) === 403, 'Consulta: el servidor rechaza una modificación');
   ver(8, (await borrar(`data/erp/tramites/${S.ids.tramites}`, tk)) === 403, 'Consulta: el servidor rechaza una baja');
@@ -466,15 +444,16 @@ async function permisos(h) {
   ver(21, stSubida.status === 403, 'Consulta: el depósito rechaza que suba un adjunto', stSubida.status);
   await q.context().close();
 
-  /* Tesorería: carga caja, bancos y pagos; no ve recursos humanos ni toca préstamos */
+  /* Tesorería: carga caja y pagos; no ve recursos humanos ni lo retirado (bancos, cheques, préstamos, proyectos) */
   q = await abrirComo('tesoreria'); tk = await token(q); m = await mira(q);
-  ver(3, m.perfil === 'Tesorería' && !m.menu.includes('rrhh') && m.menu.includes('teso') && !m.usuarios, 'Tesorería: su menú no tiene Recursos Humanos ni usuarios', m.menu);
+  ver(3, m.perfil === 'Tesorería' && !m.menu.includes('rrhh') && m.menu.includes('caja') && !m.usuarios, 'Tesorería: su menú no tiene Recursos Humanos ni usuarios', m.menu);
   ver(3, (await pedir('data/erp/caja', tk)) === 200 && (await pedir('data/erp/legajos', tk)) === 403 && (await pedir('data/erp/historial', tk)) === 403, 'Tesorería: el servidor le entrega caja y le niega legajos e historial');
   const c = await cargar(q, 'teso-caja', 'form-caja', { fecha: hoy, estacion: 'YPF', tipo: 'Ingreso', sentido: 'Entrada', importe: 1000, concepto: 'Ingreso cargado por Tesorería' });
   ver(3, c.ok && c.id, 'Tesorería: carga un movimiento de caja por su formulario', c.mensaje || c.invalido);
   const mov = c.id ? await enBase(`data/erp/caja/${c.id}`) : null;
   ver(23, mov && mov.creado_por === (await q.evaluate(() => window.ERP.uid)) && mov.creado_por !== S.uid, 'el movimiento queda a nombre de quien lo cargó');
   ver(3, (await escribir('data/erp/prestamos/PMO-TES-1', { banco: BANCO, capital: 1000 }, tk)) === 403 && (await escribir('data/erp/legajos/LEG-TES-1', { nombre: 'x' }, tk)) === 403, 'Tesorería: el servidor rechaza que cargue un préstamo o un legajo');
+  ver(3, (await Promise.all(['prestamos', 'lineas_credito', 'bancos', 'cuentas_banco', 'extractos', 'extracto_mov', 'conciliacion', 'cheques', 'cheques_estado', 'proyectos'].map((c) => pedir(`data/erp/${c}`, tk)))).every((x) => x === 403), 'Tesorería (perfil por área): el servidor no le entrega ninguna de las diez colecciones retiradas');
   ver(8, (await borrar(`data/erp/egresos/${S.ids.egr1}`, tk)) === 403, 'Tesorería: no puede borrar un comprobante (solo anularlo)');
   ver(8, (await escribir(`data/erp/caja/${c.id}?updateMask.fieldPaths=estado&updateMask.fieldPaths=motivo_anulacion`, { estado: 'Anulado', motivo_anulacion: 'prueba de permisos' }, tk)) === 200, 'Tesorería: sí puede anular un movimiento de su área');
   await abrir(q, 'fin-egresos'); await q.waitForTimeout(400);
@@ -483,8 +462,9 @@ async function permisos(h) {
 
   /* Gerencia: carga y da de baja; no administra usuarios ni borra comprobantes */
   q = await abrirComo('gerencia'); tk = await token(q); m = await mira(q);
-  ver(3, m.perfil === 'Gerencia' && m.formularios > 20 && m.menu.length === 11 && !m.usuarios, 'Gerencia: ve todo y tiene los formularios de carga, sin administración de usuarios', [m.formularios, m.menu.length]);
+  ver(3, m.perfil === 'Gerencia' && m.formularios > 20 && m.menu.length === 9 && !m.usuarios, 'Gerencia: ve todo y tiene los formularios de carga, sin administración de usuarios', [m.formularios, m.menu.length]);
   ver(3, (await escribir('data/erp/tramites/TRA-GER-1', { titulo: 'Trámite de Gerencia', estado: 'Iniciado' }, tk)) === 200, 'Gerencia: el servidor acepta su carga');
+  ver(3, (await pedir('data/erp/proyectos', tk)) === 200 && (await escribir('data/erp/proyectos/PRY-GER-1', { nombre: 'Proyecto nuevo' }, tk)) === 403 && (await escribir('data/erp/cheques/CHQ-GER-1', { beneficiario: 'X', importe: 500, fecha_pago: hoy, direccion: 'Emitido' }, tk)) === 403, 'Gerencia: lee lo retirado y guardado, pero el servidor ya no le acepta cargas ahí (proyectos, cheques)');
   ver(8, (await borrar('data/erp/tramites/TRA-GER-1', tk)) === 403, 'Gerencia: directo contra la base no puede borrar un registro (se descarta el propio y reciente, o se anula)');
   ver(8, (await escribir('data/erp/tramites/TRA-GER-1', { titulo: 'Trámite de Gerencia', estado: 'Anulado', motivo_anulacion: 'corto' }, tk)) === 403
     && (await escribir('data/erp/tramites/TRA-GER-1', { titulo: 'Trámite de Gerencia', estado: 'Anulado', motivo_anulacion: 'Cargado por error en la prueba' }, tk)) === 200, 'Gerencia: el servidor rechaza anular sin un motivo de diez letras y acepta anular con motivo');
@@ -492,6 +472,7 @@ async function permisos(h) {
   ver(8, (await borrar(`data/erp/egresos/${S.ids.egr1}`, tk)) === 403 && (await borrar(`data/erp/facturas/${S.ids.fac1}`, tk)) === 403, 'Gerencia: no puede borrar comprobantes (egresos, facturas): se anulan');
   ver(3, (await pedir('accesos', tk)) === 403 && (await pedir('auditoria', tk)) === 200, 'Gerencia: lee la auditoría y no el registro de accesos');
   ver(3, /permission-denied/.test(await llamar(q, 'crearUsuario', { usuario: 'intruso.dos', nombre: 'Intruso', perfil: 'admin' })) && /permission-denied/.test(await llamar(q, 'cambiarPerfil', { uid: await q.evaluate(() => window.ERP.uid), perfil: 'admin' })), 'Gerencia: no puede crear usuarios ni cambiarse el perfil');
+  ver(17, /permission-denied/.test(await llamar(q, 'claveResumenGsala', { accion: 'generar' })) && /permission-denied/.test(await llamar(q, 'claveResumenGsala', { accion: 'estado' })), 'Gerencia: no puede generar ni consultar la clave del resumen para GSala (solo Administrador)');
   ver(3, (await escribir('data/erp/config/avisos', { x: 1 }, tk)) === 403 && (await escribir('datasets/planes_pago', { rows: 'x' }, tk)) === 403, 'Gerencia: no modifica la configuración ni las planillas');
   ver(23, (await escribir('data/erp/historial/HIS-GER-1', { usuario: S.uid, accion: 'Alta', registro: 'x' }, tk)) === 403, 'nadie puede anotar en el historial a nombre de otra persona');
   await q.context().close();
@@ -605,7 +586,7 @@ async function cimientos(h) {
   const malEst = await escribir('data/erp/egresos/DIR-REP-3', { ...sello, estacion: 'Tolosa 50 % · Otra 50 %', imputacion: { tolosa: { p: 50, m: 500 }, otra: { p: 50, m: 500 } } }, tk);
   ver(9, malPct === 403 && malImp === 403 && malEst === 403, 'la base rechaza un reparto que no suma 100 %, que no suma el importe o que nombra una estación que no existe', [malPct, malImp, malEst]);
 
-  /* factura repartida entre las cuatro: el pago hereda el reparto y el cheque lleva la leyenda */
+  /* factura repartida entre las cuatro: el pago hereda el reparto y el cheque queda anotado en la factura */
   const prep = (formId) => p.evaluate(async (formId) => {
     const f = document.getElementById(formId); const pausa = (ms) => new Promise((ok) => setTimeout(ok, ms));
     if (f.classList.contains('gs-plegado')) { const h3 = f.querySelector(':scope > h3'); if (h3) h3.click(); f.classList.remove('gs-plegado'); }
@@ -630,10 +611,9 @@ async function cimientos(h) {
   await p.waitForSelector('dialog.ci-dlg', { state: 'detached', timeout: 15000 });
   await p.waitForTimeout(600);
   const egrPago = ((await enBase('data/erp/egresos')) || []).find((x) => x.origen_id === S.ids.facRep);
-  const chqPago = ((await enBase('data/erp/cheques')) || []).find((x) => String(x.numero) === '00077701');
+  const facPagada = await enBase(`data/erp/facturas/${S.ids.facRep}`);
   ver(13, egrPago && egrPago.imputacion && Object.keys(egrPago.imputacion).length === 4 && cerca(Object.values(egrPago.imputacion).reduce((t2, x) => t2 + x.m, 0), egrPago.importe), 'el pago de la factura repartida hereda el mismo reparto', egrPago && [egrPago.imputacion, egrPago.importe]);
-  const delCheque = chqPago ? await p.evaluate((txt) => window.ERP_EST.estacionesDe(txt), chqPago.empresa || chqPago.estacion || '') : null;
-  ver(13, chqPago && delCheque && delCheque.ids.length === 4, 'el cheque del pago lleva la leyenda del reparto y alcanza a las mismas estaciones', chqPago && [chqPago.empresa, chqPago.estacion]);
+  ver(13, facPagada.estado === 'Pagada' && facPagada.cheque_numero === '00077701' && facPagada.cheque_fecha === mas(20) && Object.keys(facPagada.imputacion || {}).length === 4 && !((await enBase('data/erp/cheques')) || []).some((x) => String(x.numero) === '00077701'), 'el cheque del pago queda anotado en la factura repartida y no se crea un registro de cheque en el ERP', [facPagada.estado, facPagada.cheque_numero]);
 
   /* anular → queda a la vista en «Anulados y pendientes» con su motivo → Gerencia o Administrador lo reactiva */
   await envejecer(`data/erp/egresos/${S.ids.egrRep}`); await p.waitForTimeout(500);
@@ -707,7 +687,7 @@ async function respaldos(h) {
   const { S, ver, cerca, abrir, enBase, foto, token, FS, dueño } = h; const p = S.p; const { bajar } = util(h);
   console.log('24 · respaldo y restauración');
   await p.evaluate(() => window.dash.setParams({ emp: 'grupo' }));
-  const COLS = ['egresos', 'facturas', 'cheques', 'pagos_prov', 'ordenes_compra', 'cuentas', 'caja', 'cuentas_banco', 'prestamos', 'lineas_credito', 'planes_fin', 'plan_cuotas', 'proveedores', 'clientes', 'vencimientos', 'contratos', 'tramites', 'legajos', 'extractos', 'extracto_mov', 'conciliacion'];
+  const COLS = ['egresos', 'facturas', 'cheques', 'pagos_prov', 'ordenes_compra', 'cuentas', 'caja', 'cuentas_banco', 'prestamos', 'lineas_credito', 'planes_fin', 'plan_cuotas', 'proveedores', 'clientes', 'vencimientos', 'contratos', 'tramites', 'legajos', 'extractos', 'extracto_mov', 'conciliacion', 'bancos', 'cheques_estado', 'proyectos'];
   const conteo = async () => Object.fromEntries(await Promise.all(COLS.map(async (c) => [c, ((await enBase(`data/erp/${c}`)) || []).length])));
   const antes = await conteo(); const fotoAntes = await foto(p);
   const total = Object.values(antes).reduce((a, b) => a + b, 0);
@@ -741,7 +721,7 @@ async function respaldos(h) {
   for (const c of perdidas) for (const d of (await enBase(`data/erp/${c}`)) || []) await fetch(`${FS}/data/erp/${c}/${d.id}`, { method: 'DELETE', ...dueño });
   await p.waitForTimeout(1500);
   const roto = await conteo(); const fotoRota = await foto(p);
-  ver(24, perdidas.every((c) => roto[c] === 0) && !cerca(fotoRota.bancos, fotoAntes.bancos) && !cerca(fotoRota.egr, fotoAntes.egr), 'simulación de pérdida: siete colecciones borradas y los tableros cambian', [fotoRota.bancos, fotoRota.egr]);
+  ver(24, perdidas.every((c) => roto[c] === 0) && !cerca(fotoRota.efectivo, fotoAntes.efectivo) && !cerca(fotoRota.consolidado, fotoAntes.consolidado), 'simulación de pérdida: siete colecciones borradas (tres de ellas, de las retiradas y guardadas) y los tableros cambian', [fotoRota.efectivo, fotoRota.consolidado]);
   // restauración con «Importar datos»
   const importar = async () => {
     await abrir(p, 'adm-config'); await p.waitForTimeout(300);
@@ -756,8 +736,11 @@ async function respaldos(h) {
   await p.waitForTimeout(2500);
   const despues = await conteo(); const fotoDespues = await foto(p);
   ver(24, JSON.stringify(despues) === JSON.stringify(antes), 'después de restaurar, cada colección tiene la misma cantidad de registros', COLS.filter((c) => despues[c] !== antes[c]).map((c) => [c, antes[c], despues[c]]));
+  ver(24, antes.prestamos >= 1 && antes.cheques >= 1 && antes.cuentas_banco >= 1 && despues.prestamos === antes.prestamos && despues.cheques === antes.cheques && despues.cuentas_banco === antes.cuentas_banco, 'lo retirado y guardado (préstamos, cheques, cuentas bancarias) también está en el respaldo y vuelve con la restauración', [antes.prestamos, antes.cheques, antes.cuentas_banco]);
+  const pmoVuelto = await enBase('data/erp/prestamos/PMO-VIEJO-1');
+  ver(24, pmoVuelto && cerca(pmoVuelto.capital, 1200000) && pmoVuelto.banco === 'Banco Viejo Uno', 'un préstamo guardado vuelve con sus datos');
   const distintos = Object.keys(fotoAntes).filter((k) => !cerca(fotoAntes[k], fotoDespues[k]));
-  ver(24, distintos.length === 0, 'y el flujo de fondos, la posición y los egresos dan exactamente lo mismo que antes de la pérdida', distintos.map((k) => [k, fotoAntes[k], fotoDespues[k]]));
+  ver(24, distintos.length === 0, 'y los egresos, la caja y los pendientes dan exactamente lo mismo que antes de la pérdida', distintos.map((k) => [k, fotoAntes[k], fotoDespues[k]]));
   const e2 = await enBase(`data/erp/egresos/${S.ids.egr1}`);
   ver(24, e2 && cerca(e2.importe, 121000) && e2.creado_por === S.uid && e2.estado === 'Pagado', 'los registros vuelven con sus datos, su estado y quién los cargó');
   msg = await importar(); await p.waitForTimeout(2000);
@@ -789,7 +772,7 @@ async function auditoria(h) {
   ver(23, (await borrar(`data/erp/historial/${unHist.id}`, tk)) === 403 && (await escribir(`data/erp/historial/${unHist.id}?updateMask.fieldPaths=detalle`, { detalle: 'x' }, tk)) === 403, 'el historial solo se agrega: no se edita ni se borra');
   const aud = (await enBase('auditoria')) || [];
   const cols = new Set(aud.map((x) => x.coleccion));
-  ver(23, ['egresos', 'facturas', 'cheques', 'prestamos', 'caja', 'cuentas_banco', 'planes_fin', 'plan_cuotas', 'proveedores', 'clientes'].every((c) => cols.has(c)), 'la auditoría cubre las colecciones financieras y los maestros', [...cols].length);
+  ver(23, ['egresos', 'facturas', 'caja', 'planes_fin', 'plan_cuotas', 'proveedores', 'clientes', 'cheques', 'prestamos', 'cuentas_banco', 'proyectos'].every((c) => cols.has(c)), 'la auditoría cubre las colecciones financieras, los maestros y también lo retirado y guardado', ['egresos', 'facturas', 'caja', 'planes_fin', 'plan_cuotas', 'proveedores', 'clientes', 'cheques', 'prestamos', 'cuentas_banco', 'proyectos'].filter((c) => !cols.has(c)));
   ver(23, aud.every((x) => ['Alta', 'Modificación', 'Baja'].includes(x.accion) && x.registro && x.fecha), 'cada asiento dice qué pasó, sobre qué registro y cuándo');
   await abrir(p, 'adm-hist'); await p.waitForTimeout(1200);
   ver(23, (await p.evaluate(() => document.querySelectorAll('#adm-hist tbody tr').length)) > 20, 'Historial muestra los movimientos y la auditoría oficial');
@@ -826,17 +809,17 @@ async function rendimiento(h) {
   await p.waitForTimeout(2000);
   const f1 = await foto(p); const d = delta(f0, f1);
   ver(25, cerca(d.consolidado, sumaEgr) && d.consolidadoN === N.egresos, `con ${docs.length} registros más, el consolidado suma exactamente lo sembrado (ninguno se cuenta dos veces)`, [d.consolidado, sumaEgr, d.consolidadoN]);
-  ver(25, cerca(d.pagar, 0) && cerca(d.cobrar, 0) && cerca(d.emitidos, 0) && cerca(d.neta, 0), 'y lo ya pagado, cobrado o debitado no mueve los pendientes ni la disponibilidad', [d.pagar, d.cobrar, d.emitidos, d.neta]);
-  const medir = async (emp) => p.evaluate((emp) => { const t = performance.now(); window.dash.setParams({ emp }); ['flujo', 'posicion', 'egresos_todos', 'egresos_resumen', 'alertas', 'agenda_fin', 'cheques_todos'].forEach((id) => window.dash.data(id)); return performance.now() - t; }, emp);
+  ver(25, cerca(d.pagar, 0) && cerca(d.cobrar, 0) && cerca(d.pendiente, 0) && cerca(d.efectivo, 0), 'y lo ya pagado o cobrado, y los cheques guardados de antes, no mueven los pendientes ni la caja', [d.pagar, d.cobrar, d.pendiente, d.efectivo]);
+  const medir = async (emp) => p.evaluate((emp) => { const t = performance.now(); window.dash.setParams({ emp }); ['egresos_todos', 'egresos_resumen', 'egresos_mes', 'egresos_prov', 'alertas', 'notificaciones', 'kpis', 'planes_cuotas', 'caja_saldos'].forEach((id) => window.dash.data(id)); return performance.now() - t; }, emp);
   const tiempos = []; for (const e of ['shell', 'ypf', 'grupo']) { tiempos.push(await medir(e)); await p.waitForTimeout(400); }
   const tCalc = Math.max(...tiempos);
-  ver(25, tCalc < 1500, 'cambiar de empresa recalcula flujo, posición, egresos, alertas y calendario en menos de 1,5 s', Math.round(tCalc));
+  ver(25, tCalc < 1500, 'cambiar de empresa recalcula egresos, alertas, avisos, indicadores, planes y caja en menos de 1,5 s', Math.round(tCalc));
   const abrirMedido = async (s) => p.evaluate(async (s) => { const t = performance.now(); window.ERP.abrir(null, s, true); await new Promise((ok) => requestAnimationFrame(() => requestAnimationFrame(ok))); return performance.now() - t; }, s);
-  await abrir(p, 'teso-dash'); await p.waitForTimeout(300);
+  await abrir(p, 'adm-tablero'); await p.waitForTimeout(300);
   const tEgr = await abrirMedido('fin-egresos'); await p.waitForTimeout(300);
-  const tFlu = await abrirMedido('teso-dash'); await p.waitForTimeout(300);
-  const tCal = await abrirMedido('teso-cal'); await p.waitForTimeout(300);
-  ver(25, Math.max(tEgr, tFlu, tCal) < 2000, 'abrir Egresos, Posición y Calendario tarda menos de 2 s cada una', [tEgr, tFlu, tCal].map(Math.round));
+  const tIni = await p.evaluate(async () => { const t = performance.now(); window.ERP.abrir('dash', null, true); await new Promise((ok) => requestAnimationFrame(() => requestAnimationFrame(ok))); return performance.now() - t; }); await p.waitForTimeout(300);
+  const tPla = await abrirMedido('fin-planes'); await p.waitForTimeout(300);
+  ver(25, Math.max(tEgr, tIni, tPla) < 2000, 'abrir Egresos, Inicio y Planes de pago tarda menos de 2 s cada una', [tEgr, tIni, tPla].map(Math.round));
   await abrir(p, 'fin-egresos'); await p.waitForTimeout(400);
   const tabla = await p.evaluate(() => { const tb = [...document.querySelectorAll('[data-subpanel="fin-egresos"] tbody')].sort((a, b) => b.children.length - a.children.length)[0]; return { filas: tb.children.length, mas: !!document.querySelector('[data-subpanel="fin-egresos"] .gs-mas-t') }; });
   ver(25, tabla.filas <= 260 && tabla.mas, 'las tablas largas se muestran de a tramos («Mostrando … de …»), no las 1.500 filas juntas', tabla);
@@ -848,7 +831,7 @@ async function rendimiento(h) {
   const tCarga = Date.now() - t0;
   ver(25, tCarga < 15000, 'recargar la página con todo el volumen deja el sistema listo en menos de 15 s (en el emulador)', tCarga);
   const mem = await p.evaluate(() => (performance.memory ? Math.round(performance.memory.usedJSHeapSize / 1048576) : null));
-  S.medidas = { registros_sembrados: docs.length, recalculo_ms: Math.round(tCalc), abrir_egresos_ms: Math.round(tEgr), abrir_posicion_ms: Math.round(tFlu), abrir_calendario_ms: Math.round(tCal), recarga_ms: tCarga, filas_dibujadas: tabla.filas, memoria_mb: mem };
+  S.medidas = { registros_sembrados: docs.length, recalculo_ms: Math.round(tCalc), abrir_egresos_ms: Math.round(tEgr), abrir_inicio_ms: Math.round(tIni), abrir_planes_ms: Math.round(tPla), recarga_ms: tCarga, filas_dibujadas: tabla.filas, memoria_mb: mem };
   console.log('   medidas:', JSON.stringify(S.medidas));
 }
 

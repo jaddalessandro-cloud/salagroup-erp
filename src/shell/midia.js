@@ -1,7 +1,8 @@
 /**
- * «Tu día»: panel de inicio pensado para la tarea diaria.
- * Responde dos preguntas en una mirada: ¿qué tengo que resolver? y ¿cuánta plata entra y sale en las próximas dos semanas?
- Las cargas se hacen desde «Nueva operación». Solo lee datos que ya están en el sistema; no guarda nada.
+ * Inicio: lo del día en una mirada.
+ * Cuatro tarjetas (ventas del día, turnos pendientes, gastos del mes y vencimientos), los cobros y pagos
+ * pendientes de las próximas dos semanas y los avisos urgentes. No muestra resultados, márgenes ni deuda
+ * con bancos: eso está en GSala Finanzas. Solo lee datos que ya están en el sistema; no guarda nada.
  */
 const el = (tag, cls, txt) => { const e = document.createElement(tag); if (cls) e.className = cls; if (txt != null) e.textContent = txt; return e; };
 const filas = (id) => { const d = window.dash.data(id); return d && d.status === 'ok' && Array.isArray(d.data) ? d.data : []; };
@@ -15,14 +16,14 @@ const anulado = (r) => /anulad/i.test(r.estado || '');
 const PAGADA = ['Pagada', 'Cobrada', 'Pagado', 'Cobrado', 'Saldado'];
 const SVG = (d) => `<svg viewBox="0 0 24 24" aria-hidden="true"><path d="${d}"/></svg>`;
 const ICO = {
-  cheque: 'M3 7h18v10H3zM6 13h6M15 11h3',
-  cobrar: 'M12 3v18M7 7h7a3 3 0 010 6H9a3 3 0 000 6h8',
-  pagar: 'M3 7h18v10H3zM7 12h.01M17 12h.01M12 10a2 2 0 100 4 2 2 0 000-4',
+  ventas: 'M4 19V5M4 19h16M8 15l3-4 3 2 4-6',
+  turnos: 'M12 7v5l3 2M12 3a9 9 0 100 18 9 9 0 000-18',
+  gastos: 'M3 7h18v10H3zM7 12h.01M17 12h.01M12 10a2 2 0 100 4 2 2 0 000-4',
   venc: 'M4 6h16v14H4zM4 10h16M8 3v5M16 3v5',
   ok: 'M5 12l4 4 10-10',
   alerta: 'M12 4l9 16H3zM12 10v4M12 17h.01',
 };
-const MOD_SUB = { Clientes: 'adm-cli', Vencimientos: 'adm-venc', 'Por cobrar': 'fin-ctas', 'Por pagar': 'fin-ctas', Cheques: 'fin-chcal', Deuda: 'teso-prest', Rentabilidad: 'fin-resultados', Planes: 'fin-planes', 'Préstamos': 'teso-prest', Flota: 'flota-unid' };
+const MOD_SUB = { Clientes: 'adm-cli', Vencimientos: 'adm-venc', 'Por cobrar': 'fin-ctas', 'Por pagar': 'fin-ctas', Planes: 'fin-planes', Flota: 'flota-unid' };
 
 const ir = (sub) => { const E = window.ERP; if (E && E.abrir) E.abrir((E.modDe && E.modDe(sub)) || null, sub, true); };
 
@@ -31,16 +32,11 @@ const permisos = () => window.ERP_PERMISOS || null;
 const veArea = (a) => { const P = permisos(); return !P || P.leeArea(a); };
 const veSub = (s) => { const P = permisos(); return !P || P.ve(s); };
 
-/** Movimientos pendientes (lo que entra y lo que sale) de la unidad elegida. */
+/** Cobros y pagos pendientes (facturas y cuentas corrientes) de la unidad elegida. */
 const movimientos = () => {
   const en = (r) => !window.ERP.enUnidad || window.ERP.enUnidad(r);
   const m = [];
-  if (!veArea('pagos')) return m; // cheques, facturas y cuentas corrientes son del área de pagos y cobros
-  filas('cheques_todos').filter(en).forEach((r) => {
-    const f = iso(r.fecha_debito || r.fecha_pago); if (!f) return;
-    if (r.direccion === 'Recibido' && ['Pendiente de cobro', 'Depositado', 'En cartera'].includes(r.estado)) m.push({ lado: 'entra', tipo: 'cheque', f, imp: num(r.importe), quien: r.beneficiario || r.librador || 'Cheque', sub: 'fin-chcal' });
-    if (r.direccion !== 'Recibido' && ['Emitido', 'Entregado'].includes(r.estado)) m.push({ lado: 'sale', tipo: 'cheque', f, imp: num(r.importe), quien: r.beneficiario || 'Cheque', sub: 'fin-chcal' });
-  });
+  if (!veArea('pagos')) return m; // facturas y cuentas corrientes son del área de pagos y cobros
   filas('facturas').filter(en).filter((r) => !anulado(r) && !PAGADA.includes(r.estado)).forEach((r) => {
     const f = iso(r.vence || r.fecha); if (!f) return;
     m.push({ lado: r.tipo === 'Recibida' ? 'sale' : 'entra', tipo: 'factura', f, imp: num(r.total), quien: r.tercero || 'Factura', sub: 'adm-fac' });
@@ -54,6 +50,7 @@ const movimientos = () => {
 };
 
 const estado = (nivel) => {
+  if (nivel === 'info') return ''; // un dato (ventas, gastos) no tiene estado: no lleva etiqueta
   const t = { ok: ['Al día', ICO.ok], aviso: ['Atención', ICO.alerta], urgente: ['Urgente', ICO.alerta] }[nivel];
   const s = el('span', `md-est md-${nivel}`); s.innerHTML = SVG(t[1]); s.append(t[0]); return s;
 };
@@ -80,7 +77,7 @@ const grafico = (movs, hoy) => {
   const paso = (W - IZQ - DER) / cols.length, bw = Math.min(22, paso * 0.42);
   const ns = 'http://www.w3.org/2000/svg';
   const s = (tag, at) => { const e = document.createElementNS(ns, tag); Object.entries(at).forEach(([k, v]) => e.setAttribute(k, v)); return e; };
-  const svg = s('svg', { viewBox: `0 0 ${W} ${H}`, class: 'md-svg', role: 'img', 'aria-label': 'Entradas y salidas de los próximos 14 días' });
+  const svg = s('svg', { viewBox: `0 0 ${W} ${H}`, class: 'md-svg', role: 'img', 'aria-label': 'Cobros y pagos pendientes de los próximos 14 días' });
   const barra = (x, h, arriba, cls) => {
     if (h <= 0) return null; h = Math.max(h, 3); const r = Math.min(4, h, bw / 2);
     const y0 = arriba ? mid - 1 : mid + 1, y1 = arriba ? y0 - h : y0 + h, sg = arriba ? 1 : -1;
@@ -101,8 +98,7 @@ const grafico = (movs, hoy) => {
       if (!c.items.length) { window.ERP.ocultarGlobo && window.ERP.ocultarGlobo(); return; }
       const top = [...c.items].sort((p, q) => q.imp - p.imp).slice(0, 4).map((x) => `${x.lado === 'entra' ? '↑' : '↓'} ${corto(x.imp)} ${x.quien}`);
       if (c.items.length > 4) top.push(`y ${c.items.length - 4} más`);
-      const neto = c.entra - c.sale;
-      window.ERP.mostrarGlobo && window.ERP.mostrarGlobo(hit, c.k === 'atr' ? 'Atrasado (venció y sigue pendiente)' : c.tit, { total: `${neto >= 0 ? '+' : '−'} ${corto(neto)}`, lineas: [`Entra ${corto(c.entra)} · Sale ${corto(c.sale)}`, ...top] });
+      window.ERP.mostrarGlobo && window.ERP.mostrarGlobo(hit, c.k === 'atr' ? 'Atrasado (venció y sigue pendiente)' : c.tit, { total: `↑ ${corto(c.entra)} · ↓ ${corto(c.sale)}`, lineas: top });
     };
     hit.addEventListener('mouseenter', mostrar); hit.addEventListener('focus', mostrar); hit.addEventListener('click', mostrar);
     hit.addEventListener('mouseleave', () => window.ERP.ocultarGlobo && window.ERP.ocultarGlobo()); hit.addEventListener('blur', () => window.ERP.ocultarGlobo && window.ERP.ocultarGlobo());
@@ -115,7 +111,8 @@ const grafico = (movs, hoy) => {
 export function montarMiDia(role) {
   const dash = document.getElementById('dash'); if (!dash || dash.querySelector('.md')) return;
   const ancla = dash.querySelector('.gs-unidad') || dash.querySelector('.gs-head');
-  const box = el('section', 'md'); box.dataset.draw = 'md_dia'; box.setAttribute('aria-label', 'Tu día');
+  const box = el('section', 'md'); box.dataset.draw = 'md_dia'; box.setAttribute('aria-label', 'Inicio');
+  window.ERP.pendientes = movimientos; // cobros y pagos pendientes de la unidad elegida, tal como los suma Inicio (también para las pruebas)
   ancla.after(box);
 
   window.dash.draw('md_dia', (box) => {
@@ -123,20 +120,25 @@ export function montarMiDia(role) {
     const en = (r) => !window.ERP.enUnidad || window.ERP.enUnidad(r);
     const movs = movimientos();
 
-    const chq = movs.filter((x) => x.tipo === 'cheque' && x.lado === 'sale' && x.f <= en7);
-    const chqAtr = chq.filter((x) => x.f < hoy);
-    const cobAtr = movs.filter((x) => x.tipo !== 'cheque' && x.lado === 'entra' && x.f < hoy);
-    const pag = movs.filter((x) => x.tipo !== 'cheque' && x.lado === 'sale' && x.f <= en7);
-    const pagAtr = pag.filter((x) => x.f < hoy);
+    const cobAtr = movs.filter((x) => x.lado === 'entra' && x.f < hoy);
+    const pagAtr = movs.filter((x) => x.lado === 'sale' && x.f < hoy);
+    /* ventas del día y turnos sin cargar: salen de la carga por turno (Caja › Ventas por turno) */
+    const TU = window.ERP.turnos || {};
+    const leeTurnos = !!(TU.lee && TU.lee());
+    const vHoy = leeTurnos ? filas('ventas_fisicas').filter(en).filter((r) => iso(r.fecha) === hoy && !anulado(r)) : [];
+    const turnosHoy = new Set(vHoy.map((r) => `${r.estacion}|${r.turno || ''}`)).size;
+    const pend = leeTurnos ? TU.pendientes().filter(en) : [];
+    const pendViejo = pend[0];
+    /* gastos del mes en curso: los mismos egresos de Finanzas › Egresos, sin lo anulado */
+    const mes = hoy.slice(0, 7);
+    const egr = veSub('fin-egresos') ? filas('egresos_todos').filter(en).filter((r) => iso(r.fecha).slice(0, 7) === mes && !anulado(r)) : [];
+    const egrPend = egr.filter((r) => !PAGADA.includes(r.estado));
     const venc = (veArea('adm') ? filas('vencimientos') : []).filter(en).filter((r) => r.estado !== 'Cumplido' && !anulado(r) && iso(r.fecha) && iso(r.fecha) <= en7);
     const vencAtr = venc.filter((r) => iso(r.fecha) < hoy);
-    const suma = (a) => a.reduce((t, x) => t + x.imp, 0);
-    const prox = (a) => { const f = a.map((x) => x.f).filter((f) => f >= hoy).sort()[0]; return f ? (f === hoy ? 'hoy' : `el ${fecha(f)}`) : ''; };
-    const quienes = (a) => new Set(a.map((x) => x.quien)).size;
 
     const alertas = filas('alertas').filter((a) => (typeof SP_ALERTA_EN === 'function' ? SP_ALERTA_EN(a) : true)).filter((a) => !MOD_SUB[a.modulo] || veSub(MOD_SUB[a.modulo]));
     const urgentes = alertas.filter((a) => a.nivel === 'alta');
-    const n = chqAtr.length + cobAtr.length + pagAtr.length + vencAtr.length;
+    const n = cobAtr.length + pagAtr.length + vencAtr.length + pend.length;
 
     /* encabezado: fecha y una frase que resume el día */
     const hoyD = new Date(`${hoy}T12:00:00`);
@@ -152,12 +154,12 @@ export function montarMiDia(role) {
     /* cuatro tarjetas de acción */
     const tiles = el('div', 'md-tiles');
     const tarjetas = [
-      veSub('fin-chcal') && tarjeta({ ico: ICO.cheque, titulo: 'Cheques a cubrir · 7 días', valor: corto(suma(chq)), nivel: chqAtr.length ? 'urgente' : chq.length ? 'aviso' : 'ok', sub: 'fin-chcal', accion: 'Ver cheques',
-        detalle: chq.length ? `${chq.length} ${chq.length === 1 ? 'cheque' : 'cheques'}${chqAtr.length ? ` · ${chqAtr.length} sin confirmar el débito` : prox(chq) ? ` · el próximo ${prox(chq)}` : ''}` : 'Ningún cheque debita esta semana' }),
-      veArea('pagos') && veSub('adm-cli') && tarjeta({ ico: ICO.cobrar, titulo: 'Cobros atrasados', valor: corto(suma(cobAtr)), nivel: cobAtr.length ? 'urgente' : 'ok', sub: 'adm-cli', seg: cobAtr.length ? 'vencida' : null, accion: 'Ver clientes',
-        detalle: cobAtr.length ? `${quienes(cobAtr)} ${quienes(cobAtr) === 1 ? 'cliente' : 'clientes'} con comprobantes vencidos` : 'Nadie debe nada vencido' }),
-      veSub('adm-fac') && tarjeta({ ico: ICO.pagar, titulo: 'Pagos de la semana', valor: corto(suma(pag)), nivel: pagAtr.length ? 'urgente' : pag.length ? 'aviso' : 'ok', sub: 'adm-fac', accion: 'Ver facturas',
-        detalle: pag.length ? `${pag.length} ${pag.length === 1 ? 'pago' : 'pagos'}${pagAtr.length ? ` · ${pagAtr.length} ${pagAtr.length === 1 ? 'vencido' : 'vencidos'}` : prox(pag) ? ` · el próximo ${prox(pag)}` : ''}` : 'No hay facturas a pagar esta semana' }),
+      leeTurnos && tarjeta({ ico: ICO.ventas, titulo: 'Ventas del día', valor: corto(vHoy.reduce((t, r) => t + num(r.importe), 0)), nivel: 'info', sub: TU.seccion(), accion: 'Ver ventas por turno',
+        detalle: turnosHoy ? `${turnosHoy} ${turnosHoy === 1 ? 'turno cargado' : 'turnos cargados'} hoy` : 'Todavía no se cargó ningún turno de hoy' }),
+      leeTurnos && tarjeta({ ico: ICO.turnos, titulo: 'Turnos pendientes', valor: String(pend.length), nivel: pend.length ? 'urgente' : 'ok', sub: TU.seccion(), accion: pend.length ? 'Cargar turnos' : 'Ver ventas por turno',
+        detalle: pendViejo ? `El más viejo: ${pendViejo.estacion}, turno ${pendViejo.turno} del ${fecha(pendViejo.fecha)}` : 'Todos los turnos cerrados están cargados' }),
+      veSub('fin-egresos') && tarjeta({ ico: ICO.gastos, titulo: 'Gastos del mes', valor: corto(egr.reduce((t, r) => t + num(r.importe), 0)), nivel: 'info', sub: 'fin-egresos', accion: 'Ver egresos',
+        detalle: egr.length ? `${egr.length} ${egr.length === 1 ? 'egreso' : 'egresos'}${egrPend.length ? ` · ${egrPend.length} sin pagar` : ''}` : 'Sin egresos cargados este mes' }),
       veSub('adm-venc') && tarjeta({ ico: ICO.venc, titulo: 'Vencimientos · 7 días', valor: String(venc.length), nivel: vencAtr.length ? 'urgente' : venc.length ? 'aviso' : 'ok', sub: 'adm-venc', accion: 'Ver vencimientos',
         detalle: venc.length ? (vencAtr.length ? `${vencAtr.length} ya ${vencAtr.length === 1 ? 'venció' : 'vencieron'}` : `El próximo: ${venc.sort((a, b) => iso(a.fecha).localeCompare(iso(b.fecha)))[0].titulo || 'vencimiento'}`) : 'Nada vence esta semana' }),
     ];
@@ -165,22 +167,22 @@ export function montarMiDia(role) {
 
     /* flujo de las próximas dos semanas */
     const { svg, cols } = grafico(movs, hoy);
-    const en14 = cols.slice(1).reduce((t, c) => t + c.entra, 0), sa14 = cols.slice(1).reduce((t, c) => t + c.sale, 0), neto = en14 - sa14;
+    const en14 = cols.slice(1).reduce((t, c) => t + c.entra, 0), sa14 = cols.slice(1).reduce((t, c) => t + c.sale, 0);
     const flujo = el('div', 'sp-card md-flujo');
     const fc = el('div', 'md-flujo-cab');
-    const ft = el('div'); ft.append(el('h3', null, 'Plata que entra y sale · próximos 14 días'), el('p', 'sp-note', 'Facturas, cuentas corrientes y cheques pendientes, por fecha de vencimiento. Tocá un día para ver el detalle.'));
+    const ft = el('div'); ft.append(el('h3', null, 'Cobros y pagos pendientes · próximos 14 días'), el('p', 'sp-note', 'Facturas y cuentas corrientes pendientes, por fecha de vencimiento. Tocá un día para ver el detalle.'));
     const res = el('div', 'md-res');
     const cifra = (t, v, cls) => { const d = el('div', `md-cifra ${cls}`); d.append(el('span', null, t), el('b', null, v)); return d; };
-    res.append(cifra('↑ Entra', corto(en14), 'md-c-entra'), cifra('↓ Sale', corto(sa14), 'md-c-sale'), cifra('Diferencia', `${neto >= 0 ? '+' : '−'} ${corto(neto)}`, neto >= 0 ? 'md-c-pos' : 'md-c-neg'));
+    res.append(cifra('↑ A cobrar', corto(en14), 'md-c-entra'), cifra('↓ A pagar', corto(sa14), 'md-c-sale'));
     fc.append(ft, res);
-    const ley = el('p', 'md-ley'); ley.innerHTML = '<span class="md-sw md-sw-entra"></span>Entra <span class="md-sw md-sw-sale"></span>Sale <span class="md-sw md-sw-atr"></span>Atrasado';
+    const ley = el('p', 'md-ley'); ley.innerHTML = '<span class="md-sw md-sw-entra"></span>A cobrar <span class="md-sw md-sw-sale"></span>A pagar <span class="md-sw md-sw-atr"></span>Atrasado';
     const graf = el('div', 'md-graf'); graf.append(svg);
     const det = el('details', 'md-det'); det.append(el('summary', null, 'Ver como tabla'));
     const t = el('table', 'sp-table gs-left'); const th = el('thead'); const trh = el('tr');
-    ['Día', 'Entra', 'Sale', 'Saldo del día'].forEach((x, i) => trh.append(el('th', i ? 'gs-num' : null, x))); th.append(trh);
+    ['Día', 'A cobrar', 'A pagar'].forEach((x, i) => trh.append(el('th', i ? 'gs-num' : null, x))); th.append(trh);
     const tb = el('tbody');
-    cols.filter((c) => c.entra || c.sale).forEach((c) => { const tr = el('tr'); tr.append(el('td', null, c.k === 'atr' ? 'Atrasado' : c.tit), el('td', 'gs-num', c.entra ? plata(c.entra) : '—'), el('td', 'gs-num', c.sale ? plata(c.sale) : '—'), el('td', 'gs-num', plata(c.entra - c.sale))); tb.append(tr); });
-    if (!tb.children.length) { const tr = el('tr'); const td = el('td', 'gs-vacio', 'Sin movimientos pendientes en las próximas dos semanas.'); td.colSpan = 4; tr.append(td); tb.append(tr); }
+    cols.filter((c) => c.entra || c.sale).forEach((c) => { const tr = el('tr'); tr.append(el('td', null, c.k === 'atr' ? 'Atrasado' : c.tit), el('td', 'gs-num', c.entra ? plata(c.entra) : '—'), el('td', 'gs-num', c.sale ? plata(c.sale) : '—')); tb.append(tr); });
+    if (!tb.children.length) { const tr = el('tr'); const td = el('td', 'gs-vacio', 'Sin movimientos pendientes en las próximas dos semanas.'); td.colSpan = 3; tr.append(td); tb.append(tr); }
     t.append(th, tb); det.append(t);
     flujo.append(fc, ley, graf, det);
 

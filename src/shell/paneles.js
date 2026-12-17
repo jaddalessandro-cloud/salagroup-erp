@@ -5,6 +5,7 @@
  */
 import { collection, doc, onSnapshot, query, orderBy, limit, writeBatch, setDoc } from 'firebase/firestore';
 import { COLECCIONES } from './datos.js';
+import { CONGELADAS } from '../../functions/lib/permisos.js';
 import { NOMBRES as PERFILES, AREAS, tabla as tablaPermisos } from '../../functions/lib/permisos.js';
 const $ = (s) => document.querySelector(s);
 const el = (tag, cls, txt) => { const e = document.createElement(tag); if (cls) e.className = cls; if (txt != null) e.textContent = txt; return e; };
@@ -283,6 +284,8 @@ export function montarPaneles(ctx, datos, user, role, acciones) {
     Object.entries(COLECCIONES).forEach(([col, id]) => { if (col === 'historial') return; const t = datos.leer(id); if (col !== 'config' && t && t.status === 'ok') paquete.registros[col] = t.data; });
     // el historial se muestra de a tramos: para la copia se trae entero
     try { paquete.registros.historial = await datos.todo('historial'); } catch (e) { msg('#imp-msg', 'No se pudo leer el historial completo; la copia no se generó.', 'err'); return; }
+    // lo congelado (bancos, préstamos, cheques, extractos y Proyectos) no se muestra en pantalla, pero va en la copia
+    try { for (const col of CONGELADAS) { const filas = await datos.todo(col); if (filas.length) paquete.registros[col] = filas; } } catch (e) { msg('#imp-msg', 'No se pudieron leer las colecciones retiradas; la copia no se generó.', 'err'); return; }
     const cfg = window.dash.data('config'); paquete.registros.config = (cfg.data || []).filter((r) => r.id !== 'perfiles');
     datos.planillas().forEach((id) => { const t = datos.leer(id); if (t && t.status === 'ok') paquete.datasets[id] = { rows: t.data, columns: t.columns }; });
     const dl = await window.claude.use('downloads');
@@ -290,7 +293,7 @@ export function montarPaneles(ctx, datos, user, role, acciones) {
   }));
 
   /* planillas vinculadas de Drive */
-  const PLANILLAS = { planes_pago: 'PLANES DE PAGO', lineas_bancarias: 'Situación', cheques: 'Cheques emitidos' };
+  const PLANILLAS = { planes_pago: 'PLANES DE PAGO' };
   const cfgPlanillas = () => { const c = window.dash.data('config'); return ((c && c.data) || []).find((r) => r.id === 'planillas') || {}; };
   const dibujarPlanillas = () => {
     const f = $('#pla-form'); if (!f) return;
@@ -369,7 +372,7 @@ export async function importar(fs, paquete, avance) {
     planillas += 1;
   });
   Object.entries(paquete.registros || {}).forEach(([col, filas]) => {
-    if (!(col in COLECCIONES) || col === 'historial' || !Array.isArray(filas)) return;
+    if (!(col in COLECCIONES || CONGELADAS.includes(col)) || col === 'historial' || !Array.isArray(filas)) return;
     filas.forEach((r) => { if (!r || !r.id || col === 'config' && r.id === 'perfiles') return; const { id, ...resto } = r; ops.push([`data/erp/${col}/${String(id).replace(/\//g, '_')}`, resto]); registros += 1; });
   });
   for (let i = 0; i < ops.length; i += 400) {

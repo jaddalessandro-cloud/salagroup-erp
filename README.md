@@ -153,7 +153,8 @@ La tapa y el pie indican la compilación del sistema a la que corresponde. Cambi
 | [docs/modificaciones.md](docs/modificaciones.md) | Cambios por etapa, fórmulas modificadas e inventario de funciones |
 | [docs/pruebas.md](docs/pruebas.md) | Plan de pruebas de 25 puntos y resultados |
 | [docs/permisos.md](docs/permisos.md) | Qué lee y qué carga cada perfil |
-| [docs/deuda-bancaria.md](docs/deuda-bancaria.md) | Legajo de préstamos y líneas |
+| [docs/resumen-gsala.md](docs/resumen-gsala.md) | Resumen de solo lectura que el ERP le entrega a GSala Finanzas |
+| [docs/deuda-bancaria.md](docs/deuda-bancaria.md) | Histórico: legajo de préstamos y líneas (retirado en la fase 2; se lleva en GSala Finanzas) |
 | [docs/rendimiento.md](docs/rendimiento.md) | Mediciones de carga y con volumen |
 | [docs/despliegue-y-recuperacion.md](docs/despliegue-y-recuperacion.md) | Publicación, vuelta atrás y recuperación de datos |
 | [docs/manual/](docs/manual/) | Manual de usuario en PDF, con capturas del sistema definitivo |

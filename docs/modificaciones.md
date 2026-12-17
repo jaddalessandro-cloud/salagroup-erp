@@ -19,8 +19,144 @@ El punto de partida está en [auditoria-inicial.md](auditoria-inicial.md); las p
 | 7 · Manual de usuario | Manual en PDF con capturas del sistema definitivo ([manual/](manual/)); corrección del signo del impuesto de 2025 y de tres defectos de pantalla que aparecieron al tomar las capturas (abajo) | El resto del sistema |
 | Ventas por turno (después de la etapa 7) | Carga de cantidad y precio por litro de cada combustible, turno por turno, en Tesorería › Caja (y en Operativo); el importe se calcula solo; aviso obligatorio en todas las pantallas, en el menú y en la campana. Reemplaza el formulario «Cargar cantidades vendidas» de Operativo (detalle abajo) | Saldo de caja, circuito de cobros y pagos, datos ya cargados |
 | Reingeniería · fases 0 y 1 (preparación y cimientos) | Foto de datos y respaldo verificado; comparación con GSala; maestro de las cuatro estaciones y selector múltiple en la barra; reparto de un importe entre estaciones; cuadro único de confirmación para agregar, modificar y quitar; regla de tres niveles para quitar (descartar, anular, dar de baja); perfil Contador y área Haberes (detalle abajo) | Fórmulas, importes ya cargados y usuarios existentes: no se creó ni se modificó ningún usuario |
+| Reingeniería · fase 2 (retiros) | Se retiran del ERP Tesorería (bancos, préstamos, acuerdos, valores, cheques, extractos y conciliación), el estado de resultados en todas sus apariciones, Metodología y supuestos y Proyectos. Inicio nuevo, sin indicadores de resultados ni de deuda. Cada dirección vieja abre Inicio con un aviso. Resumen de solo lectura para que GSala Finanzas arme el estado de resultados ([resumen-gsala.md](resumen-gsala.md)). Planilla de entrega de Proyectos (detalle abajo) | **Ningún dato**: las diez colecciones retiradas quedan guardadas tal cual, con la misma cantidad de registros. Egresos, planes de pago, cuentas corrientes, caja, ventas por turno y el resto de los módulos. Usuarios: no se creó ni se modificó ninguno |
 
 Cada etapa se publicó por separado, con sus pruebas, y se verificó en el sitio publicado en modo lectura.
+
+## Reingeniería · fase 2: retiros
+
+El ERP deja de hacer dos cosas que pasan a GSala Finanzas —llevar los bancos y la deuda, y calcular resultados— y deja
+de llevar Proyectos. Regla nueva: **el ERP no calcula resultados**. Puede mostrar ventas y gastos, cada uno con su total;
+no muestra la diferencia entre ambos, ni márgenes, ni EBITDA.
+
+No se borró ningún dato. La cuenta de registros por colección, la suma de egresos por estación y rubro y las filas de
+cada planilla se tomaron antes y después con los mismos datos de ejemplo: dan igual (la única diferencia es el renglón
+del historial que anota el ingreso de la segunda medición).
+
+### Qué se retiró de la pantalla
+
+| Qué | Dónde estaba | Qué pasa ahora |
+|---|---|---|
+| Tesorería: tablero, bancos, préstamos, acuerdos, valores negociados, cheques, calendario financiero, flujo y posición | Menú Tesorería | Se lleva en GSala Finanzas. El menú ya no existe |
+| Saldos bancarios, Extractos y conciliación | Menú Caja | Se llevan en GSala Finanzas. En Caja quedan Ventas por turno y Movimientos de caja |
+| Traspaso desde GSala | Configuración | Retirado: el ERP ya no copia datos de GSala. Queda la comparación (solo lectura), que hace falta hasta completar la migración |
+| Estado de resultados, balance, comparativo por estación, indicadores | Finanzas › Tablero, Resultados y Balance; Estaciones; Inicio; Operativo; Comercial › Precios; Recursos humanos › Costo laboral | Se ve en GSala Finanzas. Finanzas queda con Egresos, Planes de pago y Cuentas corrientes |
+| Metodología y supuestos | Documentación | Retirada: describía el modelo de resultados |
+| Proyectos: tablero, lista, retorno de la inversión | Menú Proyectos y Reportes | Ya no forma parte del ERP |
+
+El menú queda con **nueve módulos**: Inicio, Finanzas, Caja, Administración, Operativo, Comercial, Recursos humanos,
+Documentación y Configuración.
+
+### Inicio nuevo
+
+Cuatro tarjetas —ventas del día, turnos pendientes, gastos del mes y vencimientos de los próximos siete días— y un
+gráfico de cobros y pagos pendientes de los próximos catorce días, con lo que hay para cobrar y lo que hay para pagar
+cada día, **sin la diferencia entre ambos**. Cada tarjeta se muestra solo a quien lee esos datos. No hay indicadores de
+resultados, de deuda ni de saldos bancarios para ningún perfil.
+
+### Direcciones viejas
+
+Las 33 direcciones retiradas (enlaces guardados, favoritos, accesos del buscador) abren Inicio con un aviso de una línea.
+Ninguna termina en una pantalla en blanco.
+
+| Dirección vieja | Aviso |
+|---|---|
+| Tesorería, bancos, préstamos, acuerdos, valores, cheques, calendario, flujo, posición, saldos bancarios, extractos, conciliación (17) | «Tesorería ahora está en GSala Finanzas.» con el enlace para abrirla |
+| Tablero de finanzas, resultados, balance, comparativo e indicadores por estación, metodología (9) | «El estado de resultados ahora está en GSala Finanzas.» con el enlace |
+| Proyectos, lista, retorno de la inversión, reportes (7) | «Proyectos ya no forma parte del ERP.» |
+
+El buscador no devuelve menús retirados y «Nueva operación» ya no ofrece Cheque.
+
+### Qué se muestra distinto en las pantallas que quedan
+
+| Pantalla | Antes | Ahora |
+|---|---|---|
+| Operativo › Volúmenes y día puntual | Ventas, EBITDA, margen y resultado por estación | Solo ventas: importes y cantidades |
+| Comercial › Precios | Precio, costo, ganancia y margen por litro | «Precios de venta por litro»: solo el precio |
+| Recursos humanos › Costo laboral | Costo laboral y su porcentaje sobre las ventas netas | Costo laboral en pesos, con las mismas cifras de 2026. No se muestra como porcentaje de las ventas ni contra ningún margen. El costo laboral de Shell de 2025 ya no figura: no era un dato cargado sino una estimación (ventas por la proporción del balance) |
+| Finanzas › Egresos | Nota que distinguía los conceptos «que no son gasto del estado de resultados» | Sin esa nota: el ERP no arma el estado de resultados |
+| Avisos y campana | Vencimientos de cuotas de préstamos, cheques por pagar, calificación bancaria usada, rentabilidad | Sin esos avisos. Quedan los de cuentas por cobrar y por pagar, vencimientos, planes de pago, flota, turnos sin cargar y cumpleaños |
+| Indicadores de los tableros por área | Incluían deuda bancaria, saldos de bancos, cheques y cuotas vencidas de planes | Solo los de Administración, Comercial, Operativo, Recursos humanos y Flota |
+| Configuración › Qué puede cada perfil | Áreas «Resultados y balance» y «Proyectos» | Sin esas dos áreas ([permisos.md](permisos.md)) |
+| Configuración › Planillas vinculadas | Planes de pago, Situación (bancos) y Cheques emitidos | Solo Planes de pago. Lo ya importado de las otras dos queda guardado, sin actualizarse |
+| Formulario de egresos | Campo «Proyecto (código, opcional)» | Sin el campo. Un egreso que ya lo tenía lo conserva guardado al modificarlo, aunque no se muestre |
+
+### Cambio de criterio: pagar o cobrar con cheque
+
+Antes, pagar una factura con cheque creaba un registro de cheque y el flujo de fondos contaba el cheque en su fecha de
+pago. El ERP ya no lleva cheques: ahora el pago genera **un solo egreso «Pagado» con medio «Cheque»**, en la fecha del
+pago, y el banco, el número y la fecha del cheque quedan anotados en la factura. Al cobrar con cheque, los datos del cheque también quedan anotados en la factura. El seguimiento del
+cheque (entregado, debitado, rechazado) se hace en GSala Finanzas. Los cheques ya cargados quedan guardados.
+
+### Cálculos
+
+No cambió ninguna fórmula de las que siguen en uso. La foto de resultados antes y después (192 cálculos antes, 124
+después, con los mismos datos de ejemplo) da:
+
+- **22 cálculos retirados**: agenda financiera, indicadores del balance, cheques (resumen, por mes, por banco, por día,
+  por semana, lista), conciliación, deuda (por banco, resumen, situación), flujo, gastos bancarios de extractos,
+  resultados (por empresa, por rango, mensual), posición, proyectos, retorno de la inversión y sus flujos.
+- **5 cálculos nuevos**, que entregan lo que antes salía del estado de resultados pero sin el resultado: ventas de Shell
+  por mes y por rango, ventas por unidad por mes y por rango, y costo laboral por rango. El costo laboral usa el mismo
+  criterio que tenía el cuadro: de cada unidad, solo los meses con ventas cargadas.
+- **4 cálculos que cambian por lo que dejan de mirar**: alertas (de 29 a 21 con los datos de ejemplo), notificaciones
+  (de 41 a 30), indicadores por área (de 38 a 21) y el índice de Drive (las carpetas bancarias figuran como «GSala
+  Finanzas»).
+- **El resto da igual**, cifra por cifra.
+
+### Datos guardados sin pantalla (congelados)
+
+Diez colecciones dejan de tener pantalla y quedan guardadas: las nueve bancarias (`prestamos`, `lineas_credito`,
+`bancos`, `cuentas_banco`, `extractos`, `extracto_mov`, `conciliacion`, `cheques`, `cheques_estado`) y `proyectos`.
+
+- El navegador no las pide para ningún perfil: no entran en totales, avisos ni indicadores.
+- En el servidor las leen solo los perfiles generales y las escribe solo el Administrador. Ningún perfil por área las lee.
+- Entran en el respaldo diario, en la foto de datos y en «Exportar / Importar datos»; la prueba de restauración las
+  recupera.
+- El historial de operaciones sigue mostrando legibles los movimientos viejos de esas colecciones.
+
+**Las nueve colecciones bancarias todavía no se borraron.** Por decisión del dueño se borran del ERP, pero recién al
+final de este orden: comparar cada una contra GSala, cargar en GSala lo que falte (desde GSala), verificar, guardar un
+respaldo probado fuera del sistema y contar con la conformidad escrita del dueño sobre la comparación final. `proyectos`
+queda congelada.
+
+### Planilla de entrega de Proyectos
+
+Configuración › Usuarios y sistema › Respaldos y registro de seguridad › «Planilla de entrega de Proyectos» (solo
+Administrador). Baja un CSV con todos los proyectos cargados y sus campos, los egresos vinculados y la lista de
+adjuntos. Solo lee. Como tiene datos de la empresa, no se guarda en el repositorio.
+
+### Resumen para GSala Finanzas
+
+Servicio de solo lectura para que GSala arme el estado de resultados: totales de ventas, gastos, compras y planes de
+pago por estación, rubro y mes; sin detalle ni nombres. Está **apagado** hasta que un Administrador genera una clave en
+Configuración. El contrato completo está en [resumen-gsala.md](resumen-gsala.md).
+
+Antes de publicar, una revisión de seguridad independiente del servidor y de las reglas no encontró nada grave: ningún
+perfil gana acceso respecto de la versión anterior y ni la clave ni su huella se pueden leer desde la página. De sus
+observaciones se aplicaron dos: el estado de la clave ya no deja ningún dato a la vista en la base (se consulta solo
+con la función del Administrador) y varios pedidos simultáneos comparten una sola lectura de la base. El resto quedó
+anotado como límites conocidos en el mismo documento.
+
+### Permisos
+
+Se quitaron las áreas «Resultados y balance» y «Proyectos» y se acortaron tres nombres. Ningún perfil ganó acceso a
+nada. Las reglas de la base se regeneraron desde la tabla ([permisos.md](permisos.md)). Queda para decidir cómo se
+redefinen los perfiles Finanzas y Tesorería ahora que bancos y deuda están en GSala.
+
+### Código retirado
+
+`src/erp/teso.js`, `src/erp/erp4.js`, `src/erp/prestamos.js`, `src/shell/cheques.js` y su prueba
+(`functions/test/prestamos.test.js`); los lectores de las planillas «Situación» y «Cheques emitidos» dejan de usarse;
+de `migrarGsala` queda solo el modo de comparación. Nuevo: `functions/lib/resumen.js` y su prueba. El documento
+[deuda-bancaria.md](deuda-bancaria.md) queda como referencia histórica.
+
+### Cómo volver atrás
+
+Es un cambio de programa, no de datos: se vuelve a la versión anterior como indica
+[despliegue-y-recuperacion.md](despliegue-y-recuperacion.md) y todas las pantallas retiradas reaparecen con sus datos,
+porque no se borró nada. Los pagos con cheque hechos con la versión nueva quedan como egreso pagado y no tienen
+registro de cheque: si se vuelve atrás, esos cheques no figuran en la lista de cheques.
 
 ## Reingeniería · fases 0 y 1: preparación y cimientos
 
@@ -349,3 +485,4 @@ reemplazaron por el circuito del ERP.
 | 7 | `src/erp/calc.js` (signo del impuesto 2025, hora local), `src/erp/erp.js`, `src/erp/erp2.js`, `src/shell/cliente.js`, `src/shell/rediseno.css`, `src/erp/app.css`, `src/erp/index.html`, `tests/integridad.cjs`, `tools/manual/` (datos de ejemplo, capturas y armado del PDF), `docs/manual/` |
 | Ventas por turno | `src/erp/turnos.js` (reglas: turnos exigidos, importe, precio sugerido, códigos), `src/erp/erp5.js` (formulario, grilla del día, aviso, configuración), `src/erp/erp.js`, `src/erp/erp2.js`, `src/erp/calc.js` (aviso de la campana), `src/erp/index.html`, `src/shell/sistema.css`, `src/shell/oscuro.css`, `functions/lib/permisos.js`, `firestore.rules`, `functions/test/turnos.test.js`, `tests/integral-bloques.cjs`, `tests/perfiles.cjs`, `tests/e2e.cjs` |
 | Reingeniería · fases 0 y 1 | `functions/lib/estaciones.js`, `functions/lib/quitar.js`, `functions/lib/foto.js`, `functions/lib/permisos.js`, `functions/lib/gsala.js`, `functions/index.js`, `firestore.rules`, `storage.rules`, `tools/permisos-reglas.mjs`, `src/shell/cimientos.js` (cuadro, selector, reparto, anulados, foto de datos), `src/shell/paneles.js`, `src/shell/paneles.html`, `src/shell/circuito.js`, `src/shell/cliente.js`, `src/erp/erp.js` a `erp5.js`, `src/erp/index.html`, `src/shell/rediseno.css`, `src/shell/oscuro.css`, `tests/cuadro.cjs`, `tests/integral*.cjs`, `tests/reglas-firestore.test.mjs` |
+| Reingeniería · fase 2 | Se quitan `src/erp/teso.js`, `erp4.js`, `prestamos.js` y `src/shell/cheques.js`. Cambian `src/erp/index.html`, `calc.js`, `app.js`, `erp.js`, `erp2.js`, `erp3.js`, `erp5.js`, `src/shell/midia.js` (Inicio), `circuito.js`, `control.js`, `vinculos.js`, `datos.js`, `paneles.*`, `cimientos.js`, `functions/lib/permisos.js`, `functions/index.js`, `firestore.rules`. Nuevo: `functions/lib/resumen.js` |

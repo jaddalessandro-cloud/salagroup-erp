@@ -194,6 +194,42 @@ restauración bloqueada por las reglas nuevas, el aviso de la foto que se borrab
 Contador. La prueba de perfiles y la de punta a punta se adaptaron a lo nuevo (diez perfiles, regla para quitar, cuadro
 de confirmación).
 
+**Fase 2 de la reingeniería: retiros (17/12/2026).** Antes de publicar el retiro de Tesorería, del estado de resultados
+y de Proyectos se repitió todo en emuladores limpios: `npm test` 81 de 81 (salen las pruebas del cuadro de cuotas de
+préstamos, entran siete del resumen para GSala y las de las colecciones guardadas sin pantalla), reglas 52 de 52, reglas
+al día, perfiles 3.226 comprobaciones sin problemas con los diez perfiles, punta a punta bien y la integral con
+564 comprobaciones bien. La regresión completa se corrió tres veces; la última, con el programa definitivo, después de
+aplicar las dos mejoras que dejó la revisión de seguridad independiente del resumen para GSala.
+
+La prueba integral se reescribió donde nombraba lo retirado y conserva los 25 puntos. Cambian cuatro:
+
+| # | Antes | Ahora | Qué comprueba |
+|---|---|---|---|
+| 13 | Cheques | Pagos y cobros con cheque | Pagar una factura con cheque deja un solo egreso «Pagado» con medio «Cheque», anota banco, número y fecha en la factura y no crea ningún registro de cheque |
+| 16 | Bancos | Retiros de la fase 2 | Las diez colecciones retiradas, cargadas con registros de prueba, no mueven ningún total, aviso ni indicador y el navegador no las pide; las 33 direcciones viejas abren Inicio con su aviso; el menú, el buscador y el Inicio no nombran nada retirado; modificar un egreso que tenía proyecto conserva el dato; la planilla de entrega de Proyectos trae proyectos, egresos vinculados y adjuntos; la cantidad de registros queda igual; el traspaso desde GSala responde que está retirado |
+| 17 | Conciliaciones | Resumen para GSala | Apagado responde 503; sin clave o con clave equivocada, 401; otro método que no sea GET, 405; mes mal escrito, 400; con la clave, los totales por estación, rubro y mes coinciden con las sumas de la base; no viaja ningún nombre ni detalle; cambiar la clave invalida la anterior; revocarla lo apaga y borra la huella; cada movimiento queda en el registro de accesos |
+| 18 | Flujo de fondos | Sin doble cómputo | Cada operación del circuito medida por lo que cambia en los egresos consolidados, lo pagado, lo pendiente, el saldo de caja y lo que hay para cobrar y para pagar |
+
+El resto de los puntos se adaptó sin cambiar lo que prueban: nueve módulos en vez de once, formularios retirados que ya
+no existen, permisos sobre las colecciones guardadas (las leen solo los perfiles generales, las escribe solo el
+Administrador), y respaldo y restauración que incluyen bancos, préstamos, cheques y proyectos.
+
+**Foto antes y después, con los mismos datos de ejemplo.** Se tomó la foto de resultados con el programa anterior y con
+el nuevo sobre la misma base (los datos de ejemplo del manual): 192 cálculos y 48 secciones antes, 124 y 33 después, sin
+errores en la página. Cada diferencia está explicada en [modificaciones.md](modificaciones.md) («Reingeniería · fase 2:
+retiros»): 22 cálculos retirados, 5 nuevos, 4 que cambian por lo que dejan de mirar y el resto igual cifra por cifra;
+15 secciones retiradas y 9 que cambian de texto. La cuenta de registros por colección (31 colecciones), la suma de
+egresos por estación y rubro y las filas de cada planilla dan igual; la única diferencia es el renglón del historial que
+anota el ingreso de la segunda medición.
+
+Las pruebas encontraron dos defectos antes de publicar, los dos corregidos:
+
+- El costo laboral de 2026 sumaba meses sin ventas cargadas, que el cuadro anterior no incluía: las cifras de tres
+  unidades cambiaban. Ahora usa el mismo criterio de antes y da las mismas cifras.
+- La lista de proveedores que completa el formulario de órdenes de compra quedó fuera de su sección y se armaba para
+  todos los perfiles, también para los que no leen proveedores (no recibían ningún dato: la lista les quedaba vacía, pero
+  la prueba de perfiles lo marca). Volvió a su sección.
+
 **Restauración con el respaldo real (fase 0).** El último respaldo del sitio publicado se bajó con la función del
 Administrador, se restauró con «Importar datos» en un emulador limpio y se compararon los cálculos del sistema restaurado
 (con el programa nuevo) contra los del sitio publicado (con el programa anterior): los 188 cálculos que no dependen de
