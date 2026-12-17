@@ -12,6 +12,7 @@
     "permisos": "node tools/permisos-reglas.mjs",
     "perfiles:sembrar": "FIREBASE_AUTH_EMULATOR_HOST=127.0.0.1:9099 FIRESTORE_EMULATOR_HOST=127.0.0.1:8080 GCLOUD_PROJECT=demo-salagroup node tests/perfiles-sembrar.mjs",
     "perfiles": "node tests/perfiles.cjs",
+    "seguridad": "node tests/seguridad.mjs",
     "integral": "FIREBASE_AUTH_EMULATOR_HOST=127.0.0.1:9099 FIRESTORE_EMULATOR_HOST=127.0.0.1:8080 GCLOUD_PROJECT=demo-salagroup node tests/integral-sembrar.mjs && node tests/integral.cjs",
     "integridad": "node tests/integridad.cjs",
     "medir": "node tests/rendimiento.cjs",

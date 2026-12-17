@@ -1,0 +1,72 @@
+<h1>Administración</h1>
+<p class="baj">La agenda administrativa: vencimientos, contratos y seguros, documentación societaria y trámites.</p>
+
+<aside class="perfil">
+<p><strong>Quién ve y quién carga en Administración</strong></p>
+<ul>
+  <li><strong>Vencimientos, contratos, seguros, societario y trámites:</strong> cargan Administrador, Gerencia y Administración. Consulta, Finanzas, Tesorería, Recursos Humanos y Operaciones solo los ven.</li>
+</ul>
+</aside>
+
+<h2>Tablero de Administración</h2>
+<fig src="06-tablero" class="w85">Tablero de Administración.</fig>
+<p>Tres indicadores resumen lo pendiente: <strong>Comprobantes por cobrar</strong> (los emitidos a clientes que tienen saldo, con cuántos están vencidos y cuántos por vencer), <strong>Proveedores registrados</strong> y <strong>Contratos por vencer o vencidos</strong>. Cada uno abre su sección.</p>
+
+<aside><p><strong>Qué ya no está en Administración.</strong> Los comprobantes emitidos pasaron al menú <strong>Facturación</strong> y las órdenes de compra y los pagos, al menú <strong>Compras y Pagos</strong> (capítulo <a href="#c6">6</a>). Los proveedores tienen menú propio (capítulo <a href="#c8">8</a>).</p></aside>
+
+<h2>Vencimientos</h2>
+<p><samp>Administración › Vencimientos</samp> es la agenda de todo lo que tiene fecha límite y no es una factura: impuestos, habilitaciones, seguros, trámites, pagos varios.</p>
+<fig src="06-vencimientos" class="w85">Vencimientos y documentación.</fig>
+<h3>Cargar un vencimiento</h3>
+<ol class="pasos">
+  <li>Desplegá <kbd class="b">Cargar un vencimiento</kbd>.</li>
+  <li>Escribí la <var>Descripción</var>: qué vence.</li>
+  <li>Elegí el <var>Tipo</var> (pago, impuesto, préstamo, contrato, seguro, habilitación, trámite u otro) y la <var>Estación</var>.</li>
+  <li>Completá la fecha en <var>Vence</var> y, si corresponde, el <var>Monto</var>.</li>
+  <li>Indicá el <var>Responsable</var> y la <var>Prioridad</var>.</li>
+  <li>Si el documento está en Drive, pegá el enlace en <var>Link al documento en Drive</var>, o adjuntá el archivo.</li>
+  <li>Tocá <kbd>Guardar</kbd>.</li>
+</ol>
+<h3>Revisar vencimientos</h3>
+<table>
+  <thead><tr><th style="width:26%">Etiqueta</th><th>Qué significa</th></tr></thead>
+  <tbody>
+    <tr><td><span class="est ro">VENCIDO</span></td><td>La fecha ya pasó y no está marcado como cumplido.</td></tr>
+    <tr><td><span class="est am">POR VENCER</span></td><td>Vence dentro de los días de aviso (los define el Administrador en <samp>Configuración</samp>).</td></tr>
+    <tr><td><span class="est am">VENCE HOY</span></td><td>La fecha límite es hoy.</td></tr>
+    <tr><td><span class="est az">PROGRAMADO</span></td><td>Todavía falta.</td></tr>
+    <tr><td><span class="est na">PENDIENTE</span></td><td>No tiene fecha cargada, o está marcado como <em>Pendiente de gestión</em>.</td></tr>
+    <tr><td><span class="est ve">CUMPLIDO</span></td><td>Ya se resolvió.</td></tr>
+    <tr><td><span class="est gr">ANULADO</span></td><td>Se dejó sin efecto.</td></tr>
+  </tbody>
+</table>
+<p>Cuando un vencimiento se resuelve, cambiale el estado a <em>Cumplido</em> con el botón <kbd class="b">Estado</kbd>. Los vencidos y los próximos también aparecen en la campana de avisos y en la tarjeta <em>Vencimientos · 7 días</em> del Inicio.</p>
+
+<h2>Contratos y seguros</h2>
+<p><samp>Administración › Contratos y seguros</samp> tiene dos solapas: <strong>Contratos</strong> y <strong>Seguros</strong>.</p>
+<fig src="06-contratos" class="w85">Contratos y seguros.</fig>
+<ul>
+  <li><strong>Contrato:</strong> objeto, partes, contraparte principal, fechas de firma, inicio y finalización, monto, estación, responsable y tipo de renovación (manual, automática o sin renovación). Estados: Vigente, Pendiente de gestión, Renovado, Finalizado, Cancelado.</li>
+  <li><strong>Póliza:</strong> compañía (se elige del registro de proveedores; si no figura, <kbd class="b">Agregar proveedor</kbd> la da de alta sin salir del formulario), número, ramo (integral de comercio, incendio, responsabilidad civil, ambiental, automotor, ART, vida), bien o cobertura, vigencia desde y hasta, prima, estación y responsable. Estados: Vigente, Pendiente de gestión, Renovada, Anulada.</li>
+</ul>
+<p>En los dos casos conviene adjuntar el documento firmado. El sistema avisa cuando se acerca la finalización de un contrato o el fin de vigencia de una póliza.</p>
+
+<h2>Societario y trámites</h2>
+<p><samp>Administración › Societario y trámites</samp> también tiene dos solapas.</p>
+<fig src="06-societario" class="w85">Documentación societaria y trámites.</fig>
+<ul>
+  <li><strong>Documentación societaria:</strong> estatutos, actas, cesiones de cuotas, balances, declaraciones juradas, constancias de ARCA y ARBA, poderes, escrituras y habilitaciones de cada empresa, con su fecha, su vencimiento y el enlace o el archivo.</li>
+  <li><strong>Trámites:</strong> las gestiones en curso ante organismos, con fecha de inicio, próximo paso o vencimiento, responsable y estado (Iniciado, En curso, Pendiente de gestión).</li>
+</ul>
+<p>Debajo de cada solapa se listan los documentos relacionados que están en Google Drive: balances, declaraciones juradas, estatutos y escrituras, y la documentación de Secretaría de Energía, seguridad y ambiente.</p>
+
+<h2>Cambiar el estado de un registro</h2>
+<p>Vencimientos, contratos, pólizas, trámites, órdenes de trabajo y mantenimientos tienen un estado que se cambia a mano, siempre de la misma manera. (Los gastos, los comprobantes y las órdenes de compra no: su estado lo calcula el sistema.)</p>
+<fig src="06-estado" class="w70">Menú de estados de un vencimiento.</fig>
+<ol class="pasos">
+  <li>Tocá el botón <kbd class="b">Estado</kbd> <n>1</n> del renglón, o su etiqueta de color.</li>
+  <li>Elegí el estado nuevo en la lista <n>2</n>. La ventana muestra el estado actual y quién hizo el último cambio.</li>
+  <li>Tocá <kbd>Confirmar</kbd> y aceptá el cuadro de confirmación. Volver atrás un registro que ya estaba cumplido pide el motivo.</li>
+</ol>
+<p><em>Pendiente de gestión</em> sirve para marcar algo que alguien ya está tratando pero todavía no se resolvió. Cada cambio de estado queda en el historial, con fecha, hora y usuario.</p>
+

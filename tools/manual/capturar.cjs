@@ -8,6 +8,7 @@
 const { chromium } = require('playwright');
 const fs = require('fs');
 const path = require('path');
+const VENTANAS = require('./ventanas.cjs');
 
 const SITIO = process.env.SITIO || 'http://127.0.0.1:5000/';
 const CLAVE = 'Ejemplo2026manual';
@@ -45,7 +46,7 @@ const EN_PAGINA = () => {
     },
     marcar(ms) {
       this.limpiar();
-      const host = document.querySelector('dialog[open]') || document.body;
+      const host = document.querySelector('dialog.cf-dlg[open]') || [...document.querySelectorAll('dialog[open]')].pop() || document.body;
       const capa = document.createElement('div'); capa.className = 'mk-capa';
       capa.style.cssText = 'position:fixed;inset:0;pointer-events:none;z-index:2147483647;font-family:Inter,system-ui,sans-serif';
       const faltan = [];
@@ -184,6 +185,16 @@ const EN_PAGINA = () => {
   const A = await sesion('laura');
   const p = A.p;
   await A.unidad('grupo');
+  /* las ventanas de Gastos, Compras y Pagos, Facturación y Cuentas corrientes: se llenan con un ejemplo, se fotografían y se cierran sin guardar */
+  const V = VENTANAS(p); const DLG = V.DLG;
+  const rot = (txt, n, pos) => ({ sel: `${DLG} label`, txt, n, pos: pos || 'ne', g: 3 });
+  const alta = async () => { await p.setViewportSize({ width: VP.width, height: 1500 }); await p.waitForTimeout(200); };
+  const ventana = async (nombres, hacer) => {
+    if (![].concat(nombres).some(quiere)) return;
+    try { await alta(); await hacer(); } catch (e) { fallas.push(`${[].concat(nombres)[0]}: ${e.message.split('\n')[0]}`); }
+    await V.cerrar(); await p.setViewportSize(VP); await p.waitForTimeout(200);
+  };
+  const abrirGrupo = async (sec, tiene) => { await p.evaluate(({ sec, tiene }) => { const ds = [...document.querySelectorAll(`#${sec} details.lb-grupo`)]; const d = (tiene && ds.find((x) => x.querySelector('summary').textContent.includes(tiene))) || ds[0]; if (d) d.open = true; }, { sec, tiene }); await p.waitForTimeout(500); };
 
   /* ---------- 3 · Navegación ---------- */
   await A.inicio();
@@ -208,7 +219,7 @@ const EN_PAGINA = () => {
   }
   if (quiere('03-nueva')) {
     await p.click('.r-nuevo'); await p.waitForTimeout(350);
-    await A.recorte('03-nueva', ['.r-nuevo-w', '.r-nuevo-menu'], { pad: 18, marcas: [{ sel: '.r-nuevo-op', txt: 'Subir un documento', n: 1, pos: 'w' }, { sel: '.r-nuevo-op', txt: 'Factura', n: 2, pos: 'w' }] });
+    await A.recorte('03-nueva', ['.r-nuevo-w', '.r-nuevo-menu'], { pad: 18, marcas: [{ sel: '.r-nuevo-op', txt: 'Subir un documento', n: 1, pos: 'w' }, { sel: '.r-nuevo-op', txt: 'Gasto', n: 2, pos: 'w' }] });
     await p.click('h1'); await p.waitForTimeout(250);
   }
   if (quiere('03-avisos')) {
@@ -223,21 +234,34 @@ const EN_PAGINA = () => {
   }
   await A.ir('fin-egresos');
   await A.recorte('03-fechas', '#filtros', { pad: 14, marcas: [{ sel: '#filtros input', i: 0, n: 1, pos: 'n' }, { sel: '#filtros input', i: 1, n: 2, pos: 'n' }, { sel: '#filtros button', txt: 'TODO', n: 3, pos: 'n' }, { sel: '#filtros button', txt: '2026', n: 4, pos: 'n' }, { sel: '#filtros button', txt: 'Mar', n: 5, pos: 'n' }] });
-  await A.ir('adm-fac');
-  await A.recorte('03-tabla', '#adm-fac .sp-tw', { maxAlto: 430, marcas: [{ sel: '#adm-fac .gs-tools input', n: 1, pos: 'n' }, { sel: '#adm-fac .gs-tools select', n: 2, pos: 'n' }, { sel: '#adm-fac .gs-tools button', txt: 'Excel', n: 3, pos: 'n' }, { sel: '#adm-fac .gs-tools button', txt: 'PDF', n: 4, pos: 'n' }, { sel: '#adm-fac tbody tr:nth-child(2) td:first-child', n: 5, pos: 'w' }] });
+  await A.ir('adm-venc');
+  await A.recorte('03-tabla', '#adm-venc .sp-tw', { maxAlto: 430, marcas: [{ sel: '#adm-venc .gs-tools input', n: 1, pos: 'n' }, { sel: '#adm-venc .gs-tools select', n: 2, pos: 'n' }, { sel: '#adm-venc .gs-tools button', txt: 'Excel', n: 3, pos: 'n' }, { sel: '#adm-venc .gs-tools button', txt: 'PDF', n: 4, pos: 'n' }, { sel: '#adm-venc tbody tr:nth-child(2) td:first-child', n: 5, pos: 'w' }] });
   if (quiere('03-acciones')) {
-    await p.evaluate(() => { const w = document.querySelector('#adm-fac .sp-tw'); if (w) w.scrollLeft = 99999; });
-    const fp = '#adm-fac tbody tr:has(.ci-pagar)';
-    await A.recorte('03-acciones', '#adm-fac .sp-tw table', { maxAlto: 330, pad: 8, limite: '#adm-fac .sp-tw', marcas: [{ sel: `${fp} .gs-st`, n: 1, pos: 'n' }, { sel: `${fp} .ci-pagar`, n: 2, pos: 'n' }, { sel: `${fp} .gs-act-estado`, n: 3, pos: 'n' }, { sel: `${fp} .gs-acciones [title="Editar"], ${fp} .gs-acciones [aria-label="Editar"]`, n: 4, pos: 'n', g: 2 }, { sel: `${fp} .gs-acciones [data-quitar]`, n: 5, pos: 'n', g: 2 }] });
-    await p.evaluate(() => { const w = document.querySelector('#adm-fac .sp-tw'); if (w) w.scrollLeft = 0; });
+    await p.evaluate(() => { const w = document.querySelector('#adm-venc .sp-tw'); if (w) w.scrollLeft = 99999; });
+    const fp = '#adm-venc tbody tr:has(.gs-act-estado)';
+    await A.recorte('03-acciones', '#adm-venc .sp-tw table', { maxAlto: 330, pad: 8, limite: '#adm-venc .sp-tw', marcas: [{ sel: `${fp} .gs-st`, n: 1, pos: 'n' }, { sel: `${fp} .gs-act-estado`, n: 2, pos: 'n' }, { sel: `${fp} .gs-acciones [title="Editar"], ${fp} .gs-acciones [aria-label="Editar"]`, n: 3, pos: 'n', g: 2 }, { sel: `${fp} .gs-acciones [data-quitar]`, n: 4, pos: 'n', g: 2 }] });
+    await p.evaluate(() => { const w = document.querySelector('#adm-venc .sp-tw'); if (w) w.scrollLeft = 0; });
   }
   if (quiere('03-ficha')) {
-    await A.clic('#adm-fac tbody[data-ds] tr:nth-child(3) td:first-child', 600);
+    await A.clic('#adm-venc tbody[data-ds] tr:nth-child(3) td:first-child', 600);
     await A.recorte('03-ficha', '#ficha', { maxAlto: 620 });
     await A.clic({ sel: '#ficha button', txt: 'Cerrar ficha' });
   }
-  await A.ir('compras-oc');
-  await A.recorte('03-partes', ['#compras-oc .r-partes', '#parte-compras-oc h2'], { pad: 12, marcas: [{ sel: '#compras-oc .r-partes', n: 1, pos: 'e' }] });
+  if (quiere('03-reparto')) {
+    // reparto entre estaciones de un vencimiento: Tolosa y Olmos en partes iguales (no se guarda)
+    await A.form('form-venc', { titulo: 'Tasa de inspección de GNC', tipo: 'Impuesto', fecha: dia(18), monto: 640000, prioridad: 'Media', responsable: 'Pablo Sosa' });
+    await p.evaluate(() => {
+      const f = document.getElementById('form-venc'); const sel = f.elements.estacion;
+      const o = [...sel.options].find((x) => /varias/i.test(x.textContent)); if (o) { sel.value = o.value; sel.dispatchEvent(new Event('change', { bubbles: true })); }
+      f.querySelectorAll('.imp-caja input[data-imp="est"]').forEach((c) => { const on = ['tolosa', 'olmos'].includes(c.value); if (c.checked !== on) { c.checked = on; c.dispatchEvent(new Event('change', { bubbles: true })); } });
+      const iguales = f.querySelector('.imp-caja .imp-modo[data-modo="iguales"]'); if (iguales) iguales.click();
+    });
+    await p.waitForTimeout(350);
+    await A.recorte('03-reparto', '#form-venc .imp-caja', { pad: 18, arriba: 160 });
+    await A.plegar('form-venc');
+  }
+  await A.ir('adm-con');
+  await A.recorte('03-partes', ['#adm-con .r-partes', '#adm-con h2'], { pad: 12, marcas: [{ sel: '#adm-con .r-partes', n: 1, pos: 'e' }] });
   if (quiere('03-oscuro')) {
     await A.inicio(); await p.click('#btn-tema'); await p.waitForTimeout(700);
     await A.pantalla('03-oscuro');
@@ -255,61 +279,68 @@ const EN_PAGINA = () => {
     await A.inicio(); // al abrir cualquier otra cosa el aviso se va
   }
 
-  /* ---------- 4 · Finanzas ---------- */
-  await A.ir('fin-egresos'); await A.pantalla('04-egresos', { alto: 1000 });
-  await A.recorte('04-egresos-lista', '#fin-egresos .sp-card:has(tbody[data-ds])', { maxAlto: 430 });
-  await A.form('form-egr', { fecha: hoy, concepto: 'Reparación del compresor de aire', categoria: 'Mantenimiento', beneficiario: 'Mantenimiento Industrial Tandil SRL', medio: 'Transferencia', banco: 'Banco Federal', estacion: 'Tolosa', estado: 'Pagado', neto: 1280000, iva: 268800 });
-  await A.recorte('04-form-egreso', '#form-egr', { maxAlto: 640, marcas: [boton('form-egr', 'Completar desde', 1, 'ne'), campo('form-egr', 'Fecha', 2), campo('form-egr', 'Concepto', 3), campo('form-egr', 'Categoría', 4), campo('form-egr', 'Medio de pago', 5), campo('form-egr', 'Estado del pago', 6), campo('form-egr', 'Vincula a', 7), campo('form-egr', 'Subtotal', 8)] });
-  if (quiere('03-cuadro')) {
-    // el cuadro único de confirmación: se abre al guardar y se cancela (no se carga nada)
-    await p.evaluate(() => document.getElementById('form-egr').requestSubmit()); await p.waitForSelector('dialog.cf-dlg[open]', { timeout: 8000 }).catch(() => fallas.push('03-cuadro: no se abrió el cuadro'));
-    await A.recorte('03-cuadro', 'dialog.cf-dlg', { pad: 26, marcas: [{ sel: 'dialog.cf-dlg .cf-accion', n: 1, pos: 'w' }, { sel: 'dialog.cf-dlg .cf-reg', n: 2, pos: 'w' }, { sel: 'dialog.cf-dlg .cf-cons', n: 3, pos: 'w' }, { sel: 'dialog.cf-dlg .cf-pie', n: 4, pos: 'w' }] });
-    await p.click('dialog.cf-dlg .cf-no').catch(() => {}); await p.waitForTimeout(300);
-  }
-  if (quiere('03-reparto')) {
-    // reparto entre estaciones: Tolosa y Olmos en partes iguales
-    await p.evaluate(() => {
-      const f = document.getElementById('form-egr'); const sel = f.elements.estacion;
-      const o = [...sel.options].find((x) => /varias/i.test(x.textContent)); if (o) { sel.value = o.value; sel.dispatchEvent(new Event('change', { bubbles: true })); }
-      f.querySelectorAll('.imp-caja input[data-imp="est"]').forEach((c) => { const on = ['tolosa', 'olmos'].includes(c.value); if (c.checked !== on) { c.checked = on; c.dispatchEvent(new Event('change', { bubbles: true })); } });
-      const iguales = f.querySelector('.imp-caja .imp-modo[data-modo="iguales"]'); if (iguales) iguales.click();
-    });
-    await p.waitForTimeout(350);
-    await A.recorte('03-reparto', '#form-egr .imp-caja', { pad: 18, arriba: 160 });
-  }
-  await A.plegar('form-egr');
+  /* ---------- 4 · Gastos ---------- */
+  await A.ir('gas-res', 1000); await A.pantalla('04-gastos-resumen', { alto: 1000 });
+  await A.ir('fin-egresos'); await A.pantalla('04-gastos', { alto: 1000 });
+  await ventana(['04-form-gasto', '03-cuadro', '11-foto'], async () => {
+    await V.boton('fin-egresos', 'Cargar un gasto');
+    await V.llenar([['Rubro', 'Mantenimiento'], ['Concepto', 'Cambio de luminarias de la playa'], ['¿Tiene comprobante?', 'nuevo']]);
+    await V.tercero('Servicios Eléctricos Norte SA');
+    await V.comprobante({ pv: '0002', nro: '00000431', fecha: hoy, vence: dia(15), neto: 1280000 });
+    await V.estacion('YPF');
+    await V.pagado({ fecha: hoy, medio: 'Transferencia', referencia: 'TRF 00476120' });
+    await A.recorte('11-foto', `${DLG} .gs-ocr`, { pad: 16, marcas: [{ sel: `${DLG} .gs-ocr-btn`, n: 1, pos: 'ne' }] });
+    await alta();
+    await A.recorte('04-form-gasto', DLG, { maxAlto: 1400, marcas: [{ sel: `${DLG} .gs-ocr-btn`, n: 1, pos: 'ne' }, rot('Rubro', 2), rot('¿Tiene comprobante?', 3), { sel: `${DLG} .lb-tercero`, n: 4, pos: 'ne', g: 3 }, { sel: `${DLG} .lb-bloque h4`, txt: 'Comprobante', n: 5, pos: 'w' }, rot('Estación', 6), { sel: `${DLG} label.tu-sin`, tiene: 'Ya está pagado', n: 7, pos: 'e', g: 3 }] });
+    if (quiere('03-cuadro')) {
+      // el cuadro único de confirmación: se abre al guardar y se cancela (no se carga nada)
+      await alta();
+      await p.locator(`${DLG} .ci-pie button[type=submit]`).click();
+      await p.waitForSelector('dialog.cf-dlg[open]', { timeout: 8000 });
+      await A.recorte('03-cuadro', 'dialog.cf-dlg', { pad: 26, marcas: [{ sel: 'dialog.cf-dlg .cf-accion', n: 1, pos: 'w' }, { sel: 'dialog.cf-dlg .cf-reg', n: 2, pos: 'w' }, { sel: 'dialog.cf-dlg .cf-cons', n: 3, pos: 'w' }, { sel: 'dialog.cf-dlg .cf-pie', n: 4, pos: 'w' }] });
+      await p.click('dialog.cf-dlg .cf-no').catch(() => {}); await p.waitForTimeout(300);
+    }
+  });
+  await ventana('04-pagar-gasto', async () => {
+    await V.botonFila('fin-egresos', 'IVA de noviembre', 'Pagar');
+    await V.llenar([['Medio', 'Transferencia'], ['Referencia', 'VEP 00382240']]);
+    await A.recorte('04-pagar-gasto', DLG, { maxAlto: 700 });
+  });
   if (quiere('03-cuadro-anular')) {
     // anular: el cuadro pide el motivo; se cancela (no se anula nada)
-    const b = p.locator('#fin-egresos tbody[data-ds] button[data-quitar="anular"]').first();
+    const b = p.locator('#fin-egresos tbody button.lb-anular').first();
     if (await b.count()) {
       await b.click(); await p.waitForSelector('dialog.cf-dlg[open]', { timeout: 8000 }).catch(() => fallas.push('03-cuadro-anular: no se abrió el cuadro'));
-      await p.fill('dialog.cf-dlg textarea[name="motivo"]', 'Cargado dos veces: es el mismo gasto que el egreso anterior').catch(() => {});
+      await p.fill('dialog.cf-dlg textarea[name="motivo"]', 'Cargado dos veces: es el mismo gasto que el renglón anterior').catch(() => {});
       await A.recorte('03-cuadro-anular', 'dialog.cf-dlg', { pad: 26, marcas: [{ sel: 'dialog.cf-dlg .cf-motivo', n: 1, pos: 'w' }, { sel: 'dialog.cf-dlg .cf-no', n: 2, pos: 's' }] });
       await p.click('dialog.cf-dlg .cf-no').catch(() => {}); await p.waitForTimeout(300);
-    } else fallas.push('03-cuadro-anular: no hay un egreso para anular');
+    } else fallas.push('03-cuadro-anular: no hay un gasto para anular');
   }
 
   await A.ir('fin-planes'); await A.pantalla('04-planes', { alto: 1080 });
   await A.recorte('04-planes-propios', [{ sel: '#fin-planes h2', txt: 'Planes de pago propios' }, '#fin-planes .sp-card:has(.gs-link)'], { maxAlto: 420 });
-  await A.form('form-plan', { nombre: 'Acuerdo por servicio de limpieza', tipo: 'Acuerdo de pago', acreedor: 'Limpieza Integral Plata SA', estacion: 'Grupo', capital: 3600000, interes_total: 180000, cuotas_n: 6, primer_vencimiento: dia(20), frecuencia: 'Mensual' });
-  await A.recorte('04-form-plan', '#form-plan', { maxAlto: 620, marcas: [campo('form-plan', 'Nombre del plan', 1), campo('form-plan', 'Capital', 2), campo('form-plan', 'Intereses totales', 3), campo('form-plan', 'Cantidad de cuotas', 4), campo('form-plan', 'Primer vencimiento', 5), boton('form-plan', 'Guardar', 6, 'ne')] });
-  await A.plegar('form-plan');
+  if (quiere('04-form-plan')) {
+    await A.form('form-plan', { nombre: 'Acuerdo por servicio de limpieza', tipo: 'Acuerdo de pago', acreedor_tipo: 'Proveedor' });
+    const idProv = await p.evaluate(() => { const s = document.getElementById('form-plan').elements.tercero_id; const o = [...s.options].find((x) => x.text === 'Limpieza Integral Plata SA'); return o ? o.value : ''; });
+    if (!idProv) fallas.push('04-form-plan: el proveedor acreedor no está en la lista');
+    await p.evaluate(({ campos }) => { const f = document.getElementById('form-plan'); for (const [k, v] of Object.entries(campos)) { const x = f.elements[k]; x.value = v; x.dispatchEvent(new Event('input', { bubbles: true })); x.dispatchEvent(new Event('change', { bubbles: true })); } },
+      { campos: { tercero_id: idProv, estacion: 'Grupo', capital: 3600000, interes_total: 180000, cuotas_n: 6, primer_vencimiento: dia(20), frecuencia: 'Mensual' } });
+    await p.waitForTimeout(300);
+    await A.recorte('04-form-plan', '#form-plan', { maxAlto: 680, marcas: [campo('form-plan', 'Nombre del plan', 1), campo('form-plan', 'Acreedor', 2), campo('form-plan', 'Capital', 3), campo('form-plan', 'Cantidad de cuotas', 4), campo('form-plan', 'Primer vencimiento', 5), boton('form-plan', 'Crear plan', 6, 'ne')] });
+    await A.plegar('form-plan');
+  }
   if (quiere('04-plan-ficha')) {
     await A.clic({ sel: '#fin-planes .gs-link', txt: 'Financiación de cartelería' }, 800);
     await A.recorte('04-plan-ficha', { sel: '#fin-planes .sp-gap', tiene: 'Reprogramar' }, { maxAlto: 520, ancho: 1560, marcas: [{ sel: '#fin-planes .sp-gap button', txt: 'Registrar pago', n: 1, pos: 'n' }, { sel: '#fin-planes .sp-gap button', txt: 'Reprogramar', n: 2, pos: 'n' }] });
   }
-  await A.ir('fin-ctas'); await A.pantalla('04-ctas');
-  if (quiere('13-cobro')) {
-    await A.ir('adm-fac');
-    if (await A.clic({ sel: '#adm-fac tbody tr', tiene: '0010-00004521', dentro: '.ci-pagar' }, 700)) {
-      await A.recorte('13-cobro', 'dialog.ci-dlg', { pad: 26, marcas: [{ sel: 'dialog.ci-dlg input[type="date"]', n: 1, pos: 'w' }, { sel: 'dialog.ci-dlg select', n: 2, pos: 'e' }, { sel: 'dialog.ci-dlg button[type=submit]', n: 3, pos: 'w' }] });
-      await A.clic('dialog.ci-dlg .cf-x');
-    }
-    await A.ir('fin-ctas');
-  }
-  await A.form('form-cuentas', { tipo: 'Cobrar', tercero: 'Transportes El Cóndor SA', comprobante: 'Remitos 3301 a 3318', estacion: 'Shell', fecha: hoy, vencimiento: dia(15), neto: 2950000 });
-  await A.recorte('04-form-cuenta', '#form-cuentas', { maxAlto: 560, marcas: [campo('form-cuentas', 'Tipo', 1), campo('form-cuentas', 'Cliente o proveedor', 2), campo('form-cuentas', 'Vencimiento', 3), campo('form-cuentas', 'Subtotal', 4)] });
-  await A.plegar('form-cuentas');
+  await A.ir('gas-comp'); await A.pantalla('04-comprobantes', { alto: 900 });
+  await ventana('04-comprobante-b', async () => {
+    await p.locator('#gas-comp button[data-tab="B"]').click(); await p.waitForTimeout(300);
+    await V.boton('gas-comp', 'Cargar comprobante B');
+    await V.llenar([['A quién se le pagó', 'Ramón Ibarra'], ['Rubro', 'Mantenimiento'], ['Concepto', 'Pintura del cerco perimetral'], ['Total', '240000']]); await V.estacion('Olmos');
+    await A.recorte('04-comprobante-b', DLG, { maxAlto: 900 });
+  });
+  await p.locator('#gas-comp button[data-tab="A"]').click().catch(() => {});
 
   /* ---------- 5 · Ventas ---------- */
   {
@@ -442,43 +473,68 @@ const EN_PAGINA = () => {
     await A.ir('teso-caja'); await A.pantalla('05-caja-historica', { alto: 900, marcas: [{ sel: '#caja-hist-nota', n: 1, pos: 'nw' }] });
   }
 
-  /* ---------- 6 · Administración ---------- */
-  await A.ir('adm-tablero'); await A.pantalla('06-tablero', { alto: 560 });
+  /* ---------- 6 · Compras y Pagos, y Facturación ---------- */
+  await A.ir('compras-oc'); await A.pantalla('06-compras', { alto: 900 });
+  await ventana('06-form-oc', async () => {
+    await V.boton('compras-oc', 'Nueva orden de compra');
+    await V.tercero('Lubricantes Pampa SRL'); await V.llenar([['Categoría', 'Lubricantes e insumos']]); await V.casilla('Shell');
+    await V.renglones([['Aceite 15W40 x 4 L', 140, 12800], ['Líquido de frenos x 500 ml', 60, 4200]]);
+    await V.llenar([['Entrega esperada', dia(3)]]);
+    await A.recorte('06-form-oc', DLG, { maxAlto: 1200, marcas: [{ sel: `${DLG} .lb-tercero`, n: 1, pos: 'ne', g: 3 }, rot('Categoría', 2), { sel: `${DLG} .lb-destinos`, n: 3, pos: 'ne' }, { sel: `${DLG} .lb-renglones`, n: 4, pos: 'nw' }, { sel: `${DLG} .ci-pie button`, txt: 'Guardar y emitir', n: 5, pos: 'n', g: 3 }] });
+  });
+  await A.ir('compras-rec'); await A.pantalla('06-recepciones', { alto: 900 });
+  await ventana('06-form-recepcion', async () => {
+    await V.boton('compras-rec', 'Cargar una recepción');
+    // la orden de combustibles emitida que todavía espera la mercadería
+    const orden = await p.evaluate(() => { const o = (window.dash.data('ordenes_compra').data || []).find((x) => x.estado === 'Emitida' && /Distribuidora/.test(x.proveedor || '')); return o ? o.id : ''; });
+    if (!orden) throw new Error('no hay una orden emitida esperando mercadería');
+    await V.llenar([['Orden de compra', orden]]); await p.waitForTimeout(300);
+    await V.llenar([['Hora', '06:50'], ['Estación de descarga', 'Shell'], ['Número de remito', '0003-00021934']]);
+    await V.recibido([15000, 8960], 'Carlos Benítez');
+    await A.recorte('06-form-recepcion', DLG, { maxAlto: 1200, marcas: [rot('Orden de compra', 1), rot('Estación de descarga', 2), rot('Número de remito', 3), { sel: `${DLG} th`, txt: 'Recibido ahora', n: 4, pos: 'n', g: 3 }, rot('Recibió', 5)] });
+  });
+  await ventana('06-comp-compra', async () => {
+    await V.botonFila('compras-rec', '0002-00008231', 'Cargar comprobante');
+    await V.comprobante({ pv: '0002', nro: '00001131', fecha: dia(-1), vence: dia(14), neto: 1194000 });
+    await A.recorte('06-comp-compra', DLG, { maxAlto: 1300, marcas: [{ sel: `${DLG} .lb-destinos`, n: 1, pos: 'ne' }, { sel: `${DLG} .tu-campos`, tiene: 'Punto de venta', n: 2, pos: 'nw' }, { sel: `${DLG} .lb-control`, n: 3, pos: 'nw' }] });
+  });
+  await A.ir('compras-pagos'); await A.pantalla('06-pagos', { alto: 800 });
+  await ventana('06-form-pago', async () => {
+    await V.boton('compras-pagos', 'Registrar un pago'); await V.tercero('Distribuidora del Sur SA');
+    await V.aplicar('00001842'); await V.llenar([['Medio', 'Transferencia'], ['Referencia', 'TRF 00476355']]);
+    await A.recorte('06-form-pago', DLG, { maxAlto: 1000, marcas: [{ sel: `${DLG} .lb-tercero`, n: 1, pos: 'ne', g: 3 }, rot('Medio', 2), { sel: `${DLG} .lb-aplica`, n: 3, pos: 'nw' }, rot('Importe del pago', 4)] });
+  });
+  await A.ir('compras-pend'); await abrirGrupo('compras-pend'); await A.pantalla('06-pendientes-pago', { alto: 900 });
   await A.ir('adm-fac'); await A.pantalla('06-facturacion', { alto: 900 });
-  await A.form('form-fac', { tipo: 'Recibida', comprobante: 'Factura A', numero: '0003-00001866', tercero: 'Distribuidora del Sur SA', fecha: hoy, vence: dia(15), categoria: 'Compras', estacion: 'Shell', neto: 19850000, iva: 4168500 });
-  await A.recorte('06-form-factura', '#form-fac', { maxAlto: 700, marcas: [boton('form-fac', 'Completar desde', 1, 'ne'), campo('form-fac', 'Tipo', 2), campo('form-fac', 'Número', 3), campo('form-fac', 'Proveedor o cliente', 4), campo('form-fac', 'Vencimiento', 5), campo('form-fac', 'Subtotal', 6), campo('form-fac', 'IVA $', 7)] });
-  await A.plegar('form-fac');
-  if (quiere('06-pagar-factura')) {
-    await A.ir('adm-fac');
-    if (await A.clic({ sel: '#adm-fac tbody tr', tiene: '0002-00000418', dentro: '.ci-pagar' }, 700)) {
-      await p.evaluate(() => { const s = document.querySelector('dialog.ci-dlg select'); if (s) { s.value = [...s.options].find((o) => /cheque/i.test(o.textContent)).value; s.dispatchEvent(new Event('change', { bubbles: true })); } }); await p.waitForTimeout(300);
-      await A.recorte('06-pagar-factura', 'dialog.ci-dlg', { pad: 26, marcas: [{ sel: 'dialog.ci-dlg select', n: 1, pos: 'w' }, { sel: 'dialog.ci-dlg label.ci-chq', n: 2, pos: 'w' }, { sel: 'dialog.ci-dlg button[type=submit]', n: 3, pos: 'w' }] });
-      await A.clic('dialog.ci-dlg .cf-x');
-    }
-  }
-  if (quiere('06-estado')) {
-    await p.evaluate(() => { const w = document.querySelector('#adm-fac .sp-tw'); if (w) w.scrollLeft = 99999; const tr = [...document.querySelectorAll('#adm-fac tbody tr')].find((x) => x.textContent.includes('0004-00000977')); if (tr) { const r = tr.getBoundingClientRect(); window.scrollBy(0, r.top - 300); } });
-    await p.waitForTimeout(300);
-    await A.clic({ sel: '#adm-fac tbody tr', tiene: '0004-00000977', dentro: '.gs-act-estado' }, 600);
-    await A.recorte('06-estado', [{ sel: '#adm-fac tbody tr', tiene: '0004-00000977' }, '.gs-pop'], { pad: 12, fijo: true, limite: '#adm-fac .sp-tw', marcas: [{ sel: '#adm-fac tbody tr', tiene: '0004-00000977', dentro: '.gs-act-estado', n: 1, pos: 'n' }, { sel: '.gs-pop', n: 2, pos: 'nw' }] });
-    await A.clic({ sel: '#adm-fac tbody tr', tiene: '0004-00000977', dentro: '.gs-act-estado' }, 300);
-    await p.evaluate(() => { document.querySelectorAll('.gs-pop').forEach((x) => x.remove()); const w = document.querySelector('#adm-fac .sp-tw'); if (w) w.scrollLeft = 0; });
-  }
+  await ventana('06-form-factura', async () => {
+    await V.boton('adm-fac', 'Cargar un comprobante emitido');
+    await V.llenar([['Estación que emitió', 'Shell']]); await V.tercero('Transportes El Cóndor SA'); await V.llenar([['Concepto', 'Combustibles']]);
+    await V.llenar([['Punto de venta', '0010'], ['Número', '00004552'], ['Neto gravado 21', '591735.54'], ['IVA 21', '124264.46']]);
+    await p.evaluate((DLG) => { const c = document.querySelector(`${DLG} .lb-ventas input[type=checkbox]`); if (c && !c.checked) c.click(); }, DLG); await p.waitForTimeout(200);
+    await A.recorte('06-form-factura', DLG, { maxAlto: 1300, marcas: [rot('Estación que emitió', 1), { sel: `${DLG} .lb-tercero`, n: 2, pos: 'ne', g: 3 }, rot('Cobro', 3), { sel: `${DLG} .tu-campos`, tiene: 'Punto de venta', n: 4, pos: 'nw' }, { sel: `${DLG} .lb-ventas`, n: 5, pos: 'nw' }] });
+  });
+  await A.ir('fac-notas'); await A.pantalla('06-notas', { alto: 620 });
+  await A.ir('fac-pend'); await abrirGrupo('fac-pend', 'Constructora'); await A.pantalla('06-pendientes-cobro', { alto: 900 });
+  await ventana('13-cobro', async () => {
+    await A.ir('adm-fac'); await V.botonFila('adm-fac', '00004521', 'Cobrar');
+    await V.llenar([['Medio', 'Transferencia'], ['Referencia', 'TRF 00476401']]);
+    await A.recorte('13-cobro', DLG, { maxAlto: 1000, marcas: [{ sel: `${DLG} .lb-tercero`, n: 1, pos: 'ne', g: 3 }, rot('Medio', 2), { sel: `${DLG} .lb-aplica`, n: 3, pos: 'nw' }] });
+  });
+
+  /* ---------- 10 · Administración ---------- */
+  await A.ir('adm-tablero'); await A.pantalla('06-tablero', { alto: 560 });
   await A.ir('adm-venc'); await A.pantalla('06-vencimientos', { alto: 760 });
+  if (quiere('06-estado')) {
+    const QUE = 'Patente de utilitario';
+    await p.evaluate((que) => { const w = document.querySelector('#adm-venc .sp-tw'); if (w) w.scrollLeft = 99999; const tr = [...document.querySelectorAll('#adm-venc tbody tr')].find((x) => x.textContent.includes(que)); if (tr) { const r = tr.getBoundingClientRect(); window.scrollBy(0, r.top - 300); } }, QUE);
+    await p.waitForTimeout(300);
+    await A.clic({ sel: '#adm-venc tbody tr', tiene: QUE, dentro: '.gs-act-estado' }, 600);
+    await A.recorte('06-estado', [{ sel: '#adm-venc tbody tr', tiene: QUE }, '.gs-pop'], { pad: 12, fijo: true, limite: '#adm-venc .sp-tw', marcas: [{ sel: '#adm-venc tbody tr', tiene: QUE, dentro: '.gs-act-estado', n: 1, pos: 'n' }, { sel: '.gs-pop', n: 2, pos: 'nw' }] });
+    await A.clic({ sel: '#adm-venc tbody tr', tiene: QUE, dentro: '.gs-act-estado' }, 300);
+    await p.evaluate(() => { document.querySelectorAll('.gs-pop').forEach((x) => x.remove()); const w = document.querySelector('#adm-venc .sp-tw'); if (w) w.scrollLeft = 0; });
+  }
   await A.ir('adm-con'); await A.pantalla('06-contratos', { alto: 900 });
   await A.ir('adm-soc'); await A.pantalla('06-societario', { alto: 900 });
-  await A.ir('compras-oc'); await A.pantalla('06-compras', { alto: 900 });
-  await A.form('form-oc', { numero: 'OC-0044', fecha: hoy, proveedor: 'Lubricantes Pampa SRL', estacion: 'Shell', categoria: 'Lubricantes', concepto: 'Reposición de lubricantes para el lubricentro', moneda: 'ARS', fecha_pago: dia(20), neto: 2640000, iva: 554400, responsable: 'Laura Giménez' });
-  await A.recorte('06-form-oc', '#form-oc', { maxAlto: 600, marcas: [campo('form-oc', 'Número de orden', 1), campo('form-oc', 'Proveedor', 2), campo('form-oc', 'Vencimiento del pago', 3), campo('form-oc', 'Subtotal', 4)] });
-  await A.plegar('form-oc');
-  await A.clic({ sel: '#compras-oc .r-parte', txt: 'Pago a proveedores' }, 900);
-  if (quiere('06-form-pago')) {
-    await p.evaluate(() => { const f = document.getElementById('form-pago'); if (f.classList.contains('gs-plegado')) { f.querySelector(':scope > h3').click(); f.classList.remove('gs-plegado'); } const s = f.elements.oc_id || f.querySelector('select'); const o = [...s.options].find((x) => /OC-0041/.test(x.textContent)); if (o) { s.value = o.value; s.dispatchEvent(new Event('change', { bubbles: true })); } });
-    await p.evaluate(({ hoy }) => { const f = document.getElementById('form-pago'); const pon = (k, v) => { const x = f.elements[k]; if (x) { x.value = v; x.dispatchEvent(new Event('input', { bubbles: true })); x.dispatchEvent(new Event('change', { bubbles: true })); } }; pon('fecha', hoy); pon('importe', 10000000); pon('medio', 'Transferencia'); pon('banco', 'Banco del Plata'); pon('operacion', 'TRF 00481522'); }, { hoy }); await p.waitForTimeout(300);
-    await A.recorte('06-form-pago', '#form-pago', { maxAlto: 520, marcas: [{ sel: '#form-pago label', txt: 'Orden de compra', n: 1, g: 3 }, { sel: '#form-pago label', txt: 'Fecha de pago', n: 2, g: 3 }, { sel: '#form-pago label', txt: 'Importe pagado', n: 3, g: 3 }, { sel: '#form-pago label', txt: 'Medio de pago', n: 4, g: 3 }, boton('form-pago', 'Guardar', 5, 'ne')] });
-    await A.recorte('06-pagos', '#parte-compras-pagos', { maxAlto: 900 });
-    await A.plegar('form-pago');
-  }
 
   /* ---------- 7 · Operaciones ---------- */
   await A.ir('ope-ot'); await A.pantalla('07-ordenes', { alto: 720 });
@@ -517,6 +573,13 @@ const EN_PAGINA = () => {
     }
   }
   await A.ir('prov-pend'); await A.pantalla('08-sin-vincular', { alto: 900 });
+  await A.ir('prov-ctas'); await A.pantalla('08-ctas-proveedores', { alto: 800 });
+  await A.ir('cli-ctas'); await abrirGrupo('cli-ctas', 'Constructora'); await A.pantalla('08-ctas-clientes', { alto: 1000 });
+  await ventana('08-form-cobro', async () => {
+    await V.boton('cli-ctas', 'Registrar un cobro'); await V.tercero('Transportes El Cóndor SA');
+    await V.aplicar('00004521', 4000000); await V.llenar([['Medio', 'Cheque'], ['Referencia', '70114826']]);
+    await A.recorte('08-form-cobro', DLG, { maxAlto: 1000, marcas: [{ sel: `${DLG} .lb-tercero`, n: 1, pos: 'ne', g: 3 }, rot('Medio', 2), { sel: `${DLG} .lb-aplica`, n: 3, pos: 'nw' }, rot('Importe del cobro', 4)] });
+  });
 
   /* ---------- 9 · Recursos humanos ---------- */
   await A.ir('rrhh-tablero'); await A.pantalla('09-tablero', { alto: 800 });
@@ -527,7 +590,7 @@ const EN_PAGINA = () => {
   await A.plegar('form-legajo');
   await A.ir('rrhh-cumple'); await A.pantalla('09-cumple', { alto: 1000 });
 
-  /* ---------- 10 · Flota y Vehículos ---------- */
+  /* ---------- 7 · Operativo: flota ---------- */
   await A.ir('flota-unid'); await A.pantalla('10-flota', { alto: 900 });
   await A.clic({ sel: '#flota-unid .r-parte', txt: 'Mantenimientos' }, 900);
   await A.recorte('10-mantenimientos', { sel: '#flota-unid .gs-parte', tiene: 'Registrar un mantenimiento' }, { maxAlto: 620 });
@@ -537,8 +600,6 @@ const EN_PAGINA = () => {
   await A.ir('docs-drive', 1200); console.log('DRIVE:', await p.evaluate(() => [...new Set([...document.querySelectorAll('#docs-drive button')].map((b) => String(b.className)))].join(' | ')));
   await A.pantalla('11-drive', { alto: 1080, marcas: [{ sel: '#docs-drive button', txt: 'Extractos bancarios', n: 1, pos: 'n' }, { sel: '#drive-q', n: 2, pos: 'e' }] });
   await A.recorte('11-carpetas', { sel: '#docs-drive .sp-card, #docs-drive .gs-parte', tiene: 'Estructura de carpetas' }, { maxAlto: 520 });
-  await A.ir('adm-fac');
-  await A.recorte('11-foto', '#form-fac', { maxAlto: 96, marcas: [boton('form-fac', 'Completar desde', 1, 'ne')] });
   await A.ir('teso-caja');
   await A.recorte('11-drive-modulo', { sel: '#teso-caja .gs-drive-mod' }, { maxAlto: 360 });
 

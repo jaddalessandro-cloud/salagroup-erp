@@ -755,11 +755,13 @@ export const guardarVentaEspecial = onCall(async (req) => {
       reabiertos.push([rc, sc.data(), x]);
     }
     const ts = new Date().toISOString();
-    const doc = { ...v, importe: CI.importeEspecial(v), total, unidad: v.producto === 'GNC' ? 'm³' : 'Litros', cliente_nombre: clienteNombre, precio_cartel: cartel, descuento: v.canal === 'Por surtidor' ? CI.r2((cartel - v.precio) * v.cantidad) : 0, estado: 'Registrada', pendiente_facturar: v.cobro === 'A cuenta', modificado: ts, modificado_por: a.uid };
+    // una venta que ya tiene su comprobante emitido no vuelve a «Pendientes de facturar» por corregirle un dato que no es plata
+    const pendFact = v.cobro === 'A cuenta' && !(cta && CI.vale(cta) && cta.estado !== 'Pendiente' && cta.pendiente_facturar === false);
+    const doc = { ...v, importe: CI.importeEspecial(v), total, unidad: v.producto === 'GNC' ? 'm³' : 'Litros', cliente_nombre: clienteNombre, precio_cartel: cartel, descuento: v.canal === 'Por surtidor' ? CI.r2((cartel - v.precio) * v.cantidad) : 0, estado: 'Registrada', pendiente_facturar: pendFact, modificado: ts, modificado_por: a.uid };
     if (esAlta) tx.set(ref, { ...doc, creado: ts, creado_por: a.uid, creado_ts: FieldValue.serverTimestamp() }); else tx.update(ref, doc);
     reabiertos.forEach(([rc, c]) => reabrirEnTx(tx, rc, c, a.uid, `Venta especial ${id} ${esAlta ? 'cargada' : 'modificada'} con el turno cerrado`));
     if (v.cobro === 'A cuenta') {
-      const cargo = { tipo: 'Cobrar', tercero: clienteNombre, tercero_id: v.cliente, comprobante: `Venta especial ${id}`, estacion: v.estacion, fecha: v.fecha, vencimiento: v.fecha, monto: total, origen: 'venta_especial', origen_id: id, pendiente_facturar: true, modificado: ts, modificado_por: a.uid };
+      const cargo = { tipo: 'Cobrar', tercero: clienteNombre, tercero_id: v.cliente, comprobante: `Venta especial ${id}`, estacion: v.estacion, fecha: v.fecha, vencimiento: v.fecha, monto: total, origen: 'venta_especial', origen_id: id, pendiente_facturar: pendFact, modificado: ts, modificado_por: a.uid };
       if (cta && CI.vale(cta)) tx.update(refCta, cargo);
       else tx.set(refCta, { ...cargo, estado: 'Pendiente', creado: ts, creado_por: a.uid, creado_ts: FieldValue.serverTimestamp() });
     } else if (cta && CI.vale(cta)) tx.update(refCta, { estado: 'Anulado', motivo_anulacion: `La venta especial ${id} pasó a cobrarse de contado`, anulado: ts, anulado_por: a.uid, modificado: ts, modificado_por: a.uid });

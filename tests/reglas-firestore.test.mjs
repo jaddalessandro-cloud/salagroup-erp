@@ -249,7 +249,7 @@ test('ventas por turno: una fila se guarda solo con su forma exacta; una carga a
   await assertSucceeds(setDoc(doc(como('admin'), 'data/erp/ventas_fisicas/F4'), { ...sinTurno, producto: 'Nafta súper' }));
 });
 
-test('cargo en cuenta corriente de una venta especial: se cobra, pero no se anula, descarta, reactiva ni cambia de importe o de cliente', async () => {
+test('cargo en cuenta corriente de una venta especial: se le anotan gestiones, pero su estado, su importe, su cliente y su factura los cambia solo el servidor', async () => {
   const cargo = { tipo: 'Cobrar', tercero: 'Cliente Inventado SRL', tercero_id: 'CLI-PRUEBA-01', comprobante: 'Venta especial VE-PRUEBA1', estacion: 'Shell', fecha: '2026-12-10', vencimiento: '2026-12-10', monto: 140000, origen: 'venta_especial', origen_id: 'VE-PRUEBA1', estado: 'Pendiente' };
   await env.withSecurityRulesDisabled(async (c) => {
     await setDoc(doc(c.firestore(), 'data/erp/cuentas/CTA-VE-PRUEBA1'), { ...cargo, creado_por: 'u-tesoreria', creado_ts: new Date() }); // recién creado por el servidor a nombre de quien cargó la venta
@@ -268,10 +268,21 @@ test('cargo en cuenta corriente de una venta especial: se cobra, pero no se anul
     // nadie arma desde la pantalla un cargo «de venta especial», ni convierte uno común
     await assertFails(setDoc(doc(db, `data/erp/cuentas/CTA-VE-FALSO-${perfil}`), cargo), `${perfil} inventa un cargo de venta`);
     await assertFails(updateDoc(doc(db, 'data/erp/cuentas/CTA-COMUN'), { origen: 'venta_especial' }), `${perfil} convierte un cargo común`);
-    // el cobro sí: es el circuito de siempre
+    // ni lo da por cobrado o por facturado, ni lo vuelve a «Pendiente» para facturarlo o cobrarlo otra vez: eso lo hace el servidor
+    await assertFails(updateDoc(ref, { estado: 'Saldado', fecha_cobro: '2026-12-15' }), `${perfil} lo da por cobrado`);
+    await assertFails(updateDoc(ref, { estado: 'Facturado', comprobante_id: 'FAC-INVENTADO1' }), `${perfil} lo da por facturado`);
+    await assertFails(updateDoc(ref, { pendiente_facturar: false }), `${perfil} lo saca de pendientes de facturar`);
+    await assertFails(updateDoc(ref, { saldado_con: 'COB-INVENTADO1' }), `${perfil} le inventa un cobro`);
+    // las gestiones de cobro sí
     await assertSucceeds(updateDoc(ref, { observaciones: `gestión de cobro de ${perfil}`, vencimiento: '2026-12-20' }));
   }
-  await assertSucceeds(updateDoc(doc(como('tesoreria', 'u-tesoreria'), 'data/erp/cuentas/CTA-VE-PRUEBA1'), { estado: 'Saldado', fecha_cobro: '2026-12-15' }));
+  // un cargo ya facturado por el servidor tampoco vuelve a «Pendiente» desde la pantalla
+  await env.withSecurityRulesDisabled((c) => setDoc(doc(c.firestore(), 'data/erp/cuentas/CTA-VE-FACTURADO'), { ...cargo, estado: 'Facturado', comprobante_id: 'FAC-PRUEBA0001', pendiente_facturar: false }));
+  for (const perfil of ['tesoreria', 'finanzas', 'administracion', 'gerencia']) {
+    await assertFails(updateDoc(doc(como(perfil, `u-${perfil}`), 'data/erp/cuentas/CTA-VE-FACTURADO'), { estado: 'Pendiente' }), `${perfil} lo vuelve a pendiente`);
+    await assertFails(updateDoc(doc(como(perfil, `u-${perfil}`), 'data/erp/cuentas/CTA-VE-FACTURADO'), { estado: 'Pendiente', pendiente_facturar: true, comprobante_id: '' }), `${perfil} le borra la factura`);
+  }
+  await assertSucceeds(updateDoc(doc(como('admin'), 'data/erp/cuentas/CTA-VE-FACTURADO'), { estado: 'Pendiente', pendiente_facturar: true }));
   // un cargo común sigue con la regla de siempre: se anula con motivo
   await assertSucceeds(updateDoc(doc(como('tesoreria'), 'data/erp/cuentas/CTA-COMUN'), { estado: 'Anulado', motivo_anulacion: 'Motivo de prueba largo' }));
 });
@@ -700,6 +711,10 @@ test('fase 5 · planes de pago: el alta y el acreedor pasan por el servidor; las
     await assertFails(updateDoc(ref, { acreedor: 'Banco Inventado SA', acreedor_tipo: 'Banco', banco: 'Banco Inventado' }), `${perfil} convierte el plan en bancario`);
     await assertFails(setDoc(ref, { ...plan, acreedor: 'Otro Acreedor SA' }), `${perfil} pisa el plan con otro acreedor`);
     await assertFails(updateDoc(ref, { capital: 'novecientos' }), 'el capital sigue siendo un número');
+    // ni el tipo (un «Préstamo» saldría del libro de gastos), el capital, los intereses o el proveedor
+    await assertFails(updateDoc(ref, { tipo: 'Préstamo' }), `${perfil} convierte el plan en préstamo`);
+    await assertFails(updateDoc(ref, { capital: 1 }), `${perfil} cambia el capital`);
+    await assertFails(updateDoc(ref, { cuotas: cuotas(3), tercero_id: 'PRV-2' }), `${perfil} cambia el proveedor junto con las cuotas`);
     // dar de baja o anular un plan es un cambio de estado común, con su motivo; borrarlo, no
     await assertFails(updateDoc(ref, { estado: 'Anulado' }), 'anular pide motivo');
     await assertSucceeds(updateDoc(ref, { estado: 'Anulado', motivo_anulacion: 'Plan cargado dos veces' }));

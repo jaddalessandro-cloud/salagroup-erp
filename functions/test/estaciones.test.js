@@ -153,3 +153,13 @@ test('un registro derivado hereda la estación o el reparto, recalculado para su
   assert.equal(E.r2(h.imputacion.tolosa.m + h.imputacion.olmos.m), 1000.01);
   assert.equal(h.estacion, E.leyenda(h.imputacion));
 });
+
+test('reparto: el porcentaje y el importe de cada estación dicen lo mismo (se tolera el redondeo)', () => {
+  // 50 % y 50 % con todo el importe en una sola estación: los porcentajes y la suma dan bien, pero no es un reparto coherente
+  assert.match(E.validarImputacion({ shell: { p: 50, m: 1000 }, ypf: { p: 50, m: 0 } }, 1000), /no coincide con su porcentaje/);
+  assert.match(E.validarImputacion({ shell: { p: 90, m: 500000 }, ypf: { p: 10, m: 500000 } }, 1000000), /no coincide con su porcentaje/);
+  // el redondeo de los porcentajes a dos decimales no molesta, ni en importes chicos ni en grandes
+  assert.equal(E.validarImputacion({ shell: { p: 33.33, m: 33.34 }, ypf: { p: 33.33, m: 33.33 }, tolosa: { p: 33.34, m: 33.33 } }, 100), null);
+  assert.equal(E.validarImputacion({ shell: { p: 33.33, m: 41666666.67 }, ypf: { p: 33.33, m: 41666666.67 }, tolosa: { p: 33.34, m: 41666666.66 } }, 125000000), null);
+  assert.equal(E.validarImputacion(E.repartirIguales(['shell', 'ypf', 'tolosa', 'olmos'], 0.03), 0.03), null);
+});

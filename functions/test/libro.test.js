@@ -1657,3 +1657,22 @@ test('filasB: los renglones B como filas del libro, marcados aparte', () => {
   // lo B nunca sale del libro A: libroGastos no lo recibe ni lo mezcla
   assert.equal(L.libroGastos({ gastos_b: lista }).length, 0);
 });
+
+test('aplicaciones: un comprobante sin vincular con el maestro solo se cancela a nombre de quien figura en él', () => {
+  const ap = [{ comprobante_id: 'FAC-V', importe: 400 }];
+  // el nombre de la ficha coincide con el del comprobante (sin importar mayúsculas, tildes ni orden): entra
+  assert.equal(L.validarAplicaciones(ap, COMPS(), 'PRV-1', 'Recibida', 'Lubricantes del Sur SRL').total, 400);
+  assert.equal(L.validarAplicaciones(ap, COMPS(), 'PRV-1', 'Recibida', 'LUBRICANTES DEL SUR S.R.L.').total, 400);
+  // otro proveedor no se lo lleva
+  assert.match(L.validarAplicaciones(ap, COMPS(), 'PRV-2', 'Recibida', 'Transportes Ejemplo SA').error, /no está vinculado con el maestro/);
+  assert.match(L.validarAplicaciones(ap, COMPS(), 'PRV-2', 'Recibida', '').error, /no está vinculado con el maestro/);
+  // con el código de la ficha en el comprobante manda el código, no el nombre
+  assert.equal(L.validarAplicaciones([{ comprobante_id: 'FAC-2', importe: 10 }], COMPS(), 'PRV-1', 'Recibida', 'Otro nombre').total, 10);
+  assert.match(L.validarAplicaciones([{ comprobante_id: 'FAC-3', importe: 10 }], COMPS(), 'PRV-1', 'Recibida', 'Transportes Ejemplo SA').error, /es de otro proveedor/);
+});
+
+test('esBanco: un préstamo, una billetera o un banco nombrado sin la palabra «banco» tampoco son acreedores de un plan', () => {
+  for (const n of ['Hipotecario SA', 'Préstamo personal', 'Prestamos Inventados SA', 'Mercado Pago', 'MercadoPago Servicios']) assert.equal(L.esBanco(n), true, n);
+  assert.match(L.normalizarAcreedor({ acreedor_tipo: 'Fisco', organismo: 'Municipio', municipio: 'Macro préstamo' }, null).error, /GSala Finanzas/);
+  for (const n of ['Mercado Central SA', 'Supermercado del Pago', 'Prestaciones Médicas SRL']) assert.equal(L.esBanco(n), false, n);
+});

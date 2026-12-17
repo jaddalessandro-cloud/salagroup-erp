@@ -89,7 +89,7 @@
 <div class="sp-card sp-tw sp-gap" id="tabla-egr-todos">
 <div class="gs-tools" data-draw="tools" data-for="egresos_todos" data-col="1"></div>
 <table class="sp-table gs-left" data-source="egresos_todos" data-row-key="id"><thead><tr><th data-field="fecha">Fecha</th><th data-field="concepto">Concepto</th><th data-field="rubro">Rubro</th><th data-field="beneficiario">Proveedor</th><th data-field="estacion">Estación</th><th class=gs-num data-field="importe">Importe</th><th data-field="estado">Estado</th><th data-field="origen">Origen</th><th data-field="comprobante">Comprobante</th><th></th></tr></thead>
-<tbody data-draw="tb_egr_todos" data-ds="egresos_todos"></tbody></table>
+<tbody data-draw="tb_egr_todos" data-ds="egresos_todos" data-cols="fecha:d,concepto:t,rubro:t,beneficiario:t,estacion:t,importe:m,estado:t,origen:t,comprobante:t" data-st="pago" data-stfecha="fecha"></tbody></table>
 <p class="sp-note">Cada gasto figura una sola vez, en la fecha de su comprobante. Pagarlo le cambia el estado: no crea otro gasto. Las compras de combustibles, GNC y tienda nacen en Compras y Pagos, al cargar el comprobante del proveedor. Usa el período y las estaciones elegidos arriba.</p>
 </div>
 </div>

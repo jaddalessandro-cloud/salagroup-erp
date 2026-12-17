@@ -12,7 +12,7 @@
  * Esta pantalla no escribe en la base: guardar, pagar y anular se le piden al servidor (functions/libro.js).
  */
 import { EST, LB, TE, el, filas, avisar, ff, hoy, plata, edita, lee, nuevoId, motivoSrv, enRango, enUnidad, coincide, campo, numero, fecha, texto, lista, grupo, nota, boton, chip, enlaces,
-  tabla, fila, num, acciones, tramo, tarjeta, dialogo, subir, archivo, anular, estacionCtl, terceroCtl, comprobanteCtl, pagoCtl, barra, buscador } from './libro-ui.js';
+  tabla, fila, num, acciones, tramo, tarjeta, dialogo, subir, archivo, anular, estacionCtl, terceroCtl, comprobanteCtl, pagoCtl, barra, buscador, codigoOp } from './libro-ui.js';
 import { barraLectura, comprobanteLeido, buscarTercero, adjuntar } from './lectura.js';
 
 /** Antes de que corra el código del ERP: los cálculos de gastos usan las cuentas del libro. */
@@ -32,7 +32,7 @@ export function abrirRepartir(col, r) {
   v.alEnviar(async () => {
     const e = est.leer(); if (e.error) return e.error;
     await llamar('imputarRegistro')({ col, id: r.id, ...e });
-    avisar('La estación quedó guardada.');
+    v.cerrar(); avisar('La estación quedó guardada.');
     return '';
   });
 }
@@ -101,7 +101,7 @@ export function montarGastos(ctx) {
   dash.draw('tb_egr_todos', (tb) => {
     const d = dash.data('egresos_todos'); const N_COL = 10;
     if (d.status !== 'ok') return window.spVacia(tb, N_COL, d.status === 'error' ? 'No se pudieron calcular los gastos.' : '—');
-    const todas = ERP.filtrar('egresos_todos', d.data.filter((r) => enRango(r.fecha)), null, null).sort((a, b) => String(b.fecha).localeCompare(String(a.fecha)) || String(b.id).localeCompare(String(a.id)));
+    const todas = ERP.filtrar('egresos_todos', d.data.filter((r) => enRango(r.fecha)), 'pago', 'fecha').sort((a, b) => String(b.fecha).localeCompare(String(a.fecha)) || String(b.id).localeCompare(String(a.id)));
     if (!todas.length) return window.spVacia(tb, N_COL, 'No hay gastos en el período y las estaciones elegidos.');
     const ver = ERP.tramo(tb, todas); const egr = new Map(filas('egresos').map((g) => [g.id, g]));
     tb.replaceChildren(...ver.map((r) => {
@@ -215,6 +215,7 @@ export function montarGastos(ctx) {
     const saldo = LB.r2(LB.N(g.importe) - LB.pagadoGasto(g));
     const v = dialogo({ titulo: 'Registrar el pago de un gasto', sub: `${g.concepto || g.id} · ${g.beneficiario || ''} · falta pagar ${plata(saldo)}`, boton: 'Registrar el pago' });
     const pg = pagoCtl({ medios: LB.MEDIOS_GASTO }); const iImp = numero(saldo);
+    const op = codigoOp(); // si la conexión se corta y se reintenta, el servidor reconoce la misma operación y no paga dos veces
     v.cuerpo.append(grupo(campo('Importe que se paga *', iImp), ...pg.nodos), nota('Pagar cambia el estado del gasto (Pendiente · Pagado en parte · Pagado). No crea otro gasto.'));
     v.alEnviar(async () => {
       const p = LB.normalizarPago(pg.leer(), { hoy: hoy(), medios: LB.MEDIOS_GASTO }); if (p.error) return p.error;
@@ -223,7 +224,7 @@ export function montarGastos(ctx) {
       const r = await confirmar({ tipo: 'modificar', titulo: 'Registrar el pago', accion: `Vas a **registrar el pago** del gasto ${g.id}.`, registro: [['Gasto', g.concepto || ''], ['Importe del pago', plata(imp)], ['Medio', pg.leer().medio]],
         cambios: [['Estado', LB.estadoGastoVisto(g), imp + 0.005 >= saldo ? 'Pagado' : 'Pagado en parte']], consecuencias: ['El importe del gasto no cambia: solo su estado.', 'Queda anotado en el historial.'], boton: 'Registrar el pago' });
       if (!r) return '';
-      await llamar('pagarGasto')({ id: g.id, importe: imp, ...pg.leer() });
+      await llamar('pagarGasto')({ id: g.id, importe: imp, op, ...pg.leer() });
       v.cerrar(); avisar(`Pago de ${plata(imp)} registrado en ${g.id}.`);
       return '';
     });
@@ -294,7 +295,7 @@ export function montarGastos(ctx) {
         advertencias: [rep ? `Ya hay un comprobante B del ${ff(rep.fecha)} a ${rep.persona} por ${plata(rep.total)} (${rep.id}). Si es otro pago distinto, confirmá.` : ''],
         consecuencias: ['Suma al total de comprobantes B, aparte de los A.', 'Lo ven solo Gerencia y Administrador. Se puede anular.'], boton: 'Guardar' });
       if (!r) return '';
-      const adjunto = await subir(iAdj);
+      const adjunto = await subir(iAdj, { b: true });
       const enviar = (confirma) => llamar('guardarGastoB')({ id, datos: { ...datos, ...e }, adjunto, confirma_repetido: confirma });
       try { await enviar(!!rep); } catch (ex) {
         if (!(ex && ex.details && ex.details.pedir === 'confirma_repetido')) throw ex;

@@ -5,7 +5,7 @@
  *   - las validaciones de la ficha (cuenta corriente con límite y plazo, CBU con verificador);
  *   - el cambio de CBU: confirmación reforzada con casilla, dato anterior guardado, historial sin el número completo,
  *     y el servidor que lo rechaza si no llega la confirmación;
- *   - una orden de compra pide un proveedor del maestro, y «Agregar proveedor» vuelve con lo escrito;
+ *   - una orden de compra pide un proveedor del maestro (se elige de las fichas; no hay texto libre);
  *   - la lista «Sin vincular»: lo que cruza por CUIT, lo que cruza por razón social y lo que no cruza; vincular
  *     agrega el código y no toca el texto de ningún registro;
  *   - el filtro de estación muestra la ficha en cada estación en la que opera.
@@ -16,7 +16,7 @@ const CBU1 = '0170099220000067797370', CBU2 = '2850590940090418135201';
 const aValor = (v) => (v === null ? { nullValue: null } : Array.isArray(v) ? { arrayValue: { values: v.map(aValor) } } : typeof v === 'boolean' ? { booleanValue: v } : typeof v === 'number' ? (Number.isInteger(v) ? { integerValue: String(v) } : { doubleValue: v }) : typeof v === 'object' ? { mapValue: { fields: Object.fromEntries(Object.entries(v).map(([k, x]) => [k, aValor(x)])) } } : { stringValue: String(v) });
 
 async function maestros(h) {
-  const { S, ver, cargar, abrir, filas, enBase, espera, FS, dueño, CUADRO } = h; const p = S.p;
+  const { S, ver, cargar, abrir, filas, enBase, espera, FS, dueño, CUADRO, V } = h; const p = S.p;
   console.log('10b · maestros de Clientes y Proveedores');
   const hoy = S.hoy;
   const sembrar = (ruta, datos) => fetch(`${FS}/data/erp/${ruta}`, { method: 'PATCH', headers: { ...dueño.headers, 'Content-Type': 'application/json' }, body: JSON.stringify({ fields: Object.fromEntries(Object.entries(datos).map(([k, v]) => [k, aValor(v)])) }) });
@@ -117,19 +117,22 @@ async function maestros(h) {
   ver(6, /Dato anterior para transferir/.test(ficha) && /Rubros/.test(ficha) && /Condición de IVA/.test(ficha), 'la ficha del proveedor muestra los datos nuevos y el dato anterior para transferir', ficha.slice(0, 300));
   await p.keyboard.press('Escape'); await espera(300);
 
-  /* una orden de compra pide un proveedor del maestro; «Agregar proveedor» vuelve con lo escrito */
-  r = await cargar(p, 'compras-oc', 'form-oc', { numero: 'OC-9100', fecha: hoy, proveedor: 'Proveedor Que No Existe SRL', estacion: 'Shell', categoria: 'Insumos', concepto: 'Prueba', neto: 120000 });
-  ver(9, !r.ok && /no está en el maestro de proveedores/.test(r.mensaje || ''), 'una orden de compra con un proveedor que no está en el maestro no se guarda', r.mensaje || r.invalido);
-  await p.click('#form-oc .gs-tercero-ayuda button'); await espera(700);
-  const alta = await p.evaluate(() => ({ sub: window.ERP.nav.sub, rs: document.getElementById('form-prv').elements.razon_social.value, vuelve: (document.querySelector('#form-prv .te-vuelve') || {}).textContent || '' }));
-  ver(4, alta.sub === 'adm-prov' && alta.rs === 'Proveedor Que No Existe SRL' && /volvés a/.test(alta.vuelve), '«Agregar proveedor» abre el alta con el nombre que se había escrito', alta);
-  r = await cargar(p, 'adm-prov', 'form-prv', { condicion_iva: 'Monotributo', cuit: cuit('3070555666'), rubros: ['Servicios'], estaciones: ['shell'], contacto: 'Titular' }, { editar: true });
+  /* una orden de compra pide un proveedor del maestro */
+  // (fase 5) la orden se carga por su ventana y el proveedor se elige entre las fichas activas: no hay texto libre.
+  // El atajo «Agregar proveedor», que abría el alta y volvía al formulario de la orden, se retiró con ese formulario: el proveedor se carga antes, en Proveedores.
+  await V.boton(p, 'compras-oc', 'Nueva orden de compra');
+  const ctl = await p.evaluate(() => { const l = document.querySelector('dialog.lb-dlg[open] .lb-tercero'); return { libre: !!l.querySelector('input:not([type=search])'), opciones: [...l.querySelector('select').options].map((o) => o.text) }; });
+  await V.cerrar(p);
+  const datosOc = (tercero_id) => ({ fecha: hoy, tercero_id, categoria: 'Servicios', renglones: [{ producto: 'Servicio de prueba para la orden', cantidad: 1, unidad: 'Servicio', precio: 120000 }], estaciones: ['shell'] });
+  const sinFicha = await V.servidor(p, 'ordenCompra', { accion: 'guardar', nueva: true, id: 'OC-SINFICHA01', datos: datosOc('PRV-QUE-NO-EXISTE') });
+  ver(9, !ctl.libre && ctl.opciones.length > 1 && !ctl.opciones.some((o) => /Proveedor Que No Existe/.test(o)) && !sinFicha.ok && /maestro de proveedores/.test(sinFicha.msg) && !(await enBase('data/erp/ordenes_compra/OC-SINFICHA01')), 'una orden de compra solo acepta un proveedor del maestro: la ventana no deja escribirlo a mano y el servidor rechaza uno que no existe', [ctl.libre, sinFicha]);
+  r = await cargar(p, 'adm-prov', 'form-prv', { razon_social: 'Proveedor Que No Existe SRL', condicion_iva: 'Monotributo', cuit: cuit('3070555666'), rubros: ['Servicios'], estaciones: ['shell'], contacto: 'Titular' });
   await espera(1000);
-  const vuelta = await p.evaluate(() => ({ sub: window.ERP.nav.sub, prov: document.getElementById('form-oc').elements.proveedor.value, numero: document.getElementById('form-oc').elements.numero.value }));
-  ver(4, vuelta.sub === 'compras-oc' && vuelta.prov === 'Proveedor Que No Existe SRL' && vuelta.numero === 'OC-9100', 'después del alta vuelve a la orden, con lo escrito y el proveedor elegido', vuelta);
-  r = await enviar('form-oc'); await espera(700);
-  const oc = ((await enBase('data/erp/ordenes_compra')) || []).find((x) => x.numero === 'OC-9100');
-  ver(6, r.ok && oc && /^PRV-/.test(oc.tercero_id || '') && !!oc.cuit, 'la orden nueva queda con el código y el CUIT del proveedor', oc && { tercero_id: oc.tercero_id, cuit: oc.cuit });
+  const nuevoPrv = ((await enBase('data/erp/proveedores')) || []).find((x) => x.razon_social === 'Proveedor Que No Existe SRL') || {};
+  ver(4, r.ok && /^PRV-/.test(nuevoPrv.id || ''), 'el proveedor se da de alta en Proveedores', r.mensaje || r.invalido);
+  r = await V.orden(p, { tercero: nuevoPrv.id, categoria: 'Servicios', destinos: ['Shell'], renglones: [['Servicio de prueba para la orden', 1, 120000]] });
+  const oc = r.doc;
+  ver(6, !r.e && oc && oc.tercero_id === nuevoPrv.id && !!oc.cuit && oc.proveedor === 'Proveedor Que No Existe SRL' && oc.monto === 120000 && /^\d{6}$/.test(oc.numero || ''), 'la orden nueva queda con el código, la razón social y el CUIT del proveedor, y con su número', r.e || (oc && { tercero_id: oc.tercero_id, cuit: oc.cuit, numero: oc.numero }));
 
   /* sin vincular: lo que cruza por CUIT, por razón social y lo que no cruza */
   await abrir(p, 'prov-pend'); await espera(900);
@@ -157,13 +160,11 @@ async function maestros(h) {
   const fichaV = await p.evaluate(() => (document.querySelector('.cf-panel') || {}).innerText || '');
   ver(18, /OC-VIEJA-2/.test(fichaV) && /EG-VIEJO-1/.test(fichaV), 'los registros vinculados aparecen en la ficha del proveedor aunque el nombre esté escrito distinto', fichaV.slice(-400));
   await p.keyboard.press('Escape'); await espera(300);
-  // editar una orden ya vinculada, sin tocarle el proveedor, no le reescribe el texto con el nombre del maestro
-  await abrir(p, 'compras-oc'); await espera(300);
-  await p.evaluate(() => { const fila = window.dash.data('ordenes_compra').data.find((x) => x.id === 'OC-VIEJA-2'); window.ERP.editar('ordenes_compra', fila); }); await espera(300);
-  r = await cargar(p, 'compras-oc', 'form-oc', { observaciones: 'Se retira el lunes' }, { editar: true }); await espera(700);
+  // (fase 5) una orden cargada antes ya no se edita (solo se modifica un borrador nuevo): el servidor la rechaza y la orden vinculada queda como estaba
+  const edita = await V.servidor(p, 'ordenCompra', { accion: 'guardar', id: 'OC-VIEJA-2', datos: { ...datosOc('PRV-VIEJO'), observaciones: 'Se retira el lunes' } });
   const oc3 = await enBase('data/erp/ordenes_compra/OC-VIEJA-2');
-  ver(18, r.ok && oc3.observaciones === 'Se retira el lunes' && oc3.proveedor === 'Ferretería (nombre mal escrito)' && oc3.tercero_id === 'PRV-VIEJO' && oc3.monto === 90000 && oc3.cuit === CUIT_V,
-    'editar otro dato de una orden vinculada no le cambia el texto del proveedor, el CUIT, el vínculo ni el importe', r.ok ? { proveedor: oc3.proveedor, tercero_id: oc3.tercero_id, cuit: oc3.cuit, monto: oc3.monto } : r);
+  ver(18, !edita.ok && /borrador/.test(edita.msg) && oc3.proveedor === 'Ferretería (nombre mal escrito)' && oc3.tercero_id === 'PRV-VIEJO' && oc3.monto === 90000 && oc3.cuit === CUIT_V && !oc3.observaciones,
+    'una orden anterior ya vinculada no se modifica: conserva el texto del proveedor, el CUIT, el vínculo y el importe', edita.ok ? oc3 : edita.msg);
   // el historial de un cambio con textos largos no pierde la línea de los datos para transferir
   const largo = 'Observación larga de prueba. '.repeat(10).trim();
   await p.evaluate(async ({ id, largo, cbu, c }) => { await window.__sg.llamar('guardarTercero')({ maestro: 'proveedores', id, confirma_cbu: true, datos: { razon_social: 'Seguros De Prueba SA', condicion_iva: 'Responsable inscripto', cuit: c, rubros: ['Seguros', 'Servicios'], estaciones: ['shell'], contacto: 'Otro productor', plazo_pago: 30, medio_pago: 'Cheque', observaciones: largo, domicilio: largo.slice(0, 120), email: 'seguros@prueba.example', telefono: '221 555 0199', cbu, titular: 'Seguros De Prueba SA' } }); }, { id: prvId, largo, cbu: CBU1, c: CUIT_S });

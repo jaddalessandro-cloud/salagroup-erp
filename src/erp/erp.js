@@ -172,10 +172,10 @@ ERP.reactivar = async (ds, r) => {
     return true;
   } catch (ex) { if (window.ERP_AVISAR) window.ERP_AVISAR(ERP.motivo(ex), true); return false; }
 };
-ERP.subirAdjunto = async (file) => {
+ERP.subirAdjunto = async (file, opciones) => {
   const assets = await claude.use('assets');
   if (!assets) throw new Error('adjuntos no disponibles');
-  const r = await assets.upload(file);
+  const r = await assets.upload(file, opciones);
   return { url: r.url, nombre: file.name };
 };
 const ETIQ_DS = window.ERP_ETIQ = { vencimientos: 'Vencimientos', cuentas: 'Cuentas corrientes', flota: 'Flota', legajos: 'Legajos', ordenes_trabajo: 'Órdenes de trabajo', ordenes_compra: 'Órdenes de compra', mantenimientos: 'Mantenimientos', config: 'Configuración', notif_estado: 'Notificaciones',

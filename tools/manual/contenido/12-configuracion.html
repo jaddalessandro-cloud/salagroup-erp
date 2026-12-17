@@ -104,9 +104,10 @@
   <tbody>
     <tr><td>CUIT con dígito verificador incorrecto</td><td>Abrir el cliente o proveedor y corregir el CUIT.</td></tr>
     <tr><td>Clientes y proveedores repetidos</td><td>Dejar uno solo y completar sus datos.</td></tr>
-    <tr><td>Facturas repetidas o sin vencimiento</td><td>Anular la repetida; cargarle el vencimiento a la que no lo tiene.</td></tr>
-    <tr><td>Cuentas corrientes que repiten una factura</td><td>Saldar o anular la cuenta repetida: la factura ya cuenta la deuda.</td></tr>
-    <tr><td>Egresos en efectivo que coinciden con un movimiento de caja</td><td>El movimiento es de la caja histórica, que ya no se modifica. Si son el mismo pago, quedó cargado dos veces: consultá con Gerencia o con el Administrador cuál de los dos queda.</td></tr>
+    <tr><td>Comprobantes repetidos</td><td>Son de antes de que el sistema impidiera repetirlos. Anular el repetido.</td></tr>
+    <tr><td>Comprobantes pendientes sin vencimiento</td><td>Sin vencimiento no entran en los avisos ni en los tramos de Pendientes. Avisale al Administrador cuáles son.</td></tr>
+    <tr><td>Cuentas corrientes anteriores que repiten un comprobante</td><td>El sistema ya no las suma dos veces. Conviene anular la cuenta repetida: el comprobante ya cuenta la deuda.</td></tr>
+    <tr><td>Gastos en efectivo que coinciden con un movimiento de caja</td><td>El movimiento es de la caja histórica, que ya no se modifica. Si son el mismo pago, quedó cargado dos veces: consultá con Gerencia o con el Administrador cuál de los dos queda.</td></tr>
     <tr><td>Comprobantes sin vincular</td><td>Tocar <kbd>Vincular comprobantes existentes</kbd>: el sistema une cada comprobante con su cliente o proveedor.</td></tr>
   </tbody>
 </table>
@@ -196,4 +197,4 @@
   <li>Tocá <kbd class="b">Ir al registro</kbd> <n>2</n> para abrir lo que originó el aviso.</li>
   <li>Marcá cómo va la gestión: <kbd class="b">Leída</kbd>, <kbd class="b">En proceso</kbd> <n>3</n> o <kbd class="b">Resuelta</kbd> <n>4</n>.</li>
 </ol>
-<p>Los avisos se generan solos con los datos de cada módulo y desaparecen cuando el motivo deja de existir: una factura que se paga, un vencimiento que se cumple, un turno que se carga. El estado de gestión es compartido por todo el equipo, así nadie repite una gestión que otra persona ya empezó.</p>
+<p>Los avisos se generan solos con los datos de cada módulo y desaparecen cuando el motivo deja de existir: un comprobante que se paga, un vencimiento que se cumple, un turno que se carga. El estado de gestión es compartido por todo el equipo, así nadie repite una gestión que otra persona ya empezó.</p>

@@ -17,7 +17,7 @@
 import * as LB from './lib/libro.js';
 import * as TE from './lib/terceros.js';
 import { PRODUCTOS } from './lib/cierre.js';
-import { IDS, NOMBRE, SOCIEDAD, alcanceDe, estacionesDe, repartirIguales, leyenda, tieneReparto, CAMPO_IMPORTE, MINUTOS_DESCARTE } from './lib/estaciones.js';
+import { IDS, NOMBRE, SOCIEDAD, alcanceDe, estacionesDe, repartirIguales, leyenda, tieneReparto, sinRepartir, CAMPO_IMPORTE, MINUTOS_DESCARTE } from './lib/estaciones.js';
 
 const r2 = LB.r2, N = LB.N, plata = LB.plata;
 const PRODUCTOS_LIQUIDOS = PRODUCTOS.filter((p) => p !== 'GNC' && p !== 'Lubricantes');
@@ -43,9 +43,23 @@ export function crearLibro({ db, onCall, HttpsError, FieldValue, exigirSesion, P
   /** Código de un registro nuevo: el que manda la pantalla (así un reintento encuentra lo ya guardado) o uno del servidor. */
   const idNuevo = (v, pref) => { if (v == null || v === '') return codigo(pref); const s = String(v); if (!new RegExp(`^${pref}-[A-Z0-9]{6,20}$`).test(s)) throw mal('El código del registro no es válido.'); return s; };
   const idRef = (v, que) => { const s = String(v == null ? '' : v); if (!/^[A-Za-z0-9_-]{1,60}$/.test(s)) throw mal(`Falta ${que}.`); return s; };
-  const adjuntoDe = (x) => (x && typeof x === 'object' && typeof x.url === 'string' && /^(https:\/\/\S+|\/adjunto\/[A-Za-z0-9%._~-]+)$/.test(x.url) && x.url.length < 1500 ? { url: x.url, nombre: txt(x.nombre, 120) || 'Adjunto' } : null);
+  /**
+   * Adjunto de un registro del libro: solo un archivo subido por la pantalla a nuestra carpeta (nunca un enlace de afuera,
+   * que en la lista se vería como «Factura.pdf» y llevaría a cualquier sitio). Lo B tiene su carpeta propia, que abren solo
+   * Gerencia y Administrador.
+   */
+  const adjuntoDe = (x, carpeta = 'adjuntos') => {
+    if (x == null || x === '') return null;
+    let ruta = '';
+    try { ruta = typeof x === 'object' && typeof x.url === 'string' && x.url.length < 1500 && /^\/adjunto\/[A-Za-z0-9%._~-]+$/.test(x.url) ? decodeURIComponent(x.url.slice(9)) : ''; } catch (e) { ruta = ''; }
+    if (!new RegExp(`^${carpeta}/[A-Za-z0-9_-]{1,128}/[^/]{1,300}$`).test(ruta)) throw mal('El adjunto no es válido: subilo de nuevo desde la ventana de carga.');
+    return { url: x.url, nombre: txt(x.nombre, 120) || 'Adjunto' };
+  };
   const sello = (a, ts) => ({ creado: ts, creado_por: a.uid, creado_ts: FieldValue.serverTimestamp(), modificado: ts, modificado_por: a.uid });
   const toque = (a, ts) => ({ modificado: ts, modificado_por: a.uid });
+  const CARPETA_B = 'adjuntos_b';
+  /** Código de una operación que se puede reintentar (pagar un gasto, aplicar un anticipo): lo manda la pantalla al abrir la ventana. */
+  const opDe = (d) => { if (d.op == null || d.op === '') return ''; const s = String(d.op); if (!/^[A-Za-z0-9_-]{6,40}$/.test(s)) throw mal('El código de la operación no es válido.'); return s; };
   const motivoDe = (d, que) => { const m = txt(d.motivo, 400); if (m.length < LB.MOTIVO_MIN) throw invalido(`${que} pide el motivo (al menos ${LB.MOTIVO_MIN} letras).`); return m; };
   const marcar = (tx, sT, a, ts, extra = {}) => tx.set(TESTIGO, { cambios: FieldValue.increment(1), ultimo: ts, ultimo_por: a.uid, ...(sT.exists ? {} : { creado: ts }), ...extra }, { merge: true });
   /** Un reintento de la misma carga (mismo código, misma persona) devuelve lo ya guardado; el código de otro, error. */
@@ -88,6 +102,8 @@ export function crearLibro({ db, onCall, HttpsError, FieldValue, exigirSesion, P
       const refG = doc('egresos', gastoId);
       const ya = yaEsta(await tx.get(refG), a);
       if (ya) return { gasto_id: gastoId, comprobante_id: ya.comprobante_id || '', pago_id: '', repetido: true };
+      // el pago que nace con el gasto lleva un código nuevo: nunca reemplaza un pago que ya existe
+      if (pagoId && (await tx.get(doc('pagos_prov', pagoId))).exists) throw new HttpsError('aborted', 'Volvé a intentar.');
       // la compra: sus recepciones y su orden
       let orden = null, recs = [];
       if (esCompra) {
@@ -183,7 +199,11 @@ export function crearLibro({ db, onCall, HttpsError, FieldValue, exigirSesion, P
   /** Lee lo necesario para anular un comprobante y devuelve la función que escribe (las lecturas de una transacción van antes que las escrituras). */
   const prepararAnulacion = async (tx, a, c, motivo) => {
     const emitida = c.tipo === 'Emitida';
-    if ('pagado' in c && N(c.pagado) > 0.005 && !c.contado) throw invalido(`${LB.tituloComprobante(c)} tiene ${emitida ? 'cobros' : 'pagos'} aplicados por ${plata(c.pagado)}: primero hay que anular ${emitida ? 'el cobro' : 'el pago'}.`);
+    if (LB.pagadoDe(c) > 0.005 && !c.contado) {
+      if ('pagado' in c) throw invalido(`${LB.tituloComprobante(c)} tiene ${emitida ? 'cobros' : 'pagos'} aplicados por ${plata(c.pagado)}: primero hay que anular ${emitida ? 'el cobro' : 'el pago'}.`);
+      // cargado antes de la fase 5 y marcado a mano como pagado o cobrado: no hay un pago que anular primero
+      if (!['admin', 'gerencia'].includes(a.token.role)) throw new HttpsError('permission-denied', `${LB.tituloComprobante(c)} figura «${c.estado}» desde antes de que los pagos se registraran uno por uno: lo anula Gerencia o un Administrador.`);
+    }
     if (!LB.esCredito(c) && LB.acreditadoDe(c) > 0.005) throw invalido(`${LB.tituloComprobante(c)} tiene notas de crédito aplicadas: primero hay que anular esas notas.`);
     const notas = filasDe(await tx.get(col('facturas').where('aplica_a', '==', c.id))).filter(LB.vale);
     if (notas.length) throw invalido(`${LB.tituloComprobante(c)} tiene notas que lo corrigen (${notas.map((x) => LB.tituloComprobante(x)).join(', ')}): primero hay que anular esas notas.`);
@@ -257,6 +277,7 @@ export function crearLibro({ db, onCall, HttpsError, FieldValue, exigirSesion, P
             escribir(ts);
             return { id, estado: 'Anulado', comprobante_id: c.id };
           }
+          if (LB.pagadoDe(c) > 0.005 && !c.contado) throw invalido(`El comprobante de este gasto (${LB.tituloComprobante(c)}) tiene pagos aplicados por ${plata(LB.pagadoDe(c))}: primero hay que anular el pago.`);
         }
       }
       tx.update(doc('egresos', id), { estado: 'Anulado', motivo_anulacion: motivo, anulado: ts, anulado_por: a.uid, ...toque(a, ts) });
@@ -272,10 +293,13 @@ export function crearLibro({ db, onCall, HttpsError, FieldValue, exigirSesion, P
     const id = idRef(d.id, 'el gasto');
     const p = LB.normalizarPago(d, { hoy: hoyLocal(), medios: LB.MEDIOS_GASTO });
     if (p.error) throw invalido(p.error);
+    const op = opDe(d);
     return db.runTransaction(async (tx) => {
       const s = await tx.get(doc('egresos', id));
       if (!s.exists || !LB.vale(s.data())) throw invalido('El gasto no existe o está anulado.');
       const g = { ...s.data(), id };
+      // un reintento de la misma operación (se cortó la conexión) no paga dos veces
+      if (op && (Array.isArray(g.pagos) ? g.pagos : []).some((x) => x && x.op === op)) return { id, estado: g.estado, pagado: LB.pagadoGasto(g), repetido: true };
       if (g.comprobante_id) throw invalido('Este gasto tiene comprobante: su pago se registra en Compras y Pagos › Pagos, contra el comprobante.');
       const saldo = r2(N(g.importe) - LB.pagadoGasto(g));
       if (saldo <= 0.005) throw invalido('Este gasto ya está pagado.');
@@ -283,7 +307,7 @@ export function crearLibro({ db, onCall, HttpsError, FieldValue, exigirSesion, P
       if (!(importe > 0)) throw invalido('El importe del pago tiene que ser mayor que cero.');
       if (importe > saldo + 0.005) throw invalido(`El pago de ${plata(importe)} supera lo que falta pagar del gasto, que es ${plata(saldo)}.`);
       const ts = new Date().toISOString();
-      const pagos = [...(Array.isArray(g.pagos) ? g.pagos : []), { ...p.datos, importe, usuario: a.uid, registrado: ts }].slice(-60);
+      const pagos = [...(Array.isArray(g.pagos) ? g.pagos : []), { ...p.datos, importe, usuario: a.uid, registrado: ts, ...(op ? { op } : {}) }].slice(-60);
       const estado = LB.estadoGasto({ ...g, pagos, estado: 'Pendiente' });
       tx.update(doc('egresos', id), { pagos, estado, medio: p.datos.medio, ...(p.datos.referencia ? { referencia: p.datos.referencia } : {}), ...toque(a, ts) });
       anotar(tx, a.uid, 'egresos', id, 'Pago', `${plata(importe)} por ${p.datos.medio.toLowerCase()}${p.datos.referencia ? ` (${p.datos.referencia})` : ''} el ${p.datos.fecha} · ${g.concepto || ''} · queda «${estado}»`);
@@ -310,6 +334,9 @@ export function crearLibro({ db, onCall, HttpsError, FieldValue, exigirSesion, P
       if (n.error) throw invalido(n.error);
       const nota = n.datos;
       if (!LB.esNota(nota)) throw invalido('Elegí si es una nota de crédito o de débito.');
+      // el gasto de una nota de débito recibida lleva un código nuevo: nunca reemplaza un gasto que ya existe
+      const gastoNotaId = !emitida && !LB.esCredito(nota) ? `EGR-${id.slice(4)}` : '';
+      if (gastoNotaId && (await tx.get(doc('egresos', gastoNotaId))).exists) throw new HttpsError('aborted', 'Volvé a intentar.');
       if (nota.fecha < String(c.fecha || '').slice(0, 10)) throw invalido('La nota no puede tener fecha anterior a la del comprobante que corrige.');
       // emisor: el mismo del comprobante original
       let cuit = TE.soloDig(c.cuit), sociedad = c.sociedad || LB.sociedadDe(c);
@@ -330,6 +357,8 @@ export function crearLibro({ db, onCall, HttpsError, FieldValue, exigirSesion, P
         const estado = LB.estadoComprobante(nuevo);
         // un emitido anulado por el total, sin cobros: las ventas que respaldaba vuelven a quedar pendientes de facturar
         const cargos = emitida && estado === 'Anulada' ? filasDe(await tx.get(col('cuentas').where('comprobante_id', '==', c.id))).filter((x) => x.estado === 'Facturado') : [];
+        // una compra anulada por el total: sus recepciones quedan libres para cargarles el comprobante que la reemplaza
+        const recsLibres = !emitida && estado === 'Anulada' ? filasDe(await tx.get(col('recepciones').where('comprobante_id', '==', c.id))) : [];
         // resta del gasto de su comprobante (en proporción si respalda varios); si lo deja en cero, el gasto queda anulado
         const base = r2(gastos.reduce((s, g) => s + N(g.importe), 0));
         const total = r2(N(c.total) - LB.acreditadoDe(c));
@@ -345,9 +374,10 @@ export function crearLibro({ db, onCall, HttpsError, FieldValue, exigirSesion, P
           ajustes.push({ gasto_id: g.id, importe: parte, anulo: false });
         });
         cargos.forEach((x) => { tx.update(doc('cuentas', x.id), { estado: 'Pendiente', pendiente_facturar: true, comprobante_id: FieldValue.delete(), ...toque(a, ts) }); if (x.origen === 'venta_especial' && x.origen_id) tx.update(doc('ventas_especiales', x.origen_id), { pendiente_facturar: true, comprobante_id: FieldValue.delete(), ...toque(a, ts) }); });
+        recsLibres.forEach((x) => tx.update(doc('recepciones', x.id), { comprobante_id: FieldValue.delete(), ...toque(a, ts) }));
         tx.set(doc('facturas', id), { ...comun, estado: 'Aplicada', ajustes });
         tx.update(doc('facturas', c.id), { acreditado, estado, pagado: N(nuevo.pagado), ...toque(a, ts) });
-        anotar(tx, a.uid, 'facturas', id, 'Alta', `${LB.tituloComprobante(nota)} por ${plata(nota.total)} sobre ${LB.tituloComprobante(c)} de ${c.tercero || ''} · el comprobante queda «${estado}» con saldo ${plata(LB.saldoDe({ ...nuevo, estado }))}${ajustes.length ? ` · resta del gasto ${ajustes.map((x) => x.gasto_id).join(', ')}` : ''}`);
+        anotar(tx, a.uid, 'facturas', id, 'Alta', `${LB.tituloComprobante(nota)} por ${plata(nota.total)} sobre ${LB.tituloComprobante(c)} de ${c.tercero || ''} · el comprobante queda «${estado}» con saldo ${plata(LB.saldoDe({ ...nuevo, estado }))}${ajustes.length ? ` · resta del gasto ${ajustes.map((x) => x.gasto_id).join(', ')}` : ''}${recsLibres.length ? ` · libera ${recsLibres.length === 1 ? 'la recepción' : 'las recepciones'} ${recsLibres.map((x) => x.remito).join(', ')}` : ''}`);
         marcar(tx, sT, a, ts);
         return { id, estado: 'Aplicada', comprobante_estado: estado };
       }
@@ -355,7 +385,7 @@ export function crearLibro({ db, onCall, HttpsError, FieldValue, exigirSesion, P
       tx.set(doc('facturas', id), { ...comun, estado: 'Pendiente', pagado: 0, acreditado: 0 });
       let gastoId = '';
       if (!emitida) {
-        gastoId = `EGR-${id.slice(4)}`;
+        gastoId = gastoNotaId;
         const ref = gastos[0] || {};
         const rubro = LB.RUBROS.includes(c.rubro) ? c.rubro : LB.rubroDe(ref);
         tx.set(doc('egresos', gastoId), { fecha: nota.fecha, rubro: rubro === LB.FINANCIERO ? 'Otros gastos' : rubro, concepto: `Nota de débito ${LB.numeroTexto(nota)} sobre ${LB.tituloComprobante(c)}`.slice(0, 160), beneficiario: c.tercero || '', tercero_id: c.tercero_id || '', importe: nota.total, ...estDoc(LB.repartoPara(c, nota.total)), comprobante_id: id, origen: LB.origenDe(ref.origen ? ref : c), ...(c.oc_id ? { origen_id: c.oc_id } : {}), estado: 'Pendiente', ...(nota.vence ? { vence: nota.vence } : {}), ...sello(a, ts) });
@@ -409,7 +439,7 @@ export function crearLibro({ db, onCall, HttpsError, FieldValue, exigirSesion, P
       const F = { ...sF.data(), id: terceroId }, nombre = txt(F.razon_social, 140);
       const { comps, gastosPor } = await leerAplicados(tx, L, aComp);
       let apl = [], total = 0;
-      if (aComp.length) { const v = LB.validarAplicaciones(aComp, comps, terceroId, L.tipo); if (v.error) throw invalido(v.error); apl = v.aplicaciones; total = v.total; }
+      if (aComp.length) { const v = LB.validarAplicaciones(aComp, comps, terceroId, L.tipo, nombre); if (v.error) throw invalido(v.error); apl = v.aplicaciones; total = v.total; }
       // cuentas corrientes cargadas a mano antes de la fase 5 y cargos de ventas especiales sin facturar: se saldan enteros
       const ctas = (await Promise.all(aCta.map((x) => tx.get(doc('cuentas', idRef(x.cuenta_id, 'la cuenta')))))).map((s) => (s.exists ? { ...s.data(), id: s.id } : null));
       const vistos = new Set();
@@ -418,6 +448,7 @@ export function crearLibro({ db, onCall, HttpsError, FieldValue, exigirSesion, P
         vistos.add(x.id);
         if (x.estado !== 'Pendiente') throw invalido(`El cargo ${x.comprobante || x.id} está «${x.estado}»: no se puede ${L.uno === 'cobro' ? 'cobrar' : 'pagar'} otra vez.`);
         if (x.tercero_id ? x.tercero_id !== terceroId : TE.claveNombre(x.tercero) !== TE.claveNombre(nombre)) throw invalido(`El cargo ${x.comprobante || x.id} es de otro ${L.quien}.`);
+        if (!(N(x.monto) > 0)) throw invalido(`El cargo ${x.comprobante || x.id} no tiene un importe válido: revisalo antes de ${L.uno === 'cobro' ? 'cobrarlo' : 'pagarlo'}.`);
         if (Math.abs(r2(aCta[i].importe) - N(x.monto)) > 0.005) throw invalido(`El cargo ${x.comprobante || x.id} se ${L.uno === 'cobro' ? 'cobra' : 'paga'} entero (${plata(x.monto)}).`);
         apl.push({ cuenta_id: x.id, importe: r2(x.monto) }); total = r2(total + N(x.monto));
       });
@@ -463,21 +494,25 @@ export function crearLibro({ db, onCall, HttpsError, FieldValue, exigirSesion, P
     const L = ladoDe(d);
     const id = idRef(d.id, `el ${L.uno}`);
     const lista = (Array.isArray(d.aplicaciones) ? d.aplicaciones : []).filter((x) => x && x.comprobante_id);
+    if (lista.length > 60) throw mal(`Un ${L.uno} cancela hasta 60 comprobantes.`);
+    const op = opDe(d);
     return db.runTransaction(async (tx) => {
       const s = await tx.get(doc(L.col, id));
       if (!s.exists || !LB.vale(s.data())) throw invalido(`El ${L.uno} no existe o está anulado.`);
       const p = { ...s.data(), id };
+      // un reintento de la misma operación (se cortó la conexión) no aplica dos veces
+      if (op && Array.isArray(p.ops) && p.ops.includes(op)) return { id, aplicado: 0, sin_aplicar: LB.sinAplicar(p), repetido: true };
       if (LB.pagoAnterior(p)) throw invalido('Ese pago se cargó contra una orden de compra, antes de los comprobantes: no tiene saldo para aplicar.');
       const libre = LB.sinAplicar(p);
       const { comps, gastosPor } = await leerAplicados(tx, L, lista);
-      const v = LB.validarAplicaciones(lista, comps, p.tercero_id, L.tipo);
+      const v = LB.validarAplicaciones(lista, comps, p.tercero_id, L.tipo, p[L.campo]);
       if (v.error) throw invalido(v.error);
       if (v.total > libre + 0.005) throw invalido(`Lo que se aplica (${plata(v.total)}) supera lo que el ${L.uno} tiene sin aplicar (${plata(libre)}).`);
       const ts = new Date().toISOString();
       // un comprobante ya aplicado en este pago suma al renglón que tenía
       const apl = [...p.aplicaciones.map((x) => ({ ...x }))];
       v.aplicaciones.forEach((n) => { const e = apl.find((x) => x.comprobante_id === n.comprobante_id); if (e) e.importe = r2(e.importe + n.importe); else apl.push(n); });
-      tx.update(doc(L.col, id), { aplicaciones: apl, ...toque(a, ts) });
+      tx.update(doc(L.col, id), { aplicaciones: apl, ...(op ? { ops: [...(Array.isArray(p.ops) ? p.ops : []), op].slice(-20) } : {}), ...toque(a, ts) });
       aplicarEnTx(tx, a, ts, comps, v.aplicaciones, gastosPor, 1, p.medio);
       anotar(tx, a.uid, L.col, id, 'Aplicación', `Se aplican ${plata(v.total)} del ${L.uno === 'cobro' ? 'cobro a cuenta' : 'anticipo'} a ${v.aplicaciones.map((x) => `${LB.tituloComprobante(comps.find((c) => c.id === x.comprobante_id))} ${plata(x.importe)}`).join('; ')} · quedan ${plata(libre - v.total)} sin aplicar`);
       return { id, aplicado: v.total, sin_aplicar: r2(libre - v.total) };
@@ -523,6 +558,14 @@ export function crearLibro({ db, onCall, HttpsError, FieldValue, exigirSesion, P
         if (!c || !LB.vale(c) || c.origen !== 'venta_especial' || c.tipo !== 'Cobrar') throw invalido('Alguna de las ventas elegidas no existe o está anulada.');
         if (c.estado !== 'Pendiente') throw invalido(`La venta ${c.origen_id || c.id} ya está «${c.estado}»: no se factura otra vez.`);
         if (c.tercero_id !== clienteId) throw invalido(`La venta ${c.origen_id || c.id} es de otro cliente.`);
+      });
+      // el cargo se puede tocar desde la pantalla; la venta no: es la que dice si ya se facturó y por cuánto
+      const ventasDoc = (await Promise.all(cargos.map((c) => (c.origen_id && /^[A-Za-z0-9_-]{1,60}$/.test(String(c.origen_id)) ? tx.get(doc('ventas_especiales', c.origen_id)) : null)))).map((s) => (s && s.exists ? s.data() : null));
+      cargos.forEach((c, i) => {
+        const ve = ventasDoc[i];
+        if (!ve || !LB.vale(ve)) throw invalido(`La venta ${c.origen_id || c.id} no existe o está anulada.`);
+        if (ve.comprobante_id) throw invalido(`La venta ${c.origen_id} ya está facturada (${ve.comprobante_id}): no se factura otra vez.`);
+        if (Math.abs(N(ve.total) - N(c.monto)) > 0.005 || !(N(c.monto) > 0)) throw invalido(`El cargo de la venta ${c.origen_id} no coincide con la venta: revisalo antes de facturar.`);
       });
       const sumaVentas = r2(cargos.reduce((s, c) => s + N(c.monto), 0));
       if (sumaVentas > comp.total + 0.005) throw invalido(`Las ventas elegidas suman ${plata(sumaVentas)} y el comprobante es de ${plata(comp.total)}: lo que respalda no puede superar su total.`);
@@ -660,7 +703,8 @@ export function crearLibro({ db, onCall, HttpsError, FieldValue, exigirSesion, P
       const rs = [];
       const vistos = new Set();
       for (const x of d.renglones) {
-        const i = Number(x && x.i);
+        if (!x || typeof x !== 'object') throw mal('Los renglones recibidos no coinciden con los de la orden.');
+        const i = Number(x.i);
         if (!Number.isInteger(i) || i < 0 || i >= orden.renglones.length || vistos.has(i)) throw mal('Los renglones recibidos no coinciden con los de la orden.');
         vistos.add(i);
         if (x.cantidad === '' || x.cantidad == null) continue;
@@ -749,7 +793,7 @@ export function crearLibro({ db, onCall, HttpsError, FieldValue, exigirSesion, P
     if (n.error) throw invalido(n.error);
     const est = LB.normalizarEstacion(x, n.datos.total);
     if (est.error) throw invalido(est.error);
-    const adj = adjuntoDe(d.adjunto);
+    const adj = adjuntoDe(d.adjunto, CARPETA_B);
     return db.runTransaction(async (tx) => {
       const ya = yaEsta(await tx.get(doc('gastos_b', id)), a);
       if (ya) return { id, repetido: true };
@@ -782,7 +826,7 @@ export function crearLibro({ db, onCall, HttpsError, FieldValue, exigirSesion, P
     if (!RETOCABLES[c]) throw mal('Ese registro no se completa por acá.');
     const a = c === 'gastos_b' ? exigirB(req) : exigirPagos(req);
     const id = idRef(d.id, 'el registro');
-    const adj = adjuntoDe(d.adjunto);
+    const adj = adjuntoDe(d.adjunto, c === 'gastos_b' ? CARPETA_B : 'adjuntos');
     return db.runTransaction(async (tx) => {
       const s = await tx.get(doc(c, id));
       if (!s.exists || !LB.vale(s.data())) throw invalido('El registro no existe o está anulado.');
@@ -814,10 +858,13 @@ export function crearLibro({ db, onCall, HttpsError, FieldValue, exigirSesion, P
       const s = await tx.get(doc(c, id));
       if (!s.exists || !LB.vale(s.data())) throw invalido('El registro no existe o está anulado.');
       const r = s.data();
+      // solo lo que quedó a «Grupo», a una sociedad o sin estación: la estación de un registro que ya la tiene no se cambia
+      if (!sinRepartir(r)) throw invalido(`Este registro ya tiene su estación (${r.estacion}): no se cambia. Si quedó mal, se anula y se carga de nuevo.`);
       const est = LB.normalizarEstacion(d, N(r[CAMPO_IMPORTE[c]]));
       if (est.error) throw invalido(est.error);
+      if (c === 'facturas' && r.tipo === 'Emitida' && est.imputacion) throw invalido('Un comprobante emitido es de una sola estación.');
       const ts = new Date().toISOString();
-      tx.update(doc(c, id), { estacion: est.estacion, imputacion: est.imputacion || FieldValue.delete(), imputacion_modo: est.imputacion ? est.imputacion_modo : FieldValue.delete(), ...(c === 'facturas' ? { sociedad: r.tipo === 'Emitida' ? r.sociedad || LB.sociedadDe(est) : LB.sociedadDe(est) } : {}), ...toque(a, ts) });
+      tx.update(doc(c, id), { estacion: est.estacion, imputacion: est.imputacion || FieldValue.delete(), imputacion_modo: est.imputacion ? est.imputacion_modo : FieldValue.delete(), ...(c === 'ordenes_compra' ? { destinos: alcanceDe(est).ids } : {}), ...(c === 'facturas' ? { sociedad: r.tipo === 'Emitida' ? r.sociedad || LB.sociedadDe(est) : LB.sociedadDe(est) } : {}), ...toque(a, ts) });
       anotar(tx, a.uid, c, id, 'Modificación', `estación: ${r.estacion || '—'} → ${est.estacion}`);
       return { id, estacion: est.estacion };
     });
@@ -835,11 +882,15 @@ export function crearLibro({ db, onCall, HttpsError, FieldValue, exigirSesion, P
       const s = await tx.get(doc(c, id));
       if (!s.exists) throw invalido('El registro no existe.');
       const r = s.data();
-      if (c === 'facturas' && r.clave) throw invalido('Este comprobante ya tiene su emisor: no se cambia.');
+      // el vínculo se pone una vez: cambiarlo pasaría la deuda de un proveedor o de un cliente a otro
+      if (r.tercero_id && r.tercero_id !== terceroId) throw invalido('Este registro ya está vinculado con el maestro: el vínculo no se cambia. Si quedó mal, se anula y se carga de nuevo.');
+      if (c === 'facturas' && r.clave && r.tipo === 'Emitida') throw invalido('Este comprobante ya tiene su emisor y su cliente: no se cambia.');
       const [campo, maestro] = VINCULO[c];
       const sF = await tx.get(doc(maestro(r), terceroId));
       if (!sF.exists || !LB.vale(sF.data())) throw invalido('Esa ficha no está en el maestro.');
       const F = sF.data(), ts = new Date().toISOString();
+      // un comprobante recibido con clave ya tiene el CUIT de su emisor: solo se vincula con la ficha de ese mismo CUIT
+      if (c === 'facturas' && r.clave && TE.soloDig(F.cuit_n || F.cuit) !== TE.soloDig(r.cuit)) throw invalido(`Este comprobante ya tiene su emisor (CUIT ${r.cuit || 'sin dato'}): solo se vincula con la ficha que tiene ese mismo CUIT.`);
       const nombre = txt(F.razon_social || F.nombre, 140);
       // el texto que tenía el registro no se reescribe con el nombre del maestro: solo queda el código de la ficha
       tx.update(doc(c, id), { tercero_id: terceroId, ...toque(a, ts) });

@@ -210,7 +210,7 @@
 <h3>Qué pasa después de guardar</h3>
 <fig src="05-especiales-lista">La lista de ventas especiales: canal <n>1</n>, forma de cobro <n>2</n> y estado <n>3</n>. Una venta anulada <n>4</n> queda tachada.</fig>
 <ul>
-  <li><strong>Una venta «a cuenta»</strong> carga sola el importe en la cuenta corriente del cliente (<samp>Finanzas › Cuentas corrientes</samp>) y queda con el estado <strong>«Sin facturar»</strong> <n>3</n> hasta que se le haga la factura. No hace falta cargar nada más.</li>
+  <li><strong>Una venta «a cuenta»</strong> carga sola el importe en la cuenta corriente del cliente (<samp>Clientes › Cuentas corrientes</samp>) y queda con el estado <strong>«Sin facturar»</strong> <n>3</n> hasta que se le haga la factura. Cuando se la factura, en <samp>Facturación › Comprobantes emitidos</samp> se marca esa venta como respaldada (capítulo <a href="#c6">6</a>).</li>
   <li><strong>Una venta de contado</strong> queda «Registrada».</li>
   <li><strong>Si el turno ya estaba cerrado</strong>, la venta lo reabre, porque cambia lo vendido: el sistema lo avisa antes de guardar y después hay que cerrarlo de nuevo.</li>
   <li><strong>Si el precio es mayor que el de cartel</strong>, el sistema pide que lo confirmes.</li>
@@ -306,7 +306,7 @@
   <tbody>
     <tr><td>Lo cobrado en efectivo en el turno</td><td>En el cierre del turno, en <var>Cobrado en efectivo</var>.</td></tr>
     <tr><td>Retiros, depósitos en el banco y traslados de efectivo</td><td>En el cierre del turno, en <strong>Efectivo que salió de la estación</strong>.</td></tr>
-    <tr><td>Gastos pagados en efectivo</td><td>En <samp>Finanzas › Egresos</samp> (capítulo <a href="#c4">4</a>).</td></tr>
-    <tr><td>Lo que paga un cliente</td><td>En <samp>Finanzas › Cuentas corrientes</samp> (capítulo <a href="#c4">4</a>).</td></tr>
+    <tr><td>Gastos pagados en efectivo</td><td>En <samp>Gastos › Todos los gastos</samp> (capítulo <a href="#c4">4</a>).</td></tr>
+    <tr><td>Lo que paga un cliente</td><td>En <samp>Clientes › Cuentas corrientes</samp> (capítulo <a href="#c8">8</a>).</td></tr>
   </tbody>
 </table>

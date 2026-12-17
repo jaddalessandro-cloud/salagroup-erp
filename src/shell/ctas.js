@@ -10,7 +10,7 @@
  * El saldo de un proveedor es el mismo número en su ficha y en Pendientes de pago, porque sale de la misma función.
  */
 import { LB, TE, el, filas, avisar, ff, hoy, plata, edita, nuevoId, enRango, enUnidad, coincide, campo, numero, texto, grupo, nota, boton, chip, enlaces,
-  tabla, fila, num, acciones, tramo, tarjeta, dialogo, subir, archivo, anular, terceroCtl, pagoCtl, barra, buscador } from './libro-ui.js';
+  tabla, fila, num, acciones, tramo, tarjeta, dialogo, subir, archivo, anular, terceroCtl, pagoCtl, barra, buscador, codigoOp } from './libro-ui.js';
 import { buscarTercero, adjuntar } from './lectura.js';
 
 export const LADO = {
@@ -48,7 +48,7 @@ export function abrirPago(L, { terceroId = '', marcar = [], lectura = null } = {
   const medioLeido = leido && LB.MEDIOS_PAGO.find((m) => String(leido.medio_pago || '').toLowerCase().includes(m.toLowerCase()));
   const v = dialogo({ titulo: L.uno === 'pago' ? 'Registrar un pago a un proveedor' : 'Registrar un cobro de un cliente', sub: L.uno === 'pago' ? 'Un pago puede cancelar varios comprobantes, enteros o en parte. Lo que no se aplica queda como anticipo.' : 'Un cobro puede cancelar varios comprobantes, enteros o en parte. Lo que no se aplica queda a cuenta del cliente.', boton: `Registrar el ${L.uno}`, ancho: true });
   const id = nuevoId(L.pref);
-  const pg = pagoCtl({ medios: LB.MEDIOS_PAGO, previo: leido ? { fecha: fechaLeida || '', medio: medioLeido || '', referencia: String(leido.numero_operacion || leido.numero || '').slice(0, 60) } : {} });
+  const pg = pagoCtl({ medios: LB.MEDIOS_PAGO, uno: L.uno, previo: leido ? { fecha: fechaLeida || '', medio: medioLeido || '', referencia: String(leido.numero_operacion || leido.numero || '').slice(0, 60) } : {} });
   const iImporte = numero(leido && leido.total > 0 ? LB.r2(leido.total) : ''); const iObs = texto('', 300, 'Opcional'); const iAdj = archivo();
   if (leido) adjuntar(iAdj, lectura.file);
   const lista = el('div', 'lb-aplica'); const resumen = el('p', 'tu-ya'); resumen.setAttribute('role', 'status');
@@ -106,6 +106,7 @@ export function abrirAplicar(L, p) {
   const libre = LB.sinAplicar(p); const f = filas(L.maestro).find((x) => x.id === p.tercero_id);
   const v = dialogo({ titulo: L.uno === 'pago' ? 'Aplicar un anticipo' : 'Aplicar un cobro a cuenta', sub: `${p[L.campo] || ''} · ${L.Uno} ${p.id} del ${ff(p.fecha)} · sin aplicar ${plata(libre)}`, boton: 'Aplicar' });
   const pend = f ? cuentaDe(L, f).pendientes.filter((x) => x.origen === 'comprobante') : [];
+  const op = codigoOp(); // un reintento de la misma ventana no aplica dos veces
   let resto = libre;
   const rs = pend.map((x) => { const chk = el('input'); chk.type = 'checkbox'; const imp = numero(''); chk.onchange = () => { imp.value = chk.checked ? Math.min(x.saldo, Math.max(0, LB.r2(libre - rs.filter((y) => y !== r && y.chk.checked).reduce((s, y) => s + LB.N(y.imp.value), 0)))) : ''; }; const r = { x, chk, imp }; return r; });
   resto = null;
@@ -117,7 +118,7 @@ export function abrirAplicar(L, p) {
     const pasa = m.find((r) => LB.N(r.imp.value) > r.x.saldo + 0.005); if (pasa) return `Lo que se aplica a ${pasa.x.texto} supera su saldo, que es ${plata(pasa.x.saldo)}.`;
     const r = await confirmar({ tipo: 'modificar', titulo: 'Aplicar', accion: `Vas a **aplicar** ${plata(tot)} del ${L.uno} ${p.id}.`, registro: m.map((x) => [x.x.texto, plata(x.imp.value)]), consecuencias: ['Los comprobantes cambian de estado según lo aplicado.', `Al ${L.uno} le quedan ${plata(libre - tot)} sin aplicar.`], boton: 'Aplicar' });
     if (!r) return '';
-    await llamar('aplicarAnticipo')({ tipo: L.tipo, id: p.id, aplicaciones: m.map((x) => ({ comprobante_id: x.x.id, importe: LB.r2(x.imp.value) })) });
+    await llamar('aplicarAnticipo')({ tipo: L.tipo, id: p.id, op, aplicaciones: m.map((x) => ({ comprobante_id: x.x.id, importe: LB.r2(x.imp.value) })) });
     v.cerrar(); avisar(`Aplicados ${plata(tot)} del ${L.uno} ${p.id}.`);
     return '';
   });

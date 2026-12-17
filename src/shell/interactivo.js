@@ -23,7 +23,9 @@ const NUEVOS = [
 ];
 
 // altas que el perfil puede hacer: edita ese conjunto de datos y ve la sección donde está el formulario
-const nuevosPermitidos = () => { const P = window.ERP_PERMISOS; return NUEVOS.filter(([, sub, ds, , modo]) => (modo === 'subir' ? !!window.ERP_SUBIR : !P || (P.edita(ds) && P.ve(sub)))); };
+// (gastos, comprobantes emitidos, órdenes y pagos los guarda el servidor: los carga quien carga Gastos y Compras, aunque no escriba la colección)
+const POR_CUADRO = ['gasto', 'emitido', 'orden', 'pago'];
+const nuevosPermitidos = () => { const P = window.ERP_PERMISOS; return NUEVOS.filter(([, sub, ds, , modo]) => (modo === 'subir' ? !!window.ERP_SUBIR : !P || ((POR_CUADRO.includes(modo) ? P.editaArea('pagos') : P.edita(ds)) && P.ve(sub)))); };
 
 const ir = (sub) => { const E = window.ERP; if (!E || !E.abrir) return; E.abrir((E.modDe && E.modDe(sub)) || null, sub, true); };
 const abrirFormulario = (sub, ds, modo) => {

@@ -216,3 +216,34 @@ El detalle de datos y cálculos está en `docs/deuda-bancaria.md`. En lo visual:
 - **Pagar o cobrar con cheque**: el cuadro de pago pide banco, número y fecha del cheque (`label.ci-chq`) y los anota en
   la factura.
 
+
+## Reingeniería · fase 5 (diciembre 2026)
+
+Gastos, Compras y Pagos, Facturación y las Cuentas corrientes comparten un mismo juego de piezas (`src/shell/libro-ui.js`
+y el bloque «Libro de gastos, compras y comprobantes» de `src/shell/sistema.css`). Una pantalla nueva de este grupo usa
+estas piezas; no inventa otras.
+
+- **Ventana de carga** (`dialog.ci-dlg.cz-dlg.lb-dlg`, ancha con `.lb-ancho`): título, cuerpo (`.lb-cuerpo`) en bloques
+  (`.lb-bloque`), el renglón de error (`.ci-err`) y el pie (`.ci-pie`) con el botón principal y «Cancelar». Reemplaza a
+  los formularios desplegables que había dentro de cada pantalla. Antes de guardar pasa por el cuadro de confirmación
+  único.
+- **Barra de la pantalla** (`.lb-barra`): buscador (`.lb-buscar`), filtros y, a la derecha, el botón de carga. Si hay
+  filtros puestos, «Ver todos» (`.lb-todos`).
+- **Pestañas** (`.lb-tabs` / `.lb-tab.on`): se usan solo donde hay dos vistas del mismo dato (A y B).
+- **Tabla** (`.lb-tabla`): importes a la derecha, estado con las píldoras de siempre, y las acciones del renglón
+  (`.lb-acc`) como botones de texto; «Anular» se pone rojo solo al pasar el cursor (`.lb-anular`).
+- **Indicadores** (`.sp-tile`): los del sistema. `.lb-rojo` marca lo vencido; `.lb-b`, el total de lo B.
+- **Grupos que se abren** (`details.lb-grupo`): Pendientes de pago, Pendientes de cobro y Cuentas corrientes agrupan
+  por proveedor o cliente, con el nombre (`.lb-nom`), tres tramos (`.lb-tramo`, con `.lb-vencido` y `.lb-siete`) y el
+  saldo (`.lb-saldo`).
+- **Desglose de un comprobante** (`.lb-desglose`): los importes en una grilla, el total destacado (`.lb-total`) y debajo
+  la suma del desglose (`.lb-suma`), que se pone roja (`.lb-mal`) si no coincide con el total.
+- **Renglones que se agregan** (`.lb-renglones`, «Agregar renglón» `.lb-mas-r`): productos de una orden, cantidades de
+  una recepción, comprobantes que cancela un pago (`.lb-aplica`).
+- **Control de orden, recepción y comprobante** (`.lb-control`): tres columnas; una diferencia se marca con `.lb-dif` y
+  lo que coincide con `.lb-ok`. Avisa, no bloquea.
+- **Sin dato** (`.lb-sin`): «Sin comprobante», «Sin vincular», «Sin vencimiento», en gris y en cursiva, nunca vacío.
+
+**Textos.** Se dice «gasto» (no «egreso»), «comprobante» (no «factura», salvo cuando el tipo es Factura), «Anular» (no
+«Borrar»), «Pendientes de pago» y «Pendientes de cobro». A y B se nombran siempre así, con la definición a la vista en
+la pantalla Comprobantes A y B.

@@ -22,8 +22,276 @@ El punto de partida está en [auditoria-inicial.md](auditoria-inicial.md); las p
 | Reingeniería · fase 2 (retiros) | Se retiran del ERP Tesorería (bancos, préstamos, acuerdos, valores, cheques, extractos y conciliación), el estado de resultados en todas sus apariciones, Metodología y supuestos y Proyectos. Inicio nuevo, sin indicadores de resultados ni de deuda. Cada dirección vieja abre Inicio con un aviso. Resumen de solo lectura para que GSala Finanzas arme el estado de resultados ([resumen-gsala.md](resumen-gsala.md)). Planilla de entrega de Proyectos (detalle abajo) | **Ningún dato**: las diez colecciones retiradas quedan guardadas tal cual, con la misma cantidad de registros. Egresos, planes de pago, cuentas corrientes, caja, ventas por turno y el resto de los módulos. Usuarios: no se creó ni se modificó ninguno |
 | Reingeniería · fase 3 (Ventas) | Menú Ventas en lugar de Caja: Ventas por turno con cierre contra lo cobrado (tolerancia $ 10.000, estados y revisión), Ventas especiales con tres canales, Resumen de ventas único, Precios de cartel con vigencia, Tienda y Caja histórica de solo consulta. Se retira la segunda puerta de carga de Operativo (detalle abajo) | Importes de los turnos ya cargados, saldo de la caja histórica, usuarios existentes |
 | Reingeniería · fase 4 (Proveedores y Clientes) | Menús propios Clientes y Proveedores en lugar de Comercial; fichas con condición de IVA, estaciones (una a cuatro), rubros, contacto, cuenta corriente con límite y plazo, patentes autorizadas y datos para transferir; CUIT único validado en el servidor; cambio de CBU con confirmación reforzada; cruce de órdenes de compra, egresos y pólizas contra el maestro, con lista de pendientes; se retira la pantalla Oportunidades (detalle abajo) | **Ningún dato**: las fichas existentes conservan todo lo que tenían, ningún registro perdió el texto de proveedor o cliente, y lo cargado en Oportunidades queda guardado. Ninguna fórmula ni importe |
+| Reingeniería · fase 5 (Gastos, Compras y Pagos, Facturación) | Libro único de comprobantes con marca A o B y clave única; Gastos con trece rubros, origen, comprobante y estado calculado; planes de pago con la regla de acreedor; Compras y Pagos encadenados (orden, recepción, comprobante y pago) con el gasto creado por el servidor; Facturación de emitidos, cobros y cuentas corrientes calculadas; todas las cargas de dinero pasan por el servidor (detalle abajo) | Los datos anteriores (se muestran con la tabla de conversión, sin convertirlos); bancos, cheques y deuda bancaria (GSala Finanzas) |
 
 Cada etapa se publicó por separado, con sus pruebas, y se verificó en el sitio publicado en modo lectura.
+
+## Reingeniería · fase 5: Gastos, Compras y Pagos, Facturación
+
+Un gasto se carga una sola vez y cuenta una sola vez. Los comprobantes, de proveedores y de clientes, pasan a un único
+libro donde ninguno se puede repetir. Comprar es una cadena (orden → recepción → comprobante → pago) en la que el
+gasto nace del comprobante, no de la orden ni del pago. Las cuentas corrientes dejan de cargarse a mano: se calculan.
+
+No se borró ni se convirtió ningún dato guardado: los rubros nuevos de lo cargado antes salen de una tabla de
+conversión que se aplica al mostrar, y el registro original queda como estaba. Con los mismos datos de ejemplo, la suma
+de gastos por estación y por mes es la misma antes y después (45 combinaciones de estación y mes comparadas, ninguna
+distinta).
+
+### Qué cambió en el menú
+
+| Antes | Ahora |
+|---|---|
+| Finanzas › Egresos | **Gastos** › Todos los gastos |
+| — | **Gastos** › Resumen (nueva) |
+| Finanzas › Planes de pago | **Gastos** › Planes de pago |
+| — | **Gastos** › Comprobantes A y B (nueva) |
+| Operativo › Compras y pagos | **Compras y Pagos** › Órdenes de compra · Recepciones · Pagos · Pendientes de pago |
+| Administración › Facturación | **Facturación** › Comprobantes emitidos · Notas de crédito y débito · Pendientes de cobro |
+| Finanzas › Cuentas corrientes | **Clientes** › Cuentas corrientes y **Proveedores** › Cuentas corrientes |
+
+Son doce módulos: Inicio, Ventas, **Gastos**, **Compras y Pagos**, **Facturación**, Operativo, Clientes, Proveedores,
+Administración, Recursos humanos, Documentación y Configuración. «Finanzas» deja de existir con ese nombre. La
+dirección vieja de Cuentas corrientes (`fin-ctas`) abre Proveedores › Cuentas corrientes; las demás se conservan.
+
+Se retiran los formularios «Nuevo egreso», «Nueva factura», «Nueva orden de compra», «Registrar pago» de una orden y
+«Nueva cuenta corriente», y el cuadro «Pagar / Cobrar» de una factura. Cada carga tiene ahora su ventana propia, con
+el cuadro de confirmación de siempre antes de guardar.
+
+### Gastos
+
+Un solo libro: gastos cargados, pagos de las planillas de gastos fijos, cuotas de los planes de pago propios y lo que
+quedó de las órdenes de compra anteriores. Cada renglón dice su estación, su **rubro** y su **origen**.
+
+- **Rubros** (lista cerrada de trece): Combustibles líquidos, GNC, Tienda, Lubricantes e insumos (nacen en Compras y
+  Pagos), Seguros, Planes de pago, Haberes, Mantenimiento, Impuestos y tasas, Servicios, Honorarios, Alquileres y
+  Otros gastos. «Otros gastos» pide un detalle obligatorio.
+- **Origen**: Compra · Póliza · Plan de pago · Haberes · Orden de trabajo · Caja de la estación · Carga manual.
+- **Estado**, que se calcula solo: Pendiente · Pagado en parte · Pagado · Anulado.
+- **Comprobante**: cada gasto dice cuál es el suyo (se carga en la misma ventana o se elige uno ya cargado) o lleva
+  «Sin comprobante» con el motivo escrito. Un comprobante puede respaldar más de un gasto mientras la suma no supere
+  su total.
+- **Proveedor del maestro**, obligatorio salvo en Haberes e Impuestos y tasas. Para cargarle un comprobante A, la ficha
+  tiene que tener un CUIT válido.
+- Se quitaron los campos «Banco» y «Proyecto». El medio de pago no pide banco: los bancos se llevan en GSala Finanzas.
+- Un gasto cuenta en la fecha de su comprobante. **Pagar cambia el estado y nunca crea otro gasto.**
+- Un gasto cargado no se modifica: si está mal, se anula (queda guardado como «Anulado», con el motivo) y se carga de
+  nuevo. Si era el único gasto de su comprobante, el comprobante se anula con él.
+
+#### Tabla de conversión de las catorce categorías anteriores
+
+Lo cargado antes de esta fase conserva su categoría original y se muestra con el rubro que le corresponde:
+
+| Categoría anterior | Rubro |
+|---|---|
+| Servicios | Servicios |
+| Impuestos | Impuestos y tasas |
+| Sueldos y cargas sociales | Haberes |
+| Honorarios | Honorarios |
+| Mantenimiento | Mantenimiento |
+| Seguros | Seguros |
+| Alquileres | Alquileres |
+| Compras · Proveedores · Gastos operativos · Gastos administrativos · Otros conceptos · Ventas | Otros gastos |
+| Gastos bancarios · Deudas y préstamos | Financiero (histórico) |
+
+«Financiero (histórico)» no es un rubro que se pueda elegir: agrupa los gastos bancarios y las deudas cargados antes,
+que hoy se llevan en GSala Finanzas. Las órdenes de compra anteriores van a su rubro por categoría (Combustible →
+Combustibles líquidos; Lubricantes e Insumos → Lubricantes e insumos; el resto, igual nombre u Otros gastos). En las
+planillas de gastos fijos: energía y servicios → Servicios; cargas sociales → Haberes; IIBB, IVA y anticipo de Ganancias
+→ Impuestos y tasas; tarjeta y préstamos → Financiero (histórico); planes fiscales → Planes de pago; costo de GNC → GNC.
+
+### Planes de pago
+
+- El acreedor es el **fisco** (ARCA, ARBA o un municipio) o un **proveedor del maestro**. Un banco se rechaza con el
+  mensaje «Las deudas con bancos se cargan en GSala Finanzas». Lo controla el servidor, no solo la pantalla.
+- Los planes ya cargados con un banco como acreedor no se tocan: quedan en una lista aparte, «para revisar contra
+  GSala», y no se suman otra vez.
+- El alta de un plan pasa por el servidor. Un plan cargado no se modifica: si tiene un error, se anula y se carga de
+  nuevo. Pagar y reprogramar cuotas sigue como antes.
+- Cada cuota de un plan propio figura en Gastos en su vencimiento, con el rubro «Planes de pago».
+
+### Comprobantes A y B
+
+«A es lo que va en blanco, con comprobante fiscal; B es lo que va en negro, sin comprobante fiscal. Es una marca de
+cada gasto o compra, no un rubro.»
+
+- **A**: tipo (Factura, Nota de crédito, Nota de débito, Recibo, Tique), letra, punto de venta (cinco números), número
+  (ocho), CUIT del emisor y desglose (neto e IVA al 21, 10,5 y 27 %, percepciones, impuestos internos, otros tributos,
+  no gravado, exento). El total tiene que coincidir con el desglose con hasta un peso de diferencia. Con letra B o C
+  alcanza el total.
+- **Clave única**: emisor + tipo + letra + punto de venta + número. Un comprobante repetido no se puede guardar, lo
+  cargue quien lo cargue y desde donde sea.
+- **B**: fecha, a quién se le pagó, concepto, rubro, estación y total. El adjunto es opcional. Si ya hay otro B con la
+  misma fecha, persona e importe, avisa y pide confirmar. Se guardan en una colección aparte.
+- **Los B los ven y los cargan solo Administrador y Gerencia.** El resto de los perfiles no ve la pestaña ni el total,
+  y la base no se los entrega.
+- La pantalla tiene dos pestañas, A y B, cada una con su total, y el total general.
+- Una **nota de crédito** resta del gasto de su comprobante y no puede superar su saldo; por el total, lo anula. Una
+  **nota de débito** suma.
+
+### Compras y Pagos
+
+1. **Orden de compra.** Número correlativo que pone el sistema, proveedor activo del maestro, una o más estaciones de
+   destino, categoría y renglones (producto, cantidad, unidad y precio estimado). Estados: Borrador · Emitida ·
+   Recibida en parte · Recibida · Cerrada · Anulada. **La orden no es un gasto.**
+2. **Recepción.** Sobre una orden emitida: fecha y hora, estación de descarga, remito (no se repite por proveedor),
+   cantidades y quién recibió (un legajo activo de esa estación; si la estación no tiene legajos cargados, se escribe
+   el nombre). Si lo recibido se pasa más de un 2 % de lo pedido, pide el motivo.
+3. **Comprobante del proveedor.** Se carga desde la recepción con «Cargar comprobante»: entra al libro y **el servidor
+   crea el gasto, con origen «Compra», uno solo**. Antes de guardar muestra el control de orden, recepción y
+   comprobante; si hay diferencias no impide guardar, pero el comprobante queda marcado «Con diferencia».
+4. **Pago.** Un pago puede cancelar varios comprobantes del mismo proveedor, entero o en parte. Lo que se paga de más
+   o por adelantado queda como «Anticipo» y después se aplica. Transferencia, Cheque y E-Cheq piden la referencia.
+
+**Pendientes de pago** agrupa por proveedor con tres totales (vencido, vence en siete días, vence después) y usa las
+estaciones elegidas arriba. La ficha del proveedor y Proveedores › Cuentas corrientes muestran el mismo número, porque
+sale de la misma cuenta.
+
+Si se corta la conexión a mitad de una carga y la persona vuelve a apretar «Guardar», el servidor reconoce que es la
+misma operación y devuelve lo que ya guardó: no hay un segundo gasto, ni un segundo comprobante, ni un segundo pago.
+
+### Facturación
+
+Registra las facturas **ya emitidas** a clientes (el sistema no emite).
+
+- La sociedad emisora sale de la estación. La letra se propone según la condición de IVA del cliente. El número (punto
+  de venta + número) no se repite por sociedad y letra.
+- El cliente es del maestro y es obligatorio en letra A. Sin cliente es «Consumidor final»: solo letra B y de contado.
+- Concepto: Combustibles · GNC · Tienda · Servicios · Otro.
+- Si es «a cuenta», el vencimiento es obligatorio (se propone con el plazo de la ficha) y se pueden marcar las ventas
+  especiales a cuenta que respalda (su suma no puede superar el total). Esas ventas dejan de estar «pendientes de
+  facturar».
+- Estados: Pendiente · Cobrada en parte · Cobrada · Anulada. Los importes de un comprobante emitido no se cambian: se
+  anula con una nota de crédito por el total, que devuelve sus ventas a «Pendientes de facturar».
+- El **cobro** se registra en Clientes › Cuentas corrientes (o con «Cobrar» en el comprobante). Puede cancelar varios
+  comprobantes, entero o en parte; lo que sobra queda «A cuenta».
+- **Saldo del cliente** = lo emitido − notas de crédito − cobros, más las ventas a cuenta todavía sin facturar.
+
+### Cuentas corrientes
+
+Ya no se cargan: se calculan con los comprobantes, las notas, los pagos o cobros y lo que quedó de las cuentas cargadas
+a mano antes. Una cuenta vieja que repite un comprobante del libro no se suma dos veces.
+
+### Lectura de comprobantes con una foto o un PDF
+
+«Completar desde una foto o PDF» y arrastrar un archivo a la pantalla abren ahora la ventana que corresponde (gasto,
+comprobante emitido, comprobante de una compra o pago) con los datos leídos para revisar. Las órdenes de compra se
+escriben a mano. Un cheque sigue avisando que se carga en GSala Finanzas.
+
+### Cambios de fórmulas y de criterio
+
+| Qué | Antes | Ahora |
+|---|---|---|
+| Rubro de un gasto | Catorce categorías | Trece rubros; lo anterior, por la tabla de conversión. Los totales por estación y por mes no cambian |
+| Cuotas de planes propios | No figuraban entre los egresos | Figuran en Gastos en su vencimiento (rubro «Planes de pago»), así que entran en «Gastos del mes», por rubro y por proveedor. Las cuotas de la planilla de planes siguen como estaban |
+| Estado de un gasto | Lo elegía quien cargaba (Pendiente, Programado, Pagado…) | Se calcula: Pendiente, Pagado en parte, Pagado. «Programado» se muestra como Pendiente |
+| Pendiente de cobro y de pago | Suma de las cuentas corrientes cargadas a mano | Saldo de los comprobantes del libro (total − notas de crédito − pagos o cobros) más las cuentas anteriores que no repiten un comprobante |
+| Cuenta vieja que repite una factura | Se reconocía si el número estaba escrito igual | También si está escrito sin los ceros («FC A 3-101» es la 00003-00000101) |
+| Avisos «Por cobrar» y «Por pagar» | Solo cuentas corrientes con vencimiento | Todos los pendientes del libro con vencimiento cargado, con su saldo |
+| Antigüedad de la deuda de clientes | Por el total de cada factura | Por su saldo: lo ya cobrado no cuenta |
+| Indicador «Facturas pendientes» (tablero de Administración) | Facturas emitidas y recibidas sin pagar | «Comprobantes por cobrar»: los emitidos con saldo. Lo de proveedores está en Pendientes de pago |
+| Saldo en la ficha de un cliente o proveedor | Todas las estaciones | Las estaciones elegidas arriba, igual que Pendientes. El aviso de límite de crédito sigue mirando todas |
+| Pago de una orden de compra | La orden se pagaba | Se paga el comprobante. Las órdenes anteriores a esta fase conservan sus pagos y su saldo |
+| Gastos sin comprobante pendientes | — | No están en Pendientes de pago: se pagan desde Gastos |
+
+### Resumen para GSala Finanzas
+
+El resumen de solo lectura pasa al formato `resumen-gsala/2`: los gastos van con los trece rubros (más «Financiero
+(histórico)», que GSala no suma), **los comprobantes B van en una lista aparte** (`gastos_b`), las compras llevan el
+rubro nuevo y los planes viejos con un banco como acreedor van marcados para que GSala no los cuente otra vez. Detalle
+en [resumen-gsala.md](resumen-gsala.md). GSala Finanzas tiene que adaptarse a este formato desde su propio
+repositorio; el resumen sigue apagado hasta que la dueña genere la clave.
+
+### Permisos
+
+Detalle en [permisos.md](permisos.md). En resumen:
+
+- Gastos, comprobantes, órdenes, recepciones, pagos y cobros **los escribe solo el servidor**. La base rechaza
+  cualquier escritura directa, también de quien tiene permiso de carga. El Administrador conserva la escritura directa
+  solo para restaurar un respaldo.
+- Cargan los mismos perfiles que antes cargaban egresos y facturas: Administrador, Gerencia, Administración, Finanzas
+  y Tesorería. Finanzas y Tesorería cargan Gastos y Compras (decisión de la dueña). El alta de un plan de pago sigue
+  siendo de Finanzas, Gerencia y Administrador.
+- Área nueva «Comprobantes B»: solo Administrador y Gerencia, para ver y para cargar. Consulta tampoco los ve.
+- Vincular con el maestro un gasto o un comprobante anterior también pasa por el servidor, y no reescribe el texto
+  original del registro.
+- Ningún perfil ganó acceso a datos que antes no veía.
+
+### Defectos encontrados al hacer este cambio
+
+Una revisión de pruebas hecha por separado sobre las reglas nuevas encontró cinco defectos, corregidos antes de seguir
+y cubiertos con prueba:
+
+| Defecto | Corrección |
+|---|---|
+| Un proveedor con comprobantes vinculados y deuda anterior sin vincular quedaba en dos renglones, con dos saldos | Lo anterior que coincide por nombre con una ficha va al renglón de esa ficha, en Pendientes y en la ficha |
+| «Municipalidad de…» no se reconocía como municipio | Se reconocen «Municipio de…» y «Municipalidad de…» |
+| Un proveedor llamado «Lubricantes Patagonia» se tomaba por un banco | Patagonia, Galicia, Macro, Columbia, Piano y Bica son banco solo si el nombre dice «Banco» |
+| Una cuenta vieja con el número sin ceros se sumaba además de su factura | Se compara punto de venta y número sin los ceros de relleno |
+| Un comprobante B repartido entre estaciones no se podía restaurar desde un respaldo | La base acepta el reparto en los comprobantes B |
+
+### Revisión independiente antes de publicar
+
+Una revisión de solo lectura, hecha por separado antes de publicar, buscó cómo saltearse las reglas de esta fase con
+un usuario que no es Administrador: armando a mano las llamadas al servidor o escribiendo directo en la base. Confirmó
+que las diecinueve funciones nuevas piden sesión, perfil y área; que las colecciones de plata no se escriben desde la
+pantalla; que lo B lo leen solo Gerencia y Administrador; que ningún campo llega al registro sin pasar por la lista
+cerrada del servidor; y que no hay claves ni datos reales en el código. Encontró lo que sigue, que se corrigió antes
+de publicar y quedó con prueba (`npm run seguridad`, `npm run test:reglas` y las pruebas unitarias):
+
+| Hallazgo | Qué se hizo |
+|---|---|
+| Al cargar un gasto «ya pagado», la llamada podía traer el código de un pago que ya existía (de otra persona): ese pago quedaba reemplazado | El pago que nace con el gasto lleva siempre un código nuevo: si el código ya existe, no se guarda nada |
+| Una nota de débito recibida, con un código armado a mano, podía reemplazar un gasto que ya existía | El gasto de la nota lleva siempre un código nuevo: si ya existe, no se guarda nada |
+| El adjunto de un comprobante B se guardaba en la carpeta común de adjuntos, que el perfil Consulta puede listar y cualquier perfil activo abrir si conoce la ubicación | Los adjuntos de comprobantes B van a una carpeta propia: la abren, cargan y borran solo Gerencia y Administrador, y nadie la lista. El servidor no acepta un comprobante B con el adjunto en la carpeta común |
+| «Vincular con el maestro» dejaba cambiar el proveedor o el cliente de un registro que ya lo tenía: la deuda pasaba de uno a otro | El vínculo se pone una sola vez. Un comprobante que ya tiene el CUIT de su emisor solo se vincula con la ficha de ese mismo CUIT |
+| El cargo de una venta especial ya facturada o ya cobrada se podía volver a «Pendiente» escribiendo en la base, y facturarse o cobrarse otra vez | La base ya no deja cambiarle desde la pantalla el estado, el comprobante ni el cobro (solo observaciones y vencimiento). Además, al facturar, el servidor mira la venta, que no se escribe desde la pantalla |
+| A una cuenta corriente anterior se le podía poner un importe negativo y usarla para dar por pagado un comprobante casi sin pagar | Un cargo sin importe mayor que cero no se paga ni se cobra |
+| A un plan de pago se le podía cambiar el tipo (un «Préstamo» sale del libro de gastos), el capital o el proveedor escribiendo en la base | La base no deja cambiar esos datos desde la pantalla; las cuotas se siguen pagando igual |
+| Una compra anulada con una nota de crédito por el total dejaba sus recepciones atadas al comprobante anulado: no se podía cargar el comprobante que lo reemplaza | Las recepciones quedan libres en el mismo momento |
+| Un pago o un cobro se podía aplicar al comprobante de otro, si ese comprobante no estaba vinculado con el maestro | Un comprobante sin vincular solo se cancela a nombre de quien figura en él |
+| «Elegir la estación» servía para cambiarle la estación a cualquier gasto, comprobante u orden | Solo para lo que quedó a «Grupo», a una sociedad o sin estación. Un comprobante emitido es de una sola estación |
+| Se aceptaba como adjunto un enlace a cualquier sitio de afuera, que en la lista se veía como un archivo más | Solo se aceptan archivos subidos al sistema |
+| Pagar un gasto o aplicar un anticipo, reintentado tras un corte de conexión, podía quedar hecho dos veces | Cada ventana manda un código de operación: el reintento de la misma operación no se suma |
+| Se podía anular uno de varios gastos de un comprobante ya pagado; y un comprobante anterior marcado «Pagado» a mano se podía anular con una llamada directa | Con pagos aplicados, primero se anula el pago. Lo marcado a mano antes de esta fase lo anula Gerencia o un Administrador |
+| Un reparto con porcentajes que suman 100 y todo el importe en una sola estación se aceptaba | El importe de cada estación tiene que coincidir con su porcentaje (se tolera el redondeo) |
+| Corregirle un dato a una venta especial ya facturada la devolvía a «Pendientes de facturar» | Queda como facturada |
+| «Hipotecario SA», «Mercado Pago» o un nombre con «préstamo» no se tomaban por banco al cargar un plan | Se rechazan con el mensaje que deriva a GSala. La regla sigue siendo por nombre: ver «Límites conocidos» |
+
+Quedaron anotadas, sin cambios, cosas que son decisión ya tomada o que eran así antes de esta fase: los totales B
+salen en el resumen para GSala en un total aparte, sin personas ni conceptos (decisión de la dueña: quién los ve allá
+depende de GSala); las cuotas de un plan las marca como pagadas la pantalla, no el servidor; una cuenta corriente
+anterior a esta fase todavía se puede corregir desde la pantalla; un cambio de perfil o una baja tardan hasta una hora
+en cortar una sesión que ya estaba abierta; el Administrador escribe directo en la base, para restaurar un respaldo; y
+quien subió un adjunto lo puede borrar.
+
+### Fuera de esta fase
+
+- **Emitir** facturas electrónicas: el sistema registra lo ya emitido.
+- **Conciliación con bancos, cheques y deuda bancaria**: están en GSala Finanzas.
+- **Precios pactados por cliente**: siguen sin hacerse (opcionales).
+
+### Límites conocidos
+
+- La última cuota de un plan no absorbe el redondeo (igual que antes).
+- La planilla de planes fiscales y los planes cargados en el sistema pueden nombrar el mismo plan: conviene tener cada
+  plan en un solo lugar.
+- Una cuenta vieja que repetía una factura vuelve a figurar como pendiente si esa factura se anula.
+- Dos fichas con la misma razón social no se adivinan: lo anterior sin vincular con ese nombre queda aparte, para
+  resolver en Proveedores › Sin vincular.
+- El control de orden, recepción y comprobante avisa y marca; no bloquea.
+- La regla que rechaza a un banco como acreedor de un plan mira el nombre: un banco dado de alta como proveedor con un
+  nombre que no lo delata («Galicia SA», «Macro») pasaría. Las deudas con bancos van en GSala.
+- Un comprobante cargado sin proveedor (solo en Haberes e Impuestos y tasas) conviene cargarlo como «ya pagado»: para
+  registrarle un pago después hay que vincularlo antes con la ficha que tiene su mismo CUIT.
+- La lectura con una foto o un PDF propone datos: siempre hay que revisarlos antes de guardar.
+
+### Cómo volver atrás
+
+Volver a la versión anterior del código (ver [despliegue-y-recuperacion.md](despliegue-y-recuperacion.md)) restituye
+los formularios de antes. Los datos anteriores no se modificaron. Lo cargado con las ventanas nuevas usa campos
+agregados (`rubro`, `origen`, `clave`, `comprobante_id`, `aplicaciones`…) y tres colecciones nuevas (`recepciones`,
+`cobros`, `gastos_b`): la versión anterior ignora esos campos y no muestra esas colecciones, pero no las borra. Las
+reglas de la base de la versión anterior vuelven a permitir la escritura directa de egresos y facturas.
 
 ## Reingeniería · fase 4: Proveedores y Clientes
 
@@ -850,3 +1118,4 @@ reemplazaron por el circuito del ERP.
 | Reingeniería · fase 2 | Se quitan `src/erp/teso.js`, `erp4.js`, `prestamos.js` y `src/shell/cheques.js`. Cambian `src/erp/index.html`, `calc.js`, `app.js`, `erp.js`, `erp2.js`, `erp3.js`, `erp5.js`, `src/shell/midia.js` (Inicio), `circuito.js`, `control.js`, `vinculos.js`, `datos.js`, `paneles.*`, `cimientos.js`, `functions/lib/permisos.js`, `functions/index.js`, `firestore.rules`. Nuevo: `functions/lib/resumen.js` |
 | Reingeniería · fase 3 | Nuevos: `functions/lib/cierre.js` (reglas del cierre y de las ventas especiales, compartidas por el servidor y la pantalla), `functions/test/cierre.test.js`, `src/shell/ventas.js` (cierre, ventas especiales, Resumen de ventas). Cambian `functions/index.js` (seis funciones nuevas del servidor), `functions/lib/permisos.js`, `quitar.js`, `foto.js`, `resumen.js`, `firestore.rules`, `tools/permisos-reglas.mjs`, `src/erp/index.html`, `turnos.js`, `erp.js`, `erp2.js`, `erp5.js`, `calc.js`, `src/shell/midia.js` (Inicio), `datos.js`, `main.js`, `sistema.css`, `oscuro.css`, `tests/integral-bloques*.cjs`, `tests/perfiles*.{cjs,mjs}`, `tests/reglas-firestore.test.mjs`, `tools/manual/` |
 | Reingeniería · fase 4 | Nuevos: `functions/lib/terceros.js` (reglas de las fichas, CUIT, CBU, cruce y lista de pendientes, compartidas por el servidor y la pantalla), `functions/test/terceros.test.js`, `src/shell/terceros.js` (formularios de Clientes y Proveedores, confirmación reforzada, «Agregar proveedor», Sin vincular). Cambian `functions/index.js` (`guardarTercero`, importación desde Excel), `functions/lib/permisos.js`, `functions/lib/planillas.js`, `tools/permisos-reglas.mjs`, `firestore.rules`, `src/erp/index.html`, `app.js`, `erp.js`, `erp2.js`, `src/shell/main.js`, `cimientos.js` (tilde obligatoria en el cuadro), `cliente.js`, `crm.js`, `vinculos.js`, `lectura.js`, `ventas.js`, `control.js`, `datos.js`, `paneles.js`, `rediseno.css`, `oscuro.css`, las pruebas (`tests/`) y el manual (`tools/manual/`, `docs/manual/`) |
+| Reingeniería · fase 5 | Nuevos: `functions/lib/libro.js` (reglas del libro: rubros, comprobantes, clave única, desglose, órdenes, recepciones, control de orden, recepción y comprobante, pagos y cobros, cuentas corrientes y planes, compartidas por el servidor y la pantalla), `functions/libro.js` (las funciones del servidor que escriben lo que es plata), `functions/test/libro.test.js`, `src/shell/libro-ui.js` (piezas de las ventanas), `gastos.js`, `compras.js`, `facturacion.js` y `ctas.js`. Se quita `src/shell/circuito.js`. Cambian `functions/index.js`, `functions/lib/permisos.js`, `resumen.js` (formato 2), `foto.js`, `quitar.js`, `estaciones.js`, `firestore.rules`, `src/erp/index.html`, `app.js`, `calc.js`, `erp.js`, `erp2.js`, `src/shell/main.js`, `cliente.js`, `lectura.js`, `interactivo.js`, `midia.js` (Inicio), `vinculos.js`, `terceros.js`, `control.js`, `datos.js`, `cimientos.js`, `sistema.css`, las pruebas (`tests/`, `functions/test/`) y el manual (`tools/manual/`, con `ventanas.cjs` nuevo, y `docs/manual/`) |

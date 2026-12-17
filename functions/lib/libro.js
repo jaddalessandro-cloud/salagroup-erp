@@ -312,7 +312,7 @@ export const repetidoB = (lista, d, salvo = '') => (lista || []).find((x) => val
 export const FISCO = ['ARCA', 'ARBA', 'Municipio'];
 export const MENSAJE_BANCO = 'Las deudas con bancos se cargan en GSala Finanzas';
 // solo palabras que no se confunden con un comercio: «Galicia», «Patagonia», «Macro», «Columbia», «Piano» o «Bica» son bancos cuando dicen «Banco» adelante
-const PALABRAS_BANCO = /\b(BANCO|BCO|BANK|BBVA|SANTANDER|ICBC|HSBC|SUPERVIELLE|CREDICOOP|COMAFI|ITAU|BRUBANK|BAPRO|BNA|FINANCIERA|LEASING)\b/;
+const PALABRAS_BANCO = /\b(BANCO|BCO|BANK|BBVA|SANTANDER|ICBC|HSBC|SUPERVIELLE|CREDICOOP|COMAFI|ITAU|BRUBANK|BAPRO|BNA|HIPOTECARIO|FINANCIERA|LEASING|PRESTAMO|PRESTAMOS|MERCADO ?PAGO)\b/;
 /** ¿El nombre es de un banco o de una financiera? */
 export const esBanco = (nombre) => PALABRAS_BANCO.test(String(nombre || '').normalize('NFD').replace(/[\u0300-\u036f]/g, '').toUpperCase());
 /** Plan cargado antes de la fase 5 con un banco como acreedor: queda en el histórico y se lista para revisar contra GSala. */
@@ -472,7 +472,7 @@ export function tresVias(orden, recepciones, comprobante) {
  * @param tipo         'Recibida' (pago) | 'Emitida' (cobro)
  * Devuelve { aplicaciones, total } o { error }.
  */
-export function validarAplicaciones(aplicaciones, comprobantes, tercero_id, tipo) {
+export function validarAplicaciones(aplicaciones, comprobantes, tercero_id, tipo, nombre) {
   if (!Array.isArray(aplicaciones) || !aplicaciones.length) return { error: 'Marcá al menos un comprobante y el importe que se le aplica.' };
   if (aplicaciones.length > 60) return { error: 'Un pago cancela hasta 60 comprobantes.' };
   const vistos = new Set(); const out = []; let total = 0;
@@ -486,6 +486,8 @@ export function validarAplicaciones(aplicaciones, comprobantes, tercero_id, tipo
     if (c.tipo !== tipo) return { error: `El comprobante ${id} no es un comprobante ${tipo === 'Emitida' ? 'emitido' : 'recibido'}.` };
     if (esCredito(c)) return { error: `${tituloComprobante(c)} es una nota de crédito: no se ${tipo === 'Emitida' ? 'cobra' : 'paga'}.` };
     if (tercero_id && c.tercero_id && c.tercero_id !== tercero_id) return { error: `${tituloComprobante(c)} es de otro ${tipo === 'Emitida' ? 'cliente' : 'proveedor'}.` };
+    // un comprobante sin vincular con el maestro solo se cancela a nombre de quien figura en él
+    if (tercero_id && !c.tercero_id && nombre != null && claveNombre(c.tercero) !== claveNombre(nombre)) return { error: `${tituloComprobante(c)} figura a nombre de «${c.tercero || 'sin nombre'}» y no está vinculado con el maestro: no se ${tipo === 'Emitida' ? 'cobra' : 'paga'} a nombre de ${nombre || 'otro'}.` };
     const importe = r2(a.importe);
     if (!(importe > 0)) return { error: `Falta el importe que se aplica a ${tituloComprobante(c)}.` };
     const saldo = saldoDe(c);

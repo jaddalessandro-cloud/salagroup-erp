@@ -317,7 +317,9 @@ function montarImputacion() {
 function montarSinRepartir() {
   const dash = window.dash, ERP = window.ERP;
   const DE = Object.keys(EST.CAMPO_IMPORTE);
-  const filas = () => DE.flatMap((ds) => { const d = dash.data(ds); return d && d.status === 'ok' ? d.data.filter((r) => !/^anulad/i.test(r.estado || '')).map((r) => ({ ds, r, motivo: EST.sinRepartir(r) })).filter((x) => x.motivo) : []; });
+  // lo que el perfil no lee (los comprobantes B, para Consulta) no entra en su lista: no es un total incompleto, es que no le corresponde
+  const leo = (ds) => { const P = window.ERP_PERMISOS; return !P || P.lee(ds); };
+  const filas = () => DE.filter(leo).flatMap((ds) => { const d = dash.data(ds); return d && d.status === 'ok' ? d.data.filter((r) => !/^anulad/i.test(r.estado || '')).map((r) => ({ ds, r, motivo: EST.sinRepartir(r) })).filter((x) => x.motivo) : []; });
   ERP.sinRepartir = filas;
   dash.draw('sin_repartir', (tb) => {
     const fs = filas();
@@ -326,7 +328,9 @@ function montarSinRepartir() {
       const tr = el('tr'); const campo = EST.CAMPO_IMPORTE[ds];
       const b = el('button', 'gs-act', 'Repartir'); b.type = 'button';
       b.onclick = () => { if (['egresos', 'facturas', 'ordenes_compra'].includes(ds) && ERP.repartirRegistro) return ERP.repartirRegistro(ds, r); const f = document.querySelector(`form.gs-form[data-ds="${ds}"]`); const sub = f && f.closest('[data-subpanel]'); if (sub) ERP.abrir(null, sub.dataset.subpanel, true); setTimeout(() => ERP.editar(ds, r), 150); };
-      const ta = el('td', 'gs-acciones'); if (ERP.puedeEditar(ds)) ta.appendChild(b);
+      // gastos, comprobantes y órdenes los reparte el servidor (imputarRegistro): lo ofrece a quien carga Gastos y Compras, aunque no escriba la colección
+      const porServidor = ['egresos', 'facturas', 'ordenes_compra'].includes(ds) && ERP.repartirRegistro; const P = window.ERP_PERMISOS;
+      const ta = el('td', 'gs-acciones'); if (porServidor ? (!P || P.editaArea('pagos')) : ERP.puedeEditar(ds)) ta.appendChild(b);
       const imp = el('td', 'gs-num', EST.plata2(r[campo]));
       tr.append(el('td', null, (window.ERP_ETIQ && window.ERP_ETIQ[ds]) || ds), el('td', null, r.id), el('td', null, r.descripcion || r.concepto || r.tercero || r.beneficiario || r.proveedor || ''), imp, el('td', null, motivo), ta);
       return tr;
@@ -350,7 +354,7 @@ function montarAnulados(datos) {
     const t = QUITAR.seAparta(col) ? datos.leer(`${ds}_anulados`) : datos.leer(ds);
     const lista = t && t.status === 'ok' && Array.isArray(t.data) ? t.data.filter((r) => QUITAR.estaAnulado(r)) : [];
     return lista.map((r) => ({ ds, col, r }));
-  }).sort((a, b) => String(b.r.anulado_el || b.r.modificado || '').localeCompare(String(a.r.anulado_el || a.r.modificado || '')));
+  }).sort((a, b) => String(b.r.anulado_el || b.r.anulado || b.r.modificado || '').localeCompare(String(a.r.anulado_el || a.r.anulado || a.r.modificado || '')));
   ERP.anulados = filas;
   dash.draw('anulados_n', (e) => { const n = filas().length; e.textContent = n ? `${n} registro${n === 1 ? '' : 's'} anulado${n === 1 ? '' : 's'}` : 'Sin registros anulados'; });
   dash.draw('anulados', (tb) => {
@@ -362,7 +366,7 @@ function montarAnulados(datos) {
       if (ERP.gerencia() && ERP.puedeEditar(ds === 'cheques_todos' ? 'cheques_reg' : ds)) { const b = el('button', 'gs-act', 'Reactivar'); b.type = 'button'; b.onclick = () => ERP.reactivar(ds, r); ta.appendChild(b); }
       const mot = el('td', null, r.motivo_anulacion || '—'); mot.style.whiteSpace = 'normal'; mot.style.minWidth = '180px';
       tr.append(el('td', null, (window.ERP_ETIQ && (window.ERP_ETIQ[ds === 'cheques_todos' ? 'cheques_reg' : ds] || window.ERP_ETIQ[col])) || col), el('td', null, r.id), el('td', null, ERP.detalleDe(r)), el('td', 'gs-num', imp ? EST.plata2(imp[1]) : '—'),
-        el('td', null, ERP.estacionDe(r)), el('td', null, fechaHora(r.anulado_el) || '—'), el('td', null, r.anulado_por ? ERP.nombre(r.anulado_por) : '—'), mot, ta);
+        el('td', null, ERP.estacionDe(r)), el('td', null, fechaHora(r.anulado_el || r.anulado) || '—'), el('td', null, r.anulado_por ? ERP.nombre(r.anulado_por) : '—'), mot, ta);
       return tr;
     }));
   });

@@ -673,6 +673,8 @@ dash.draw('tb_caja_saldos', (tb) => tablaSimple(tb, rows2('caja_saldos').filter(
 /* Compras y Pagos (órdenes, recepciones, pagos y pendientes) se arma en src/shell/compras.js y src/shell/ctas.js (fase 5). */
 const fichaActiva = (r) => (window.ERP_TERCEROS ? window.ERP_TERCEROS.activo(r) : r.estado !== 'Inactivo');
 dash.draw('lista_prov', (dl) => {
+  // la lista vive fuera de las secciones (fase 5): a quien no lee el maestro de proveedores no se le arma
+  if (window.ERP_PERMISOS && !window.ERP_PERMISOS.lee('proveedores')) { dl.replaceChildren(); return; }
   // el proveedor de una orden de compra o de una póliza se elige del maestro: solo las fichas activas
   const n = [...new Set(rows2('proveedores').filter(fichaActiva).map((r) => String(r.razon_social || '').trim()).filter(Boolean))].sort((a, b) => a.localeCompare(b, 'es'));
   dl.replaceChildren(...n.map((x) => { const o = document.createElement('option'); o.value = x; return o; }));

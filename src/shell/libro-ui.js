@@ -114,11 +114,13 @@ export function dialogo({ titulo, sub, boton: rot = 'Guardar', ancho = false }) 
   d.showModal();
   return { d, f, cuerpo, decir, ok, pie, cerrar: () => d.close(), alEnviar };
 }
-/** Sube el archivo elegido (si hay) y devuelve { url, nombre } o null. */
-export async function subir(input) {
+/** Código de una operación que se puede reintentar sin que se haga dos veces (pagar un gasto, aplicar un anticipo). */
+export const codigoOp = () => `OP-${Date.now().toString(36)}${Math.random().toString(36).slice(2, 10)}`.toUpperCase();
+/** Sube el archivo elegido (si hay) y devuelve { url, nombre } o null. `opciones.b`: adjunto de un comprobante B (carpeta propia). */
+export async function subir(input, opciones) {
   const f = input && input.files && input.files[0];
   if (!f) return null;
-  return window.ERP.subirAdjunto(f);
+  return window.ERP.subirAdjunto(f, opciones);
 }
 export const archivo = () => entrada('file', {});
 /** Pide el motivo y confirma una anulación; llama a `hacer(motivo)`. */
@@ -253,15 +255,15 @@ export function comprobanteCtl({ tipo, clases, previo = {}, conVence = true, alC
     leer: () => ({ clase: iClase.value, letra: iLetra.value, pv: iPv.value, nro: iNro.value, fecha: iFecha.value, vence: conVence ? iVence.value : '', ...Object.fromEntries(Object.entries(D).filter(([, i]) => i.value !== '').map(([k, i]) => [k, Number(i.value)])) }),
   };
 }
-/** Datos de un pago: fecha, medio y referencia. */
-export function pagoCtl({ medios = LB.MEDIOS_PAGO, previo = {} } = {}) {
+/** Datos de un pago o de un cobro (`uno`): fecha, medio y referencia. */
+export function pagoCtl({ medios = LB.MEDIOS_PAGO, previo = {}, uno = 'pago' } = {}) {
   const iFecha = fecha(previo.fecha || hoy(), { max: hoy() });
   const iMedio = lista(medios, previo.medio || medios[0]);
   const iRef = texto(previo.referencia, 60, 'Nº de transferencia o de cheque');
   const lRef = campo('Referencia', iRef, 'cz-ancho2');
   const pintar = () => { lRef.firstChild.textContent = LB.MEDIOS_CON_REFERENCIA.includes(iMedio.value) ? 'Referencia *' : 'Referencia'; };
   iMedio.addEventListener('change', pintar); pintar();
-  return { nodos: [campo('Fecha del pago *', iFecha), campo('Medio *', iMedio), lRef], iMedio, leer: () => ({ fecha: iFecha.value, medio: iMedio.value, referencia: iRef.value.trim() }) };
+  return { nodos: [campo(`Fecha del ${uno} *`, iFecha), campo('Medio *', iMedio), lRef], iMedio, leer: () => ({ fecha: iFecha.value, medio: iMedio.value, referencia: iRef.value.trim() }) };
 }
 /** Barra de arriba de una lista: botones a la izquierda, buscador y filtros a la derecha. */
 export function barra(...nodos) { const b = el('div', 'lb-barra'); b.append(...nodos.filter(Boolean)); return b; }

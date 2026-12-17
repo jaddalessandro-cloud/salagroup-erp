@@ -1,6 +1,7 @@
 # ERP Sala Group — guía para trabajar en este repositorio
 
-Sistema de gestión de Sala Group (grupo de estaciones de servicio): egresos y planes de pago, ventas por
+Sistema de gestión de Sala Group (grupo de estaciones de servicio): gastos y planes de pago, compras y pagos
+(orden, recepción, comprobante y pago), comprobantes A y B, facturación de lo emitido y cuentas corrientes calculadas, ventas por
 turno con su cierre y ventas especiales, administración, clientes y proveedores (con el tablero comercial), recursos humanos, permisos por perfil y
 tableros. El ERP no calcula resultados ni lleva bancos, deuda bancaria o cheques: eso está en GSala
 Finanzas, que le pide al ERP un resumen de solo lectura (`docs/resumen-gsala.md`).
@@ -20,7 +21,8 @@ lenguaje llano. Explicar qué cambió en pantalla y qué tiene que hacer ella, n
 - **Firebase:** Hosting + Functions v2 + Firestore + Storage. Inicio de sesión con usuarios propios;
   el perfil viaja en el *custom claim* `role` (nueve perfiles).
 - **Código:** `src/shell/` (marco, tablero, acceso, estilos), `src/erp/` (módulos del ERP),
-  `functions/` (servidor; `functions/lib/permisos.js` es la fuente única de permisos),
+  `functions/` (servidor; `functions/lib/permisos.js` es la fuente única de permisos; lo que es plata —gastos,
+  comprobantes, órdenes, recepciones, pagos y cobros— lo escribe solo el servidor, `functions/libro.js`),
   `tools/build.mjs` arma `public/`. `firestore.rules` se genera desde los permisos
   (`node tools/permisos-reglas.mjs --revisar`); no se edita a mano.
 - **Documentación:** `docs/` — `modificaciones.md` (registro de cada cambio), `pruebas.md`,

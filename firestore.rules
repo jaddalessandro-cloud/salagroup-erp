@@ -135,15 +135,18 @@ service cloud.firestore {
         && (filaVieja() || (filaTurno(request.resource.data) && turnoAbierto(request.resource.data)));
     }
     // El cargo en cuenta corriente de una venta especial «A cuenta» (origen 'venta_especial') lo crea, lo cambia y lo anula el servidor.
-    // Desde la pantalla se registra su cobro, pero no se le cambia el importe, el cliente ni la estación, ni se anula, reactiva o descarta:
-    // es lo que respalda la cuenta corriente del cierre del turno.
+    // Desde la pantalla se le anotan gestiones (observaciones, vencimiento), pero no se le cambia el importe, el cliente ni la estación,
+    // ni el estado (cobrado, facturado, anulado), ni el comprobante que lo factura: su cobro y su factura los registra el servidor
+    // (registrarPago, guardarEmitido). Es lo que respalda la cuenta corriente del cierre del turno.
     function cargoVenta(d) { return d.get('origen', '') == 'venta_especial'; }
     function cargoOk() {
       return cargoVenta(resource.data)
-        ? !request.resource.data.diff(resource.data).affectedKeys().hasAny(['monto', 'tercero', 'tercero_id', 'tipo', 'estacion', 'imputacion', 'fecha', 'origen', 'origen_id'])
-          && anulado(request.resource.data) == anulado(resource.data)
+        ? !request.resource.data.diff(resource.data).affectedKeys().hasAny(['monto', 'tercero', 'tercero_id', 'tipo', 'estacion', 'imputacion', 'fecha', 'origen', 'origen_id', 'estado', 'comprobante_id', 'pendiente_facturar', 'saldado_con', 'fecha_cobro'])
         : !cargoVenta(request.resource.data);
     }
+    // Un plan de pago lo crea el servidor (guardarPlan), que rechaza a un banco como acreedor. Desde la pantalla se le cargan los pagos
+    // de sus cuotas; no se le cambia el tipo (un «Préstamo» saldría del libro de gastos), el capital, los intereses ni el proveedor.
+    function planFijo() { return !request.resource.data.diff(resource.data).affectedKeys().hasAny(['tipo', 'capital', 'interes_total', 'tercero_id']); }
     function tamOk()    { return request.resource.data.keys().size() < 200; }
     // Maestros de clientes y de proveedores: la ficha la guarda el servidor (guardarTercero), que revisa el dígito verificador del CUIT,
     // que no se repita en el maestro y quién cambia los datos para transferir. Desde la pantalla no se da de alta una ficha ni se le
@@ -245,7 +248,7 @@ service cloud.firestore {
           && (role() == 'admin' || (!maestro(col) && sello(request.resource.data) && (col != 'cuentas' || !cargoVenta(request.resource.data))))));
       allow update: if editaCol(col) && tamOk() && !col.matches('^(historial|config|black_historial)$') && (col == 'ventas_fisicas' && role() != 'admin' ? ventaCambio()
         : (datosOk(request.resource.data) && impOk(col, request.resource.data)
-          && (role() == 'admin' || (selloFijo() && estadoOk() && (col != 'cuentas' || cargoOk()) && (!maestro(col) || fichaFija())))));
+          && (role() == 'admin' || (selloFijo() && estadoOk() && (col != 'cuentas' || cargoOk()) && (col != 'planes_fin' || planFijo()) && (!maestro(col) || fichaFija())))));
       allow delete: if editaCol(col) && !col.matches('^(historial|config|black_historial)$')
         && (role() == 'admin' || (col == 'ventas_fisicas' ? turnoAbierto(resource.data) : ((descartable() && !(col == 'cuentas' && cargoVenta(resource.data))) || col == 'plan_cuotas')));
     }
