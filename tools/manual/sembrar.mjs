@@ -1,7 +1,7 @@
 /**
  * Datos de ejemplo para las capturas del manual de usuario. TODO es inventado: nombres, importes, bancos y personas.
- * Deja el emulador con usuarios de ejemplo, las planillas (ventas, volúmenes, gastos, balance, planes) y el índice
- * de Drive. Los registros de trabajo (facturas, cheques, préstamos…) los carga después tools/manual/cargar.cjs por
+ * Deja el emulador con usuarios de ejemplo, las planillas (ventas, volúmenes, gastos, planes de pago) y el índice
+ * de Drive. Los registros de trabajo (facturas, egresos, caja, ventas por turno…) los carga después tools/manual/cargar.cjs por
  * los formularios de la pantalla, como lo haría una persona.
  *
  *   FIREBASE_AUTH_EMULATOR_HOST=127.0.0.1:9099 FIRESTORE_EMULATOR_HOST=127.0.0.1:8080 node tools/manual/sembrar.mjs
@@ -46,15 +46,11 @@ const hoy = new Date(Date.now() - 3 * 36e5).toISOString().slice(0, 10);
 const dia = (n) => { const d = new Date(`${hoy}T12:00:00Z`); d.setUTCDate(d.getUTCDate() + n); return d.toISOString().slice(0, 10); };
 const planilla = async (id, rows, fuente) => db.doc(`datasets/${id}`).set({ rows, columns: Object.keys(rows[0] || {}), fuente, actualizado: new Date().toISOString() });
 
-/* ---------- supuestos del modelo de resultados ---------- */
-const SUP = { deflactor_mensual: [0.02, 'mensual', 'Ajuste de precios hacia atrás'], precio_gnc_m3: [640, '$/m3', 'Precio de GNC en surtidor'], margen_otros: [0.3, '% s/ventas', 'Margen de tienda, lubricantes y otros'],
-  iibb_pct: [0.03, '% s/ventas', 'Ingresos Brutos sobre ventas'], bancarios_pct: [0.011, '% s/ventas', 'Comisiones y gastos bancarios'], factor_sueldos: [3.1, 'x aportes', 'Sueldos estimados a partir de los aportes'],
-  honorarios_mes: [2400000, '$/mes', 'Honorarios contables'], comisiones_shell_mes: [3100000, '$/mes', 'Comisiones de la petrolera'], limpieza_mes: [1600000, '$/mes', 'Limpieza'], mantenimiento_mes: [2200000, '$/mes', 'Mantenimiento'],
-  amortizacion_mes: [4000000, '$/mes', 'Amortizaciones'], tna_deuda: [0.42, 'anual', 'Tasa promedio de la deuda'], tasa_ganancias: [0.35, '% s/RAI', 'Impuesto a las Ganancias'],
-  margen_bruto_ypf: [0.16, '% s/ventas', 'Margen bruto de la estación YPF'], margen_bruto_alvemem: [0.2, '% s/ventas', 'Margen bruto de Alvemem'] };
+/* ---------- supuestos de las planillas (precios hacia atrás, sueldos a partir de los aportes) ---------- */
+const SUP = { deflactor_mensual: [0.02, 'mensual', 'Ajuste de precios hacia atrás'], precio_gnc_m3: [640, '$/m3', 'Precio de GNC en surtidor'], factor_sueldos: [3.1, 'x aportes', 'Sueldos estimados a partir de los aportes'] };
 await planilla('supuestos', Object.entries(SUP).map(([clave, [valor, unidad, descripcion]]) => ({ clave, valor, unidad, descripcion, origen: 'Supuesto' })), 'Ejemplo');
 
-/* ---------- Shell: volúmenes, hoja de costos y ventas ---------- */
+/* ---------- Shell: volúmenes, hoja de precios y ventas ---------- */
 const PROD = { 'Nafta Súper': [235000, 1689], 'V-Power Nafta': [62000, 2079], 'Evolux Diesel': [96000, 1749], 'V-Power Diesel': [71000, 2139] };
 const estacional = (m) => 1 + 0.05 * Math.cos(((m - 1) / 12) * 2 * Math.PI);
 const volumenes = []; const vol = {};
@@ -68,9 +64,8 @@ const costos = []; const hoja = {};
 ['2026-08', '2026-09', '2026-10', '2026-11'].forEach((k, i) => {
   hoja[k] = {};
   Object.entries(PROD).forEach(([producto, [, precio]]) => {
-    const precio_shell = Math.round(precio * Math.pow(1.022, i)); const ganancia_litro = Math.round(precio_shell * 0.145);
-    const flete = 14, percepciones_municipal = 185, costo_total = precio_shell - ganancia_litro;
-    const fila = { mes: k, actualizado: ['2026-07-28', '2026-08-26', '2026-09-29', '2026-10-27'][i], producto, precio_shell, sugerido_shell: precio_shell + 20, precio_ypf: precio_shell - 12, costo_base: costo_total - flete - percepciones_municipal, flete, percepciones_municipal, costo_total, ganancia_litro, margen_pct: Math.round((ganancia_litro / precio_shell) * 1000) / 1000 };
+    const precio_shell = Math.round(precio * Math.pow(1.022, i));
+    const fila = { mes: k, actualizado: ['2026-07-28', '2026-08-26', '2026-09-29', '2026-10-27'][i], producto, precio_shell, sugerido_shell: precio_shell + 20, precio_ypf: precio_shell - 12 };
     hoja[k][producto] = fila; costos.push(fila);
   });
 });
@@ -109,16 +104,6 @@ M26.forEach((k) => [['YPF', 1], ['Tolosa', 0.62], ['Olmos', 0.48]].forEach(([uni
 })));
 await planilla('gastos_empresas', gastosEmp, 'Ejemplo');
 
-/* ---------- balance 2025 (proporciones inventadas sobre la venta del año) ---------- */
-const V = M25.reduce((a, k) => a + vShell[k], 0);
-const BAL = [['resultados', 'Ventas del ejercicio', 1], ['resultados', 'Costo de ventas', -0.805], ['resultados', 'Margen bruto', 0.195], ['resultados', 'Gastos de administración', -0.042], ['resultados', 'Gastos de comercialización', -0.088],
-  ['resultados', 'Otros gastos operativos', -0.008], ['resultados', 'Resultado de la explotación', 0.057], ['resultados', 'Resultados financieros y por tenencia (incl. RECPAM)', -0.019], ['resultados', 'Resultado antes de Ganancias', 0.038],
-  ['resultados', 'Impuesto a las Ganancias', -0.0125], ['resultados', 'Resultado final', 0.0255], ['gastos', 'Impuesto a los IIBB', 0.03], ['gastos', 'Amortizaciones', 0.006], ['gastos', 'Intereses y recargos', 0.011],
-  ['gastos', 'Sueldos y jornales', 0.052], ['gastos', 'Cargas sociales', 0.017], ['gastos', 'Comisiones y gastos bancarios', 0.009], ['gastos', 'Energía', 0.011], ['gastos', 'Honorarios', 0.003],
-  ['patrimonio', 'Caja y bancos', 0.02], ['patrimonio', 'Bienes de cambio', 0.035], ['patrimonio', 'Activo corriente', 0.09], ['patrimonio', 'Bienes de uso', 0.12], ['patrimonio', 'Activo total', 0.23], ['patrimonio', 'Pasivo corriente', 0.055],
-  ['patrimonio', 'Préstamos y deudas financieras corrientes', 0.03], ['patrimonio', 'Préstamos y deudas financieras no corrientes', 0.045], ['patrimonio', 'Pasivo total', 0.115], ['patrimonio', 'Patrimonio neto', 0.115]];
-await planilla('balance_2025', BAL.map(([seccion, rubro, p]) => ({ seccion, rubro, ejercicio_2025: red(V * p, 1000), ejercicio_2024: red(V * p * 0.47, 1000) })), 'Ejemplo');
-
 /* ---------- ventas diarias (Shell) y cajas diarias (Alvemem) ----------
    El sistema muestra el detalle diario de los meses que tienen planilla: septiembre 2026 en la Shell y octubre 2026 en Alvemem.
    Los datos de ejemplo van en esos mismos meses, para que la pantalla «Ventas de un día puntual» se vea como en el sistema real. */
@@ -148,20 +133,7 @@ for (let i = 0; i < 21; i++) [['Tolosa', 1], ['Olmos', 0.8]].forEach(([unidad, p
 await planilla('diario_alvemem', diarioAlv, 'Ejemplo');
 await planilla('cajas_alvemem', cajasAlv, 'Ejemplo');
 
-/* ---------- deuda según la planilla (control cruzado) y planes de pago ---------- */
-const BANCOS = ['Banco del Plata', 'Banco Federal', 'Banco Litoral'];
-const deudaPlanilla = [['DSB Asociados (Shell)', 0, 310, 60, 45, 900], ['DSB Asociados (Shell)', 1, 150, 0, 30, 400], ['Combustibles Magdalena (YPF)', 0, 120, 25, 0, 350], ['Combustibles Magdalena (YPF)', 2, 90, 0, 20, 250], ['Alvemem GNC (Bandera blanca)', 1, 70, 15, 0, 200]]
-  .map(([empresa, b, p, vn, acc, cal]) => ({ empresa, banco: BANCOS[b].replace('Banco ', ''), calificacion: cal * 1e6, deuda_prestamos: p * 1e6, deuda_vn: vn * 1e6, deuda_acc: acc * 1e6, deuda_total: (p + vn + acc) * 1e6 }));
-await planilla('deudas_bancarias', deudaPlanilla, 'Ejemplo');
-await planilla('lineas_bancarias', [
-  { empresa: 'Shell (DSB)', banco: BANCOS[0], tipo: 'Línea', linea: 'Valores negociados', calificacion: 150e6, saldo: 60e6, plazo: '', monto: null, cuota: null, tasa: null, vencimiento: null, nota: '' },
-  { empresa: 'Shell (DSB)', banco: BANCOS[0], tipo: 'Línea', linea: 'Acuerdo en cuenta', calificacion: 80e6, saldo: 45e6, plazo: '', monto: null, cuota: null, tasa: null, vencimiento: null, nota: '' },
-  { empresa: 'Shell (DSB)', banco: BANCOS[0], tipo: 'Préstamo', linea: 'Préstamo amortizable', calificacion: null, saldo: 310e6, plazo: '9 de 36', monto: 400e6, cuota: 17.4e6, tasa: 0.44, vencimiento: null, nota: '' },
-  { empresa: 'Shell (DSB)', banco: BANCOS[1], tipo: 'Préstamo', linea: 'Préstamo amortizable', calificacion: null, saldo: 150e6, plazo: '6 de 24', monto: 190e6, cuota: 11.9e6, tasa: 0.47, vencimiento: null, nota: '' },
-  { empresa: 'YPF (Comb. Magdalena)', banco: BANCOS[0], tipo: 'Préstamo', linea: 'Préstamo amortizable', calificacion: null, saldo: 120e6, plazo: '12 de 36', monto: 170e6, cuota: 7.6e6, tasa: 0.45, vencimiento: null, nota: '' },
-  { empresa: 'YPF (Comb. Magdalena)', banco: BANCOS[2], tipo: 'Préstamo', linea: 'Préstamo de corto plazo', calificacion: null, saldo: 90e6, plazo: `vence ${dia(38).slice(8)}/${dia(38).slice(5, 7)}/${dia(38).slice(0, 4)}`, monto: 90e6, cuota: null, tasa: 0.5, vencimiento: dia(38), nota: '' },
-  { empresa: 'Alvemem', banco: BANCOS[1], tipo: 'Préstamo', linea: 'Préstamo amortizable', calificacion: null, saldo: 70e6, plazo: '4 de 18', monto: 85e6, cuota: 6.4e6, tasa: 0.46, vencimiento: null, nota: '' },
-], 'Ejemplo');
+/* ---------- planes de pago de la planilla ---------- */
 const debito = (d) => `${dia(0).slice(0, 8)}${String(d).padStart(2, '0')}`;
 const PLANES = [['Shell (DSB)', 'ARCA', 'A100234', 36, 14, 23, 2850000, 16, 'IVA 03 a 06/2025', 'Del Plata'], ['Shell (DSB)', 'ARCA', 'A100871', 24, 20, 5, 1420000, 16, 'Seguridad social 08 y 09/2025', 'Del Plata'],
   ['Shell (DSB)', 'ARBA', '48210', 12, 7, 6, 980000, 20, 'Ingresos Brutos 2024', 'Federal'], ['YPF (Comb. Magdalena)', 'ARCA', 'B200115', 48, 21, 28, 1930000, 16, 'IVA 2024 y anticipos de Ganancias', 'Del Plata'],
@@ -170,18 +142,6 @@ await planilla('planes_pago', [
   ...PLANES.map(([empresa, organismo, plan, cuotas_total, cuota_actual, cuotas_pendientes, importe_cuota, d, obligaciones, banco_debito]) => ({ tipo: 'Plan', empresa, organismo, plan, cuotas_total, cuota_actual, cuotas_pendientes, importe_cuota, fecha_debito: debito(d), obligaciones, banco_debito, estado: 'Vigente', nota: '', ref: hoy })),
   { tipo: 'Pago SI O SI', empresa: 'Shell (DSB)', organismo: 'ARCA', plan: 'A100950', cuotas_total: null, cuota_actual: null, cuotas_pendientes: null, importe_cuota: 3200000, fecha_debito: dia(6), obligaciones: 'Pago marcado "SI O SI" en la planilla', banco_debito: '', estado: 'Vigente', nota: '', ref: hoy },
 ], 'Ejemplo');
-await planilla('cheques', [], 'Ejemplo');
-
-/* ---------- proyecto de inversión ---------- */
-const RUBROS = [['Surtidores de última generación', '6 equipos', 240], ['Tanques y cañerías', 'Global', 180], ['Compresor de GNC', '1 equipo', 150], ['Cubierta e iluminación', '900 m²', 120], ['Pavimento', '2.400 m²', 95], ['Tienda y sanitarios', 'Global', 85], ['Ingeniería y dirección de obra', 'Global', 45], ['Imprevistos (8 %)', 'Global', 73]];
-const totalInv = RUBROS.reduce((a, r) => a + r[2], 0);
-await planilla('inversion_rubros', RUBROS.map(([rubro, cantidad, m], i) => ({ rubro, cantidad, monto: m * 1e6, pct_total: Math.round((m / totalInv) * 1000) / 1000, origen: ['Cotización', 'Cotización', 'Cotización', 'Estimado', 'Estimado', 'Ajustado', 'Estimado', 'Estimado'][i] })), 'Ejemplo');
-const SP = { inversion_total: [totalInv * 1e6, '$', 'Inversión total de la remodelación'], ventas_base: [Object.values(vShell).slice(-12).reduce((a, b) => a + b, 0), '$/año', 'Ventas de los últimos 12 meses'], part_liquidos: [0.8, '% ventas', 'Participación de los combustibles líquidos'],
-  margen_liquidos: [0.13, '% s/ventas', 'Margen bruto de líquidos'], margen_gnc: [0.34, '% s/ventas', 'Margen bruto de GNC'], margen_tienda: [0.3, '% s/ventas', 'Margen bruto de tienda y servicios'], reparto_gnc: [0.55, '% no líquidos', 'Parte de lo que no son líquidos que corresponde a GNC'],
-  opex_pct: [0.115, '% s/ventas', 'Costos operativos actuales'], tasa_descuento: [0.12, 'real anual', 'Tasa de descuento'], tasa_ganancias: [0.35, '%', 'Impuesto a las Ganancias'], amort_anios: [10, 'años', 'Plazo de amortización'], horizonte_anios: [10, 'años', 'Horizonte de evaluación'],
-  residual_base: [0.15, '% inversión', 'Valor residual, escenario base'], residual_alt: [0.5, '% inversión', 'Valor residual, escenario alternativo'], acumulado_base_y5: [380e6, '$', 'Flujo acumulado al año 5, escenario base'], van_optimista: [820e6, '$', 'Valor actual neto, escenario optimista'],
-  ajuste_cac: [0.2, '% inversión', 'Ajuste por costo de la construcción'], meses_parada: [3, 'meses', 'Meses de obra con la estación parada'] };
-await planilla('supuestos_propuesta', Object.entries(SP).map(([clave, [valor, unidad, descripcion]]) => ({ clave, valor, unidad, descripcion })), 'Ejemplo');
 for (const id of Object.keys(PLANILLA_AREAS)) if (!/^drive_/.test(id) && !(await db.doc(`datasets/${id}`).get()).exists) throw new Error(`falta la planilla ${id}`);
 
 /* ---------- índice de Google Drive ---------- */
@@ -206,10 +166,10 @@ await db.doc('datasets/drive_archivos').set({ origen: 'drive', parte_de: 'drive_
 
 /* ---------- estado del servidor y avisos ---------- */
 const hace = (h) => Timestamp.fromMillis(Date.now() - h * 36e5);
-await db.doc('sistema/respaldo').set({ ultimo: hace(9), registros: 214, planillas: 17, origen: 'automático', destino: `respaldos/json/${dia(0)}_0300.json.gz`, tamano_kb: 96, error: null });
+await db.doc('sistema/respaldo').set({ ultimo: hace(9), registros: 214, planillas: 13, origen: 'automático', destino: `respaldos/json/${dia(0)}_0300.json.gz`, tamano_kb: 96, error: null });
 await db.doc('sistema/drive').set({ ultima: hace(3), archivos: archivos.length, carpetas: carpetas.length });
 await db.doc('sistema/planillas').set({ ultima: hace(2) });
-await db.doc('data/erp/config/avisos').set({ amarillo_dias: 15, alta_dias: 3, cumple_dias: 7, cheque_dias: 7 });
+await db.doc('data/erp/config/avisos').set({ amarillo_dias: 15, alta_dias: 3, cumple_dias: 7 });
 
-console.log(`Datos de ejemplo listos: ${USUARIOS.length} usuarios (contraseña ${CLAVE}), ${Object.keys(PLANILLA_AREAS).length} planillas, ${archivos.length} documentos en ${carpetas.length} carpetas.`);
+console.log(`Datos de ejemplo listos: ${USUARIOS.length} usuarios (contraseña ${CLAVE}), ${Object.keys(PLANILLA_AREAS).length + 3} planillas, ${archivos.length} documentos en ${carpetas.length} carpetas.`);
 process.exit(0);

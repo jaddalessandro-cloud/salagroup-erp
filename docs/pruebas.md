@@ -277,6 +277,35 @@ No se cargó, modificó ni borró ningún dato en el sitio publicado. Lo que que
 esta verificación y la descarga del respaldo usada para la prueba de restauración, que el propio sistema anota en el
 registro de accesos.
 
+**Fase 2 de la reingeniería: retiros (17/12/2026).** Versión publicada: `70fb37a`. Solo lectura, con el perfil
+Administrador, antes y después de publicar.
+
+| Control | Resultado |
+|---|---|
+| Cantidad de registros por colección (35 colecciones, contadas en la base) | Igual antes y después, incluidas las diez colecciones guardadas sin pantalla. La única diferencia es el renglón del historial que anota un ingreso de esta verificación |
+| Huella del contenido de cada colección con registros | Igual en todas: ningún registro cambió |
+| Foto de resultados antes y después de publicar (`tests/resultados.cjs`) | 192 cálculos y 48 secciones antes, 124 y 33 después. Las diferencias son las mismas que en la copia local: 22 cálculos retirados, 5 nuevos y 4 que cambian por lo que dejan de mirar (avisos, campana e indicadores pierden solo los de préstamos, cheques, deuda y rentabilidad; el índice de Drive manda a GSala Finanzas los documentos bancarios). Todo lo demás da igual cifra por cifra en las cuatro vistas. De las secciones, 15 retiradas y 9 que cambian de texto: sin márgenes ni EBITDA en Operativo y Comercial, sin el porcentaje sobre ventas en Costo laboral, sin las fuentes bancarias, la tabla de permisos nueva, los avisos de cheques y préstamos que ya no están y los ingresos de esta verificación en el historial |
+| Menú | Nueve módulos: Inicio, Finanzas, Caja, Administración, Operativo, Comercial, Recursos humanos, Documentación y Configuración |
+| Direcciones viejas | Las 33 abren Inicio con su aviso de una línea |
+| Inicio | Ventas del día, Turnos pendientes, Gastos del mes y Vencimientos · 7 días; ninguna palabra de resultados, deuda, bancos ni proyectos |
+| Buscador | «tesorería», «proyecto», «cheque», «resultado», «préstamo», «banco», «extracto» y «deuda» no devuelven nada; «egresos» y «planes» llevan a Finanzas |
+| Las 33 secciones | Abren todas; ninguna nombra algo retirado |
+| Colecciones guardadas sin pantalla | El navegador no pide ninguna de las diez |
+| Resumen para GSala | Apagado: el servicio contesta 503 y no hay clave generada |
+| Integridad de los datos (`tests/integridad.cjs`) | Bien: ningún movimiento registrado dos veces, ningún vínculo roto, nada para revisar salvo la cuota de plan ya explicada |
+| Errores en la página | Ninguno |
+| Respaldo automático | El último tiene menos de un día, sin errores |
+
+No se cargó, modificó ni borró ningún dato en el sitio publicado, y no se generó la clave del resumen: eso lo hace el
+Administrador cuando GSala Finanzas esté listo para pedirlo. Lo único que queda escrito son los ingresos al sistema de
+esta verificación.
+
+Un hallazgo de la revisión, sin efecto en pantalla: en la base quedan seis planillas importadas en etapas anteriores que
+ya no usa ninguna pantalla (cheques emitidos, deudas bancarias, líneas bancarias, balance 2025, inversión por rubro y
+supuestos de la propuesta). Las reglas las dejan leer solo a los perfiles generales, igual que las colecciones guardadas,
+pero el navegador de esos perfiles todavía las descarga junto con las demás planillas. Quedan anotadas para resolver
+junto con el borrado de las colecciones bancarias ([modificaciones.md](modificaciones.md)).
+
 ## Límites de la prueba
 
 Lo que la prueba local no puede cubrir, y cómo se cubrió:

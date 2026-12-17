@@ -7,7 +7,7 @@
   <li><strong>Cargan:</strong> Administrador, Gerencia y Operaciones. Las ventas por turno también las carga Tesorería.</li>
   <li><strong>Solo ven:</strong> Consulta y Comercial.</li>
   <li>Los demás perfiles no tienen esta área en el menú.</li>
-  <li><samp>Volúmenes y día puntual</samp> combina cantidades con resultados en pesos: se muestra a quienes también pueden ver resultados.</li>
+  <li><samp>Volúmenes y día puntual</samp> se arma con las planillas de ventas del grupo: la ven Administrador, Gerencia y Consulta.</li>
 </ul>
 </aside>
 
@@ -25,7 +25,7 @@
 </ul>
 <h3>Cargar las ventas de cada turno</h3>
 <fig src="07-turnos" class="w85">Ventas por turno en Operación del período.</fig>
-<p>Las cantidades se cargan turno por turno, con el mismo formulario que usa Tesorería en <samp>Caja › Ventas por turno</samp> (capítulo 5): cantidad y precio por litro de cada combustible, y el importe se calcula solo. Arriba de <samp>Operación del período</samp> está la grilla de turnos del día con los botones <kbd>Cargar</kbd> y <kbd>Corregir</kbd>. Es una carga obligatoria: mientras falte un turno cerrado, el perfil Operaciones ve la franja roja y el número en el menú.</p>
+<p>Las cantidades se cargan turno por turno, con el mismo formulario de <samp>Caja › Ventas por turno</samp> (capítulo 5): cantidad y precio por litro de cada combustible, y el importe se calcula solo. Arriba de <samp>Operación del período</samp> está la grilla de turnos del día con los botones <kbd>Cargar</kbd> y <kbd>Corregir</kbd>. Es una carga obligatoria: mientras falte un turno cerrado, el perfil Operaciones ve la franja roja y el número en el menú.</p>
 <aside><p><strong>Una sola carga.</strong> Lo que se carga acá y lo que se carga en Caja es el mismo registro: no hace falta cargarlo en los dos lados. Las cargas de días anteriores, sin turno, siguen apareciendo como «Día completo (carga anterior)».</p></aside>
 
 <h2>Volúmenes</h2>
@@ -34,13 +34,14 @@
 <table>
   <thead><tr><th style="width:26%">Unidad elegida</th><th>Qué muestra</th></tr></thead>
   <tbody>
-    <tr><td><strong>Shell</strong></td><td>Ventas netas, margen bruto, EBITDA y resultado neto del período; litros líquidos y GNC vendidos; ventas y EBITDA por mes; litros por producto y GNC por mes.</td></tr>
-    <tr><td><strong>YPF</strong></td><td>Los mismos indicadores en pesos y las ventas netas por punto de venta.</td></tr>
-    <tr><td><strong>Alvemem, Tolosa, Olmos</strong></td><td>Los indicadores en pesos, qué se vende según las cajas diarias cargadas y los litros vendidos por producto.</td></tr>
+    <tr><td><strong>Shell</strong></td><td>Ventas netas del período, litros líquidos y GNC vendidos; ventas netas por mes; litros por producto y GNC por mes.</td></tr>
+    <tr><td><strong>YPF</strong></td><td>Ventas netas del período y por mes, y las ventas netas por punto de venta.</td></tr>
+    <tr><td><strong>Alvemem, Tolosa, Olmos</strong></td><td>Ventas netas del período y por mes, qué se vende según las cajas diarias cargadas y los litros vendidos por producto.</td></tr>
     <tr><td><strong>Grupo</strong></td><td>Las ventas netas por mes de cada empresa, una al lado de la otra.</td></tr>
   </tbody>
 </table>
 <p>El período se elige con la barra de fechas (capítulo 3). Al pasar el cursor por las barras de un gráfico se ve el valor de cada mes.</p>
+<aside><p>Esta pantalla muestra <strong>solo ventas y cantidades</strong>. Los costos y el estado de resultados de cada estación se ven en GSala Finanzas.</p></aside>
 
 <h3>Ventas de un día puntual</h3>
 <p>La solapa <kbd class="b">Ventas de un día puntual</kbd> muestra el detalle de un día, tomado de las planillas de caja diaria.</p>
@@ -52,9 +53,6 @@
   <li>Más abajo, el <strong>Detalle por producto</strong> muestra volumen, precio y venta de cada combustible.</li>
 </ol>
 <aside class="ojo"><p>El detalle diario existe solo para los meses que tienen planilla de caja cargada; la pantalla indica cuáles son. Con YPF o con Grupo elegidos, la pantalla avisa que no hay planillas de caja diaria: no es un error.</p></aside>
-
-<h2>Estaciones</h2>
-<p>La comparación de las estaciones lado a lado, con su estado de resultados y su evolución mes a mes, está en <samp>Comercial › Estaciones</samp> (capítulo 8). Para ver los datos operativos de una sola estación, elegila con los botones de unidad antes de entrar a cualquiera de las secciones de este capítulo.</p>
 
 <h2>Órdenes de trabajo</h2>
 <p><samp>Operativo › Órdenes de trabajo</samp> registra las tareas que hay que hacer en las estaciones: mantenimiento, servicios, reclamos, obras y controles.</p>

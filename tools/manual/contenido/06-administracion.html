@@ -29,7 +29,7 @@
   <li>Tocá <kbd>Guardar</kbd>.</li>
 </ol>
 <aside class="ej"><p>Neumáticos del Oeste SRL, CUIT 30-71512345-2, rubro Mantenimiento, condiciones de pago «30 días fecha de factura».</p></aside>
-<p>Al tocar el código de un proveedor se abre su ficha, con todas las operaciones relacionadas: facturas, egresos, órdenes de compra, cuentas corrientes, cheques y contratos.</p>
+<p>Al tocar el código de un proveedor se abre su ficha, con todas las operaciones relacionadas: facturas, egresos, órdenes de compra, cuentas corrientes y contratos.</p>
 <aside class="tip"><p><strong>Muchos proveedores juntos.</strong> El botón <kbd class="b">Cargar proveedores desde Excel</kbd> sube una planilla (.xlsx) con los nombres. Agrega los que faltan y, a los que ya están, les completa teléfono, correo, CUIT, contacto y domicilio si los tenían vacíos. No pisa datos ya cargados.</p></aside>
 <p>Al pie, <strong>Documentación de proveedores en Google Drive</strong> muestra los archivos de proveedores guardados en la carpeta ESTACIONES. Se abren en Drive; el sistema no los modifica.</p>
 
@@ -45,7 +45,7 @@
   <li>En <var>Tipo</var> <n>2</n> elegí <em>Recibida</em> o <em>Emitida</em>, y en <var>Comprobante</var> la clase (Factura A, B o C, nota de crédito, etc.).</li>
   <li>Escribí el <var>Número</var> <n>3</n> completo, con el punto de venta.</li>
   <li>Elegí el <var>Proveedor o cliente</var> <n>4</n> de la lista. Si no figura, cargalo primero con los enlaces <kbd class="b">Proveedores</kbd> o <kbd class="b">Clientes</kbd> que están debajo del campo.</li>
-  <li>Completá la <var>Fecha</var> y el <var>Vencimiento</var> <n>5</n>. Sin vencimiento, la factura no aparece en el calendario ni en los avisos.</li>
+  <li>Completá la <var>Fecha</var> y el <var>Vencimiento</var> <n>5</n>. Sin vencimiento, la factura no aparece en los avisos ni en los cobros y pagos pendientes del Inicio.</li>
   <li>Elegí la <var>Categoría</var> y la <var>Estación</var>.</li>
   <li>Cargá el <var>Subtotal (neto)</var> <n>6</n> y el <var>IVA</var> <n>7</n>, y los demás impuestos si los hay. El total de impuestos y el total se calculan solos.</li>
   <li>Adjuntá el comprobante y tocá <kbd>Guardar</kbd>.</li>
@@ -71,7 +71,7 @@
     <tr><td>Pagás una factura recibida</td><td>La marca <em>Pagada</em> y genera el egreso correspondiente en <samp>Finanzas › Egresos</samp>.</td></tr>
     <tr><td>La factura viene de una orden de compra</td><td>En lugar del egreso suelto, registra el pago de esa orden y descuenta su saldo.</td></tr>
     <tr><td>Cobrás una factura emitida</td><td>La marca <em>Cobrada</em>, con su fecha y su medio de cobro.</td></tr>
-    <tr><td>El medio es cheque o E-Cheq</td><td>Además deja cargado el cheque, emitido o recibido, en <samp>Tesorería › Cheques</samp>.</td></tr>
+    <tr><td>El medio es cheque o E-Cheq</td><td>Anota en la misma factura el banco, el número y la fecha de pago del cheque, para que se vean en su ficha. El ERP no lleva un registro aparte de cheques: su seguimiento (entregado, depositado, debitado) se hace en GSala Finanzas.</td></tr>
   </tbody>
 </table>
 
@@ -111,7 +111,7 @@
     <tr><td><span class="est gr">ANULADO</span></td><td>Se dejó sin efecto.</td></tr>
   </tbody>
 </table>
-<p>Cuando un vencimiento se resuelve, cambiale el estado a <em>Cumplido</em> con el botón <kbd class="b">Estado</kbd>. Los vencidos y los próximos también aparecen en la campana de avisos, en el Dashboard y en <samp>Tesorería › Calendario financiero</samp>.</p>
+<p>Cuando un vencimiento se resuelve, cambiale el estado a <em>Cumplido</em> con el botón <kbd class="b">Estado</kbd>. Los vencidos y los próximos también aparecen en la campana de avisos y en la tarjeta <em>Vencimientos · 7 días</em> del Inicio.</p>
 
 <h2>Contratos y seguros</h2>
 <p><samp>Administración › Contratos y seguros</samp> tiene dos solapas: <strong>Contratos</strong> y <strong>Seguros</strong>.</p>
@@ -160,4 +160,4 @@
   <li>Tocá <kbd>Guardar</kbd> <n>5</n>.</li>
 </ol>
 <aside class="ej"><p>Pago parcial de $ 10.000.000 de la OC-0041 de Distribuidora del Sur SA, por transferencia desde el Banco del Plata. El saldo de la orden baja de $ 21.500.000 a $ 11.500.000 y la orden pasa a «pago parcial».</p></aside>
-<aside><p>Cada pago entra <strong>una sola vez</strong> en Egresos, en el flujo de fondos y en la posición financiera, y el saldo de la orden se descuenta solo. No hace falta cargar además un egreso: si se carga, el gasto queda duplicado.</p></aside>
+<aside><p>Cada pago entra <strong>una sola vez</strong> en Egresos y en los gastos del mes del Inicio, y el saldo de la orden se descuenta solo. No hace falta cargar además un egreso: si se carga, el gasto queda duplicado.</p></aside>

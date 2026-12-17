@@ -22,10 +22,10 @@
 <table>
   <thead><tr><th style="width:36%">Si vas a…</th><th style="width:32%">Hacelo así</th><th>No cargues además…</th></tr></thead>
   <tbody>
-    <tr><td>Pagar una factura cargada</td><td>Botón <kbd class="v">Pagar</kbd> de la factura</td><td>Un egreso ni un cheque: se crean solos.</td></tr>
+    <tr><td>Pagar una factura cargada</td><td>Botón <kbd class="v">Pagar</kbd> de la factura</td><td>Un egreso: se crea solo. Si pagás con cheque, sus datos quedan anotados en la factura.</td></tr>
     <tr><td>Pagar una orden de compra</td><td><samp>Compras y pagos › Pago a proveedores</samp></td><td>Un egreso: el pago ya cuenta como egreso.</td></tr>
-    <tr><td>Pagar la cuota de un préstamo</td><td>Botón <kbd>Pagar cuota</kbd> del legajo</td><td>Un egreso: se genera solo.</td></tr>
-    <tr><td>Cobrar con cheque</td><td>Botón <kbd class="v">Cobrar</kbd>, medio «Cheque»</td><td>El cheque recibido: queda cargado.</td></tr>
+    <tr><td>Pagar la cuota de un plan de pago</td><td>Botón <kbd class="b">Registrar pago</kbd> de la cuota</td><td>Otra vez la misma cuota en otro plan o como vencimiento.</td></tr>
+    <tr><td>Cobrar con cheque</td><td>Botón <kbd class="v">Cobrar</kbd>, medio «Cheque»</td><td>Otra vez el cobro: los datos del cheque quedan anotados en la factura.</td></tr>
     <tr><td>Cargar una factura que también está en Cuentas corrientes</td><td>Cargala una vez, en Facturación</td><td>La misma deuda en Cuentas corrientes.</td></tr>
   </tbody>
 </table>
@@ -46,13 +46,12 @@
     <tr><td>Un registro anulado por error</td><td>Gerencia o un Administrador lo reactivan en <samp>Configuración › Anulados y pendientes</samp>.</td></tr>
     <tr><td>Un gasto cargado a la estación equivocada, o que era de varias</td><td>Editalo con el lápiz y corregí la <var>Estación</var> o el reparto. El cuadro muestra la estación de antes y la nueva.</td></tr>
     <tr><td>Un estado mal puesto</td><td>Botón <kbd class="b">Estado</kbd> y elegí el correcto.</td></tr>
-    <tr><td>Un pago de cuota de préstamo mal registrado</td><td>En el legajo, <kbd class="b">Anular el último pago</kbd>. También anula su egreso.</td></tr>
     <tr><td>Una cuota de plan marcada como paga por error</td><td>En la cuota, <kbd class="b">Volver a pendiente</kbd>.</td></tr>
-    <tr><td>Un saldo bancario mal cargado</td><td>Cargá de nuevo el saldo correcto con la misma fecha, o editá el registro.</td></tr>
+    <tr><td>Un turno de ventas mal cargado</td><td>En <samp>Caja › Ventas por turno</samp>, tocá <kbd>Corregir</kbd> en el turno: lo que guardes reemplaza la carga anterior.</td></tr>
     <tr><td>Un registro descartado por error</td><td>Avisale al Administrador: puede recuperarlo desde la auditoría del servidor.</td></tr>
   </tbody>
 </table>
-<aside class="ojo"><p><strong>Anular, no borrar.</strong> Pasados los 15 minutos de la carga, nada se borra: los registros se anulan, con motivo, y los clientes, proveedores, legajos, vehículos y bancos se dan de baja. Así queda siempre el rastro de lo que pasó.</p></aside>
+<aside class="ojo"><p><strong>Anular, no borrar.</strong> Pasados los 15 minutos de la carga, nada se borra: los registros se anulan, con motivo, y los clientes, proveedores, legajos y vehículos se dan de baja. Así queda siempre el rastro de lo que pasó.</p></aside>
 <p>Si el error ya afectó un período cerrado o un informe que se presentó, no lo corrijas en silencio: avisale a tu responsable antes de modificar.</p>
 
 <h2>Problemas de acceso</h2>
@@ -65,7 +64,7 @@
     <tr><td>«Este usuario está desactivado. Consultá con un Administrador.»</td><td>Tu acceso fue dado de baja. Solo un Administrador puede reactivarlo.</td></tr>
     <tr><td>Olvidaste la contraseña</td><td>Pedile al Administrador una contraseña provisoria (capítulo 2). No hay recuperación por correo.</td></tr>
     <tr><td>«La sesión se cerró después de 30 minutos sin actividad.»</td><td>Es normal: volvé a ingresar. Lo guardado no se pierde; lo que estaba a medio cargar, sí.</td></tr>
-    <tr><td>No ves un menú o una sección que antes veías</td><td>Te cambiaron el perfil, o esa sección combina áreas que tu perfil no ve completas. Consultá con el Administrador.</td></tr>
+    <tr><td>No ves un menú o una sección que antes veías</td><td>Te cambiaron el perfil, o esa sección combina áreas que tu perfil no ve completas. Consultá con el Administrador. Si era de bancos, préstamos, cheques o resultados, ahora está en GSala Finanzas (capítulo 5).</td></tr>
     <tr><td>La página no carga</td><td>Probá la conexión abriendo otro sitio. Recargá con <kbd class="t">F5</kbd>. Probá en otro navegador (Chrome o Edge actualizados).</td></tr>
   </tbody>
 </table>
@@ -75,10 +74,10 @@
 <p>Para que te puedan ayudar rápido, mandá estos datos:</p>
 <ol class="pasos">
   <li><strong>Tu usuario</strong> (nunca tu contraseña).</li>
-  <li><strong>Dónde estabas:</strong> el menú y la sección, por ejemplo <samp>Tesorería › Cheques</samp>.</li>
+  <li><strong>Dónde estabas:</strong> el menú y la sección, por ejemplo <samp>Caja › Ventas por turno</samp>.</li>
   <li><strong>Qué quisiste hacer</strong> y qué pasó en cambio.</li>
   <li><strong>El mensaje exacto</strong> que apareció, copiado o en una captura de pantalla.</li>
-  <li><strong>El código del registro</strong>, si el problema es con uno en particular (por ejemplo, FAC-… o CHQ-…).</li>
+  <li><strong>El código del registro</strong>, si el problema es con uno en particular (por ejemplo, FAC-… o EGR-…).</li>
   <li><strong>El día y la hora</strong> aproximados.</li>
 </ol>
 <aside class="no"><p>Nadie del soporte ni de la empresa te va a pedir tu contraseña. No la mandes por correo, por mensaje ni por teléfono.</p></aside>

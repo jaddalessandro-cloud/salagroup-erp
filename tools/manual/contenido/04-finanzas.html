@@ -1,41 +1,15 @@
 <h1>Finanzas</h1>
-<p class="baj">Resultados y balance, egresos, planes de pago y cuentas corrientes: qué muestra cada sección y cómo se carga, paso a paso.</p>
+<p class="baj">Egresos, planes de pago y cuentas corrientes: qué muestra cada sección y cómo se carga, paso a paso.</p>
 
 <aside class="perfil">
 <p><strong>Quién ve y quién carga en Finanzas</strong></p>
 <ul>
-  <li><strong>Resultados y balance:</strong> los ven Administrador, Gerencia, Consulta, Administración, Finanzas y Tesorería. No se cargan: salen de las planillas y de lo registrado en el resto del sistema.</li>
   <li><strong>Planes de pago:</strong> cargan Administrador, Gerencia y Finanzas. Consulta, Administración y Tesorería solo los ven.</li>
   <li><strong>Egresos y cuentas corrientes:</strong> cargan Administrador, Gerencia, Administración, Finanzas y Tesorería. Consulta solo los ve.</li>
 </ul>
 </aside>
 
-<h2>Tablero de Finanzas</h2>
-<p><samp>Finanzas › Tablero</samp> resume la situación financiera del período elegido en la barra de fechas.</p>
-<fig src="04-tablero" class="w85">Tablero de Finanzas.</fig>
-<ul>
-  <li><strong>Egresos del período:</strong> todo lo gastado en el período, con la parte que todavía está pendiente de pago.</li>
-  <li><strong>Concepto con más gasto:</strong> el rubro que más pesa y qué porcentaje del total representa.</li>
-  <li><strong>Deuda financiera:</strong> lo que se debe a los bancos y la fecha del próximo vencimiento.</li>
-  <li><strong>Compromisos próximos 90 días:</strong> cheques planificados y cuotas que vencen en los próximos tres meses.</li>
-</ul>
-<p>Debajo, tres gráficos: los egresos mes a mes (pagados y pendientes), el EBITDA y el resultado neto de cada empresa en el período, y la evolución mensual del EBITDA por empresa. Pasando el cursor por encima de una barra o un punto se ve el valor exacto.</p>
-
-<h2>Resultados y balance</h2>
-<p><samp>Finanzas › Resultados y balance</samp> tiene dos partes, que se eligen con las solapas de arriba: el estado de resultados del período y el balance certificado.</p>
-<h3>Estado de resultados del período</h3>
-<ol class="pasos">
-  <li>Elegí la empresa o estación en la barra superior.</li>
-  <li>Elegí el período en la barra de fechas: un mes, el año o un rango.</li>
-  <li>Leé el cuadro de arriba hacia abajo: cada renglón muestra el importe y qué porcentaje de las ventas representa.</li>
-</ol>
-<p>El cuadro parte de las <strong>ventas netas</strong>, resta el costo para llegar al <strong>margen bruto</strong>, resta los gastos operativos para llegar al <strong>EBITDA</strong>, y sigue con amortizaciones, resultado financiero, gastos bancarios e impuesto a las ganancias hasta el <strong>resultado neto</strong>.</p>
-<p>Debajo del cuadro está el mismo detalle <strong>mes a mes</strong>, para ver la evolución.</p>
-<fig src="04-resultados" class="w70">Estado de resultados del período para el grupo.</fig>
-<aside><p>Las notas en gris y en naranja debajo del título son parte del dato: avisan qué meses son estimados, cuáles no tienen información de alguna empresa y qué renglones se calculan con supuestos (por ejemplo, los sueldos estimados a partir de las cargas sociales). El criterio completo está en <samp>Documentación › Metodología y supuestos</samp>.</p></aside>
-<h3>Balance certificado</h3>
-<p>La solapa <kbd class="b">Balance certificado 2025 (DSB Asociados)</kbd> muestra el último balance cerrado, comparado con el ejercicio anterior, y cinco indicadores calculados sobre él: rentabilidad sobre el patrimonio (ROE), rentabilidad sobre el activo (ROA), margen bruto, liquidez corriente y endeudamiento.</p>
-<fig src="04-balance" class="w70">Indicadores y cuadro del balance certificado.</fig>
+<aside class="ojo"><p><strong>El estado de resultados y el balance no están en el ERP.</strong> Se ven en <strong>GSala Finanzas</strong> (gsala-finanzas.web.app), que toma del ERP los totales de ventas, gastos, compras y planes de pago. Acá, en Finanzas, se cargan y se consultan los gastos, los planes de pago y las cuentas corrientes, cada uno con su total. El área no tiene tablero: abre directamente en Egresos.</p></aside>
 
 <h2>Egresos</h2>
 <p><samp>Finanzas › Egresos</samp> reúne en un solo lugar todo lo que la empresa gasta, venga de donde venga: los egresos cargados a mano, las órdenes de compra, las facturas recibidas y los pagos de la planilla de gastos fijos.</p>
@@ -64,7 +38,6 @@
 <aside class="ojo"><p><strong>Para no contar dos veces el mismo gasto.</strong> Si el egreso paga una orden de compra o una factura que ya está cargada, escribí su código en <var>Vincula a OC o factura (código)</var> <n>7</n>. Así el sistema sabe que es el mismo gasto y no lo suma de nuevo. Lo más simple, de todos modos, es pagar la factura desde Facturación o la orden desde Compras y pagos: el egreso se genera solo.</p></aside>
 <aside class="tip"><p>El botón <kbd>Completar desde una foto o PDF</kbd> <n>1</n> lee el comprobante y propone los datos. Revisalos siempre antes de guardar: el sistema no guarda nada por su cuenta. Se explica en el capítulo <a href="#c11">11</a>.</p></aside>
 <aside class="ej"><p>Se pagó por transferencia, desde el Banco Federal, la reparación del compresor de aire de Tolosa: <var>Concepto</var> «Reparación del compresor de aire», <var>Categoría</var> Mantenimiento, <var>Proveedor</var> Mantenimiento Industrial Tandil SRL, <var>Medio de pago</var> Transferencia, <var>Estación</var> Tolosa, <var>Estado del pago</var> Pagado, <var>Subtotal</var> 1.280.000 e <var>IVA</var> 268.800. El total, 1.548.800, lo calcula el sistema.</p></aside>
-<p>Si el gasto corresponde a un proyecto de inversión, escribí el código del proyecto en <var>Proyecto (código, opcional)</var>: el importe se suma automáticamente a lo ejecutado del proyecto.</p>
 
 <h2>Planes de pago</h2>
 <p><samp>Finanzas › Planes de pago</samp> reúne los planes de ARCA y ARBA (que el sistema lee de la planilla de Drive) y los planes propios: financiaciones de proveedores y acuerdos de pago que se cargan acá.</p>
@@ -87,7 +60,7 @@
 </ol>
 <p>Al guardar, el sistema arma el calendario de cuotas repartiendo capital e intereses en partes iguales. Si la cuota tiene un valor fijo distinto, cargalo en <var>Importe de cuota ($, opcional)</var> y se usa ese.</p>
 <aside class="ej"><p>Acuerdo con Limpieza Integral Plata SA por servicios adeudados: <var>Capital</var> 3.600.000, <var>Intereses totales</var> 180.000, 6 cuotas mensuales. Quedan seis cuotas de 630.000.</p></aside>
-<aside class="ojo"><p>Los préstamos bancarios no se cargan acá: van en <samp>Tesorería › Préstamos</samp> (capítulo 5), que tiene el cuadro de cuotas con sistema de amortización y tasa.</p></aside>
+<aside class="ojo"><p>Los préstamos de los bancos no se cargan acá ni en ninguna otra parte del ERP: se llevan en GSala Finanzas.</p></aside>
 
 <h3>Registrar el pago de una cuota</h3>
 <p><strong>Desde el calendario</strong> (sirve para los planes propios y para los de ARCA y ARBA):</p>

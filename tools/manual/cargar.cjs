@@ -85,7 +85,7 @@ const cumple = (n, anio) => `${anio}${dia(n).slice(4)}`;
       for (let i = 0; i < 80; i++) {
         await new Promise((ok) => setTimeout(ok, 100));
         if (visibles('.gs-saved').length) return { ok: true };
-        const mal = visibles('.gs-unsaved, .gs-imp-nota, .chq-aviso'); if (mal.length) return { ok: false, mensaje: mal[0].textContent };
+        const mal = visibles('.gs-unsaved, .gs-imp-nota'); if (mal.length) return { ok: false, mensaje: mal[0].textContent };
       }
       return { ok: false, mensaje: 'el formulario no respondió' };
     }, { formId, campos });
@@ -104,11 +104,7 @@ const cumple = (n, anio) => `${anio}${dia(n).slice(4)}`;
     await p.waitForSelector('dialog.ci-dlg', { state: 'detached', timeout: 15000 }); await p.waitForTimeout(500);
   };
 
-  /* bancos, cuentas y terceros */
-  for (const nombre of B) await cargar('teso-bancos', 'form-ban', { nombre });
-  for (const [banco, cuenta, estacion, saldo] of [[B[0], 'CC 0142-7', 'Shell', 86400000], [B[1], 'CC 2210-3', 'Shell', 31250000], [B[0], 'CC 0188-1', 'YPF', 54800000], [B[2], 'CC 7701-9', 'YPF', 12300000], [B[1], 'CC 2315-0', 'Tolosa', 22900000]]) {
-    await cargar('caja-bancos', 'form-bco', { banco, cuenta, estacion, moneda: 'ARS', saldo_disponible: saldo, saldo_contable: Math.round(saldo * 1.04), fecha_actualizacion: hoy, titular: 'Empresa de ejemplo' });
-  }
+  /* terceros */
   for (const [razon_social, base, rubro, estacion, contacto, telefono, email] of PROVEEDORES) await cargar('adm-prov', 'form-prv', { razon_social, cuit: cuit(base), rubro, estacion, contacto, telefono, email, condiciones: '30 días fecha de factura' });
   for (const [razon_social, base, estacion, contacto, telefono, email, condiciones] of CLIENTES) await cargar('adm-cli', 'form-cli', { razon_social, cuit: cuit(base), estacion, contacto, telefono, email, condiciones });
 
@@ -142,17 +138,7 @@ const cumple = (n, anio) => `${anio}${dia(n).slice(4)}`;
     await cargar('fin-egresos', 'form-egr', { fecha: dia(f), concepto, categoria, beneficiario, medio, banco, estacion, estado, neto, iva, ...(estado === 'Pagado' ? {} : { vence: dia(f) }) });
   }
 
-  /* cheques, caja y cuentas corrientes */
-  for (const [direccion, estado, empresa, banco, numero, beneficiario, importe, e, fp, extra] of [
-    ['Emitido', 'Emitido', 'Shell (DSB)', B[0], '48210941', 'Distribuidora del Sur SA', 9200000, -5, 4, {}], ['Emitido', 'Emitido', 'Shell (DSB)', B[0], '48210942', 'Transportes La Unión SRL', 2750000, -3, 9, {}],
-    ['Emitido', 'Entregado', 'YPF (Comb. Magdalena)', B[0], '51700318', 'Servicios Eléctricos Norte SA', 3400000, -8, 17, {}], ['Emitido', 'Planificado', 'Shell (DSB)', B[1], '', 'Lubricantes Pampa SRL', 1500000, 0, 30, { _repetir: 3, _cada: 30 }],
-    ['Emitido', 'Emitido', 'Alvemem', B[1], '60118822', 'Mantenimiento Industrial Tandil SRL', 1980000, -12, -2, {}],
-    ['Recibido', 'Pendiente de cobro', 'Shell (DSB)', B[2], '77120045', 'Transportes El Cóndor SA', 4100000, -6, 6, {}], ['Recibido', 'Pendiente de cobro', 'YPF (Comb. Magdalena)', B[1], '30990172', 'Agropecuaria Los Álamos SRL', 2890000, -2, 21, {}],
-    ['Recibido', 'Depositado', 'Shell (DSB)', B[0], '15540093', 'Constructora Río Grande SA', 3350000, -14, -1, {}]]) {
-    const cuenta = direccion === 'Recibido' ? 'Cuenta del librador' : { 'Shell (DSB)': { [B[0]]: 'CC 0142-7', [B[1]]: 'CC 2210-3' }, 'YPF (Comb. Magdalena)': { [B[0]]: 'CC 0188-1', [B[2]]: 'CC 7701-9' }, Alvemem: { [B[1]]: 'CC 2315-0' } }[empresa][banco];
-    const cli = CLIENTES.find((c) => c[0] === beneficiario);
-    await cargar('fin-chcal', 'form-cheque', { direccion, estado, empresa, banco, cuenta, ...(cli ? { cuit: cuit(cli[1]) } : {}), tipo: 'E-Cheq', ...(numero ? { numero } : {}), beneficiario, importe, moneda: 'ARS', fecha_emision: dia(e), fecha_pago: dia(fp), concepto: direccion === 'Emitido' ? 'Pago a proveedor' : 'Cobro de cuenta corriente', ...extra });
-  }
+  /* caja y cuentas corrientes */
   for (const [f, estacion, tipo, sentido, importe, concepto] of [[-6, 'Shell', 'Saldo inicial', 'Entrada', 1850000, 'Saldo de caja al inicio de la semana'], [-5, 'Shell', 'Ingreso', 'Entrada', 6420000, 'Ventas de contado del turno mañana'], [-5, 'Shell', 'Depósito en banco', 'Salida', 5500000, 'Depósito de la recaudación'],
     [-4, 'Shell', 'Egreso', 'Salida', 185000, 'Artículos de limpieza'], [-3, 'Shell', 'Ingreso', 'Entrada', 5980000, 'Ventas de contado del turno tarde'], [-2, 'Shell', 'Retiro', 'Salida', 400000, 'Retiro para cambio'], [-1, 'Shell', 'Ingreso', 'Entrada', 6105000, 'Ventas de contado'],
     [-6, 'Tolosa', 'Saldo inicial', 'Entrada', 920000, 'Saldo de caja al inicio de la semana'], [-4, 'Tolosa', 'Ingreso', 'Entrada', 2760000, 'Ventas de contado'], [-3, 'Tolosa', 'Depósito en banco', 'Salida', 2400000, 'Depósito de la recaudación'], [-1, 'Tolosa', 'Egreso', 'Salida', 96000, 'Flete de garrafas']]) {
@@ -164,47 +150,7 @@ const cumple = (n, anio) => `${anio}${dia(n).slice(4)}`;
     await cargar('fin-ctas', 'form-cuentas', { tipo, tercero, comprobante, estacion, fecha: dia(f), vencimiento: dia(v), neto });
   }
 
-  /* un extracto con sus movimientos, para la conciliación */
-  await cargar('caja-ext', 'form-ext', { banco: B[0], cuenta: 'CC 0142-7', estacion: 'Shell', periodo: hoy.slice(0, 7), saldo_inicial: 137119900, saldo_final: 86400000 });
-  const ar = (iso) => iso.split('-').reverse().join('/');
-  const csv = ['Fecha;Concepto;Importe', `${ar(dia(-10))};Transferencia sueldos;-41200000`, `${ar(dia(-9))};Comisión mantenimiento de cuenta;-48500`, `${ar(dia(-8))};Débito automático energía;-9559000`,
-    `${ar(dia(-7))};Impuesto ley 25.413;-312400`, `${ar(dia(-5))};Depósito en efectivo;5500000`, `${ar(dia(-2))};Transferencia recibida;4900000`].join('\n');
-  await abrir('caja-ext');
-  await p.selectOption('#form-importar select[name="extracto"]', { index: 1 });
-  await p.setInputFiles('#form-importar input[name="archivo"]', { name: 'movimientos.csv', mimeType: 'text/csv', buffer: Buffer.from(csv, 'utf8') });
-  await p.evaluate(() => document.getElementById('form-importar').requestSubmit());
-  await p.waitForFunction(() => [...document.querySelectorAll('#form-importar .gs-saved, #form-importar .gs-unsaved')].some((m) => !m.hidden), null, { timeout: 15000 });
-  if (await p.evaluate(() => !document.querySelector('#form-importar .gs-unsaved').hidden)) throw new Error('no se importó el extracto');
-  n += 1;
-
-  /* deuda bancaria y planes */
-  const PMO = [[B[0], 'Shell', 'Capital de trabajo', 'Amortizable', 400000000, 'Francés', 36, 44, -262, -232], [B[1], 'Shell', 'Renovación de surtidores', 'Amortizable', 190000000, 'Alemán', 24, 47, -171, -141],
-    [B[0], 'YPF', 'Ampliación de tienda', 'Amortizable', 170000000, 'Francés', 36, 45, -353, -323], [B[2], 'YPF', 'Descubierto transitorio', 'Corto plazo (C/T)', 90000000, 'Bullet', 1, 50, -52, 38], [B[1], 'Tolosa', 'Compresor de GNC', 'Amortizable', 85000000, 'Francés', 18, 46, -110, -80]];
-  const idsPmo = [];
-  for (const [banco, estacion, descripcion, tipo, capital, sistema, cuotas_n, tna, des, pv] of PMO) {
-    idsPmo.push(await cargar('teso-prest', 'form-pmo', { banco, estacion, descripcion, tipo, capital, moneda: 'ARS', sistema, cuotas_n, tna, tasa_tipo: 'Fija', frecuencia: 'Mensual', base: '30/360', desembolso: dia(des), primer_vencimiento: dia(pv), dato: 'Real', fuente: 'Contrato' }));
-  }
-  for (const [banco, estacion, tipo, autorizado, utilizado, venc] of [[B[0], 'Shell', 'VN', 150000000, 60000000, 190], [B[0], 'Shell', 'ACC', 80000000, 45000000, 95], [B[0], 'YPF', 'VN', 70000000, 25000000, 160],
-    [B[2], 'YPF', 'ACC', 40000000, 20000000, 70], [B[1], 'Tolosa', 'VN', 45000000, 15000000, 120], [B[0], 'Shell', 'PMO', 900000000, 460000000, 240]]) {
-    await cargar('teso-acu', 'form-lin', { banco, estacion, tipo, autorizado, utilizado, moneda: 'ARS', vencimiento: dia(venc), fecha_dato: hoy, dato: 'Real', fuente: 'Carta de calificación' });
-  }
-  // las cuotas ya vencidas de cada préstamo se pagan desde su legajo, como en el uso real
-  for (const id of idsPmo) {
-    await abrir('teso-prest');
-    for (let k = 0; k < 40; k++) {
-      await p.evaluate((x) => window.ERP.verPrestamo(x), id); await p.waitForTimeout(350);
-      const boton = p.locator('[data-draw="pmo_ficha"] button', { hasText: /^Pagar cuota \d+/ }).first();
-      if (!(await boton.count())) break;
-      await boton.click(); await p.waitForSelector('dialog.ci-dlg');
-      const m = (await p.locator('dialog.ci-dlg .ci-sub').textContent()).match(/vence (\d\d)\/(\d\d)\/(\d{4})/);
-      const vence = m ? `${m[3]}-${m[2]}-${m[1]}` : '9999';
-      // la última cuota vencida del préstamo de YPF queda sin pagar, para mostrar cómo avisa el sistema
-      if (vence > hoy || (id === idsPmo[2] && vence > dia(-25))) { await p.locator('dialog.ci-dlg .cf-x').click(); await p.waitForTimeout(200); break; }
-      await p.locator('dialog.ci-dlg input[name="fecha"]').fill(vence);
-      await p.locator('dialog.ci-dlg button[type=submit]').click(); await p.waitForSelector('dialog.ci-dlg', { state: 'detached', timeout: 15000 }); await p.waitForTimeout(350);
-      n += 1;
-    }
-  }
+  /* un plan de pago propio */
   await cargar('fin-planes', 'form-plan', { nombre: 'Financiación de cartelería', tipo: 'Financiación de proveedor', acreedor: 'Gráfica Centro SH', estacion: 'Grupo', capital: 2400000, interes_total: 240000, cuotas_n: 6, primer_vencimiento: dia(11), frecuencia: 'Mensual' });
 
   /* administración */
@@ -243,8 +189,9 @@ const cumple = (n, anio) => `${anio}${dia(n).slice(4)}`;
   for (const [estacion, producto, precio] of [['Shell', 'Nafta Súper', 1805], ['Shell', 'Nafta V-Power', 2222], ['Shell', 'Gasoil Evolux / Diesel 500', 1869], ['Shell', 'Gasoil V-Power / Infinia Diesel', 2286], ['YPF', 'Nafta Súper', 1793], ['YPF', 'Nafta Infinia', 2210], ['Tolosa', 'GNC', 640], ['Olmos', 'GNC', 640]]) {
     await cargar('com-precios', 'form-pre', { fecha_vigencia: dia(-9), estacion, producto, precio });
   }
-  /* ventas por turno (Tesorería › Caja), con el mismo formulario que usa la gente; el precio lo propone la lista de arriba.
-     Falta a propósito la Noche de ayer en Olmos, para que el manual muestre el aviso de carga pendiente. */
+  /* ventas por turno (Caja › Ventas por turno), con el mismo formulario que usa la gente; el precio lo propone la lista de arriba.
+     Falta a propósito la Tarde de ayer en Olmos, para que el manual muestre el aviso de carga pendiente (ese turno cerró
+     ayer a las 22: está pendiente a cualquier hora en que se corra esto; la Noche de ayer recién cierra hoy a las 6). */
   const cargarTurno = async (fecha, estacion, turno, cantidades, responsable) => {
     const r = await p.evaluate(async ({ fecha, estacion, turno, cantidades, responsable }) => {
       const espera = (ms) => new Promise((ok) => setTimeout(ok, ms));
@@ -275,7 +222,7 @@ const cumple = (n, anio) => `${anio}${dia(n).slice(4)}`;
   const DIARIO = { Shell: { 'Nafta Súper': 7800, 'Gasoil Evolux / Diesel 500': 3200 }, YPF: { 'Nafta Súper': 5200, 'Nafta Infinia': 1400 }, Tolosa: { GNC: 2600 }, Olmos: { GNC: 1900 } };
   const RESP = { Shell: 'Carlos Benítez', YPF: 'Paola Ríos', Tolosa: 'Diego Luna', Olmos: 'Valeria Ortiz' };
   for (let d = -7; d <= -1; d++) for (const [estacion, prods] of Object.entries(DIARIO)) for (const [turno, parte] of [['Mañana', 0.4], ['Tarde', 0.35], ['Noche', 0.25]]) {
-    if (d === -1 && estacion === 'Olmos' && turno === 'Noche') continue;
+    if (d === -1 && estacion === 'Olmos' && turno === 'Tarde') continue;
     const cant = Object.fromEntries(Object.entries(prods).map(([prod, q]) => [prod, Math.round(q * parte * (1 + ((d * 7 + turno.length) % 5) / 40))]));
     await cargarTurno(dia(d), estacion, turno, cant, RESP[estacion]);
   }
@@ -283,15 +230,10 @@ const cumple = (n, anio) => `${anio}${dia(n).slice(4)}`;
     await cargar('com-tienda', 'form-tie', { fecha: dia(d), estacion, categoria, producto, importe: Math.round(importe * (1 + ((d * 3) % 7) / 30)) });
   }
 
-  /* recursos humanos y proyectos */
+  /* recursos humanos */
   for (const [nombre, apellido, sector, puesto, estacion, c, anio, ingreso] of LEGAJOS) {
     await cargar('rrhh-leg', 'form-legajo', { nombre, apellido, dni: String(20000000 + (anio - 1970) * 400000 + n * 137), fecha_nac: cumple(c, anio), fecha_ingreso: ingreso, puesto, sector, estacion, contratacion: 'Tiempo indeterminado', remuneracion: 1150000 + (2026 - Number(ingreso.slice(0, 4))) * 42000, estado: nombre === 'Noelia' ? 'Vacaciones' : 'Activo', telefono: `221 555 0${300 + n}` });
   }
-  for (const [nombre, estacion, descripcion, i, f, presupuesto, ejecutado, beneficio, avance, estado] of [['Remodelación de playa y tienda', 'Shell', 'Surtidores nuevos, cubierta y ampliación de la tienda', -60, 210, 988000000, 212000000, 310000000, 22, 'En ejecución'],
-    ['Paneles solares en la cubierta', 'YPF', 'Generación propia para bajar el costo de energía', 30, 180, 96000000, 0, 31000000, 0, 'Planificado'], ['Segundo compresor de GNC', 'Tolosa', 'Aumentar la capacidad de despacho en horas pico', -200, -20, 150000000, 147500000, 58000000, 100, 'Finalizado']]) {
-    await cargar('pry-tablero', 'form-pry', { nombre, estacion, descripcion, objetivo: 'Mejorar ventas y bajar costos', inicio: dia(i), fin: dia(f), inversion: presupuesto, presupuesto, ejecutado, beneficio_esperado: beneficio, avance, responsable: 'Carla Vera', estado });
-  }
-
   await p.waitForTimeout(1500);
   console.log(`${n} registros cargados por formulario. Errores de página: ${errores.length ? [...new Set(errores)].slice(0, 4).join(' | ') : 'ninguno'}`);
   await b.close();

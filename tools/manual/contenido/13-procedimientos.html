@@ -1,7 +1,7 @@
 <h1>Procedimientos habituales</h1>
-<p class="baj">Las catorce tareas de todos los días, paso a paso, en una ficha cada una. Cada ficha indica dónde se hace y en qué capítulo está el detalle.</p>
+<p class="baj">Las once tareas de todos los días, paso a paso, en una ficha cada una. Cada ficha indica dónde se hace y en qué capítulo está el detalle.</p>
 
-<aside><p>Antes de cargar cualquier cosa, revisá dos datos arriba de la pantalla: la <strong>unidad</strong> elegida (Grupo, Shell, YPF, Alvemem, Tolosa, Olmos) y que no estés repitiendo algo que ya existe. Dos segundos en el buscador evitan un duplicado.</p></aside>
+<aside><p>Antes de cargar cualquier cosa, revisá dos datos arriba de la pantalla: la <strong>unidad</strong> elegida (Grupo, Shell, YPF o Alvemem) y que no estés repitiendo algo que ya existe. Dos segundos en el buscador evitan un duplicado.</p></aside>
 
 <div class="proc">
 <h3><span class="le">A</span>Cargar un egreso</h3>
@@ -25,7 +25,7 @@
 <p><strong>Si se paga una factura:</strong></p>
 <ol class="pasos">
   <li>Buscá la factura recibida y tocá <kbd class="v">Pagar</kbd>.</li>
-  <li>Revisá la fecha, elegí el <var>Medio</var> y, si es cheque, completá banco y número.</li>
+  <li>Revisá la fecha, elegí el <var>Medio</var> y, si es cheque, completá banco, número y fecha de pago: quedan anotados en la factura.</li>
   <li>Tocá <kbd>Registrar pago de $ …</kbd> y aceptá el cuadro de confirmación.</li>
 </ol>
 <p><strong>Si se paga una orden de compra</strong> (total o parcialmente):</p>
@@ -44,7 +44,7 @@
   <li>Buscá la factura emitida, o abrí la ficha del cliente en <samp>Comercial › Clientes</samp>.</li>
   <li>Tocá <kbd class="v">Cobrar</kbd> en el renglón del comprobante.</li>
   <li>Revisá la <var>Fecha de cobro</var> <n>1</n>.</li>
-  <li>Elegí el <var>Medio</var> <n>2</n>. Si es cheque, completá banco, número y fecha de pago del cheque: queda cargado como cheque recibido.</li>
+  <li>Elegí el <var>Medio</var> <n>2</n>. Si es cheque, completá banco, número y fecha de pago del cheque: quedan anotados en la factura.</li>
   <li>Tocá <kbd>Registrar cobro de $ …</kbd> <n>3</n> y aceptá el cuadro de confirmación.</li>
 </ol>
 <fig src="13-cobro">Ventana de cobro de una factura.</fig>
@@ -53,17 +53,16 @@
 </div>
 
 <div class="proc">
-<h3><span class="le">D</span>Cargar un cheque</h3>
-<p class="donde"><samp>Tesorería › Cheques</samp> · detalle en el capítulo 5</p>
+<h3><span class="le">D</span>Cargar las ventas de un turno</h3>
+<p class="donde"><samp>Caja › Ventas por turno</samp> · detalle en el capítulo 5</p>
 <ol class="pasos">
-  <li>Desplegá <kbd class="b">Planificar o registrar cheques</kbd>.</li>
-  <li>Elegí el <var>Tipo de movimiento</var> (Emitido o Recibido) y el <var>Estado</var>.</li>
-  <li>Completá <var>Empresa</var>, <var>Banco</var>, <var>Cuenta emisora</var>, <var>Tipo de cheque</var> y <var>N.º de cheque</var>.</li>
-  <li>Escribí el <var>Beneficiario</var> y el <var>Importe</var>.</li>
-  <li>Completá <var>Fecha de emisión</var> y <var>Fecha de pago / vencimiento</var>.</li>
-  <li>Anotá el <var>Concepto</var> y tocá <kbd>Guardar</kbd>.</li>
+  <li>Tocá <kbd>Cargar ahora</kbd> en la franja roja, o <kbd>Cargar</kbd> en el turno de la grilla.</li>
+  <li>Revisá <var>Fecha</var>, <var>Estación</var> y <var>Turno</var>: vienen elegidos.</li>
+  <li>Escribí la <var>Cantidad</var> vendida de cada producto y revisá el <var>Precio por unidad</var>.</li>
+  <li>Controlá el total del turno, que se calcula solo.</li>
+  <li>Completá el <var>Responsable del turno</var> y tocá <kbd>Guardar turno</kbd>.</li>
 </ol>
-<p class="nota">Si el cheque paga una factura cargada, no lo cargues acá: pagá la factura con medio «Cheque» (procedimiento B) y el cheque se crea solo.</p>
+<p class="nota">Si la estación no despachó en ese turno, marcá <var>Turno sin ventas</var>. El aviso rojo se va cuando no queda ningún turno cerrado sin cargar.</p>
 </div>
 
 <div class="proc">
@@ -81,35 +80,17 @@
 
 <div class="proc">
 <h3><span class="le">F</span>Registrar una cuota</h3>
-<p class="donde"><samp>Finanzas › Planes de pago</samp> o <samp>Tesorería › Préstamos</samp> · detalle en los capítulos 4 y 5</p>
-<p><strong>Cuota de un plan de pago:</strong></p>
+<p class="donde"><samp>Finanzas › Planes de pago</samp> · detalle en el capítulo 4</p>
 <ol class="pasos">
   <li>Tocá la cuota en el calendario y después <kbd class="b">Registrar pago</kbd>.</li>
   <li>Revisá fecha e importe. Indicá si se pagó con intereses y cuánto.</li>
   <li>Elegí el <var>Medio</var>, tocá <kbd>Confirmar pago</kbd> y aceptá el cuadro de confirmación.</li>
 </ol>
-<p><strong>Cuota de un préstamo bancario:</strong></p>
-<ol class="pasos">
-  <li>En <samp>Tesorería › Préstamos</samp>, tocá la tarjeta del préstamo para abrir su legajo.</li>
-  <li>Tocá <kbd>Pagar cuota N</kbd>.</li>
-  <li>Revisá el importe, la fecha y cómo se pagó, y tocá <kbd>Registrar pago</kbd>. El egreso se genera solo.</li>
-</ol>
+<p class="nota">Las cuotas de los préstamos bancarios se registran en GSala Finanzas, no en el ERP.</p>
 </div>
 
 <div class="proc">
-<h3><span class="le">G</span>Actualizar un saldo bancario</h3>
-<p class="donde"><samp>Caja › Extractos y conciliación</samp> · detalle en el capítulo 5</p>
-<ol class="pasos">
-  <li>En la solapa <kbd class="b">Saldos bancarios</kbd>, desplegá <kbd class="b">Cargar o actualizar el saldo de una cuenta</kbd>.</li>
-  <li>Elegí el <var>Banco</var> y escribí la <var>Cuenta</var> igual que en las cargas anteriores.</li>
-  <li>Cargá el <var>Saldo disponible</var> del home banking.</li>
-  <li>Revisá la <var>Fecha de actualización</var> y tocá <kbd>Guardar</kbd>.</li>
-</ol>
-<p class="nota">Conviene hacerlo todos los días hábiles, a la misma hora. La posición financiera y el flujo de fondos parten de estos saldos.</p>
-</div>
-
-<div class="proc">
-<h3><span class="le">H</span>Registrar un movimiento de caja</h3>
+<h3><span class="le">G</span>Registrar un movimiento de caja</h3>
 <p class="donde"><samp>Caja › Movimientos de caja</samp> · detalle en el capítulo 5</p>
 <ol class="pasos">
   <li>Desplegá <kbd class="b">Registrar un movimiento de caja</kbd>.</li>
@@ -121,7 +102,7 @@
 </div>
 
 <div class="proc">
-<h3><span class="le">I</span>Cargar un proveedor</h3>
+<h3><span class="le">H</span>Cargar un proveedor</h3>
 <p class="donde"><samp>Administración › Proveedores</samp> · detalle en el capítulo 6</p>
 <ol class="pasos">
   <li>Buscá el nombre en <var>Buscar</var> para confirmar que no exista.</li>
@@ -133,7 +114,7 @@
 </div>
 
 <div class="proc">
-<h3><span class="le">J</span>Registrar una factura</h3>
+<h3><span class="le">I</span>Registrar una factura</h3>
 <p class="donde"><samp>Administración › Facturación</samp> · detalle en el capítulo 6</p>
 <ol class="pasos">
   <li>Desplegá el formulario <kbd class="b">Comprobante</kbd>. Si tenés la factura, tocá <kbd>Completar desde una foto o PDF</kbd> y revisá lo que completó.</li>
@@ -146,43 +127,20 @@
 </div>
 
 <div class="proc">
-<h3><span class="le">K</span>Consultar la deuda bancaria</h3>
-<p class="donde"><samp>Tesorería › Préstamos</samp> · detalle en el capítulo 5</p>
+<h3><span class="le">J</span>Revisar vencimientos</h3>
+<p class="donde">Inicio, campana y <samp>Administración › Vencimientos</samp> · detalle en los capítulos 3 y 6</p>
 <ol class="pasos">
-  <li>Elegí la unidad arriba: Grupo para el total, o una empresa.</li>
-  <li>Entrá a <samp>Tesorería › Préstamos</samp>. Los indicadores de arriba muestran la deuda total, las cuotas pendientes y los días hasta el próximo vencimiento.</li>
-  <li>Para ver un solo banco, tocá su nombre en los botones de entidad. <kbd class="b">Todos (consolidado)</kbd> vuelve al total.</li>
-  <li>Para el detalle de un préstamo, tocá su nombre: se abre el legajo con el cuadro de cuotas.</li>
-</ol>
-<p class="nota">El Dashboard también muestra la deuda bancaria del grupo y cuánto de la calificación está usada.</p>
-</div>
-
-<div class="proc">
-<h3><span class="le">L</span>Consultar el EBITDA</h3>
-<p class="donde"><samp>Finanzas › Resultados y balance</samp> · detalle en el capítulo 4</p>
-<ol class="pasos">
-  <li>Elegí la unidad arriba.</li>
-  <li>Elegí el período en la barra de fechas: un mes, el año o un rango.</li>
-  <li>En el estado de resultados, buscá el renglón <strong>EBITDA</strong>: muestra el importe y el porcentaje sobre las ventas.</li>
-  <li>Más abajo, la tabla mes a mes muestra cómo evolucionó.</li>
-</ol>
-<p class="nota">Para comparar el EBITDA entre estaciones: <samp>Comercial › Estaciones</samp>. Para un vistazo rápido: el Dashboard, en «Resultados del período».</p>
-</div>
-
-<div class="proc">
-<h3><span class="le">M</span>Revisar vencimientos</h3>
-<p class="donde">Dashboard, campana y <samp>Tesorería › Calendario</samp> · detalle en los capítulos 3, 5 y 6</p>
-<ol class="pasos">
-  <li>Al entrar, mirá el Dashboard: el titular dice cuántos temas están atrasados y la lista <strong>Para resolver primero</strong> los ordena.</li>
+  <li>Al entrar, mirá el Inicio: el titular dice cuántos temas están atrasados, la tarjeta <strong>Vencimientos · 7 días</strong> cuenta lo que vence esta semana y la lista <strong>Para resolver primero</strong> lo ordena.</li>
   <li>Tocá la campana para ver todos los avisos, por prioridad.</li>
-  <li>Para ver la semana o el mes completos, entrá a <samp>Tesorería › Calendario</samp>: junta cheques, cuotas y vencimientos administrativos.</li>
   <li>Para la agenda administrativa (impuestos, habilitaciones, seguros), entrá a <samp>Administración › Vencimientos</samp>.</li>
+  <li>Para las cuotas de los planes de pago, mirá el calendario de <samp>Finanzas › Planes de pago</samp>.</li>
   <li>Cuando resuelvas algo, registralo en su módulo: el aviso desaparece solo.</li>
 </ol>
+<p class="nota">Los vencimientos de cheques y de préstamos bancarios se siguen en GSala Finanzas.</p>
 </div>
 
 <div class="proc">
-<h3><span class="le">N</span>Exportar información</h3>
+<h3><span class="le">K</span>Exportar información</h3>
 <p class="donde">Cualquier tabla del sistema · detalle en el capítulo 3</p>
 <ol class="pasos">
   <li>Abrí la sección que tiene la tabla que necesitás.</li>

@@ -1,18 +1,18 @@
 <h1>Comercial</h1>
-<p class="baj">Clientes y cobranzas, oportunidades, ventas en pesos, precios y costos por litro, tienda y comparación entre estaciones.</p>
+<p class="baj">Clientes y cobranzas, oportunidades, ventas en pesos, precios por litro y tienda.</p>
 
 <aside class="perfil">
 <p><strong>Quién ve y quién carga en Comercial</strong></p>
 <ul>
   <li><strong>Ventas, precios, tienda y oportunidades:</strong> cargan Administrador, Gerencia y Comercial. Consulta, Administración, Finanzas y Operaciones solo los ven.</li>
   <li><strong>Clientes:</strong> cargan Administrador, Gerencia, Administración, Finanzas, Tesorería y Comercial. Consulta y Operaciones solo los ven.</li>
-  <li><strong>Ventas</strong> usa las cantidades de Operaciones: la ven quienes tienen las dos áreas. <strong>Estaciones</strong> muestra resultados: se presenta a quienes pueden ver resultados, deudas y caja y bancos.</li>
+  <li><strong>Ventas</strong> usa las cantidades de Operaciones y las ventas por turno: la ven quienes tienen esas áreas además de Comercial.</li>
 </ul>
 </aside>
 
 <h2>Tablero Comercial</h2>
 <fig src="08-tablero" class="w85">Tablero Comercial.</fig>
-<p>Muestra los <strong>clientes registrados</strong>, las ventas del período de <strong>combustibles líquidos</strong>, <strong>GNC</strong> y <strong>tienda</strong>, y un control: <strong>Cantidades sin precio cargado</strong>. Si ese número no es cero, hay ventas cargadas en Operaciones que el sistema no puede pasar a pesos porque falta el precio de esa fecha; se resuelve cargándolo en <samp>Precios y costos</samp>.</p>
+<p>Muestra los <strong>clientes registrados</strong>, las ventas del período de <strong>combustibles líquidos</strong>, <strong>GNC</strong> y <strong>tienda</strong>, y un control: <strong>Cantidades sin precio cargado</strong>. Si ese número no es cero, hay ventas cargadas en Operaciones que el sistema no puede pasar a pesos porque falta el precio de esa fecha; se resuelve cargándolo en <samp>Comercial › Precios</samp>.</p>
 
 <h2>Clientes</h2>
 <p><samp>Comercial › Clientes</samp> es el registro único de clientes y el lugar desde donde se sigue la cobranza.</p>
@@ -62,10 +62,10 @@
   <li><strong>Ventas netas por estación:</strong> la facturación neta de IVA de cada empresa en el período, su participación en el grupo y la evolución mes a mes. Sale de las planillas de facturación.</li>
   <li><strong>Ventas por estación · combustibles, GNC y lubricantes:</strong> las ventas diarias en pesos y el detalle por producto y estación. Sale de las cantidades cargadas en Operaciones.</li>
 </ul>
-<aside><p><strong>Cómo se calcula la venta en pesos.</strong> Venta = cantidad vendida × precio. Las ventas por turno (cargadas en <samp>Caja › Ventas por turno</samp> o en <samp>Operativo › Operación del período</samp>) usan el precio que se cargó en el turno. Las cargas anteriores, sin precio propio, usan el precio vigente en la fecha de la operación (cargado en <samp>Precios y costos</samp>). Si cambia un precio, las ventas anteriores no se modifican.</p></aside>
+<aside><p><strong>Cómo se calcula la venta en pesos.</strong> Venta = cantidad vendida × precio. Las ventas por turno (cargadas en <samp>Caja › Ventas por turno</samp> o en <samp>Operativo › Operación del período</samp>) usan el precio que se cargó en el turno. Las cargas anteriores, sin precio propio, usan el precio vigente en la fecha de la operación (cargado en <samp>Comercial › Precios</samp>). Si cambia un precio, las ventas anteriores no se modifican.</p></aside>
 
-<h2>Precios y costos</h2>
-<p><samp>Comercial › Precios y costos</samp> también tiene dos solapas: <strong>Historial de precios</strong> y <strong>Precios y márgenes por litro</strong>.</p>
+<h2>Precios</h2>
+<p><samp>Comercial › Precios</samp> tiene dos solapas: <strong>Historial de precios</strong> y <strong>Precios de venta por litro</strong>.</p>
 <fig src="08-precios" class="w85">Historial de precios.</fig>
 <h3>Cargar un cambio de precio</h3>
 <ol class="pasos">
@@ -76,9 +76,9 @@
   <li>Tocá <kbd>Guardar</kbd>.</li>
 </ol>
 <aside class="ojo"><p>Cargá <strong>cada</strong> cambio de precio como un registro nuevo, con su fecha. No edites el precio anterior: el sistema necesita el historial para valorizar cada venta con el precio de su día.</p></aside>
-<h3>Costos y márgenes por litro</h3>
-<fig src="08-margenes" class="w85">Precios y márgenes por litro, según la planilla de costos.</fig>
-<p>Esta solapa compara, producto por producto, el <strong>costo total por litro</strong> con el <strong>precio de surtidor</strong>, y muestra la <strong>ganancia por litro</strong>, el <strong>margen</strong>, el precio sugerido y el precio de la otra bandera. Arriba se elige la fecha de la planilla de costos que se quiere mirar. Los precios son con IVA; el costo incluye impuestos internos, IVA, percepciones, impuesto municipal y flete.</p>
+<h3>Precios de venta por litro</h3>
+<fig src="08-precios-litro" class="w85">Precios de venta por litro, según la planilla de precios.</fig>
+<p>Esta solapa muestra, producto por producto, el <strong>precio de surtidor de la Shell</strong>, el <strong>precio sugerido</strong> y el <strong>precio de la YPF</strong>. Arriba se elige la fecha de la planilla de precios que se quiere mirar. Son precios con IVA, tal como se cobran en el surtidor. La pantalla no muestra costos ni ganancia por litro.</p>
 
 <h2>Tienda</h2>
 <p><samp>Comercial › Tienda</samp> registra las ventas de las tiendas por categoría.</p>
@@ -91,11 +91,4 @@
 </ol>
 <p>El gráfico muestra las ventas diarias y la tabla, el total por estación y categoría con su participación.</p>
 
-<h2>Comparaciones entre estaciones</h2>
-<p><samp>Comercial › Estaciones</samp> pone a las estaciones una al lado de la otra.</p>
-<fig src="08-estaciones" class="w85">Las estaciones lado a lado.</fig>
-<ul>
-  <li><strong>Las estaciones lado a lado:</strong> el estado de resultados del período con una columna por unidad (Shell, YPF, Alvemem Tolosa, Alvemem Olmos, Alvemem total y Grupo).</li>
-  <li><strong>La unidad elegida:</strong> la segunda solapa muestra el estado de resultados completo y el detalle mes a mes de la unidad que esté elegida arriba.</li>
-</ul>
-<aside class="ojo"><p>No todas las unidades tienen la misma calidad de datos, y la pantalla lo aclara al pie: qué es dato real y qué es una estimación en cada una. Leé esas notas antes de comparar márgenes entre estaciones.</p></aside>
+<aside><p><strong>Comparar estaciones.</strong> Las ventas de cada estación se comparan en <samp>Comercial › Ventas</samp> y en <samp>Operativo › Volúmenes y día puntual</samp>, eligiendo <kbd class="b">Grupo</kbd> arriba. El estado de resultados de cada estación se ve en GSala Finanzas.</p></aside>

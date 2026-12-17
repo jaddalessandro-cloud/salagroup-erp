@@ -98,6 +98,8 @@ const EN_PAGINA = () => {
     const K = {
       p, ctx,
       async ir(sec, espera = 650) { await p.evaluate((s) => window.ERP.abrir(null, s, true), sec); await p.waitForTimeout(espera); await p.evaluate(() => window.scrollTo(0, 0)); },
+      /** El Inicio (ya no es una sección con dirección propia: se abre como módulo). */
+      async inicio(espera = 650) { await p.evaluate(() => window.ERP.abrir('dash', null, true)); await p.waitForTimeout(espera); await p.evaluate(() => window.scrollTo(0, 0)); },
       async unidad(emp) { await p.evaluate((e) => window.dash.setParams({ emp: e }), emp); await p.waitForTimeout(500); },
       /** Pantalla tal como se ve (la ventana completa). */
       async pantalla(nombre, { marcas = [], alto, antes } = {}) {
@@ -152,7 +154,7 @@ const EN_PAGINA = () => {
     };
     return K;
   };
-  const MARCAS_DASH = [{ sel: '.md > *', i: 0, n: 1, pos: 'nw' }, { sel: '.md > *', i: 1, n: 2, pos: 'nw' }, { sel: '.md-fila > *', i: 0, n: 3, pos: 'nw' }, { sel: '.md-fila > *', i: 1, n: 4, pos: 'nw' }, { sel: '#kpis-dash', n: 5, pos: 'nw' }];
+  const MARCAS_DASH = [{ sel: '.md > *', i: 0, n: 1, pos: 'nw' }, { sel: '.md > *', i: 1, n: 2, pos: 'nw' }, { sel: '.md-fila > *', i: 0, n: 3, pos: 'nw' }, { sel: '.md-fila > *', i: 1, n: 4, pos: 'nw' }];
   const campo = (form, txt, n, pos) => ({ sel: `#${form} label`, txt, n, pos: pos || 'ne', g: 3 });
   const boton = (form, txt, n, pos) => ({ sel: `#${form} button`, txt, n, pos: pos || 'ne' });
 
@@ -180,7 +182,7 @@ const EN_PAGINA = () => {
   await A.unidad('grupo');
 
   /* ---------- 3 · Navegación ---------- */
-  await A.ir('dash-resultados');
+  await A.inicio();
   await A.pantalla('03-pantalla', { marcas: [{ sel: '#menu .gs-nav, #menu nav', n: 1, pos: 'e' }, { sel: '.su-units', n: 2, pos: 's' }, { sel: '.r-buscar', n: 3, pos: 's' }, { sel: '.r-nuevo', n: 4, pos: 's' }, { sel: '#btn-notif', n: 5, pos: 'sw' }, { sel: '#buscar', n: 6, pos: 'e', g: 6 }, { sel: '.gs-cuenta', n: 7, pos: 'e' }] });
   await A.recorte('02-cuenta', '.gs-cuenta', { pad: 16, marcas: [{ sel: '#cta-quien', n: 1, pos: 'e' }, { sel: '#btn-tema', n: 2, pos: 'e' }, { sel: '#btn-clave', n: 3, pos: 'e' }, { sel: '#btn-salir', n: 4, pos: 'e' }] });
   if (quiere('02-cambiar')) {
@@ -188,13 +190,15 @@ const EN_PAGINA = () => {
     await A.recorte('02-cambiar', '#ac-clave', { pad: 40 });
     await p.click('#c-cancelar'); await p.waitForTimeout(400);
   }
-  if (quiere('03-menu')) {
-    await A.clic({ sel: '#menu .sp-tab', txt: 'Tesorería' });
-    await A.recorte('03-menu', '#menu', { pad: 0, maxAlto: 700, marcas: [{ sel: '#menu .sp-tab', txt: 'Tesorería', n: 1, pos: 'e' }, { sel: '#menu .gs-subnav-btn', txt: 'Préstamos', n: 2, pos: 'e' }, { sel: '#menu .gs-side-colapsar, #menu [aria-label*="menú"], #btn-menu', n: 3, pos: 'w' }] });
-    await A.ir('dash-resultados');
+  if (quiere('03-menu') || quiere('05-menu')) {
+    await A.clic({ sel: '#menu .sp-tab', txt: 'Caja' });
+    await A.recorte('03-menu', '#menu', { pad: 0, maxAlto: 700, marcas: [{ sel: '#menu .sp-tab', txt: 'Caja', n: 1, pos: 'e' }, { sel: '#menu .gs-subnav-btn', txt: 'Movimientos de caja', n: 2, pos: 'e' }, { sel: '#menu .gs-side-colapsar, #menu [aria-label*="menú"], #btn-menu', n: 3, pos: 'w' }] });
+    // el menú Caja desplegado, para el capítulo 5: sus dos secciones
+    await A.recorte('05-menu', { sel: '#menu .gs-navgrp', tiene: 'Movimientos de caja' }, { pad: 10 });
+    await A.inicio();
   }
   if (quiere('03-buscar')) {
-    await p.click('.r-buscar'); await p.waitForTimeout(350); await p.keyboard.type('cheq'); await p.waitForTimeout(350);
+    await p.click('.r-buscar'); await p.waitForTimeout(350); await p.keyboard.type('fact'); await p.waitForTimeout(350);
     await A.recorte('03-buscar', '.r-paleta-caja', { pad: 26 });
     await p.keyboard.press('Escape'); await p.waitForTimeout(250);
   }
@@ -209,11 +213,11 @@ const EN_PAGINA = () => {
     await p.click('#btn-notif'); await p.waitForTimeout(250);
   }
   if (quiere('03-unidad')) {
-    await A.unidad('shell'); await A.ir('dash-resultados');
+    await A.unidad('shell'); await A.inicio();
     await A.pantalla('03-unidad', { marcas: [{ sel: '.gs-est[data-est="shell"]', n: 1, pos: 's' }, { sel: '#erp h1', n: 2, pos: 'e' }] });
     await A.unidad('grupo');
   }
-  await A.ir('fin-resultados');
+  await A.ir('fin-egresos');
   await A.recorte('03-fechas', '#filtros', { pad: 14, marcas: [{ sel: '#filtros input', i: 0, n: 1, pos: 'n' }, { sel: '#filtros input', i: 1, n: 2, pos: 'n' }, { sel: '#filtros button', txt: 'TODO', n: 3, pos: 'n' }, { sel: '#filtros button', txt: '2026', n: 4, pos: 'n' }, { sel: '#filtros button', txt: 'Mar', n: 5, pos: 'n' }] });
   await A.ir('adm-fac');
   await A.recorte('03-tabla', '#adm-fac .sp-tw', { maxAlto: 430, marcas: [{ sel: '#adm-fac .gs-tools input', n: 1, pos: 'n' }, { sel: '#adm-fac .gs-tools select', n: 2, pos: 'n' }, { sel: '#adm-fac .gs-tools button', txt: 'Excel', n: 3, pos: 'n' }, { sel: '#adm-fac .gs-tools button', txt: 'PDF', n: 4, pos: 'n' }, { sel: '#adm-fac tbody tr:nth-child(2) td:first-child', n: 5, pos: 'w' }] });
@@ -228,24 +232,26 @@ const EN_PAGINA = () => {
     await A.recorte('03-ficha', '#ficha', { maxAlto: 620 });
     await A.clic({ sel: '#ficha button', txt: 'Cerrar ficha' });
   }
-  await A.ir('caja-ext');
-  await A.recorte('03-partes', ['#caja-ext .r-partes', '#parte-teso-extractos h2'], { pad: 12, marcas: [{ sel: '#caja-ext .r-partes', n: 1, pos: 'e' }] });
+  await A.ir('compras-oc');
+  await A.recorte('03-partes', ['#compras-oc .r-partes', '#parte-compras-oc h2'], { pad: 12, marcas: [{ sel: '#compras-oc .r-partes', n: 1, pos: 'e' }] });
   if (quiere('03-oscuro')) {
-    await A.ir('dash-resultados'); await p.click('#btn-tema'); await p.waitForTimeout(700);
+    await A.inicio(); await p.click('#btn-tema'); await p.waitForTimeout(700);
     await A.pantalla('03-oscuro');
     await p.click('#btn-tema'); await p.waitForTimeout(500);
   }
 
-  /* ---------- 1 y 3 · Dashboard ---------- */
-  await A.ir('dash-resultados');
+  /* ---------- 1 y 3 · Inicio ---------- */
+  await A.inicio();
   console.log('DASH:', await p.evaluate(() => [...document.querySelectorAll('.md > *, .md > * > *')].filter((e) => e.offsetParent).map((e) => `${e.tagName.toLowerCase()}.${String(e.className).replace(/ /g, '.')}`).slice(0, 30).join(' | ')));
-  await A.pantalla('03-dashboard', { alto: 1000, marcas: MARCAS_DASH });
+  await A.pantalla('03-inicio', { alto: 1000, marcas: MARCAS_DASH });
+  if (quiere('03-retiro')) {
+    // una dirección que ya no existe (Tesorería › Préstamos): abre el Inicio con un aviso de una línea
+    await A.ir('teso-prest', 900);
+    await A.recorte('03-retiro', ['#aviso-retiro', '.md-fila'], { pad: 16, maxAlto: 560, marcas: [{ sel: '#aviso-retiro', n: 1, pos: 'nw' }] });
+    await A.inicio(); // al abrir cualquier otra cosa el aviso se va
+  }
 
   /* ---------- 4 · Finanzas ---------- */
-  await A.ir('fin-tablero'); await A.pantalla('04-tablero', { alto: 1080 });
-  await A.ir('fin-resultados'); await A.pantalla('04-resultados', { alto: 1100 });
-  await A.clic({ sel: '#fin-resultados .r-parte', txt: 'Balance certificado' }, 900);
-  await A.recorte('04-balance', { sel: '#fin-resultados .gs-parte', tiene: 'Balance certificado 2025' }, { maxAlto: 760 });
   await A.ir('fin-egresos'); await A.pantalla('04-egresos', { alto: 1000 });
   await A.recorte('04-egresos-lista', '#fin-egresos .sp-card:has(tbody[data-ds])', { maxAlto: 430 });
   await A.form('form-egr', { fecha: hoy, concepto: 'Reparación del compresor de aire', categoria: 'Mantenimiento', beneficiario: 'Mantenimiento Industrial Tandil SRL', medio: 'Transferencia', banco: 'Banco Federal', estacion: 'Tolosa', estado: 'Pagado', neto: 1280000, iva: 268800 });
@@ -301,38 +307,7 @@ const EN_PAGINA = () => {
   await A.recorte('04-form-cuenta', '#form-cuentas', { maxAlto: 560, marcas: [campo('form-cuentas', 'Tipo', 1), campo('form-cuentas', 'Cliente o proveedor', 2), campo('form-cuentas', 'Vencimiento', 3), campo('form-cuentas', 'Subtotal', 4)] });
   await A.plegar('form-cuentas');
 
-  /* ---------- 5 · Tesorería ---------- */
-  await A.ir('teso-dash'); await A.pantalla('05-dashboard', { alto: 1300 });
-  await p.evaluate(() => { const d = document.getElementById('tg-detalle'); if (d) d.open = true; }); await p.waitForTimeout(600);
-  await A.recorte('05-posicion', { sel: '#parte-teso-pos' }, { maxAlto: 520 });
-  await A.recorte('05-flujo', { sel: '#parte-teso-flujo' }, { maxAlto: 980, marcas: [{ sel: '#teso-dash [data-flujo]', txt: 'Día', n: 1, pos: 'n' }, { sel: '#teso-dash [data-flujo]', txt: 'Semana', n: 2, pos: 'n' }, { sel: '#teso-dash [data-flujo]', txt: 'Mes', n: 3, pos: 'n' }] });
-  await p.evaluate(() => { const d = document.getElementById('tg-detalle'); if (d) d.open = false; });
-  await A.ir('teso-bancos'); await A.pantalla('05-bancos', { alto: 1100 });
-  await A.ir('teso-prest'); await A.pantalla('05-prestamos', { alto: 1080 });
-  await A.recorte('05-prestamos-lista', { sel: '#teso-prest .pmv-todos', tiene: 'Todos los préstamos' }, { maxAlto: 640 });
-  if (quiere('05-prestamo') || quiere('05-pagar-cuota')) {
-    const id = await p.evaluate(() => { const r = (window.dash.data('prestamos').data || []).find((x) => /Capital de trabajo/.test(x.descripcion)); return r && r.id; });
-    await p.evaluate((x) => window.ERP.verPrestamo(x), id); await p.waitForTimeout(700);
-    await A.recorte('05-prestamo', '[data-draw="pmo_ficha"]', { maxAlto: 900, marcas: [{ sel: '[data-draw="pmo_ficha"] button', txt: 'Pagar cuota', n: 1, pos: 'n' }, { sel: '[data-draw="pmo_ficha"] button', txt: 'Anular el último pago', n: 2, pos: 'n' }] });
-    if (await A.clic({ sel: '[data-draw="pmo_ficha"] button', txt: 'Pagar cuota' }, 600)) {
-      await A.recorte('05-pagar-cuota', 'dialog.ci-dlg', { pad: 26, marcas: [{ sel: 'dialog.ci-dlg input[name="monto"]', n: 1, pos: 'w' }, { sel: 'dialog.ci-dlg input[name="fecha"]', n: 2, pos: 'w' }, { sel: 'dialog.ci-dlg select[name="medio"]', n: 3, pos: 'w' }, { sel: 'dialog.ci-dlg button[type=submit]', n: 4, pos: 'w' }] });
-      await A.clic('dialog.ci-dlg .cf-x');
-    }
-  }
-  await A.ir('teso-prest');
-  await A.form('form-pmo', { banco: 'Banco Federal', estacion: 'Shell', descripcion: 'Compra de camioneta', tipo: 'Amortizable', capital: 48000000, moneda: 'ARS', sistema: 'Francés', cuotas_n: 24, tna: 42, tasa_tipo: 'Fija', frecuencia: 'Mensual', desembolso: hoy, primer_vencimiento: dia(30), dato: 'Real', fuente: 'Contrato' });
-  await A.recorte('05-form-prestamo', '#form-pmo', { maxAlto: 620, marcas: [campo('form-pmo', 'Banco', 1), campo('form-pmo', 'Capital', 2), campo('form-pmo', 'Sistema', 3), campo('form-pmo', 'Cantidad de cuotas', 4), campo('form-pmo', 'TNA', 5), campo('form-pmo', 'Primer vencimiento', 6)] });
-  await A.plegar('form-pmo');
-
-  await A.ir('teso-acu'); await A.pantalla('05-acuerdos', { alto: 1100 });
-  await A.ir('teso-vn'); await A.pantalla('05-valores', { alto: 900 });
-  await A.ir('teso-cal'); await A.pantalla('05-calendario', { alto: 1120 });
-  await A.ir('fin-chcal'); await A.pantalla('05-cheques', { alto: 1120 });
-  await A.recorte('05-cheques-lista', '#tabla-cheques', { maxAlto: 460 });
-  console.log('CHEQUES:', await p.evaluate(() => [...document.querySelectorAll('#fin-chcal .sp-card')].filter((e) => e.offsetParent).map((e) => `${String(e.className).replace(/ /g, '.')}#${e.id}:${e.innerText.replace(/\s+/g, ' ').slice(0, 50)}`).join(' | ')));
-  await A.form('form-cheque', { direccion: 'Emitido', estado: 'Emitido', empresa: 'Shell (DSB)', banco: 'Banco del Plata', cuenta: 'CC 0142-7', tipo: 'E-Cheq', numero: '48210950', beneficiario: 'Transportes La Unión SRL', importe: 3320000, moneda: 'ARS', fecha_emision: hoy, fecha_pago: dia(30), concepto: 'Fletes de noviembre' });
-  await A.recorte('05-form-cheque', '#form-cheque', { maxAlto: 660, marcas: [campo('form-cheque', 'Tipo de movimiento', 1), campo('form-cheque', 'Estado', 2), campo('form-cheque', 'Empresa', 3), campo('form-cheque', 'Banco', 4), campo('form-cheque', 'Beneficiario', 5), campo('form-cheque', 'Importe', 6), campo('form-cheque', 'Fecha de pago', 7), campo('form-cheque', 'Cantidad de cheques', 8)] });
-  await A.plegar('form-cheque');
+  /* ---------- 5 · Caja ---------- */
   await A.ir('teso-caja'); await A.pantalla('05-caja', { alto: 900 });
   await A.form('form-caja', { fecha: hoy, estacion: 'Shell', tipo: 'Depósito en banco', importe: 5800000, responsable: 'Julieta Fernández', concepto: 'Depósito de la recaudación del día' });
   await A.recorte('05-form-caja', '#form-caja', { maxAlto: 480, marcas: [campo('form-caja', 'Fecha', 1), campo('form-caja', 'Estación', 2), campo('form-caja', 'Tipo', 3), campo('form-caja', 'Importe', 4), boton('form-caja', 'Guardar', 5, 'ne')] });
@@ -340,7 +315,7 @@ const EN_PAGINA = () => {
   // ventas por turno: aviso de carga pendiente, grilla del día y formulario
   await A.ir('caja-ventas');
   await A.pantalla('05-aviso', { alto: 460, marcas: [{ sel: '.tu-aviso', n: 1, pos: 'sw', g: 2 }, { sel: '[data-tu-pend]', i: 0, n: 2, pos: 'e' }] });
-  // el día de ayer: turnos cargados y uno que falta (la noche de Olmos)
+  // el día de ayer: turnos cargados y uno que falta (la tarde de Olmos)
   await p.evaluate(() => { const b = document.querySelector('#caja-turnos .tu-nav button'); if (b) b.click(); }); await p.waitForTimeout(500);
   await A.recorte('05-turnos', '#caja-turnos', { maxAlto: 640, arriba: 220 });
   await p.evaluate(() => { const b = [...document.querySelectorAll('#caja-turnos .tu-nav button')].find((x) => x.textContent.trim() === 'Hoy'); if (b) b.click(); }); await p.waitForTimeout(300);
@@ -355,17 +330,6 @@ const EN_PAGINA = () => {
     }); await p.waitForTimeout(250);
     await A.recorte('05-form-turno', 'dialog.tu-dlg[open]', { maxAlto: 900, marcas: [{ sel: 'dialog.tu-dlg label', txt: 'Fecha', n: 1, g: 3, pos: 'ne' }, { sel: 'dialog.tu-dlg label', txt: 'Turno', n: 2, g: 3, pos: 'ne' }, { sel: 'dialog.tu-dlg th', txt: 'Cantidad', n: 3, g: 3 }, { sel: 'dialog.tu-dlg th', txt: 'Precio por unidad', n: 4, g: 3 }, { sel: 'dialog.tu-dlg .tu-total', n: 5, g: 3 }, { sel: 'dialog.tu-dlg button', txt: 'Guardar turno', n: 6, g: 3 }] });
     await p.evaluate(() => document.querySelectorAll('dialog.tu-dlg').forEach((d) => d.close())); await p.waitForTimeout(200);
-  }
-  await A.ir('caja-bancos');
-  await A.form('form-bco', { banco: 'Banco del Plata', cuenta: 'CC 0142-7', titular: 'Empresa de ejemplo', estacion: 'Shell', moneda: 'ARS', saldo_disponible: 91250000, saldo_contable: 93100000, fecha_actualizacion: hoy });
-  await A.recorte('05-form-saldo', '#form-bco', { maxAlto: 480, marcas: [campo('form-bco', 'Banco', 1), campo('form-bco', 'Cuenta', 2), campo('form-bco', 'Saldo disponible', 3), campo('form-bco', 'Fecha de actualización', 4), boton('form-bco', 'Guardar', 5, 'ne')] });
-  await A.plegar('form-bco');
-  await A.ir('caja-ext'); await A.clic({ sel: '#caja-ext .r-parte', txt: 'Extractos bancarios' }, 900);
-  await A.recorte('05-extractos', '#parte-teso-extractos', { maxAlto: 520 });
-  await A.clic({ sel: '#caja-ext .r-parte', txt: 'Conciliaciones bancarias' }, 900);
-  if (quiere('05-conciliacion')) {
-    await p.evaluate(() => { const s = document.querySelector('select[data-draw="sel_extracto"]'); if (s && s.options.length > 1) { s.value = s.options[1].value; s.dispatchEvent(new Event('change', { bubbles: true })); } }); await p.waitForTimeout(700);
-    await A.recorte('05-conciliacion', '#parte-teso-conc', { maxAlto: 760, ancho: 1640, marcas: [{ sel: '#form-importar', n: 1, pos: 'nw' }, { sel: 'select[data-draw="sel_extracto"]', n: 2, pos: 'e' }, { sel: '#parte-teso-conc .gs-tiles-s', n: 3, pos: 'nw' }] });
   }
 
   /* ---------- 6 · Administración ---------- */
@@ -436,11 +400,10 @@ const EN_PAGINA = () => {
   await A.recorte('08-antiguedad', { sel: '#adm-cli .sp-card', tiene: 'Antigüedad de la deuda de clientes' }, { maxAlto: 520 });
   await A.ir('com-opor'); await A.pantalla('08-oportunidades', { alto: 760 });
   await A.ir('com-precios'); await A.pantalla('08-precios', { alto: 900 });
-  await A.clic({ sel: '#com-precios .r-parte', txt: 'Precios y márgenes por litro' }, 900);
-  await A.recorte('08-margenes', { sel: '#com-precios .gs-parte', tiene: 'El costo incluye' }, { maxAlto: 700 });
+  await A.clic({ sel: '#com-precios .r-parte', txt: 'Precios de venta por litro' }, 900);
+  await A.recorte('08-precios-litro', ['#parte-com-costos h2', '#precios-planilla'], { maxAlto: 620 });
   await A.ir('com-tienda'); await A.pantalla('08-tienda', { alto: 1000 });
   await A.ir('com-ventas'); await A.pantalla('08-ventas', { alto: 1080 });
-  await A.ir('est-comp'); await A.pantalla('08-estaciones', { alto: 1080 });
 
   /* ---------- 9 · Recursos humanos ---------- */
   await A.ir('rrhh-tablero'); await A.pantalla('09-tablero', { alto: 800 });
@@ -451,21 +414,16 @@ const EN_PAGINA = () => {
   await A.plegar('form-legajo');
   await A.ir('rrhh-cumple'); await A.pantalla('09-cumple', { alto: 1000 });
 
-  /* ---------- 10 · Flota y proyectos ---------- */
+  /* ---------- 10 · Flota y Vehículos ---------- */
   await A.ir('flota-unid'); await A.pantalla('10-flota', { alto: 900 });
   await A.clic({ sel: '#flota-unid .r-parte', txt: 'Mantenimientos' }, 900);
   await A.recorte('10-mantenimientos', { sel: '#flota-unid .gs-parte', tiene: 'Registrar un mantenimiento' }, { maxAlto: 620 });
-  await A.ir('pry-tablero'); await A.pantalla('10-proyectos', { alto: 1000 });
-  await A.clic({ sel: '#pry-tablero .r-parte', txt: 'Proyectos de inversión' }, 900);
-  await A.recorte('10-proyectos-lista', { sel: '#pry-tablero .gs-parte', tiene: 'Código' }, { maxAlto: 520 });
-  await A.ir('pry-roi'); await A.pantalla('10-roi', { alto: 1100 });
 
   /* ---------- 11 · Documentación ---------- */
   await A.ir('docs-fuentes'); await A.pantalla('11-fuentes', { alto: 900 });
   await A.ir('docs-drive', 1200); console.log('DRIVE:', await p.evaluate(() => [...new Set([...document.querySelectorAll('#docs-drive button')].map((b) => String(b.className)))].join(' | ')));
   await A.pantalla('11-drive', { alto: 1080, marcas: [{ sel: '#docs-drive button', txt: 'Extractos bancarios', n: 1, pos: 'n' }, { sel: '#drive-q', n: 2, pos: 'e' }] });
   await A.recorte('11-carpetas', { sel: '#docs-drive .sp-card, #docs-drive .gs-parte', tiene: 'Estructura de carpetas' }, { maxAlto: 520 });
-  await A.ir('rep-met'); await p.evaluate(() => { const d = document.querySelector('#rep-met details'); if (d) d.open = true; }); await A.pantalla('11-metodologia', { alto: 980 });
   await A.ir('adm-fac');
   await A.recorte('11-foto', '#form-fac', { maxAlto: 96, marcas: [boton('form-fac', 'Completar desde', 1, 'ne')] });
   await A.ir('teso-caja');
@@ -492,6 +450,8 @@ const EN_PAGINA = () => {
   await A.recorte('12-planillas', { sel: '#adm-config h2', txt: 'Planillas vinculadas', sig: 1 }, { maxAlto: 420 });
   await A.recorte('12-ia', { sel: '#adm-config h2', txt: 'Lectura de comprobantes con IA', sig: 1 }, { maxAlto: 420 });
   await A.recorte('12-respaldos', { sel: '#adm-config > div', tiene: 'Hacer un respaldo ahora' }, { maxAlto: 196, marcas: [{ sel: '#adm-config button', txt: 'Hacer un respaldo ahora', n: 1, pos: 'n' }, { sel: '#adm-config button', txt: 'Bajar el último respaldo', n: 2, pos: 'n' }, { sel: '#adm-config button', txt: 'Descargar copia completa', n: 3, pos: 'n' }] });
+  // la tarjeta del resumen para GSala Finanzas, tal como viene (apagada): no se genera ninguna clave
+  await A.recorte('12-resumen-gsala', '#vd-resumen', { maxAlto: 420 });
   await A.ir('adm-datos', 1200); await A.pantalla('12-anulados', { alto: 900 });
   await A.ir('adm-notif'); await A.pantalla('12-notificaciones', { alto: 900, marcas: [{ sel: '#adm-notif select', i: 0, n: 1, pos: 'n' }, { sel: '#adm-notif button', txt: 'Ir al registro', n: 2, pos: 'n' }, { sel: '#adm-notif button', txt: 'En proceso', n: 3, pos: 'n' }, { sel: '#adm-notif button', txt: 'Resuelta', n: 4, pos: 'n' }] });
   await A.ir('adm-hist', 1500); await A.pantalla('12-historial', { alto: 800 });
@@ -499,10 +459,11 @@ const EN_PAGINA = () => {
   await A.cerrar();
 
   /* ================= otros perfiles ================= */
-  for (const [usuario, nombre, sec] of [['martin', '12-perfil-tesoreria', 'teso-caja'], ['sofia', '12-perfil-rrhh', 'dash-resultados'], ['diego', '12-perfil-consulta', 'adm-fac']]) {
+  for (const [usuario, nombre, sec] of [['martin', '12-perfil-tesoreria', 'teso-caja'], ['sofia', '12-perfil-rrhh', null], ['diego', '12-perfil-consulta', 'adm-fac']]) {
     if (!quiere(nombre)) continue;
     const T = await sesion(usuario);
-    await T.ir(sec); await T.pantalla(nombre, { alto: 760 });
+    if (sec) await T.ir(sec); else await T.inicio();
+    await T.pantalla(nombre, { alto: 760 });
     await T.cerrar();
   }
   if (quiere('03-celular')) {

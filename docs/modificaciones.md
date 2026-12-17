@@ -126,6 +126,14 @@ Configuración › Usuarios y sistema › Respaldos y registro de seguridad › 
 Administrador). Baja un CSV con todos los proyectos cargados y sus campos, los egresos vinculados y la lista de
 adjuntos. Solo lee. Como tiene datos de la empresa, no se guarda en el repositorio.
 
+### Planillas viejas que siguen guardadas
+
+Además de las diez colecciones, en la base quedan seis planillas importadas en etapas anteriores que ninguna pantalla
+usa ya: cheques emitidos, deudas bancarias, líneas bancarias, balance 2025, inversión por rubro y supuestos de la
+propuesta. No se borraron. Solo las pueden leer los perfiles generales (no figuran en la tabla de planillas por área),
+pero su navegador todavía las descarga con el resto de las planillas, aunque no las muestre. Pendiente: dejar de
+pedirlas y decidir su borrado junto con el de las colecciones bancarias, con el mismo respaldo y la misma conformidad.
+
 ### Resumen para GSala Finanzas
 
 Servicio de solo lectura para que GSala arme el estado de resultados: totales de ventas, gastos, compras y planes de
