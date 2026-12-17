@@ -418,6 +418,12 @@ No se cargó, modificó ni borró ningún dato en el sitio publicado. Queda sin 
 guardar: cargar y cerrar un turno, y cargar una venta especial. Eso se probó en el emulador con datos inventados; el
 criterio «un encargado real cargó y cerró un turno en menos de tres minutos» lo tiene que medir la empresa.
 
+La publicación siguiente (`f5ae9ce`, Comercial sin cierres de turno y el logo de Black Edition guardado) se revisó
+igual, con el perfil Administrador: mismos registros y mismas huellas en las 36 colecciones, las 31 secciones abren,
+las 33 direcciones retiradas siguen con su aviso, ningún error en la página, y la tabla «Qué puede cada perfil»
+muestra la columna nueva «Cierres de turno» con Comercial en «—». El logo se sirve desde el sitio y todavía no aparece
+en ninguna pantalla. No se entró con un usuario Comercial real: lo que ve ese perfil se probó en el emulador.
+
 ## Límites de la prueba
 
 Lo que la prueba local no puede cubrir, y cómo se cubrió:
