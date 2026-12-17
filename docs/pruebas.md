@@ -287,6 +287,12 @@ No se cargó, modificó ni borró ningún dato en el sitio publicado. Lo que que
 esta verificación y la descarga del respaldo usada para la prueba de restauración, que el propio sistema anota en el
 registro de accesos.
 
+**Primer respaldo verificado (fase 0, 17/12/2026).** El respaldo automático de la madrugada siguiente a la publicación
+quedó «verificado» (releído y comparado con la base, sin diferencias) y dejó su foto de datos, la primera del sitio
+publicado. Contra la foto del respaldo anterior restaurado en la copia local hay dos registros más: dos bancos cargados
+a mano desde la pantalla de Bancos durante el 16/12, antes de su retiro. Se comprobó, mirando solo fechas de alta y de
+modificación, que ningún otro registro se creó ni cambió entre un respaldo y el otro.
+
 **Fase 2 de la reingeniería: retiros (17/12/2026).** Versión publicada: `70fb37a`. Solo lectura, con el perfil
 Administrador, antes y después de publicar.
 
