@@ -16,6 +16,7 @@ export const MAESTROS = { clientes: 'Inactivo', proveedores: 'Inactivo', legajos
 /** Colecciones cuyos anulados siguen a la vista en su lista (sus totales ya saben dejarlos afuera). */
 export const ANULA_A_LA_VISTA = {
   facturas: 'Anulada', cheques: 'Anulado', pagos_prov: 'Anulado', egresos: 'Anulado', cuentas: 'Anulado', ordenes_compra: 'Anulada',
+  cobros: 'Anulado', recepciones: 'Anulada', gastos_b: 'Anulado', // (fase 5) las escribe el servidor: se anulan con su función, no desde la lista genérica
   caja: 'Anulado', vencimientos: 'Anulado', ordenes_trabajo: 'Anulada', prestamos: 'Anulado', lineas_credito: 'Anulado',
 };
 /** Colecciones de funcionamiento o de detalle, que no pasan por los tres niveles. */

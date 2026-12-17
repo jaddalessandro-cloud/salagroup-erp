@@ -4,7 +4,7 @@ import {
   PERFILES, NOMBRES, GENERALES, AREAS, COLECCION_AREA, DE_SISTEMA, PLANILLA_AREAS, LEE, EDITA, SECCION_AREAS,
   puedeLeer, puedeEditar, puedeLeerPlanilla, planillasDe, leeArea, editaArea, edita, veSeccion, tabla, perfilNombre,
   RESERVADAS, SIN_CONSULTA, esReservada, leenRecibos, CONGELADAS, esCongelada, PROTEGIDAS, esProtegida,
-  MAESTROS_SERVIDOR, FICHA_SERVIDOR, esMaestroServidor, puedeCrear,
+  MAESTROS_SERVIDOR, FICHA_SERVIDOR, esMaestroServidor, puedeCrear, POR_SERVIDOR,
 } from '../lib/permisos.js';
 
 const POR_AREA = PERFILES.filter((p) => !GENERALES.includes(p));
@@ -33,7 +33,7 @@ test('la tabla es coherente: áreas conocidas y nadie edita lo que no lee', () =
 
 test('los perfiles generales conservan lo que tenían', () => {
   COLECCIONES.forEach((c) => {
-    // los generales leen todo, salvo Consulta en las áreas con datos personales (haberes)
+    // los generales leen todo, salvo Consulta en las áreas con datos personales (haberes) y en lo B (compb)
     GENERALES.forEach((p) => assert.equal(puedeLeer(p, c), !(p === 'consulta' && SIN_CONSULTA.includes(COLECCION_AREA[c])), `${p} lee ${c}`));
     assert.equal(puedeEditar('consulta', c), false, `consulta no edita ${c}`);
     assert.equal(puedeEditar('admin', c), true, `admin edita ${c}`);
@@ -100,7 +100,7 @@ test('planillas: cada perfil lee solo las de sus áreas, también cuando vienen 
   assert.equal(puedeLeerPlanilla('operaciones', 'ventas_diarias'), true);
   assert.equal(puedeLeerPlanilla('operaciones', 'balance_2025'), false);
   assert.equal(puedeLeerPlanilla('tesoreria', 'planes_pago'), true);
-  assert.equal(puedeLeerPlanilla('tesoreria', 'gastos_fijos'), true, 'los pagos de las planillas de gastos fijos se ven en Finanzas › Egresos');
+  assert.equal(puedeLeerPlanilla('tesoreria', 'gastos_fijos'), true, 'los pagos de las planillas de gastos fijos se ven en Gastos › Todos los gastos');
   // las planillas de lo retirado (bancos, cheques, balance, proyectos) y las del estado de resultados quedan para los perfiles generales
   ['deudas_bancarias', 'lineas_bancarias', 'cheques', 'balance_2025', 'inversion_rubros', 'supuestos_propuesta', 'supuestos', 'volumenes', 'cajas_alvemem'].forEach((id) => {
     POR_AREA.forEach((p) => assert.equal(puedeLeerPlanilla(p, id), false, `${p} no lee la planilla ${id}`));
@@ -123,7 +123,9 @@ test('secciones: hacen falta todas las áreas que mezcla', () => {
   assert.equal(veSeccion('tesoreria', 'pry-tablero'), false);
   assert.equal(veSeccion('comercial', 'adm-cli'), true);
   assert.equal(veSeccion('comercial', 'ven-res'), true);
+  assert.equal('fin-ctas' in SECCION_AREAS, false, 'las cuentas corrientes pasaron a Clientes y a Proveedores (cli-ctas y prov-ctas)');
   assert.equal(veSeccion('comercial', 'fin-ctas'), false);
+  assert.equal(veSeccion('comercial', 'cli-ctas'), false, 'Comercial lee los clientes, pero no los comprobantes ni los cobros');
   assert.equal(veSeccion('finanzas', 'ven-res'), false); // el resumen sale de las ventas por turno, que Finanzas no lee
   assert.equal(veSeccion('finanzas', 'teso-caja'), true); // la caja histórica sigue a la vista de quien la leía
   assert.equal(veSeccion('finanzas', 'com-precios'), true);
@@ -187,6 +189,15 @@ test('la tabla para mostrar marca lectura y edición', () => {
   assert.equal(t.consulta.cierres, 'lee');
   assert.equal(t.comercial.cierres, '');
   assert.equal(t.comercial.ventas, 'lee');
+  // gastos, compras, pagos y cobros: los cargan quienes editan el área (por el servidor); el resto de los que la leen, la ve
+  ['admin', 'gerencia', 'administracion', 'finanzas', 'tesoreria'].forEach((p) => assert.equal(t[p].pagos, 'edita', p));
+  assert.equal(t.consulta.pagos, 'lee');
+  ['rrhh', 'operaciones', 'comercial', 'contador'].forEach((p) => assert.equal(t[p].pagos, '', p));
+  // planes de pago: los edita Finanzas; Administración y Tesorería los ven
+  assert.deepEqual(PERFILES.filter((p) => t[p].deuda === 'edita'), ['admin', 'gerencia', 'finanzas']);
+  assert.deepEqual(PERFILES.filter((p) => t[p].deuda === 'lee'), ['consulta', 'administracion', 'tesoreria']);
+  // todas las áreas figuran en la tabla de cada perfil
+  tabla().forEach((f) => assert.deepEqual(Object.keys(f.areas), Object.keys(AREAS), f.perfil));
 });
 
 test('Contador: entra solo a RRHH, lee los legajos y carga los recibos de haberes', () => {
@@ -249,18 +260,18 @@ test('lo retirado queda congelado: solo lo leen los perfiles generales y solo el
 });
 
 test('Clientes y Proveedores: la ficha se da de alta por el servidor; el resto de la colección se sigue editando', () => {
-  assert.deepEqual(MAESTROS_SERVIDOR, ['clientes', 'proveedores']);
+  assert.deepEqual(MAESTROS_SERVIDOR, ['clientes', 'proveedores', 'planes_fin']); // los planes de pago se sumaron en la fase 5 (tienen su prueba más abajo)
   ['razon_social', 'cuit', 'cuit_n', 'condicion_iva', 'cbu', 'alias', 'titular', 'cbu_historial', 'datos_bancarios'].forEach((c) => assert.equal(FICHA_SERVIDOR.includes(c), true, c));
-  MAESTROS_SERVIDOR.forEach((c) => {
+  ['clientes', 'proveedores'].forEach((c) => {
     assert.equal(esMaestroServidor(c), true);
     PERFILES.forEach((p) => {
       assert.equal(puedeCrear(p, c), p === 'admin', `${p} y el alta directa de ${c}`); // el Administrador, para restaurar un respaldo
       assert.equal(puedeEditar(p, c), editaArea(p, 'terceros'), `${p} y la edición de ${c}`);
     });
   });
-  // en las demás colecciones crear y editar siguen siendo lo mismo
-  ['egresos', 'ordenes_compra', 'seguros', 'legajos'].forEach((c) => PERFILES.forEach((p) => assert.equal(puedeCrear(p, c), puedeEditar(p, c), `${p} y ${c}`)));
-  assert.equal(esMaestroServidor('egresos'), false);
+  // en las demás colecciones crear y editar siguen siendo lo mismo (también en las protegidas, que solo escribe el Administrador)
+  Object.keys(COLECCION_AREA).filter((c) => !MAESTROS_SERVIDOR.includes(c)).forEach((c) => PERFILES.forEach((p) => assert.equal(puedeCrear(p, c), puedeEditar(p, c), `${p} y ${c}`)));
+  ['egresos', 'ordenes_compra', 'cuentas', 'seguros', 'legajos', 'plan_cuotas'].forEach((c) => assert.equal(esMaestroServidor(c), false, c));
   // menús propios: Clientes y Proveedores los ve quien lee el área; «Sin vincular» pide además pagos y administración
   assert.equal(veSeccion('comercial', 'adm-cli'), true);
   assert.equal(veSeccion('comercial', 'adm-prov'), true);
@@ -279,12 +290,14 @@ test('precios de cartel: los carga Comercial; los lee quien carga los turnos', (
 });
 
 test('colecciones protegidas: se leen por área y desde la pantalla no se escriben', () => {
-  assert.deepEqual(PROTEGIDAS, ['caja', 'turnos_cierre', 'ventas_especiales']);
+  assert.deepEqual(PROTEGIDAS, ['caja', 'turnos_cierre', 'ventas_especiales', 'facturas', 'egresos', 'pagos_prov', 'cobros', 'ordenes_compra', 'recepciones', 'gastos_b']);
+  assert.equal(new Set(PROTEGIDAS).size, PROTEGIDAS.length);
   PROTEGIDAS.forEach((c) => {
     assert.equal(esProtegida(c), true);
     assert.ok(COLECCION_AREA[c], `${c} tiene área de lectura`);
-    // solo el Administrador conserva la escritura (para restaurar un respaldo); cierres y ventas especiales los escribe el servidor
+    // solo el Administrador conserva la escritura (para restaurar un respaldo); todo lo demás lo escribe el servidor
     assert.deepEqual(PERFILES.filter((p) => puedeEditar(p, c)), ['admin'], c);
+    assert.deepEqual(PERFILES.filter((p) => puedeCrear(p, c)), ['admin'], c);
     PERFILES.forEach((p) => assert.equal(puedeLeer(p, c), leeArea(p, COLECCION_AREA[c]), `${p} lee ${c}`));
   });
   // las ventas especiales las ve quien ve las ventas por turno; los cierres, los mismos menos Comercial
@@ -294,4 +307,120 @@ test('colecciones protegidas: se leen por área y desde la pantalla no se escrib
   PERFILES.forEach((p) => { if (leeArea(p, 'cierres')) assert.ok(leeArea(p, 'ventas'), p); if (editaArea(p, 'ventas')) assert.ok(leeArea(p, 'cierres'), p); });
   assert.equal(esProtegida('ventas_fisicas'), false);
   assert.equal(PROTEGIDAS.some(esCongelada), false);
+  assert.equal(PROTEGIDAS.some(esReservada), false);
+  assert.equal(PROTEGIDAS.some(esMaestroServidor), false);
+  // lo que se sigue cargando directo desde la pantalla, por área
+  ['cuentas', 'vencimientos', 'contratos', 'seguros', 'planes_fin', 'plan_cuotas', 'clientes', 'proveedores', 'tienda', 'precios', 'legajos', 'recibos', 'flota'].forEach((c) => assert.equal(esProtegida(c), false, c));
+});
+
+/* ---------- fase 5: gastos, compras, facturación, pagos y cobros por el servidor ---------- */
+const FASE5 = ['facturas', 'egresos', 'pagos_prov', 'cobros', 'ordenes_compra', 'recepciones'];
+const LEEN_PAGOS = ['admin', 'gerencia', 'consulta', 'administracion', 'finanzas', 'tesoreria'];
+
+test('fase 5: comprobantes, gastos, pagos, cobros, órdenes y recepciones se leen por el área de pagos; desde la pantalla solo los escribe el Administrador', () => {
+  assert.equal(PROTEGIDAS.filter((c) => !['caja', 'turnos_cierre', 'ventas_especiales'].includes(c)).length, 7, 'son siete colecciones protegidas nuevas');
+  FASE5.forEach((c) => {
+    assert.equal(COLECCION_AREA[c], 'pagos', c);
+    assert.equal(esProtegida(c), true, c);
+    assert.deepEqual(PERFILES.filter((p) => puedeLeer(p, c)), LEEN_PAGOS, `quién lee ${c}`);
+    assert.deepEqual(PERFILES.filter((p) => puedeEditar(p, c)), ['admin'], `quién escribe ${c} directo`);
+    assert.deepEqual(PERFILES.filter((p) => puedeCrear(p, c)), ['admin'], `quién da de alta ${c} directo`);
+    // con la habilitación del espacio reservado tampoco
+    PERFILES.forEach((p) => assert.equal(puedeEditar(p, c, true), p === 'admin', `${p} con habilitación y ${c}`));
+  });
+  assert.deepEqual(PERFILES.filter((p) => leeArea(p, 'pagos')), LEEN_PAGOS);
+  // quien edita el área carga por el servidor (functions/libro.js lo exige con editaArea), no escribiendo en la base
+  assert.deepEqual(PERFILES.filter((p) => editaArea(p, 'pagos')), ['admin', 'gerencia', 'administracion', 'finanzas', 'tesoreria']);
+  assert.equal(editaArea('consulta', 'pagos'), false);
+  ['gerencia', 'administracion', 'finanzas', 'tesoreria'].forEach((p) => FASE5.forEach((c) => { assert.equal(editaArea(p, COLECCION_AREA[c]), true); assert.equal(puedeEditar(p, c), false, `${p} no escribe ${c} desde la pantalla`); }));
+  // las cuentas corrientes anteriores quedan en el área y se siguen escribiendo directo (gestiones de cobro, anulación)
+  assert.equal(COLECCION_AREA.cuentas, 'pagos');
+  assert.equal(esProtegida('cuentas'), false);
+  assert.deepEqual(PERFILES.filter((p) => puedeEditar(p, 'cuentas')), ['admin', 'gerencia', 'administracion', 'finanzas', 'tesoreria']);
+  // quien no lee el área no ve nada de esto
+  ['rrhh', 'operaciones', 'comercial', 'contador'].forEach((p) => [...FASE5, 'cuentas'].forEach((c) => { assert.equal(puedeLeer(p, c), false, `${p} no lee ${c}`); assert.equal(puedeEditar(p, c), false, `${p} no escribe ${c}`); }));
+});
+
+test('comprobantes B: los leen y los cargan solo Administrador y Gerencia; ni Consulta ni ningún perfil por área', () => {
+  assert.equal(COLECCION_AREA.gastos_b, 'compb');
+  assert.equal(AREAS.compb, 'Comprobantes B');
+  assert.deepEqual(Object.keys(COLECCION_AREA).filter((c) => COLECCION_AREA[c] === 'compb'), ['gastos_b'], 'el área tiene una sola colección');
+  assert.equal(esProtegida('gastos_b'), true);
+  assert.equal(SIN_CONSULTA.includes('compb'), true);
+  assert.deepEqual(SIN_CONSULTA, ['haberes', 'compb']);
+  assert.deepEqual(PERFILES.filter((p) => puedeLeer(p, 'gastos_b')), ['admin', 'gerencia']);
+  assert.deepEqual(PERFILES.filter((p) => leeArea(p, 'compb')), ['admin', 'gerencia']);
+  assert.equal(puedeLeer('consulta', 'gastos_b'), false, 'Consulta es general, pero lo B no lo lee');
+  assert.equal(leeArea('consulta', 'pagos'), true, 'Consulta sigue leyendo los gastos A');
+  // ningún perfil por área lo tiene en su lista, ni para leer ni para editar
+  POR_AREA.forEach((p) => {
+    assert.equal(LEE[p].includes('compb'), false, `${p} no lee compb`);
+    assert.equal(EDITA[p].includes('compb'), false, `${p} no edita compb`);
+    assert.equal(puedeLeer(p, 'gastos_b'), false, `${p} no lee gastos_b`);
+    assert.equal(puedeEditar(p, 'gastos_b'), false, `${p} no escribe gastos_b`);
+    assert.equal(editaArea(p, 'compb'), false, `${p} no carga lo B`);
+  });
+  // escritura directa: solo el Administrador, por ser protegida; Gerencia lo carga por el servidor
+  assert.deepEqual(PERFILES.filter((p) => puedeEditar(p, 'gastos_b')), ['admin']);
+  assert.deepEqual(PERFILES.filter((p) => puedeCrear(p, 'gastos_b')), ['admin']);
+  assert.deepEqual(PERFILES.filter((p) => editaArea(p, 'compb')), ['admin', 'gerencia']);
+  assert.equal(POR_SERVIDOR.compb, 'compb');
+  // en la tabla para mostrar: «edita» para Administrador y Gerencia, vacío para el resto (también para Consulta)
+  const t = Object.fromEntries(tabla().map((f) => [f.perfil, f.areas]));
+  PERFILES.forEach((p) => assert.equal(t[p].compb, ['admin', 'gerencia'].includes(p) ? 'edita' : '', p));
+  // la habilitación del espacio reservado no abre lo B, y lo B no es parte del espacio reservado
+  assert.equal(esReservada('gastos_b'), false);
+  assert.equal(puedeLeer('consulta', 'gastos_b', true), false);
+  assert.equal(puedeLeer('tesoreria', 'gastos_b', true), false);
+  // ninguna planilla ni sección se abre por leer lo B, y ninguna sección de un perfil por área lo pide
+  assert.equal(Object.values(PLANILLA_AREAS).flat().includes('compb'), false);
+  assert.equal(Object.values(SECCION_AREAS).flat().includes('compb'), false);
+});
+
+test('planes de pago: se editan por el área de deuda, pero el alta y el acreedor pasan por el servidor', () => {
+  assert.equal(COLECCION_AREA.planes_fin, 'deuda');
+  assert.equal(esMaestroServidor('planes_fin'), true);
+  assert.equal(esProtegida('planes_fin'), false, 'las cuotas se pagan y se reprograman desde la pantalla');
+  assert.deepEqual(PERFILES.filter((p) => puedeLeer(p, 'planes_fin')), ['admin', 'gerencia', 'consulta', 'administracion', 'finanzas', 'tesoreria']);
+  assert.deepEqual(PERFILES.filter((p) => puedeEditar(p, 'planes_fin')), ['admin', 'gerencia', 'finanzas']);
+  PERFILES.forEach((p) => assert.equal(puedeEditar(p, 'planes_fin'), editaArea(p, 'deuda'), p));
+  assert.deepEqual(PERFILES.filter((p) => puedeCrear(p, 'planes_fin')), ['admin'], 'el alta directa, solo el Administrador (para restaurar un respaldo)');
+  assert.equal(puedeCrear('finanzas', 'planes_fin'), false);
+  assert.equal(puedeCrear('gerencia', 'planes_fin'), false);
+  // el acreedor no se cambia desde la pantalla: un banco no puede entrar por la ventana
+  ['acreedor', 'acreedor_tipo', 'banco'].forEach((c) => assert.equal(FICHA_SERVIDOR.includes(c), true, c));
+  assert.equal(new Set(FICHA_SERVIDOR).size, FICHA_SERVIDOR.length);
+  // el detalle de cuotas pagadas (plan_cuotas) no es un maestro: se reemplaza al guardar
+  assert.equal(esMaestroServidor('plan_cuotas'), false);
+  assert.deepEqual(PERFILES.filter((p) => puedeCrear(p, 'plan_cuotas')), ['admin', 'gerencia', 'finanzas']);
+});
+
+test('secciones nuevas de Gastos, Compras y Pagos, Facturación y cuentas corrientes: las ve quien lee pagos (y, donde hay terceros, también terceros)', () => {
+  const NUEVAS = ['gas-res', 'gas-comp', 'compras-rec', 'compras-pagos', 'compras-pend', 'fac-notas', 'fac-pend', 'cli-ctas', 'prov-ctas'];
+  NUEVAS.forEach((s) => {
+    assert.ok(s in SECCION_AREAS, s);
+    assert.equal(SECCION_AREAS[s].includes('pagos'), true, `${s} pide el área de pagos`);
+    ['administracion', 'finanzas', 'tesoreria'].forEach((p) => assert.equal(veSeccion(p, s), true, `${p} ve ${s}`));
+    ['rrhh', 'operaciones', 'comercial', 'contador'].forEach((p) => assert.equal(veSeccion(p, s), false, `${p} no ve ${s}`));
+    GENERALES.forEach((p) => assert.equal(veSeccion(p, s), true, `${p} ve ${s}`));
+  });
+  // Comercial y Operaciones leen los clientes y los proveedores, pero no los comprobantes: no ven sus cuentas corrientes ni los pendientes
+  ['comercial', 'operaciones'].forEach((p) => {
+    assert.equal(leeArea(p, 'terceros'), true, p);
+    assert.equal(leeArea(p, 'pagos'), false, p);
+    ['cli-ctas', 'prov-ctas', 'compras-pagos', 'compras-pend', 'fac-notas', 'fac-pend', 'adm-fac'].forEach((s) => assert.equal(veSeccion(p, s), false, `${p} no ve ${s}`));
+    assert.equal(veSeccion(p, 'adm-cli'), true, `${p} sigue viendo la lista de clientes`);
+    assert.equal(veSeccion(p, 'adm-prov'), true, `${p} sigue viendo la lista de proveedores`);
+  });
+  // las que cruzan comprobantes con fichas piden las dos áreas; las de solo gastos y recepciones, solo pagos
+  ['compras-pagos', 'compras-pend', 'adm-fac', 'fac-notas', 'fac-pend', 'cli-ctas', 'prov-ctas'].forEach((s) => assert.deepEqual([...SECCION_AREAS[s]].sort(), ['pagos', 'terceros'], s));
+  ['gas-res', 'fin-egresos', 'gas-comp', 'compras-oc', 'compras-rec'].forEach((s) => assert.deepEqual(SECCION_AREAS[s], ['pagos'], s));
+  assert.deepEqual(SECCION_AREAS['fin-planes'], ['deuda']);
+  // las secciones que ya existían en el área siguen a la vista de los mismos perfiles
+  ['fin-egresos', 'compras-oc', 'adm-fac', 'fin-planes'].forEach((s) => assert.deepEqual(PERFILES.filter((p) => veSeccion(p, s)), ['admin', 'gerencia', 'consulta', 'administracion', 'finanzas', 'tesoreria'], s));
+  // la sección anterior de cuentas corrientes ya no existe
+  assert.equal('fin-ctas' in SECCION_AREAS, false);
+  POR_AREA.forEach((p) => assert.equal(veSeccion(p, 'fin-ctas'), false, p));
+  // ninguna sección de lo B: Comprobantes A y B es una sola sección y lo B se resuelve adentro, con leeArea('compb')
+  assert.equal(Object.keys(SECCION_AREAS).some((s) => SECCION_AREAS[s].includes('compb')), false);
 });

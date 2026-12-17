@@ -325,7 +325,7 @@ function montarSinRepartir() {
     tb.replaceChildren(...fs.slice(0, 300).map(({ ds, r, motivo }) => {
       const tr = el('tr'); const campo = EST.CAMPO_IMPORTE[ds];
       const b = el('button', 'gs-act', 'Repartir'); b.type = 'button';
-      b.onclick = () => { const f = document.querySelector(`form.gs-form[data-ds="${ds}"]`); const sub = f && f.closest('[data-subpanel]'); if (sub) ERP.abrir(null, sub.dataset.subpanel, true); setTimeout(() => ERP.editar(ds, r), 150); };
+      b.onclick = () => { if (['egresos', 'facturas', 'ordenes_compra'].includes(ds) && ERP.repartirRegistro) return ERP.repartirRegistro(ds, r); const f = document.querySelector(`form.gs-form[data-ds="${ds}"]`); const sub = f && f.closest('[data-subpanel]'); if (sub) ERP.abrir(null, sub.dataset.subpanel, true); setTimeout(() => ERP.editar(ds, r), 150); };
       const ta = el('td', 'gs-acciones'); if (ERP.puedeEditar(ds)) ta.appendChild(b);
       const imp = el('td', 'gs-num', EST.plata2(r[campo]));
       tr.append(el('td', null, (window.ERP_ETIQ && window.ERP_ETIQ[ds]) || ds), el('td', null, r.id), el('td', null, r.descripcion || r.concepto || r.tercero || r.beneficiario || r.proveedor || ''), imp, el('td', null, motivo), ta);

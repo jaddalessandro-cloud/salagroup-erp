@@ -1,13 +1,13 @@
 /**
- * "Completar desde una foto o PDF": lee un comprobante con IA (función leerImagen del servidor)
- * y completa el formulario. No guarda nada: la persona revisa los datos y toca Guardar.
+ * "Completar desde una foto o PDF": lee un comprobante con IA (función leerImagen del servidor) y completa la ventana de
+ * carga que corresponde. No guarda nada: la persona revisa los datos y toca Guardar.
+ *
+ * Desde la fase 5 los comprobantes se cargan en ventanas propias (Gastos, Compras y Pagos, Facturación), no en formularios
+ * de la página: cada ventana pone su barra con `barraLectura` y recibe lo leído; lo que se suelta o se pega en cualquier
+ * parte de la pantalla abre la ventana que corresponde según el tipo de documento.
  */
-const FORMULARIOS = {
-  facturas: 'factura o nota de crédito/débito',
-  ordenes_compra: 'orden de compra o factura del proveedor',
-  egresos: 'factura, ticket o comprobante del gasto',
-  pagos_prov: 'comprobante de pago o transferencia',
-};
+import * as LB from '../../functions/lib/libro.js';
+
 const MAX_LADO = 2000;
 const el = (tag, cls, txt) => { const e = document.createElement(tag); if (cls) e.className = cls; if (txt != null) e.textContent = txt; return e; };
 const norm = (s) => String(s || '').normalize('NFD').replace(/[̀-ͯ]/g, '').toLowerCase().replace(/\b(s\.?a\.?|s\.?r\.?l\.?|s\.?a\.?s\.?|srl|sa)\b/g, '').replace(/[^a-z0-9]+/g, ' ').trim();
@@ -31,176 +31,107 @@ const prepararArchivo = async (file) => {
 };
 const aBase64 = (blob) => new Promise((ok, mal) => { const r = new FileReader(); r.onload = () => ok(String(r.result).split(',')[1]); r.onerror = mal; r.readAsDataURL(blob); });
 
-/* ---------- completar campos ---------- */
-const poner = (form, nombre, valor, marcados) => {
-  if (valor == null || valor === '') return false;
-  const x = form.elements.namedItem(nombre);
-  if (!x || x.type === 'file' || x.type === 'hidden') return false;
-  if (x.tagName === 'SELECT') {
-    const v = String(valor);
-    const op = [...x.options].find((o) => o.value === v || norm(o.textContent) === norm(v));
-    if (!op) return false;
-    x.value = op.value;
-  } else x.value = typeof valor === 'number' ? String(Math.round(valor * 100) / 100) : String(valor).slice(0, x.maxLength > 0 ? x.maxLength : 300);
-  x.dispatchEvent(new Event('input', { bubbles: true }));
-  x.dispatchEvent(new Event('change', { bubbles: true }));
-  marcados.push(x);
-  return true;
+/* ---------- lo leído, en los campos de un comprobante del libro ---------- */
+const FECHA_OK = (s) => (typeof s === 'string' && /^\d{4}-\d{2}-\d{2}$/.test(s) ? s : '');
+const CLASE = { nota_credito: 'Nota de crédito', nota_debito: 'Nota de débito', recibo: 'Recibo' };
+/**
+ * Traduce lo que devolvió la lectura a los campos de un comprobante: tipo, letra, punto de venta, número, fechas y desglose.
+ * La lectura trae el IVA sumado: va a la alícuota que corresponde al neto (21 %, 10,5 % o 27 %); si no coincide con ninguna,
+ * queda en 21 % para que la persona lo reparta.
+ */
+export const comprobanteLeido = (d) => {
+  const txt = String(d.comprobante || '');
+  const letra = ((txt.match(/\b([ABCM])\b\s*$/i) || txt.match(/(?:factura|recibo|nota de (?:cr[eé]dito|d[eé]bito)|ti(?:que|cket))\s+([ABCM])\b/i) || [])[1] || '').toUpperCase();
+  const clase = CLASE[d.tipo_documento] || (/ti(que|cket)/i.test(txt) ? 'Tique' : /recibo/i.test(txt) ? 'Recibo' : 'Factura');
+  const m = String(d.numero || '').match(/(\d{1,5})\D+(\d{1,8})\s*$/);
+  const n = (v) => (typeof v === 'number' && Number.isFinite(v) && v !== 0 ? Math.round(v * 100) / 100 : null);
+  const neto = n(d.neto_gravado), iva = n(d.iva);
+  const cerca = (t) => neto && iva && Math.abs(iva - neto * t) <= Math.max(1, neto * 0.005);
+  const ali = cerca(0.105) ? '105' : cerca(0.27) ? '27' : '21';
+  const o = { clase, letra, pv: m ? LB.pv5(m[1]) : '', nro: m ? LB.nro8(m[2]) : '', fecha: FECHA_OK(d.fecha), vence: FECHA_OK(d.vencimiento),
+    [`neto_${ali}`]: neto, [`iva_${ali}`]: iva, perc_iibb: n(d.percepcion_iibb), perc_iva: n(d.percepcion_iva), imp_internos: n(d.impuestos_internos), otros_imp: n(d.otros_impuestos), no_gravado: n(d.no_gravado), exento: n(d.exento), total: n(d.total) };
+  return Object.fromEntries(Object.entries(o).filter(([, v]) => v != null && v !== ''));
 };
-const ponerImportes = (form, d, campoTotal, marcados) => {
-  const otros = (d.otros_impuestos || 0) + (d.impuestos_internos || 0);
-  const imp = (d.iva || 0) + (d.percepcion_iibb || 0) + (d.percepcion_iva || 0) + otros;
-  let neto = d.neto_gravado;
-  if (neto == null && d.total != null) neto = d.total - imp - (d.no_gravado || 0) - (d.exento || 0);
-  if (form.elements.namedItem('neto')) {
-    poner(form, 'neto', neto, marcados);
-    poner(form, 'iva', d.iva, marcados);
-    poner(form, 'perc_iibb', d.percepcion_iibb, marcados);
-    poner(form, 'otros_imp', otros || null, marcados);
-    poner(form, 'no_gravado', d.no_gravado, marcados);
-    poner(form, 'exento', d.exento, marcados);
-    poner(form, 'perc_iva', d.percepcion_iva, marcados);
-    poner(form, 'detalle_impuestos', d.iva_detalle, marcados);
-    const det = form.querySelector('details.gs-imp-mas');
-    if (det && (d.no_gravado || d.exento || d.percepcion_iva)) det.open = true;
-    const t = form.elements.namedItem(campoTotal);
-    const calc = t ? Number(t.value) || 0 : 0;
-    return d.total != null && Math.abs(calc - d.total) > 1 ? `El total calculado (${pesos(calc)}) no coincide con el total del comprobante (${pesos(d.total)}): revisá los importes.` : '';
-  }
-  poner(form, campoTotal, d.total, marcados);
-  return '';
-};
-
-const FECHA_OK = (s) => (typeof s === 'string' && /^\d{4}-\d{2}-\d{2}$/.test(s) ? s : null);
-const COMP = { nota_credito: 'Nota de crédito', nota_debito: 'Nota de débito', recibo: 'Recibo' };
-
 /** Busca al emisor entre los proveedores (o clientes) cargados, por CUIT o por nombre. */
-const buscarTercero = (lista, nombre, cuit) => {
+export const buscarTercero = (lista, nombre, cuit) => {
   const c = soloDig(cuit);
-  const porCuit = c.length === 11 ? lista.find((r) => soloDig(r.cuit) === c) : null;
+  const porCuit = c.length === 11 ? lista.find((r) => soloDig(r.cuit_n || r.cuit) === c) : null;
   if (porCuit) return porCuit;
   const n = norm(nombre); if (!n) return null;
-  return lista.find((r) => norm(r.razon_social) === n) || lista.find((r) => { const m = norm(r.razon_social); return m && (m.includes(n) || n.includes(m)); }) || null;
+  return lista.find((r) => norm(r.razon_social) === n) || lista.find((r) => { const m = norm(r.razon_social); return m && m.length > 3 && n.length > 3 && (m.includes(n) || n.includes(m)); }) || null;
 };
-
-const completar = (form, ds, d, avisos, acciones) => {
-  const m = [];
-  const fecha = FECHA_OK(d.fecha), vence = FECHA_OK(d.vencimiento), fpago = FECHA_OK(d.fecha_pago);
-  if (ds === 'facturas') {
-    poner(form, 'comprobante', d.comprobante || COMP[d.tipo_documento], m);
-    poner(form, 'numero', d.numero, m); poner(form, 'fecha', fecha, m); poner(form, 'vence', vence, m);
-    poner(form, 'observaciones', [d.concepto, d.emisor_cuit ? `CUIT ${d.emisor_cuit}` : ''].filter(Boolean).join(' · '), m);
-    const tipo = form.elements.namedItem('tipo');
-    const emitida = tipo && tipo.value === 'Emitida';
-    const filas = (window.dash.data(emitida ? 'clientes' : 'proveedores').data) || [];
-    const nombre = emitida ? d.receptor : d.emisor, cuit = emitida ? d.receptor_cuit : d.emisor_cuit;
-    const t = buscarTercero(filas, nombre, cuit);
-    if (t) { window.dash.draw('sel_tercero'); setTimeout(() => poner(form, 'tercero', t.razon_social, m), 50); }
-    else if (nombre) acciones.push({ texto: `Agregar ${emitida ? 'cliente' : 'proveedor'} «${nombre}»${cuit ? ` (CUIT ${cuit})` : ''}`, ds: emitida ? 'clientes' : 'proveedores', nombre, cuit });
-    avisos.push(ponerImportes(form, d, 'total', m));
-  } else if (ds === 'ordenes_compra') {
-    poner(form, 'proveedor', d.emisor, m); poner(form, 'cuit', d.emisor_cuit, m); poner(form, 'fecha', fecha, m);
-    poner(form, 'concepto', d.concepto, m); poner(form, 'moneda', d.moneda, m); poner(form, 'fecha_pago', vence, m);
-    if (d.tipo_documento !== 'orden_compra') poner(form, 'factura', d.numero, m); else poner(form, 'numero', d.numero, m);
-    avisos.push(ponerImportes(form, d, 'monto', m));
-  } else if (ds === 'egresos') {
-    poner(form, 'fecha', fpago || fecha, m); poner(form, 'concepto', d.concepto || [d.comprobante, d.numero].filter(Boolean).join(' '), m);
-    poner(form, 'beneficiario', d.emisor, m); poner(form, 'medio', d.medio_pago, m); poner(form, 'banco', d.banco, m); poner(form, 'vence', vence, m);
-    poner(form, 'observaciones', [d.comprobante, d.numero, d.emisor_cuit ? `CUIT ${d.emisor_cuit}` : ''].filter(Boolean).join(' · '), m);
-    avisos.push(ponerImportes(form, d, 'importe', m));
-  } else if (ds === 'pagos_prov') {
-    poner(form, 'fecha', fpago || fecha, m); poner(form, 'importe', d.total, m); poner(form, 'medio', d.medio_pago, m);
-    poner(form, 'banco', d.banco, m); poner(form, 'comprobante_nro', d.numero_operacion || d.numero, m);
-    poner(form, 'observaciones', [d.receptor && `A ${d.receptor}`, d.concepto].filter(Boolean).join(' · '), m);
-    const ocs = ((window.dash.data('oc_saldos').data) || []).filter((o) => o.saldo > 0 && d.receptor && norm(o.proveedor) && (norm(o.proveedor).includes(norm(d.receptor)) || norm(d.receptor).includes(norm(o.proveedor))));
-    if (ocs.length === 1) poner(form, 'oc_id', ocs[0].id, m);
-    else if (ocs.length > 1) avisos.push(`Hay ${ocs.length} órdenes pendientes de ${d.receptor}: elegí a cuál corresponde el pago.`);
-    else avisos.push('Elegí la orden de compra a la que corresponde el pago.');
-  }
-  if (d.moneda === 'USD') avisos.push('El comprobante está en dólares.');
-  return m;
-};
+/** Deja el archivo leído como adjunto de la ventana. */
+export const adjuntar = (input, file) => { if (!input || !file) return; try { const dt = new DataTransfer(); dt.items.add(file); input.files = dt.files; } catch { /* navegador sin DataTransfer */ } };
 
 /* ---------- interfaz ---------- */
 const textoError = (e) => (e && e.message ? e.message.replace(/^Firebase(Error)?:\s*/, '').replace(/\s*\[\d+\]$/, '') : 'No se pudo leer el archivo.');
-
-/** Vuelca en el formulario lo que se leyó y muestra el resumen. No guarda nada: la persona revisa y toca Guardar. */
-const aplicarLectura = (ctx, form, ds, file, d, estado) => {
-  form.classList.remove('gs-plegado');
-  const avisos = [], acciones = [];
-  const marcados = completar(form, ds, d, avisos, acciones);
-  // el archivo queda como adjunto del registro
-  const adj = form.elements.namedItem('_adjunto');
-  if (adj) { try { const dt = new DataTransfer(); dt.items.add(file); adj.files = dt.files; } catch { /* navegador sin DataTransfer */ } }
-  marcados.forEach((x) => { x.classList.add('gs-ocr-lleno'); x.addEventListener('input', () => x.classList.remove('gs-ocr-lleno'), { once: true }); });
+let servidor = null; // queda puesto solo para quien puede cargar pagos y cobros (igual que en el servidor)
+const resumenDe = (d) => [d.comprobante || d.tipo_documento, d.numero, d.emisor && `de ${d.emisor}`, d.total != null && `total ${pesos(d.total)}`].filter(Boolean).join(' · ');
+/** Muestra en la barra qué se leyó. `r` = { campos, avisos } que devolvió la ventana al completar. */
+const informar = (estado, d, r) => {
+  const campos = (r && r.campos) || [];
+  campos.forEach((x) => { x.classList.add('gs-ocr-lleno'); x.addEventListener('input', () => x.classList.remove('gs-ocr-lleno'), { once: true }); });
   estado.style.display = ''; estado.className = 'gs-ocr-estado ok';
-  const resumen = [d.comprobante || d.tipo_documento, d.numero, d.emisor && `de ${d.emisor}`, d.total != null && `total ${pesos(d.total)}`].filter(Boolean).join(' · ');
-  const hijos = [el('b', null, marcados.length ? `Se completaron ${marcados.length} campos (resaltados). Revisalos y tocá Guardar.` : 'No se pudieron leer datos útiles de este archivo.'), el('span', null, resumen)];
-  avisos.filter(Boolean).forEach((a) => hijos.push(el('span', 'gs-ocr-aviso', a)));
+  const hijos = [el('b', null, campos.length ? `Se completaron ${campos.length} campos (resaltados). Revisalos y tocá Guardar.` : 'No se pudieron leer datos útiles de este archivo.'), el('span', null, resumenDe(d))];
+  ((r && r.avisos) || []).filter(Boolean).forEach((a) => hijos.push(el('span', 'gs-ocr-aviso', a)));
+  if (d.moneda === 'USD') hijos.push(el('span', 'gs-ocr-aviso', 'El comprobante está en dólares.'));
+  if (d.iva_detalle && /;/.test(d.iva_detalle)) hijos.push(el('span', 'gs-ocr-aviso', `Tiene más de una alícuota de IVA (${d.iva_detalle}): repartí el neto y el IVA en sus casilleros.`));
   if (d.dudas) hijos.push(el('span', 'gs-ocr-aviso', `A revisar: ${d.dudas}`));
-  acciones.forEach((a) => {
-    const b = el('button', 'gs-act', a.texto); b.type = 'button';
-    // el alta pasa por el formulario del maestro (el servidor revisa el CUIT y que no esté repetido) y vuelve acá
-    b.onclick = () => {
-      const sub = form.closest('[data-subpanel]');
-      window.ERP.altaTercero(a.ds, { razon_social: a.nombre, cuit: a.cuit }, { sub: sub ? sub.dataset.subpanel : 'adm-fac', form: form.id, campo: 'tercero', titulo: 'Facturación' });
-    };
-    hijos.push(b);
-  });
   estado.replaceChildren(...hijos);
-  form.scrollIntoView({ behavior: 'smooth', block: 'start' });
-  return marcados.length;
 };
+/**
+ * Barra «Completar desde una foto o PDF» para una ventana de carga. `alLeer(d, file)` completa la ventana y devuelve
+ * { campos: [inputs completados], avisos: [textos] }. `previa` = { d, file }: algo ya leído (lo que se soltó en la pantalla).
+ * Devuelve null si el perfil no usa la lectura.
+ */
+export function barraLectura({ que, destino = 'facturas', alLeer, previa }) {
+  if (!servidor) return null;
+  const barra = el('div', 'gs-ocr');
+  const btn = el('button', 'gs-btn gs-ocr-btn', 'Completar desde una foto o PDF'); btn.type = 'button';
+  btn.prepend(Object.assign(el('span', 'gs-ocr-ico'), { innerHTML: '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 8h3l2-3h6l2 3h3v11H4z"/><circle cx="12" cy="13" r="3.5"/></svg>' }));
+  const inp = el('input'); inp.type = 'file'; inp.accept = 'image/*,application/pdf'; inp.hidden = true;
+  const ayuda = el('span', 'gs-ocr-ayuda', `Sacale una foto a ${que} o subí el PDF: el sistema lee los datos y completa esta ventana para que los revises antes de guardar.`);
+  const estado = el('div', 'gs-ocr-estado'); estado.style.display = 'none';
+  barra.append(btn, inp, ayuda, estado);
+  btn.addEventListener('click', () => inp.click());
+  inp.addEventListener('change', async () => {
+    const file = inp.files && inp.files[0]; if (!file) return;
+    inp.value = '';
+    btn.disabled = true; estado.style.display = ''; estado.className = 'gs-ocr-estado';
+    estado.replaceChildren(el('span', 'gs-ocr-spin'), el('span', null, `Leyendo «${file.name}»… puede tardar unos segundos.`));
+    try {
+      const { datos, tipo } = await prepararArchivo(file);
+      const d = await servidor('leerImagen')({ datos, tipo, destino });
+      informar(estado, d, alLeer(d, file));
+    } catch (e) { estado.className = 'gs-ocr-estado err'; estado.replaceChildren(el('span', null, textoError(e))); } finally { btn.disabled = false; }
+  });
+  if (previa && previa.d) setTimeout(() => informar(estado, previa.d, alLeer(previa.d, previa.file)), 0);
+  return barra;
+}
 
 export function montarLectura(ctx, role) {
-  // la lectura completa formularios de pagos y cobros: la tiene quien puede cargarlos (igual que en el servidor)
+  // la lectura completa cargas de pagos y cobros: la tiene quien puede cargarlos (igual que en el servidor)
   void role;
   if (!window.ERP_PERMISOS || !window.ERP_PERMISOS.editaArea('pagos')) return;
-  Object.entries(FORMULARIOS).forEach(([ds, que]) => document.querySelectorAll(`form.gs-form[data-ds="${ds}"]`).forEach((form) => {
-    const barra = el('div', 'gs-ocr');
-    const btn = el('button', 'gs-btn gs-ocr-btn', 'Completar desde una foto o PDF'); btn.type = 'button';
-    btn.prepend(Object.assign(el('span', 'gs-ocr-ico'), { innerHTML: '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 8h3l2-3h6l2 3h3v11H4z"/><circle cx="12" cy="13" r="3.5"/></svg>' }));
-    const inp = el('input'); inp.type = 'file'; inp.accept = 'image/*,application/pdf'; inp.hidden = true;
-    const ayuda = el('span', 'gs-ocr-ayuda', `Sacale una foto a la ${que} o subí el PDF: el sistema lee los datos y completa el formulario para que los revises antes de guardar.`);
-    const estado = el('div', 'gs-ocr-estado'); estado.style.display = 'none';
-    barra.append(btn, inp, ayuda, estado);
-    const tit = form.querySelector('h3'); if (tit) tit.after(barra); else form.prepend(barra);
-    btn.addEventListener('click', () => inp.click());
-    inp.addEventListener('change', async () => {
-      const file = inp.files && inp.files[0]; if (!file) return;
-      inp.value = '';
-      btn.disabled = true; estado.style.display = ''; estado.className = 'gs-ocr-estado';
-      estado.replaceChildren(el('span', 'gs-ocr-spin'), el('span', null, `Leyendo «${file.name}»… puede tardar unos segundos.`));
-      try {
-        const { datos, tipo } = await prepararArchivo(file);
-        const d = await ctx.llamar('leerImagen')({ datos, tipo, destino: ds });
-        aplicarLectura(ctx, form, ds, file, d, estado);
-      } catch (e) {
-        estado.className = 'gs-ocr-estado err';
-        estado.replaceChildren(el('span', null, textoError(e)));
-      } finally { btn.disabled = false; }
-    });
-  }));
+  servidor = (fn) => ctx.llamar(fn);
   montarSubida(ctx);
 }
 
-/* ---------- subir un documento sin elegir antes el formulario ---------- */
-// El sistema lee el archivo, reconoce qué es y abre el formulario que corresponde ya completado.
-const SECCION = { facturas: 'adm-fac', pagos_prov: 'compras-oc', ordenes_compra: 'compras-oc', egresos: 'fin-egresos' };
-const NOMBRE = { facturas: 'Factura', pagos_prov: 'Pago a proveedor', ordenes_compra: 'Orden de compra', egresos: 'Egreso' };
+/* ---------- subir un documento sin elegir antes la ventana ---------- */
+// El sistema lee el archivo, reconoce qué es y abre la ventana que corresponde ya completada.
+const NOMBRE = { gasto: 'Gasto con su comprobante', emitido: 'Comprobante emitido a un cliente', pago: 'Pago a un proveedor' };
 const PROPIAS = /\b(dsb|magdalena|alvemem|sala group|grupo sala)\b/;
-/** A qué formulario va cada documento. Devuelve null cuando no se puede decidir solo, y 'gsala' para un cheque (el ERP ya no los lleva). */
-export const destinoDe = (d, ocs = []) => {
+/**
+ * A qué ventana va cada documento: 'gasto' (comprobante recibido), 'emitido' (lo emitió una empresa del grupo), 'pago'
+ * (comprobante de pago o transferencia), 'orden' (las órdenes se cargan a mano, con sus renglones), 'gsala' (un cheque:
+ * el ERP ya no los lleva) o null cuando no se puede decidir solo.
+ */
+export const destinoDe = (d) => {
   const t = d && d.tipo_documento;
-  if (['factura', 'nota_credito', 'nota_debito'].includes(t)) return 'facturas';
+  if (['factura', 'nota_credito', 'nota_debito', 'recibo'].includes(t)) return PROPIAS.test(norm(d.emisor)) && !PROPIAS.test(norm(d.receptor)) && t !== 'recibo' ? 'emitido' : 'gasto';
   if (t === 'cheque') return 'gsala';
-  if (t === 'orden_compra') return 'ordenes_compra';
-  if (t === 'recibo') return 'egresos';
-  if (t === 'comprobante_pago') {
-    const quien = norm(d.receptor);
-    const tieneOC = quien && ocs.some((o) => o.saldo > 0 && norm(o.proveedor) && (norm(o.proveedor).includes(quien) || quien.includes(norm(o.proveedor))));
-    return tieneOC ? 'pagos_prov' : 'egresos';
-  }
+  if (t === 'orden_compra') return 'orden';
+  if (t === 'comprobante_pago') return 'pago';
   return null;
 };
 
@@ -208,7 +139,7 @@ function montarSubida(ctx) {
   if (document.querySelector('.sd-caja')) return;
   const caja = el('div', 'sd-caja'); caja.hidden = true; caja.setAttribute('role', 'status'); caja.setAttribute('aria-live', 'polite');
   const velo = el('div', 'sd-velo'); velo.hidden = true;
-  velo.append(el('div', 'sd-velo-in', 'Soltá el archivo: lo leo y abro el formulario que corresponde'));
+  velo.append(el('div', 'sd-velo-in', 'Soltá el archivo: lo leo y abro la ventana de carga que corresponde'));
   const inp = el('input'); inp.type = 'file'; inp.accept = 'image/*,application/pdf'; inp.multiple = true; inp.hidden = true;
   document.body.append(caja, velo, inp);
   let cola = [], ocupado = false;
@@ -217,24 +148,14 @@ function montarSubida(ctx) {
     const x = el('button', 'sd-x', '×'); x.type = 'button'; x.setAttribute('aria-label', 'Cerrar'); x.addEventListener('click', () => { caja.hidden = true; });
     caja.className = `sd-caja ${cls}`; caja.replaceChildren(...hijos, x); caja.hidden = false;
   };
-  const abrirEn = (ds, file, d) => {
-    const sub = SECCION[ds]; const E = window.ERP;
-    E.abrir((E.modDe && E.modDe(sub)) || null, sub, true);
-    setTimeout(() => {
-      const form = document.querySelector(`[data-subpanel="${sub}"] form.gs-form[data-ds="${ds}"]`) || document.querySelector(`form.gs-form[data-ds="${ds}"]`);
-      if (!form) { mostrar('err', el('span', null, 'No se encontró el formulario para este documento.')); return; }
-      if (ds === 'facturas') { // emitida si la emite una empresa del grupo; si no, recibida
-        const tipo = form.elements.namedItem('tipo');
-        if (tipo) { tipo.value = PROPIAS.test(norm(d.emisor)) && !PROPIAS.test(norm(d.receptor)) ? 'Emitida' : 'Recibida'; tipo.dispatchEvent(new Event('change', { bubbles: true })); }
-      }
-      let estado = form.querySelector('.gs-ocr-estado');
-      if (!estado) { estado = el('div', 'gs-ocr-estado'); form.prepend(estado); }
-      const n = aplicarLectura(ctx, form, ds, file, d, estado);
-      const sig = cola.length ? ` Quedan ${cola.length} en espera: guardá este y tocá «Siguiente».` : '';
-      const hijos = [el('span', null, `${NOMBRE[ds]} · ${n} campos completados. Revisá los datos y tocá Guardar.${sig}`)];
-      if (cola.length) { const b = el('button', 'gs-act', 'Siguiente'); b.type = 'button'; b.addEventListener('click', procesar); hijos.push(b); }
-      mostrar('ok', ...hijos);
-    }, 200);
+  const abrirEn = (cual, file, d) => {
+    const E = window.ERP; const abrir = { gasto: E.cargarGasto, emitido: E.cargarEmitido, pago: E.cargarPago }[cual];
+    if (!abrir) { mostrar('err', el('span', null, 'No se encontró dónde cargar este documento.')); return; }
+    abrir({ lectura: { d, file } });
+    const sig = cola.length ? ` Quedan ${cola.length} en espera: guardá este y tocá «Siguiente».` : '';
+    const hijos = [el('span', null, `${NOMBRE[cual]}: se abrió la ventana con los datos leídos. Revisalos y tocá Guardar.${sig}`)];
+    if (cola.length) { const b = el('button', 'gs-act', 'Siguiente'); b.type = 'button'; b.addEventListener('click', procesar); hijos.push(b); }
+    mostrar('ok', ...hijos);
   };
   async function procesar() {
     if (ocupado) return;
@@ -244,12 +165,13 @@ function montarSubida(ctx) {
     try {
       const { datos, tipo } = await prepararArchivo(file);
       const d = await ctx.llamar('leerImagen')({ datos, tipo, destino: 'auto' });
-      const ds = destinoDe(d, (window.dash.data('oc_saldos').data) || []);
+      const ds = destinoDe(d);
       if (ds === 'gsala') mostrar('', el('span', null, `«${file.name || 'La imagen'}» es un cheque. Los cheques se cargan en GSala Finanzas: el ERP ya no los lleva.`));
+      else if (ds === 'orden') mostrar('', el('span', null, `«${file.name || 'La imagen'}» es una orden de compra. Las órdenes se cargan a mano, con sus renglones, en Compras y Pagos › Órdenes de compra.`));
       else if (ds) abrirEn(ds, file, d);
       else {
         const hijos = [el('span', null, `No pude reconocer qué documento es «${file.name || 'la imagen'}». Elegí dónde cargarlo:`)];
-        Object.keys(SECCION).forEach((k) => { const b = el('button', 'gs-act', NOMBRE[k]); b.type = 'button'; b.addEventListener('click', () => abrirEn(k, file, d)); hijos.push(b); });
+        Object.keys(NOMBRE).forEach((k) => { const b = el('button', 'gs-act', NOMBRE[k]); b.type = 'button'; b.addEventListener('click', () => abrirEn(k, file, d)); hijos.push(b); });
         mostrar('', ...hijos);
       }
     } catch (e) {

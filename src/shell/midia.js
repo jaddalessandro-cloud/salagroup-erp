@@ -23,7 +23,7 @@ const ICO = {
   ok: 'M5 12l4 4 10-10',
   alerta: 'M12 4l9 16H3zM12 10v4M12 17h.01',
 };
-const MOD_SUB = { Clientes: 'adm-cli', Vencimientos: 'adm-venc', 'Por cobrar': 'fin-ctas', 'Por pagar': 'fin-ctas', Planes: 'fin-planes', Flota: 'flota-unid' };
+const MOD_SUB = { Clientes: 'adm-cli', Vencimientos: 'adm-venc', 'Por cobrar': 'fac-pend', 'Por pagar': 'compras-pend', Planes: 'fin-planes', Flota: 'flota-unid' };
 
 const ir = (sub) => { const E = window.ERP; if (E && E.abrir) E.abrir((E.modDe && E.modDe(sub)) || null, sub, true); };
 
@@ -37,15 +37,12 @@ const movimientos = () => {
   const en = (r) => !window.ERP.enUnidad || window.ERP.enUnidad(r);
   const m = [];
   if (!veArea('pagos')) return m; // facturas y cuentas corrientes son del área de pagos y cobros
-  filas('facturas').filter(en).filter((r) => !anulado(r) && !PAGADA.includes(r.estado)).forEach((r) => {
-    const f = iso(r.vence || r.fecha); if (!f) return;
-    m.push({ lado: r.tipo === 'Recibida' ? 'sale' : 'entra', tipo: 'factura', f, imp: num(r.total), quien: r.tercero || 'Factura', sub: 'adm-fac' });
-  });
-  const repite = window.SP_CTA_REPITE(filas('facturas'));
-  filas('cuentas').filter(en).filter((r) => !anulado(r) && !PAGADA.includes(r.estado) && !repite(r)).forEach((r) => {
-    const f = iso(r.vencimiento || r.fecha); if (!f) return;
-    m.push({ lado: r.tipo === 'Cobrar' ? 'entra' : 'sale', tipo: 'cuenta', f, imp: num(r.monto), quien: r.tercero || 'Cuenta', sub: 'fin-ctas' });
-  });
+  // los mismos renglones (y el mismo saldo) de Pendientes de cobro y Pendientes de pago
+  const datos = { comprobantes: filas('facturas').filter(en), cuentas: filas('cuentas').filter(en) };
+  [['Emitida', 'entra', 'fac-pend'], ['Recibida', 'sale', 'compras-pend']].forEach(([lado, dir, sub]) => window.ERP_LIBRO.pendientes(lado, datos, window.SP_HOY()).forEach((p) => {
+    const f = iso(p.vence); if (!f) return;
+    m.push({ lado: dir, tipo: p.origen === 'comprobante' ? 'factura' : 'cuenta', f, imp: p.saldo, quien: p.tercero || p.texto, sub });
+  }));
   return m.filter((x) => x.imp > 0);
 };
 
@@ -139,7 +136,7 @@ export function montarMiDia(role) {
     const conDif = veTurnos && CZ ? CZ.sinRevisar() : [];
     const nTurnos = pend.length + sinCerrar.length;
     const detTurnos = [pend.length && `${pend.length} sin cargar`, sinCerrar.length && `${sinCerrar.length} sin cerrar`, conDif.length && `${conDif.length} con diferencia sin revisar`].filter(Boolean).join(' · ');
-    /* gastos del mes en curso: los mismos egresos de Finanzas › Egresos, sin lo anulado */
+    /* gastos del mes en curso: los mismos de Gastos › Todos los gastos, sin lo anulado */
     const mes = hoy.slice(0, 7);
     const egr = veSub('fin-egresos') ? filas('egresos_todos').filter(en).filter((r) => iso(r.fecha).slice(0, 7) === mes && !anulado(r)) : [];
     const egrPend = egr.filter((r) => !PAGADA.includes(r.estado));
@@ -168,8 +165,8 @@ export function montarMiDia(role) {
         detalle: turnosHoy ? `${turnosHoy} ${turnosHoy === 1 ? 'turno cargado' : 'turnos cargados'} hoy` : 'Todavía no se cargó ningún turno de hoy' }),
       veTurnos && tarjeta({ ico: ICO.turnos, titulo: 'Turnos pendientes', valor: String(nTurnos), nivel: nTurnos ? 'urgente' : conDif.length ? 'aviso' : 'ok', sub: TU.seccion(), accion: pend.length ? 'Cargar turnos' : sinCerrar.length ? 'Cerrar turnos' : conDif.length ? 'Revisar diferencias' : 'Ver ventas por turno',
         detalle: sinCerrar.length || conDif.length ? detTurnos : pendViejo ? `El más viejo: ${pendViejo.estacion}, turno ${pendViejo.turno} del ${fecha(pendViejo.fecha)}` : 'Todos los turnos terminados están cargados y cerrados' }),
-      veSub('fin-egresos') && tarjeta({ ico: ICO.gastos, titulo: 'Gastos del mes', valor: corto(egr.reduce((t, r) => t + num(r.importe), 0)), nivel: 'info', sub: 'fin-egresos', accion: 'Ver egresos',
-        detalle: egr.length ? `${egr.length} ${egr.length === 1 ? 'egreso' : 'egresos'}${egrPend.length ? ` · ${egrPend.length} sin pagar` : ''}` : 'Sin egresos cargados este mes' }),
+      veSub('fin-egresos') && tarjeta({ ico: ICO.gastos, titulo: 'Gastos del mes', valor: corto(egr.reduce((t, r) => t + num(r.importe), 0)), nivel: 'info', sub: 'fin-egresos', accion: 'Ver gastos',
+        detalle: egr.length ? `${egr.length} ${egr.length === 1 ? 'gasto' : 'gastos'}${egrPend.length ? ` · ${egrPend.length} sin pagar` : ''}` : 'Sin gastos cargados este mes' }),
       veSub('adm-venc') && tarjeta({ ico: ICO.venc, titulo: 'Vencimientos · 7 días', valor: String(venc.length), nivel: vencAtr.length ? 'urgente' : venc.length ? 'aviso' : 'ok', sub: 'adm-venc', accion: 'Ver vencimientos',
         detalle: venc.length ? (vencAtr.length ? `${vencAtr.length} ya ${vencAtr.length === 1 ? 'venció' : 'vencieron'}` : `El próximo: ${venc.sort((a, b) => iso(a.fecha).localeCompare(iso(b.fecha)))[0].titulo || 'vencimiento'}`) : 'Nada vence esta semana' }),
     ];

@@ -10,6 +10,7 @@ export const IMPORTE = {
   egresos: 'importe', facturas: 'total', cuentas: 'monto', ordenes_compra: 'monto', contratos: 'monto', vencimientos: 'monto',
   cheques: 'importe', pagos_prov: 'importe', caja: 'importe', prestamos: 'capital', lineas_credito: 'autorizado', ventas_fisicas: 'importe',
   turnos_cierre: 'total_vendido', ventas_especiales: 'importe',
+  cobros: 'importe', gastos_b: 'total',
 };
 const GENERICOS = ['importe', 'total', 'monto', 'capital', 'autorizado'];
 /** Colecciones de funcionamiento, que cambian solas y no entran en la foto. */

@@ -29,7 +29,8 @@ export const GENERALES = ['admin', 'gerencia', 'consulta'];
 /** Áreas de datos, en el orden en que se muestran. */
 export const AREAS = {
   deuda: 'Planes de pago',
-  pagos: 'Pagos y cobros',
+  pagos: 'Gastos, compras, pagos y cobros',
+  compb: 'Comprobantes B',
   teso: 'Caja histórica',
   adm: 'Vencimientos, contratos y trámites',
   terceros: 'Clientes y proveedores',
@@ -47,6 +48,8 @@ export const AREAS = {
 export const COLECCION_AREA = {
   vencimientos: 'adm', contratos: 'adm', societaria: 'adm', seguros: 'adm', tramites: 'adm',
   egresos: 'pagos', pagos_prov: 'pagos', cuentas: 'pagos', facturas: 'pagos', ordenes_compra: 'pagos',
+  recepciones: 'pagos', cobros: 'pagos', // recepciones de mercadería y cobros a clientes (fase 5): los escribe el servidor
+  gastos_b: 'compb', // lo B (sin comprobante fiscal): solo Administrador y Gerencia, y lo escribe el servidor
   proveedores: 'terceros', clientes: 'terceros',
   planes_fin: 'deuda', plan_cuotas: 'deuda',
   caja: 'teso',
@@ -71,9 +74,12 @@ export const esCongelada = (col) => CONGELADAS.includes(col);
  *   caja               movimientos de caja ya cargados: quedan de consulta (Ventas › Caja histórica); el efectivo se rinde en el cierre del turno
  *   turnos_cierre      lo escribe el servidor (cerrarTurno, reabrirTurno, revisarTurno), que hace las cuentas y aplica la tolerancia
  *   ventas_especiales  las escribe el servidor (guardarVentaEspecial, anularVentaEspecial), que valida los litros contra el turno
+ *   facturas, egresos, pagos_prov, cobros, ordenes_compra, recepciones y gastos_b (fase 5): el libro de comprobantes, los gastos, los pagos,
+ *                      los cobros y las compras los escribe el servidor (functions/libro.js), que controla que un comprobante no se repita,
+ *                      que cada compra cree un solo gasto y que pagar no cree otro
  * El Administrador conserva la escritura únicamente para restaurar un respaldo.
  */
-export const PROTEGIDAS = ['caja', 'turnos_cierre', 'ventas_especiales'];
+export const PROTEGIDAS = ['caja', 'turnos_cierre', 'ventas_especiales', 'facturas', 'egresos', 'pagos_prov', 'cobros', 'ordenes_compra', 'recepciones', 'gastos_b'];
 export const esProtegida = (col) => PROTEGIDAS.includes(col);
 /**
  * Maestros de clientes y de proveedores (fase 4 de la reingeniería): la ficha la guarda el servidor (guardarTercero), que revisa el
@@ -81,13 +87,16 @@ export const esProtegida = (col) => PROTEGIDAS.includes(col);
  * ni se le cambian los campos de FICHA_SERVIDOR; el resto (gestiones, notas, adjuntos, límite de crédito, dar de baja) se sigue
  * escribiendo por área. El Administrador conserva la escritura directa únicamente para restaurar un respaldo.
  */
-export const MAESTROS_SERVIDOR = ['clientes', 'proveedores'];
-export const FICHA_SERVIDOR = ['razon_social', 'cuit', 'cuit_n', 'condicion_iva', 'cbu', 'alias', 'titular', 'cbu_historial', 'datos_bancarios'];
+export const MAESTROS_SERVIDOR = ['clientes', 'proveedores', 'planes_fin'];
+/* planes_fin (fase 5): el alta de un plan de pago también pasa por el servidor (guardarPlan), que exige que el acreedor sea el fisco o un
+   proveedor del maestro y rechaza un banco; después, desde la pantalla, se pagan y se reprograman sus cuotas, pero no se le cambia el acreedor. */
+export const FICHA_SERVIDOR = ['razon_social', 'cuit', 'cuit_n', 'condicion_iva', 'cbu', 'alias', 'titular', 'cbu_historial', 'datos_bancarios', 'acreedor', 'acreedor_tipo', 'banco'];
 export const esMaestroServidor = (col) => MAESTROS_SERVIDOR.includes(col);
 /** Colecciones de funcionamiento del sistema, con reglas propias (ver puedeLeer y puedeEditar). */
 export const DE_SISTEMA = ['config', 'notif_estado', 'historial'];
 /** Áreas con datos personales que el perfil Consulta no lee, aunque sea general. */
-export const SIN_CONSULTA = ['haberes'];
+/** Lo B tampoco lo lee Consulta: lo ven y lo cargan solo Administrador y Gerencia (decisión de la dirección). */
+export const SIN_CONSULTA = ['haberes', 'compb'];
 /** Colecciones del espacio reservado: se leen y se escriben solo con la habilitación individual, no por perfil. */
 export const RESERVADAS = ['black_cheques', 'black_historial'];
 export const esReservada = (col) => RESERVADAS.includes(col);
@@ -97,7 +106,7 @@ export const leenRecibos = () => PERFILES.filter((p) => leeArea(p, 'haberes'));
 /** Planilla importada (datasets/<id>) → áreas que la usan. Alcanza con leer una de ellas. Lo que no figura acá lo ven solo los perfiles generales. */
 export const PLANILLA_AREAS = {
   ventas_netas: ['com'], costos_litro: ['com'],
-  gastos_fijos: ['pagos'], gastos_empresas: ['pagos'], // los pagos de las planillas de gastos fijos se muestran en Finanzas › Egresos
+  gastos_fijos: ['pagos'], gastos_empresas: ['pagos'], // los pagos de las planillas de gastos fijos se muestran en Gastos › Todos los gastos
   ventas_diarias: ['ope'], diario_alvemem: ['ope'], ventas_ypf_puntos: ['com', 'ope'],
   planes_pago: ['deuda'],
   drive_carpetas: ['docs'], drive_archivos: ['docs'],
@@ -172,10 +181,12 @@ export const planillasDe = (perfil) => Object.keys(PLANILLA_AREAS).filter((id) =
  * Clientes y Proveedores son menús propios desde la fase 4 (antes, Comercial › Clientes y Administración › Proveedores).
  */
 export const SECCION_AREAS = {
-  'fin-egresos': ['pagos'], 'fin-planes': ['deuda'], 'fin-ctas': ['pagos'],
+  'gas-res': ['pagos'], 'fin-egresos': ['pagos'], 'fin-planes': ['deuda'], 'gas-comp': ['pagos'], // Gastos: Resumen · Todos los gastos · Planes de pago · Comprobantes A y B
+  'compras-oc': ['pagos'], 'compras-rec': ['pagos'], 'compras-pagos': ['pagos', 'terceros'], 'compras-pend': ['pagos', 'terceros'], // Compras y Pagos
+  'adm-fac': ['pagos', 'terceros'], 'fac-notas': ['pagos', 'terceros'], 'fac-pend': ['pagos', 'terceros'], // Facturación (comprobantes emitidos)
+  'cli-ctas': ['pagos', 'terceros'], 'prov-ctas': ['pagos', 'terceros'], // cuentas corrientes de clientes y de proveedores
   'caja-ventas': ['ventas', 'cierres'], 'ven-esp': ['ventas', 'terceros'], 'ven-res': ['ventas'], 'com-precios': ['cartel'], 'com-tienda': ['com'], 'teso-caja': ['teso'],
-  'adm-tablero': ['adm'], 'adm-prov': ['terceros'], 'adm-fac': ['pagos', 'terceros'], 'adm-con': ['adm'], 'adm-soc': ['adm'], 'adm-venc': ['adm'],
-  'compras-oc': ['pagos'],
+  'adm-tablero': ['adm'], 'adm-prov': ['terceros'], 'adm-con': ['adm'], 'adm-soc': ['adm'], 'adm-venc': ['adm'],
   'ope-ot': ['ope'], 'flota-unid': ['ope'],
   'adm-cli': ['terceros'], // Clientes, con el tablero comercial arriba de la lista (la cartera por segmentos)
   'prov-pend': ['terceros', 'pagos', 'adm'], // «Sin vincular»: cruza órdenes de compra y egresos (pagos) y pólizas (adm) contra los proveedores
@@ -194,7 +205,7 @@ export function veSeccion(perfil, sub) {
 /** Un área cuyas colecciones escribe solo el servidor (la caja histórica) no la carga nadie: en la tabla figura como «Ve». */
 const soloServidor = (a) => { const cols = Object.keys(COLECCION_AREA).filter((c) => COLECCION_AREA[c] === a); return cols.length > 0 && cols.every(esProtegida); };
 /** Áreas que escribe el servidor a pedido de quien carga otra: los turnos los cierra quien carga las ventas por turno (cerrarTurno lo exige). */
-export const POR_SERVIDOR = { cierres: 'ventas' };
+export const POR_SERVIDOR = { cierres: 'ventas', compb: 'compb' }; // lo B lo carga el servidor a pedido de quien lo edita (Administrador y Gerencia)
 const cargaArea = (p, a) => (POR_SERVIDOR[a] ? leeArea(p, a) && editaArea(p, POR_SERVIDOR[a]) : editaArea(p, a) && a !== 'docs' && !soloServidor(a));
 /** Tabla perfil × área para mostrar y documentar: 'edita', 'lee' o ''. */
 export const tabla = () => PERFILES.map((p) => ({

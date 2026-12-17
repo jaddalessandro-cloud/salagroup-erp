@@ -201,7 +201,7 @@ export function validarImputacion(imp, total) {
 }
 
 /** Campo del importe que se reparte en cada colección. Solo estas colecciones admiten reparto. */
-export const CAMPO_IMPORTE = { egresos: 'importe', facturas: 'total', ordenes_compra: 'monto', cuentas: 'monto', contratos: 'monto', vencimientos: 'monto' };
+export const CAMPO_IMPORTE = { egresos: 'importe', facturas: 'total', ordenes_compra: 'monto', cuentas: 'monto', contratos: 'monto', vencimientos: 'monto', gastos_b: 'total' };
 
 /**
  * Selección de estaciones → unidad de las pantallas anteriores (resultados y deuda por empresa), que

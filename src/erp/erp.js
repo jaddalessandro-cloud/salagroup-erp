@@ -760,7 +760,7 @@ dash.draw('migas', (nav) => {
   const seccionesDe = (mod) => [...document.querySelectorAll(`[data-panel="${mod}"] [data-subpanel]`)].map((x) => x.dataset.subpanel).filter((x) => ERP.ve(x));
   ERP.seccionesDe = seccionesDe;
   // (fase 3: Operación del período, Volúmenes y día puntual, el tablero operativo y Comercial › Ventas se unieron en Ventas › Resumen de ventas)
-  const ALIAS = window.ERP_ALIAS = { 'compras-pagos': 'compras-oc', 'adm-seg': 'adm-con', 'adm-tra': 'adm-soc', 'flota-mant': 'flota-unid', 'com-costos': 'com-precios', 'com-tablero': 'adm-cli', // (fase 4: el tablero comercial quedó arriba de la lista de Clientes)
+  const ALIAS = window.ERP_ALIAS = { 'fin-ctas': 'prov-ctas', 'adm-seg': 'adm-con', 'adm-tra': 'adm-soc', 'flota-mant': 'flota-unid', 'com-costos': 'com-precios', 'com-tablero': 'adm-cli', // (fase 4: el tablero comercial quedó arriba de la lista de Clientes)
     'ope-per': 'ven-res', 'ope-res': 'ven-res', 'ope-dia': 'ven-res', 'ope-tablero': 'ven-res', 'com-ventas': 'ven-res', 'com-calc': 'ven-res' };
   /* Lo que se retiró del ERP (fase 2 de la reingeniería): cada dirección vieja abre Inicio con un aviso de una línea que dice dónde ir.
      Ningún enlace guardado termina en una pantalla en blanco. */
@@ -790,7 +790,7 @@ dash.draw('migas', (nav) => {
     if (retirada) { mod = 'dash'; sub = null; }
     if (sub && ALIAS[sub]) { parte = sub; sub = ALIAS[sub]; mod = modDe(sub) || mod; }
     if (sub) mod = modDe(sub) || mod; // el módulo sale de la sección: quien llama no necesita saber dónde está
-    if (mod === 'compras') mod = 'adm';
+    if (mod === 'compras') mod = 'comp';
     if (!sub) sub = subActual(mod);
     // una sección que el perfil no ve no se abre: se va a la primera permitida del módulo o al inicio
     if (mod !== 'dash') { const ok = seccionesDe(mod); if (!ok.length) { mod = 'dash'; sub = null; parte = null; } else if (!ok.includes(sub)) { sub = ok[0]; parte = null; } }

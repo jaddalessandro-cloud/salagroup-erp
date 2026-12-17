@@ -13,10 +13,10 @@ const norm = (s) => String(s || '').normalize('NFD').replace(/[̀-ͯ]/g, '').toL
 
 const NUEVOS = [
   ['Subir un documento (foto o PDF)', null, null, 'M12 16V4M7 9l5-5 5 5M4 16v3a1 1 0 001 1h14a1 1 0 001-1v-3', 'subir'],
-  ['Factura', 'adm-fac', 'facturas', 'M7 3h10v18l-2-1.5L13 21l-2-1.5L9 21l-2-1.5zM9 8h6M9 12h6'],
-  ['Egreso', 'fin-egresos', 'egresos', 'M12 3v18M17 8l-5-5-5 5'],
-  ['Orden de compra', 'compras-oc', 'ordenes_compra', 'M4 5h2l2 10h10l2-7H7M9 19a1 1 0 100 .1M17 19a1 1 0 100 .1'],
-  ['Pago a proveedor', 'compras-oc', 'pagos_prov', 'M3 7h18v10H3zM12 9v6M9.5 10.5A2 2 0 0112 9.5h.5a1.5 1.5 0 010 3h-1a1.5 1.5 0 000 3h.5a2 2 0 002.5-1'],
+  ['Gasto', 'fin-egresos', 'egresos', 'M12 3v18M17 8l-5-5-5 5', 'gasto'],
+  ['Comprobante emitido a un cliente', 'adm-fac', 'facturas', 'M7 3h10v18l-2-1.5L13 21l-2-1.5L9 21l-2-1.5zM9 8h6M9 12h6', 'emitido'],
+  ['Orden de compra', 'compras-oc', 'ordenes_compra', 'M4 5h2l2 10h10l2-7H7M9 19a1 1 0 100 .1M17 19a1 1 0 100 .1', 'orden'],
+  ['Pago a proveedor', 'compras-pagos', 'pagos_prov', 'M3 7h18v10H3zM12 9v6M9.5 10.5A2 2 0 0112 9.5h.5a1.5 1.5 0 010 3h-1a1.5 1.5 0 000 3h.5a2 2 0 002.5-1', 'pago'],
   ['Vencimiento', 'adm-venc', 'vencimientos', 'M4 6h16v14H4zM4 10h16M8 3v5M16 3v5'],
   ['Proveedor', 'adm-prov', 'proveedores', 'M4 21v-2a4 4 0 014-4h4a4 4 0 014 4v2M10 11a4 4 0 100-8 4 4 0 000 8M19 8v6M16 11h6'],
   ['Cliente', 'adm-cli', 'clientes', 'M4 21v-2a4 4 0 014-4h4a4 4 0 014 4v2M10 11a4 4 0 100-8 4 4 0 000 8'],
@@ -29,6 +29,9 @@ const ir = (sub) => { const E = window.ERP; if (!E || !E.abrir) return; E.abrir(
 const abrirFormulario = (sub, ds, modo) => {
   if (modo === 'subir') { if (window.ERP_SUBIR) window.ERP_SUBIR(); return; }
   ir(sub);
+  // gastos, comprobantes, órdenes y pagos se cargan en su cuadro (fase 5), no en un formulario de la sección
+  const cuadro = { gasto: 'cargarGasto', emitido: 'cargarEmitido', orden: 'cargarOrden', pago: 'cargarPago' }[modo];
+  if (cuadro) { setTimeout(() => { if (window.ERP[cuadro]) window.ERP[cuadro]({}); }, 160); return; }
   setTimeout(() => {
     const f = document.querySelector(`form.gs-form[data-ds="${ds}"]`); if (!f) return;
     f.scrollIntoView({ behavior: 'smooth', block: 'start' });

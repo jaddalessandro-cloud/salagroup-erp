@@ -646,3 +646,81 @@ td.vr-fuerte { font-weight: 700; }
   .cz-salida { grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); }
   .cz-dif-v { font-size: 22px; }
 }
+
+/* ---------- Libro de gastos, compras y comprobantes (reingeniería, fase 5) ---------- */
+/* barra de cada pantalla: botón principal, buscador y filtros en una fila que baja sola en el celular */
+.lb-barra { display: flex; flex-wrap: wrap; align-items: center; gap: 10px 12px; margin: 14px 0 6px; }
+.lb-barra:empty { display: none; }
+.lb-barra .sp-note { flex: 1 1 320px; margin: 0; }
+.lb-barra .dash-select { min-width: 170px; }
+.lb-buscar { font: inherit; font-size: 15px; padding: 8px 12px; min-width: 240px; flex: 0 1 300px; border: 1px solid var(--su-linea, #DDE4EE); border-radius: 10px; background: var(--su-tarjeta, #fff); color: var(--su-tinta, #1B2733); }
+.lb-buscar:focus-visible { outline: 2px solid var(--su-celeste, #3BA7E0); outline-offset: 1px; }
+.lb-todos { font-size: 13.5px !important; white-space: nowrap; }
+.lb-tabs { display: flex; flex-wrap: wrap; gap: 6px; margin: 12px 0 4px; }
+.lb-tab { font-weight: 700; padding: 8px 14px; border-radius: 10px; }
+.lb-tab.on { background: var(--su-azul, #1F5FBF) !important; border-color: var(--su-azul, #1F5FBF) !important; color: #fff !important; }
+.lb-tabla { margin-top: 10px; }
+.lb-acc { white-space: nowrap; text-align: right; }
+.lb-acc .gs-act + .gs-act { margin-left: 4px; }
+.gs-act.lb-anular:hover { background: #FDECEC; border-color: #E5A3A3; color: #B42318; }
+.lb-adj { display: inline-flex; flex-wrap: wrap; gap: 4px 8px; }
+.lb-sin { display: inline-block; font-size: 12px; font-weight: 600; padding: 2px 8px; border-radius: 999px; background: #FFF4D6; color: #6B4A00; cursor: help; }
+.lb-mas { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; margin: 10px 0 0; font-size: 13px; color: var(--su-suave, #5B6875); }
+/* tarjetas con sentido propio */
+.sp-tile.lb-rojo .v { color: #B42318; }
+.sp-tile.lb-b { background: var(--su-tarjeta2, #F6F8FB); border-style: dashed; }
+/* pendientes y cuentas corrientes: un renglón por proveedor o cliente, que se abre */
+.lb-grupos { display: flex; flex-direction: column; gap: 8px; margin-top: 12px; }
+.lb-grupo { padding: 0; overflow: hidden; }
+.lb-grupo > summary { display: flex; flex-wrap: wrap; align-items: center; gap: 6px 14px; padding: 12px 16px; cursor: pointer; list-style: none; }
+.lb-grupo > summary::-webkit-details-marker { display: none; }
+.lb-grupo > summary::before { content: ''; flex: none; width: 8px; height: 8px; border-right: 2px solid var(--su-suave, #5B6875); border-bottom: 2px solid var(--su-suave, #5B6875); transform: rotate(-45deg); transition: transform .15s; }
+.lb-grupo[open] > summary::before { transform: rotate(45deg); }
+.lb-grupo > summary:hover { background: var(--su-celeste-s, #EEF6FC); }
+.lb-grupo > summary:focus-visible { outline: 2px solid var(--su-celeste, #3BA7E0); outline-offset: -2px; }
+.lb-nom { font-size: 15px; flex: 1 1 220px; min-width: 0; }
+.lb-tramo { font-size: 12.5px; padding: 2px 9px; border-radius: 999px; background: var(--su-tarjeta2, #F1F4F8); color: var(--su-suave, #48566A); white-space: nowrap; }
+.lb-tramo.lb-vencido { background: #FDECEC; color: #B42318; font-weight: 700; }
+.lb-tramo.lb-siete { background: #FFF4D6; color: #6B4A00; }
+.lb-saldo { margin-left: auto; font-size: 16px; font-weight: 800; font-variant-numeric: tabular-nums; white-space: nowrap; }
+.lb-grupo > .lb-tabla, .lb-grupo > .sp-card { margin: 0 12px 12px; box-shadow: none; }
+.lb-grupo > .sp-note { margin: 0 16px 12px; }
+.lb-pie { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 8px 14px; margin: 0; padding: 4px 16px 14px; font-size: 13px; color: var(--su-suave, #5B6875); }
+.lb-sinfac { border-left: 4px solid #D9A400; margin-top: 12px; }
+/* ventanas de carga */
+.ci-dlg.lb-dlg { width: min(820px, calc(100vw - 16px)); }
+.ci-dlg.lb-dlg.lb-ancho { width: min(980px, calc(100vw - 16px)); }
+.lb-cuerpo { display: flex; flex-direction: column; gap: 12px; min-width: 0; }
+.lb-cuerpo > .sp-note { margin: 0; }
+.lb-cuerpo > .sp-note.lb-mal { color: #B42318; font-weight: 600; }
+.lb-bloque { border: 1px solid var(--su-linea, #DDE4EE); border-radius: 12px; padding: 12px 14px; display: flex; flex-direction: column; gap: 10px; background: var(--su-tarjeta2, #F6F8FB); min-width: 0; }
+.lb-bloque[hidden], .lb-cuerpo [hidden], .lb-suma[hidden] { display: none !important; }
+.lb-bloque h4 { margin: 0; font-size: 12.5px; font-weight: 700; text-transform: uppercase; letter-spacing: .04em; color: var(--su-suave, #5B6875); }
+.lb-desglose { padding: 10px 12px; border: 1px dashed var(--su-linea, #DDE4EE); border-radius: 10px; }
+.lb-total input { font-size: 18px !important; font-weight: 700; }
+.lb-suma { margin: 0; background: #E9F6EE; color: #17603A; }
+.lb-suma.lb-mal, .tu-ya.lb-mal { background: #FDECEA; color: #B42318; font-weight: 600; }
+.lb-tercero { gap: 6px !important; }
+.lb-tercero input[type="search"], .lb-tercero input[type="text"] { font-size: 13.5px; padding: 6px 10px; }
+.lb-destinos .imp-chk { display: flex; align-items: flex-start; gap: 6px; font-size: 14px; }
+.lb-renglones, .lb-aplica { overflow-x: auto; }
+.lb-renglones table, .lb-aplica table { width: 100%; border-collapse: collapse; font-variant-numeric: tabular-nums; }
+.lb-renglones th, .lb-aplica th { font-size: 11px; letter-spacing: .03em; text-transform: uppercase; color: var(--su-suave, #5B6875); text-align: left; padding: 6px; border-bottom: 2px solid var(--su-linea, #DDE4EE); }
+.lb-renglones td, .lb-aplica td { padding: 6px; border-bottom: 1px solid var(--su-linea, #DDE4EE); vertical-align: middle; }
+.lb-renglones input, .lb-renglones select, .lb-aplica input[type="number"] { font: inherit; font-size: 14.5px; padding: 7px 9px; border: 1px solid var(--su-linea, #DDE4EE); border-radius: 8px; background: #fff; color: var(--su-tinta, #1B2733); width: 100%; min-width: 96px; box-sizing: border-box; }
+.lb-renglones td:first-child { min-width: 200px; }
+.lb-aplica input[type="checkbox"] { width: 18px; height: 18px; }
+.lb-aplica input[type="number"] { max-width: 160px; text-align: right; }
+.lb-mas-r { align-self: flex-start; }
+.lb-control { display: flex; flex-direction: column; gap: 8px; }
+.lb-control:empty { display: none; }
+.lb-dif ul { margin: 6px 0 0; padding-left: 18px; }
+.lb-ok { color: #17603A; font-weight: 600; }
+.lb-err[hidden] { display: none; }
+[data-plan][hidden] { display: none !important; }
+@media (max-width: 640px) {
+  .lb-buscar { flex: 1 1 100%; min-width: 0; }
+  .lb-saldo { margin-left: 0; flex: 1 1 100%; }
+  .lb-acc { white-space: normal; }
+  .lb-renglones td:first-child { min-width: 150px; }
+}

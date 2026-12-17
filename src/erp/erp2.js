@@ -139,37 +139,25 @@ dash.draw('drive_arbol', (ul) => {
 
 /* ---------- egresos consolidados ---------- */
 dash.calc('egresos_todos', {
-  title: 'Egresos consolidados',
-  description: 'Egresos cargados en Finanzas, órdenes de compra y facturas recibidas no anuladas, y los pagos de la planilla de gastos fijos 2026 (DSB, YPF y Alvemem). Cada operación aparece una sola vez: las órdenes de compra y facturas vinculadas a un egreso no se repiten.',
-  inputs: ['egresos', 'ordenes_compra', 'facturas', 'gastos_fijos', 'gastos_empresas', 'pagos_prov'],
-  fn: (egr, oc, fac, gf, ge, pagos) => {
-    const vinc = new Set((egr || []).map((r) => r.origen_id).filter(Boolean));
-    const a = (egr || []).filter((r) => r.estado !== 'Anulado').map((r) => ({ id: r.id, fecha: r.fecha, concepto: r.concepto, categoria: r.categoria || 'Otros conceptos', beneficiario: r.beneficiario || '', importe: n2(r.importe), estacion: r.estacion || 'Grupo', estado: r.estado, medio: r.medio || '', origen: 'Egresos', ...(r.origen_id ? { vinculo: r.origen_id } : {}) }));
-    const pag = (pagos || []).filter((p) => p.estado !== 'Anulado');
-    const ocs = (oc || []).filter((r) => !vinc.has(r.id) && !['Anulada'].includes(r.estado));
-    const porOC = d3.rollup(pag, (a) => d3.sum(a, (p) => n2(p.importe)), (p) => p.oc_id);
-    const catOC = (r) => (r && r.categoria === 'Mantenimiento' ? 'Mantenimiento' : 'Compras');
-    const b = [
-      ...ocs.filter((r) => n2(r.monto) - (porOC.get(r.id) || 0) > 0.005).map((r) => ({ id: r.id, fecha: r.fecha_pago || r.fecha, concepto: r.concepto || r.proveedor, categoria: catOC(r), beneficiario: r.proveedor || '', importe: n2(r.monto) - (porOC.get(r.id) || 0), estacion: r.estacion || 'Grupo', estado: 'Pendiente', medio: '', banco: '', origen: 'Compras (saldo de OC)' })),
-      ...pag.map((p) => { const o = (oc || []).find((x) => x.id === p.oc_id); return { id: p.id, fecha: p.fecha, concepto: `Pago ${o ? o.numero || o.id : p.oc_id}${o && o.concepto ? ' · ' + o.concepto : ''}`, categoria: catOC(o), beneficiario: o ? o.proveedor : '', importe: n2(p.importe), estacion: o ? o.estacion || 'Grupo' : 'Grupo', estado: 'Pagado', medio: p.medio || '', banco: p.banco || '', origen: 'Pago a proveedores', ...(p.factura_id ? { vinculo: p.factura_id } : {}) }; }),
-    ];
-    const c = (fac || []).filter((r) => r.tipo === 'Recibida' && !vinc.has(r.id) && !(r.oc_id && (oc || []).some((o) => o.id === r.oc_id)) && !['Anulada'].includes(r.estado)).map((r) => ({ id: r.id, fecha: r.vence || r.fecha, concepto: `${r.comprobante || 'Factura'} ${r.numero || ''}`.trim(), categoria: r.categoria || 'Proveedores', beneficiario: r.tercero || '', importe: n2(r.total), estacion: r.estacion || 'Grupo', estado: r.estado === 'Pagada' ? 'Pagado' : 'Pendiente', medio: '', origen: 'Facturación' }));
-    const cat = { energia: 'Servicios', servicios: 'Servicios', honorarios: 'Honorarios', cargas_sociales: 'Sueldos y cargas sociales', iibb_pagado: 'Impuestos', iva: 'Impuestos', ganancias_anticipo: 'Impuestos', tarjeta: 'Gastos bancarios', prestamos: 'Deudas y préstamos', planes_fiscales: 'Impuestos', costo_gnc: 'Compras', alquiler: 'Alquileres', seguros: 'Seguros', otros_excluidos: 'Otros conceptos' };
-    const ult = (m) => `${m}-28`;
-    const d = (gf || []).map((r, i) => ({ id: `GF-DSB-${i}`, fecha: ult(r.mes), concepto: r.concepto, categoria: cat[r.categoria] || 'Otros conceptos', beneficiario: '', importe: n2(r.monto), estacion: 'Shell', estado: 'Pagado', medio: '', origen: 'Planilla gastos fijos' }));
-    const e = (ge || []).map((r, i) => ({ id: `GF-${r.unidad}-${i}`, fecha: ult(r.mes), concepto: r.concepto, categoria: cat[r.categoria] || 'Otros conceptos', beneficiario: '', importe: n2(r.monto), estacion: r.unidad === 'YPF' ? 'YPF' : r.unidad, estado: 'Pagado', medio: '', origen: 'Planilla gastos fijos' }));
-    return [...a, ...b, ...c, ...d, ...e].filter((r) => r.fecha);
+  title: 'Libro de gastos',
+  description: 'Una fila por gasto: los gastos cargados (con su comprobante o sin él), lo que quedó de antes de la fase 5 (saldos y pagos de órdenes de compra y facturas recibidas sueltas), las cuotas de los planes de pago propios y los pagos de la planilla de gastos fijos 2026. Cada operación figura una sola vez, con su rubro, su estación y su origen. Las cuentas son las de functions/lib/libro.js.',
+  inputs: ['egresos', 'ordenes_compra', 'facturas', 'gastos_fijos', 'gastos_empresas', 'pagos_prov', 'planes_fin'],
+  fn: (egr, oc, fac, gf, ge, pagos, planes) => {
+    const LB = window.ERP_LIBRO;
+    const comp = new Map((fac || []).map((c) => [c.id, c]));
+    return LB.libroGastos({ egresos: egr, ordenes: oc, facturas: fac, pagos, planes, gastos_fijos: gf, gastos_empresas: ge })
+      .map((r) => ({ ...r, comprobante: r.comprobante_id && comp.has(r.comprobante_id) ? LB.tituloComprobante(comp.get(r.comprobante_id)) : '' }));
   },
 });
 const enRango = (iso) => { const p = dash.params(); const d = (iso || '').slice(0, 10); if (p.fecha_desde && p.fecha_hasta) return d >= p.fecha_desde && d <= p.fecha_hasta; const [a, b] = window.SP.rango(); const m = d.slice(0, 7); return m >= a && m <= b; };
 dash.calc('egresos_resumen', {
   title: 'Egresos por concepto',
-  description: 'Total, pagado y pendiente por categoría en el período y la unidad elegidos, con su participación sobre el total.',
+  description: 'Total, pagado y pendiente por rubro en el período y la unidad elegidos, con su participación sobre el total.',
   inputs: ['egresos_todos'],
   fn: (todos) => {
     const v = todos.filter((r) => window.ERP.enUnidad(r) && enRango(r.fecha));
     const tot = d3.sum(v, (r) => r.importe);
-    return d3.rollups(v, (a) => ({ total: d3.sum(a, (r) => r.importe), pagado: d3.sum(a.filter((r) => r.estado === 'Pagado'), (r) => r.importe), n: a.length }), (r) => r.categoria)
+    return d3.rollups(v, (a) => ({ total: d3.sum(a, (r) => r.importe), pagado: d3.sum(a.filter((r) => r.estado === 'Pagado'), (r) => r.importe), n: a.length }), (r) => r.rubro)
       .map(([categoria, o]) => ({ categoria, ...o, pendiente: o.total - o.pagado, participacion: tot ? o.total / tot : 0 })).sort((a, b) => b.total - a.total);
   },
 });
@@ -184,14 +172,6 @@ dash.calc('egresos_prov', {
   description: 'Los 15 beneficiarios con más egresos en el período y la unidad elegidos.',
   inputs: ['egresos_todos'],
   fn: (todos) => d3.rollups(todos.filter((r) => window.ERP.enUnidad(r) && enRango(r.fecha) && r.beneficiario), (a) => ({ total: d3.sum(a, (r) => r.importe), n: a.length }), (r) => r.beneficiario).map(([beneficiario, o]) => ({ beneficiario, ...o })).sort((a, b) => b.total - a.total).slice(0, 15),
-});
-dash.draw('tb_egr_todos', (tb) => {
-  const cols = tb.dataset.cols.split(',').map((c) => c.split(':'));
-  const d = dash.data('egresos_todos');
-  if (d.status !== 'ok') return window.spVacia(tb, cols.length + 1, d.status === 'error' ? 'No se pudieron calcular los egresos.' : '—');
-  const rows = E2.filtrar('egresos_todos', d.data.filter((r) => enRango(r.fecha)), 'pago', 'fecha').sort((a, b) => b.fecha.localeCompare(a.fecha));
-  E2.tabla(tb, rows, { cols, kind: 'pago', ds: 'egresos_todos', stfecha: 'fecha', editable: false, anchas: ['concepto', 'beneficiario'] });
-  tb.querySelectorAll('.gs-st').forEach((b) => { b.disabled = true; });
 });
 const tablaSimple = (tb, rows, cols, n) => {
   if (!rows.length) return window.spVacia(tb, n || cols.length, 'Sin datos para la unidad y el período elegidos.');
@@ -374,8 +354,10 @@ dash.calc('kpis', {
     const dias = (iso) => (iso ? window.ERP_DIAS(hoy, iso) : null);
     const venceCol = (rows, campo, ok) => { const v = rows.filter((r) => r[campo] && !ok.includes(r.estado) && !['Anulado', 'Anulada'].includes(r.estado)); const venc2 = v.filter((r) => dias(r[campo]) < 0).length; const prox = v.filter((r) => dias(r[campo]) >= 0 && dias(r[campo]) <= C.amarillo_dias).length; return { venc: venc2, prox, color: venc2 ? 'rojo' : prox ? 'amarillo' : 'verde' }; };
     /* Administración */
-    const fU = (fac || []).filter((r) => U.enUnidad(r)); const fV = venceCol(fU, 'vence', ['Pagada', 'Cobrada']);
-    k('adm', 'Facturas pendientes', fU.filter((r) => !['Pagada', 'Cobrada', 'Anulada'].includes(r.estado)).length, 'n', fV.color, 'adm-fac', `${fV.venc} vencidas · ${fV.prox} por vencer`, fU.length);
+    // comprobantes emitidos con saldo: la misma cuenta de Facturación › Pendientes de cobro
+    const L = window.ERP_LIBRO;
+    const fU = (fac || []).filter((r) => r.tipo === 'Emitida' && U.enUnidad(r)); const fP = fU.filter((r) => L.vale(r) && !L.esCredito(r) && L.saldoDe(r) > 0.005); const fV = venceCol(fP, 'vence', []);
+    k('adm', 'Comprobantes por cobrar', fP.length, 'n', fV.color, 'fac-pend', `${fV.venc} vencidos · ${fV.prox} por vencer`, fU.length);
     k('adm', 'Proveedores registrados', (prov || []).length, 'n', 'azul', 'adm-prov', '', (prov || []).length);
     const cV = venceCol((con || []).filter((r) => U.enUnidad(r)), 'fin', ['Renovado', 'Finalizado']);
     k('adm', 'Contratos por vencer o vencidos', cV.venc + cV.prox, 'n', cV.color, 'adm-con', `${cV.venc} vencidos`, (con || []).length);
@@ -688,77 +670,8 @@ dash.draw('tb_contr', (tb) => tablaSimple(tb, rows2('legajos_contr'), [['contrat
 dash.draw('tb_caja_saldos', (tb) => tablaSimple(tb, rows2('caja_saldos').filter((r) => E2.enUnidad(r)), [['estacion'], ['ingresos', 'm'], ['egresos', 'm'], ['saldo', 'm'], ['ultimo', 'd']]));
 
 
-/* ---------- Compras: órdenes de compra y pago a proveedores ---------- */
-dash.calc('oc_saldos', {
-  title: 'Obligaciones con proveedores',
-  description: 'Por orden de compra: importe, pagado (suma de los pagos registrados), saldo y estado: pagada si no queda saldo, pago parcial si hay pagos, vencida si pasó el vencimiento con saldo, pendiente de pago en otro caso.',
-  inputs: ['ordenes_compra', 'pagos_prov'],
-  fn: (oc, pagos) => {
-    const hoy = window.SP_HOY();
-    const pag = d3.rollup((pagos || []).filter((p) => p.estado !== 'Anulado'), (a) => ({ total: d3.sum(a, (p) => n2(p.importe)), ultimo: d3.max(a, (p) => p.fecha), n: a.length }), (p) => p.oc_id);
-    return (oc || []).map((r) => {
-      const p = pag.get(r.id) || { total: 0, ultimo: '', n: 0 };
-      const saldo = Math.round((n2(r.monto) - p.total) * 100) / 100;
-      const estado = ['Anulada'].includes(r.estado) ? 'Anulada' : saldo <= 0.005 ? 'Pagada' : (r.fecha_pago && r.fecha_pago < hoy) ? 'Vencida' : p.total > 0 ? 'Pago parcial' : 'Pendiente de pago';
-      return { id: r.id, numero: r.numero || r.id, proveedor: r.proveedor, cuit: r.cuit || '', estacion: r.estacion || 'Grupo', concepto: r.concepto || '', moneda: r.moneda || 'ARS', monto: n2(r.monto), pagado: p.total, saldo: Math.max(0, saldo), vence: r.fecha_pago || '', estado, pagos: p.n, ultimo_pago: p.ultimo || '' };
-    }).sort((a, b) => String(a.vence || '9').localeCompare(String(b.vence || '9')));
-  },
-});
-const COL_OC = { Pagada: 'verde', 'Pago parcial': 'naranja', Vencida: 'rojo', 'Pendiente de pago': 'azul', Anulada: 'gris' };
-dash.draw('tb_oc_saldos', (tb) => {
-  const d = dash.data('oc_saldos');
-  if (d.status !== 'ok') return window.spVacia(tb, 10, '—');
-  const soloPend = tb.dataset.pend === '1';
-  const rows = d.data.filter((r) => E2.enUnidad(r) && (!soloPend || !['Pagada', 'Anulada'].includes(r.estado)));
-  if (!rows.length) return window.spVacia(tb, 10, soloPend ? 'No hay obligaciones pendientes con proveedores.' : 'Sin órdenes de compra.');
-  tb.replaceChildren(...rows.map((r) => {
-    const tr = e2('tr'); tr.dataset.key = encodeURIComponent(r.id);
-    const st = e2('td'); let col = COL_OC[r.estado] || 'gris'; if (r.estado === 'Pendiente de pago' && r.vence && window.ERP_DIAS(h2(), r.vence) <= 7) col = 'amarillo'; st.appendChild(e2('span', `gs-st ${col}`, r.estado.toUpperCase()));
-    const acc = e2('td', 'gs-acciones');
-    if (r.saldo > 0 && r.estado !== 'Anulada' && E2.puedeEditar('pagos_prov')) { const b = e2('button', 'gs-act', 'Registrar pago'); b.type = 'button'; b.onclick = () => document.querySelectorAll('#form-pago').forEach((f) => { const s = f.elements.namedItem('oc_id'); if (s) s.value = r.id; const i = f.elements.namedItem('importe'); if (i) i.value = String(r.saldo); const fe = f.elements.namedItem('fecha'); if (fe && !fe.value) fe.value = h2(); f.scrollIntoView({ behavior: 'smooth', block: 'start' }); }); acc.appendChild(b); }
-    tr.append(e2('td', null, r.numero), e2('td', null, r.proveedor), e2('td', null, r.estacion), e2('td', 'gs-num', `${r.moneda === 'USD' ? 'US' : ''}${window.SP.$(r.monto)}`), e2('td', 'gs-num', window.SP.$(r.pagado)), e2('td', 'gs-num', window.SP.$(r.saldo)), e2('td', null, f2(r.vence)), e2('td', 'gs-num', String(r.pagos)), st, acc);
-    return tr;
-  }));
-});
-dash.draw('sel_oc', (sel) => {
-  const v = sel.value;
-  const rows = rows2('oc_saldos').filter((r) => E2.enUnidad(r) && r.saldo > 0 && r.estado !== 'Anulada');
-  sel.replaceChildren(new Option('Elegí la orden de compra', ''), ...rows.map((r) => new Option(`${r.numero} · ${r.proveedor} · saldo ${window.SP.$(r.saldo)}`, r.id)));
-  sel.value = v;
-});
-dash.draw('ock', (el) => {
-  const rows = rows2('oc_saldos').filter((r) => E2.enUnidad(r) && r.estado !== 'Anulada');
-  const k = el.dataset.k;
-  const v = k === 'pend' ? d3.sum(rows, (r) => r.saldo) : k === 'venc' ? d3.sum(rows.filter((r) => r.estado === 'Vencida'), (r) => r.saldo) : k === 'parc' ? rows.filter((r) => r.estado === 'Pago parcial').length : d3.sum(rows, (r) => r.pagado);
-  el.textContent = k === 'parc' ? window.SP.n(v) : window.SP.m(v);
-});
-E2.despues = E2.despues || {};
-E2.despues.pagos_prov = async (db, pago) => {
-  const oc = rows2('ordenes_compra').find((r) => r.id === pago.oc_id);
-  if (!oc) return;
-  const otros = rows2('pagos_prov').filter((p) => p.oc_id === oc.id && p.id !== pago.id && p.estado !== 'Anulado');
-  const total = d3.sum(otros, (p) => n2(p.importe)) + n2(pago.importe);
-  const estado = total + 0.005 >= n2(oc.monto) ? 'Pagada' : total > 0 ? 'Pago parcial' : 'Pendiente de pago';
-  if (estado !== oc.estado) { await db.doc(`data/erp/ordenes_compra/${oc.id}`).update({ estado, modificado: new Date().toISOString(), modificado_por: E2.uid || '' }); await E2.log(db, 'ordenes_compra', oc.id, 'Cambio de estado', `${oc.estado || '—'} → ${estado} (pagos ${window.SP.$(total)} de ${window.SP.$(n2(oc.monto))})`); }
-};
-
-/* facturas: proveedor (recibidas) o cliente (emitidas) elegido de los cargados */
+/* Compras y Pagos (órdenes, recepciones, pagos y pendientes) se arma en src/shell/compras.js y src/shell/ctas.js (fase 5). */
 const fichaActiva = (r) => (window.ERP_TERCEROS ? window.ERP_TERCEROS.activo(r) : r.estado !== 'Inactivo');
-dash.draw('sel_tercero', (s) => {
-  const f = s.form; const t = f && f.elements.namedItem('tipo');
-  const emitida = !!t && t.value === 'Emitida';
-  // solo las fichas activas: una ficha dada de baja no aparece para elegir en un comprobante nuevo
-  const lista = [...new Set(rows2(emitida ? 'clientes' : 'proveedores').filter(fichaActiva).map((r) => String(r.razon_social || '').trim()).filter(Boolean))].sort((a, b) => a.localeCompare(b, 'es'));
-  const actual = s.value;
-  const ops = [new Option(lista.length ? (emitida ? 'Elegí un cliente…' : 'Elegí un proveedor…') : (emitida ? 'No hay clientes cargados' : 'No hay proveedores cargados'), '')];
-  lista.forEach((n) => ops.push(new Option(n, n)));
-  if (actual && !lista.includes(actual)) ops.push(new Option(`${actual} (no está en la lista)`, actual));
-  s.replaceChildren(...ops); s.value = actual;
-});
-document.querySelectorAll('select[data-draw="sel_tercero"]').forEach((s) => {
-  const t = s.form && s.form.elements.namedItem('tipo');
-  if (t) t.addEventListener('change', () => { s.value = ''; dash.draw('sel_tercero'); });
-});
 dash.draw('lista_prov', (dl) => {
   // el proveedor de una orden de compra o de una póliza se elige del maestro: solo las fichas activas
   const n = [...new Set(rows2('proveedores').filter(fichaActiva).map((r) => String(r.razon_social || '').trim()).filter(Boolean))].sort((a, b) => a.localeCompare(b, 'es'));

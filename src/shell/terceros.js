@@ -252,7 +252,7 @@ export function montarTerceros(ctx, datos, role) {
   /* ---------- órdenes de compra y pólizas: el proveedor se elige del maestro ---------- */
   const activos = () => filas('proveedores').filter(TE.activo);
   ERP.antes = ERP.antes || {};
-  const ELIGE = { ordenes_compra: ['form-oc', 'proveedor', 'Compras y pagos', 'compras-oc'], seguros: ['form-seg', 'compania', 'Contratos y seguros', 'adm-con'] };
+  const ELIGE = { seguros: ['form-seg', 'compania', 'Contratos y seguros', 'adm-con'] }; // (fase 5: la orden de compra elige el proveedor en su propia ventana)
   Object.entries(ELIGE).forEach(([col, [formId, campo, titulo, sub]]) => {
     const form = document.getElementById(formId); const inp = form && form.elements.namedItem(campo);
     if (!inp) return;
@@ -285,8 +285,11 @@ export function montarTerceros(ctx, datos, role) {
   const vincular = async (items, uno) => {
     const db = await ERP.db(); let hechos = 0;
     for (const x of items) {
-      await db.doc(`data/erp/${x.col}/${x.id}`).update({ tercero_id: x.ficha.id, modificado: new Date().toISOString(), modificado_por: ERP.uid || '' });
-      await ERP.log(db, DS_DE[x.col], x.id, 'Vínculo con el proveedor', `${x.ficha.id} · ${x.ficha.razon_social} · ${x.como === 'cuit' ? 'coincide el CUIT' : 'coincide la razón social'} · el texto «${x.texto}» no se cambió`);
+      // órdenes y gastos los escribe solo el servidor (fase 5); la póliza sigue siendo de Administración
+      if (x.col === 'seguros') {
+        await db.doc(`data/erp/${x.col}/${x.id}`).update({ tercero_id: x.ficha.id, modificado: new Date().toISOString(), modificado_por: ERP.uid || '' });
+        await ERP.log(db, DS_DE[x.col], x.id, 'Vínculo con el proveedor', `${x.ficha.id} · ${x.ficha.razon_social} · ${x.como === 'cuit' ? 'coincide el CUIT' : 'coincide la razón social'} · el texto «${x.texto}» no se cambió`);
+      } else await ctx.llamar('vincularTercero')({ col: x.col, id: x.id, tercero_id: x.ficha.id });
       hechos += 1;
     }
     avisar(uno ? `${uno.que} ${uno.id}: quedó con el código de ${uno.ficha.razon_social}.` : `${hechos} ${hechos === 1 ? 'registro vinculado' : 'registros vinculados'} con su proveedor.`);

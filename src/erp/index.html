@@ -10,18 +10,16 @@
 <label class="gs-search"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="11" cy="11" r="6"/><path d="M20 20l-4.5-4.5"/></svg><input type="search" id="buscar" placeholder="Buscar módulo o sección" aria-label="Buscar módulo o sección"></label>
 <nav class="gs-nav" role="tablist" id="pestanas" aria-label="Módulos">
 <div class="gs-navgrp"><button class="sp-tab" type="button" role="tab" data-tab="dash" data-busca="inicio resumen mi dia tablero general alertas ventas del dia turnos pendientes gastos del mes vencimientos" aria-selected="true"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="3" width="7" height="9" rx="1.5"/><rect x="14" y="3" width="7" height="5" rx="1.5"/><rect x="14" y="12" width="7" height="9" rx="1.5"/><rect x="3" y="16" width="7" height="5" rx="1.5"/></svg><span>Inicio</span></button></div>
-<div class="gs-navgrp"><button class="sp-tab gs-has-sub" type="button" role="tab" data-tab="fin" data-busca="finanzas egresos gastos cuentas corrientes cobrar pagar planes de pago" aria-expanded="false" aria-selected="false"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 20V10M10 20V4M16 20v-7M22 20H2"/></svg><span>Finanzas</span><svg class="gs-chev" viewBox="0 0 24 24" aria-hidden="true"><path d="M9 6l6 6-6 6"/></svg></button><div class="gs-subnav" data-subnav="fin" hidden><button class="gs-subnav-btn" data-go="fin-egresos">Egresos</button><button class="gs-subnav-btn" data-go="fin-planes">Planes de pago</button><button class="gs-subnav-btn" data-go="fin-ctas">Cuentas corrientes</button></div></div>
 <div class="gs-navgrp"><button class="sp-tab gs-has-sub" type="button" role="tab" data-tab="ventas" data-busca="ventas caja cargas carga diaria ventas por turno turnos cierre de turno litros precio precios de cartel ventas especiales resumen de ventas tienda volumenes operacion del periodo movimientos de caja efectivo caja historica" aria-expanded="false" aria-selected="false"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 10h16v10H4z"/><path d="M7 10V6h10v4"/><path d="M9 14h6M9 17h3"/></svg><span>Ventas</span><svg class="gs-chev" viewBox="0 0 24 24" aria-hidden="true"><path d="M9 6l6 6-6 6"/></svg></button><div class="gs-subnav" data-subnav="ventas" hidden><button class="gs-subnav-btn" data-go="caja-ventas">Ventas por turno</button><button class="gs-subnav-btn" data-go="ven-esp">Ventas especiales</button><button class="gs-subnav-btn" data-go="ven-res">Resumen de ventas</button><button class="gs-subnav-btn" data-go="com-precios">Precios</button><button class="gs-subnav-btn" data-go="com-tienda">Tienda</button><button class="gs-subnav-btn" data-go="teso-caja">Caja histórica</button></div></div>
-<div class="gs-navgrp"><button class="sp-tab gs-has-sub" type="button" role="tab" data-tab="adm" data-busca="administracion vencimientos documentacion contratos seguros polizas facturas compras pagos tramites" aria-expanded="false" aria-selected="false"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="4" y="3" width="16" height="18" rx="2"/><path d="M8 8h8M8 12h8M8 16h5"/></svg><span>Administración</span><svg class="gs-chev" viewBox="0 0 24 24" aria-hidden="true"><path d="M9 6l6 6-6 6"/></svg></button><div class="gs-subnav" data-subnav="adm" hidden><button class="gs-subnav-btn" data-go="adm-tablero">Tablero</button><button class="gs-subnav-btn" data-go="adm-venc">Vencimientos</button><button class="gs-subnav-btn" data-go="adm-fac">Facturación</button><button class="gs-subnav-btn" data-go="adm-con">Contratos y seguros</button><button class="gs-subnav-btn" data-go="adm-soc">Societario y trámites</button><button class="gs-subnav-btn" data-go="compras-oc">Compras y pagos</button></div></div>
+<div class="gs-navgrp"><button class="sp-tab gs-has-sub" type="button" role="tab" data-tab="fin" data-busca="gastos egresos rubros planes de pago comprobantes a y b libro de comprobantes cargar un gasto sin comprobante" aria-expanded="false" aria-selected="false"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 20V10M10 20V4M16 20v-7M22 20H2"/></svg><span>Gastos</span><svg class="gs-chev" viewBox="0 0 24 24" aria-hidden="true"><path d="M9 6l6 6-6 6"/></svg></button><div class="gs-subnav" data-subnav="fin" hidden><button class="gs-subnav-btn" data-go="gas-res">Resumen</button><button class="gs-subnav-btn" data-go="fin-egresos">Todos los gastos</button><button class="gs-subnav-btn" data-go="fin-planes">Planes de pago</button><button class="gs-subnav-btn" data-go="gas-comp">Comprobantes A y B</button></div></div>
+<div class="gs-navgrp"><button class="sp-tab gs-has-sub" type="button" role="tab" data-tab="comp" data-busca="compras y pagos ordenes de compra recepciones remitos pagos a proveedores pendientes de pago anticipos cargar comprobante" aria-expanded="false" aria-selected="false"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 5h2l2 10h10l2-7H7"/><circle cx="9" cy="19" r="1.5"/><circle cx="17" cy="19" r="1.5"/></svg><span>Compras y Pagos</span><svg class="gs-chev" viewBox="0 0 24 24" aria-hidden="true"><path d="M9 6l6 6-6 6"/></svg></button><div class="gs-subnav" data-subnav="comp" hidden><button class="gs-subnav-btn" data-go="compras-oc">Órdenes de compra</button><button class="gs-subnav-btn" data-go="compras-rec">Recepciones</button><button class="gs-subnav-btn" data-go="compras-pagos">Pagos</button><button class="gs-subnav-btn" data-go="compras-pend">Pendientes de pago</button></div></div>
+<div class="gs-navgrp"><button class="sp-tab gs-has-sub" type="button" role="tab" data-tab="fac" data-busca="facturacion comprobantes emitidos facturas a clientes notas de credito y debito pendientes de cobro pendientes de facturar" aria-expanded="false" aria-selected="false"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M7 3h10v18l-2-1.5L13 21l-2-1.5L9 21l-2-1.5z"/><path d="M9 8h6M9 12h6"/></svg><span>Facturación</span><svg class="gs-chev" viewBox="0 0 24 24" aria-hidden="true"><path d="M9 6l6 6-6 6"/></svg></button><div class="gs-subnav" data-subnav="fac" hidden><button class="gs-subnav-btn" data-go="adm-fac">Comprobantes emitidos</button><button class="gs-subnav-btn" data-go="fac-notas">Notas de crédito y débito</button><button class="gs-subnav-btn" data-go="fac-pend">Pendientes de cobro</button></div></div>
 <div class="gs-navgrp"><button class="sp-tab gs-has-sub" type="button" role="tab" data-tab="ope" data-busca="operativo ordenes de trabajo flota vehiculos mantenimiento" aria-expanded="false" aria-selected="false"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="3"/><path d="M12 2v3M12 19v3M2 12h3M19 12h3M5 5l2 2M17 17l2 2M5 19l2-2M17 7l2-2"/></svg><span>Operativo</span><svg class="gs-chev" viewBox="0 0 24 24" aria-hidden="true"><path d="M9 6l6 6-6 6"/></svg></button><div class="gs-subnav" data-subnav="ope" hidden><button class="gs-subnav-btn" data-go="ope-ot">Órdenes de trabajo</button><button class="gs-subnav-btn" data-go="flota-unid">Flota</button></div></div>
-
-<div class="gs-navgrp"><button class="sp-tab" type="button" role="tab" data-tab="cli" data-busca="clientes comercial crm cartera cuentas corrientes cobranzas cuit condicion de iva limite de credito plazo de pago patentes tablero comercial" aria-selected="false"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="9" cy="8" r="3.5"/><path d="M2 20c0-4 3-6 7-6s7 2 7 6"/><path d="M17 11l2 2 4-4"/></svg><span>Clientes</span></button></div>
-<div class="gs-navgrp"><button class="sp-tab gs-has-sub" type="button" role="tab" data-tab="prov" data-busca="proveedores cuit cbu alias datos para transferir rubros condiciones de pago sin vincular pendientes de vincular" aria-expanded="false" aria-selected="false"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 7h11v9H3z"/><path d="M14 10h4l3 3v3h-7z"/><circle cx="7" cy="18" r="2"/><circle cx="17" cy="18" r="2"/></svg><span>Proveedores</span><svg class="gs-chev" viewBox="0 0 24 24" aria-hidden="true"><path d="M9 6l6 6-6 6"/></svg></button><div class="gs-subnav" data-subnav="prov" hidden><button class="gs-subnav-btn" data-go="adm-prov">Proveedores</button><button class="gs-subnav-btn" data-go="prov-pend">Sin vincular</button></div></div>
+<div class="gs-navgrp"><button class="sp-tab gs-has-sub" type="button" role="tab" data-tab="cli" data-busca="clientes comercial crm cartera cuentas corrientes cobranzas cobros cuit condicion de iva limite de credito plazo de pago patentes tablero comercial" aria-expanded="false" aria-selected="false"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="9" cy="8" r="3.5"/><path d="M2 20c0-4 3-6 7-6s7 2 7 6"/><path d="M17 11l2 2 4-4"/></svg><span>Clientes</span><svg class="gs-chev" viewBox="0 0 24 24" aria-hidden="true"><path d="M9 6l6 6-6 6"/></svg></button><div class="gs-subnav" data-subnav="cli" hidden><button class="gs-subnav-btn" data-go="adm-cli">Clientes</button><button class="gs-subnav-btn" data-go="cli-ctas">Cuentas corrientes</button></div></div>
+<div class="gs-navgrp"><button class="sp-tab gs-has-sub" type="button" role="tab" data-tab="prov" data-busca="proveedores cuentas corrientes saldo cuit cbu alias datos para transferir rubros condiciones de pago sin vincular pendientes de vincular" aria-expanded="false" aria-selected="false"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 7h11v9H3z"/><path d="M14 10h4l3 3v3h-7z"/><circle cx="7" cy="18" r="2"/><circle cx="17" cy="18" r="2"/></svg><span>Proveedores</span><svg class="gs-chev" viewBox="0 0 24 24" aria-hidden="true"><path d="M9 6l6 6-6 6"/></svg></button><div class="gs-subnav" data-subnav="prov" hidden><button class="gs-subnav-btn" data-go="adm-prov">Proveedores</button><button class="gs-subnav-btn" data-go="prov-ctas">Cuentas corrientes</button><button class="gs-subnav-btn" data-go="prov-pend">Sin vincular</button></div></div>
+<div class="gs-navgrp"><button class="sp-tab gs-has-sub" type="button" role="tab" data-tab="adm" data-busca="administracion vencimientos documentacion contratos seguros polizas societario tramites" aria-expanded="false" aria-selected="false"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="4" y="3" width="16" height="18" rx="2"/><path d="M8 8h8M8 12h8M8 16h5"/></svg><span>Administración</span><svg class="gs-chev" viewBox="0 0 24 24" aria-hidden="true"><path d="M9 6l6 6-6 6"/></svg></button><div class="gs-subnav" data-subnav="adm" hidden><button class="gs-subnav-btn" data-go="adm-tablero">Tablero</button><button class="gs-subnav-btn" data-go="adm-venc">Vencimientos</button><button class="gs-subnav-btn" data-go="adm-con">Contratos y seguros</button><button class="gs-subnav-btn" data-go="adm-soc">Societario y trámites</button></div></div>
 <div class="gs-navgrp"><button class="sp-tab gs-has-sub" type="button" role="tab" data-tab="rrhh" data-busca="recursos humanos rrhh personal sueldos cargas sociales nomina" aria-expanded="false" aria-selected="false"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="9" cy="8" r="3.5"/><path d="M2 20c0-4 3-6 7-6s7 2 7 6M17 4.5a3.5 3.5 0 010 7M22 20c0-3-1.5-5-4-5.7"/></svg><span>Recursos humanos</span><svg class="gs-chev" viewBox="0 0 24 24" aria-hidden="true"><path d="M9 6l6 6-6 6"/></svg></button><div class="gs-subnav" data-subnav="rrhh" hidden><button class="gs-subnav-btn" data-go="rrhh-tablero">Tablero</button><button class="gs-subnav-btn" data-go="rrhh-costo">Costo laboral</button><button class="gs-subnav-btn" data-go="rrhh-leg">Legajos</button><button class="gs-subnav-btn" data-go="rrhh-cumple">Cumpleaños</button></div></div>
-
-
 <div class="gs-navgrp"><button class="sp-tab gs-has-sub" type="button" role="tab" data-tab="docs" data-busca="documentacion informacion google drive archivos fuentes" aria-expanded="false" aria-selected="false"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 7a2 2 0 012-2h4l2 2h8a2 2 0 012 2v8a2 2 0 01-2 2H5a2 2 0 01-2-2z"/></svg><span>Documentación</span><svg class="gs-chev" viewBox="0 0 24 24" aria-hidden="true"><path d="M9 6l6 6-6 6"/></svg></button><div class="gs-subnav" data-subnav="docs" hidden><button class="gs-subnav-btn" data-go="docs-drive">Google Drive</button><button class="gs-subnav-btn" data-go="docs-fuentes">Fuentes de datos</button></div></div>
-
 <div class="gs-navgrp"><button class="sp-tab gs-has-sub" type="button" role="tab" data-tab="cfg" data-busca="configuracion usuarios perfiles contraseñas permisos avisos notificaciones historial auditoria respaldos drive planillas importar clave ia anulados reactivar repartir estaciones grupo foto de datos" aria-expanded="false" aria-selected="false"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.7 1.7 0 00.3 1.8l.1.1a2 2 0 11-2.8 2.8l-.1-.1a1.7 1.7 0 00-1.8-.3 1.7 1.7 0 00-1 1.5V21a2 2 0 11-4 0v-.1a1.7 1.7 0 00-1.1-1.5 1.7 1.7 0 00-1.8.3l-.1.1a2 2 0 11-2.8-2.8l.1-.1a1.7 1.7 0 00.3-1.8 1.7 1.7 0 00-1.5-1H3a2 2 0 110-4h.1a1.7 1.7 0 001.5-1.1 1.7 1.7 0 00-.3-1.8l-.1-.1a2 2 0 112.8-2.8l.1.1a1.7 1.7 0 001.8.3H9a1.7 1.7 0 001-1.5V3a2 2 0 114 0v.1a1.7 1.7 0 001 1.5 1.7 1.7 0 001.8-.3l.1-.1a2 2 0 112.8 2.8l-.1.1a1.7 1.7 0 00-.3 1.8V9a1.7 1.7 0 001.5 1H21a2 2 0 110 4h-.1a1.7 1.7 0 00-1.5 1z"/></svg><span>Configuración</span></button><div class="gs-subnav" data-subnav="cfg" hidden><button class="gs-subnav-btn" data-go="adm-config">Usuarios y sistema</button><button class="gs-subnav-btn" data-go="adm-notif">Notificaciones</button><button class="gs-subnav-btn" data-go="adm-hist">Historial de operaciones</button><button class="gs-subnav-btn" data-go="adm-datos">Anulados y pendientes</button></div></div></nav>
 <p class="gs-side-foot">Desarrollado por <b>D'Avinci Management</b></p>
 </aside>
@@ -48,54 +46,21 @@
 <p class="est-nota su-retiro" id="aviso-retiro" role="status" hidden></p>
 </section>
 <section id="fin" data-panel="fin" hidden>
-<header class="gs-head"><h1>Finanzas</h1></header>
-<div class="gs-subtabs" role="tablist" aria-label="Submódulos de Finanzas">
-<button class="gs-subtab" role="tab" data-sub="fin-egresos" aria-selected="true">Egresos</button>
+<header class="gs-head"><h1>Gastos</h1></header>
+<div class="gs-subtabs" role="tablist" aria-label="Submódulos de Gastos">
+<button class="gs-subtab" role="tab" data-sub="gas-res" aria-selected="true">Resumen</button>
+<button class="gs-subtab" role="tab" data-sub="fin-egresos" aria-selected="false">Todos los gastos</button>
 <button class="gs-subtab" role="tab" data-sub="fin-planes" aria-selected="false">Planes de pago</button>
-<button class="gs-subtab" role="tab" data-sub="fin-ctas" aria-selected="false">Cuentas corrientes</button>
+<button class="gs-subtab" role="tab" data-sub="gas-comp" aria-selected="false">Comprobantes A y B</button>
 </div>
-<div id="fin-egresos" data-subpanel="fin-egresos" data-fechas>
-<h2>Egresos consolidados</h2>
+<div id="gas-res" data-subpanel="gas-res" data-fechas>
+<h2>Resumen de gastos</h2>
+<div class="sp-tiles gs-tiles4" data-draw="ga_tiles" data-source="egresos_todos"></div>
 <div class="sp-grid2">
-<div class="sp-card sp-tw"><h3>Gastos por concepto</h3><table class="sp-table gs-left" data-source="egresos_resumen" data-row-key="categoria"><thead><tr><th data-field="categoria">Concepto</th><th class="gs-num" data-field="total">Total</th><th class="gs-num" data-field="pagado">Pagado</th><th class="gs-num" data-field="pendiente">Pendiente</th><th class="gs-num" data-field="participacion">% del total</th></tr></thead><tbody data-draw="tb_egr_cat"></tbody></table></div>
-<div class="sp-card sp-tw"><h3>Gastos por proveedor o beneficiario</h3><table class="sp-table gs-left" data-source="egresos_prov" data-row-key="beneficiario"><thead><tr><th data-field="beneficiario">Beneficiario</th><th class="gs-num" data-field="n">Operaciones</th><th class="gs-num" data-field="total">Total</th></tr></thead><tbody data-draw="tb_egr_prov"></tbody></table></div>
+<div class="sp-card sp-tw"><h3>Gastos por rubro</h3><table class="sp-table gs-left" data-source="egresos_resumen" data-row-key="categoria"><thead><tr><th data-field="categoria">Rubro</th><th class="gs-num" data-field="total">Total</th><th class="gs-num" data-field="pagado">Pagado</th><th class="gs-num" data-field="pendiente">Pendiente</th><th class="gs-num" data-field="participacion">% del total</th></tr></thead><tbody data-draw="tb_egr_cat"></tbody></table></div>
+<div class="sp-card sp-tw"><h3>Gastos por proveedor</h3><table class="sp-table gs-left" data-source="egresos_prov" data-row-key="beneficiario"><thead><tr><th data-field="beneficiario">Proveedor</th><th class="gs-num" data-field="n">Operaciones</th><th class="gs-num" data-field="total">Total</th></tr></thead><tbody data-draw="tb_egr_prov"></tbody></table></div>
 </div>
 <div class="sp-card sp-gap"><h3>Evolución mensual</h3><div class="sp-legend"><span><i style="background: var(--sp-c0)"></i>Pagado</span><span><i style="background: var(--sp-c1)"></i>Pendiente</span></div><div class="sp-chart" data-draw="ch_egr_mes" data-source="egresos_mes"></div></div>
-<div class="sp-card sp-tw sp-gap" id="tabla-egr-todos">
-<div class="gs-tools" data-draw="tools" data-for="egresos_todos" data-col="1"></div>
-<table class="sp-table gs-left" data-source="egresos_todos" data-row-key="id"><thead><tr><th data-field="id">Código</th><th data-field="fecha">Fecha</th><th data-field="concepto">Concepto</th><th data-field="categoria">Categoría</th><th data-field="beneficiario">Beneficiario</th><th class=gs-num data-field="importe">Importe</th><th data-field="estacion">Estación</th><th data-field="medio">Medio</th><th data-field="origen">Origen</th><th>Situación</th><th></th></tr></thead>
-<tbody data-draw="tb_egr_todos" data-ds="egresos_todos" data-cols="id:t,fecha:d,concepto:t,categoria:t,beneficiario:t,importe:m,estacion:t,medio:t,origen:t,sit:st" data-st="pago" data-stfecha="fecha"></tbody></table>
-<p class="sp-note">Reúne los egresos cargados abajo, las órdenes de compra, las facturas recibidas y los pagos de la planilla de gastos fijos 2026. Usa el período elegido arriba.</p>
-</div>
-<div class="sp-gap"><form class="sp-card gs-form" data-ds="egresos" data-estado="Pagado" id="form-egr">
-<h3>Registrar un egreso</h3>
-<div class="gs-fields">
-<label>Fecha<input type="date" name="fecha" required></label>
-<label class="gs-wide">Concepto<input name="concepto" required maxlength="160"></label>
-<label>Categoría<select class="dash-select" name="categoria"><option>Compras</option><option>Gastos operativos</option><option>Gastos administrativos</option><option>Servicios</option><option>Impuestos</option><option>Sueldos y cargas sociales</option><option>Honorarios</option><option>Mantenimiento</option><option>Proveedores</option><option>Seguros</option><option>Alquileres</option><option>Gastos bancarios</option><option>Deudas y préstamos</option><option>Otros conceptos</option></select></label>
-<label>Proveedor o beneficiario<input name="beneficiario" maxlength="120"></label>
-
-<label>Medio de pago<select class="dash-select" name="medio"><option>Transferencia</option><option>Cheque</option><option>Efectivo</option><option>Débito automático</option><option>Tarjeta</option><option>Otro</option></select></label>
-<label>Banco o caja de origen<input name="banco" list="lista-bancos" maxlength="60"></label>
-<label>Estación<select class="dash-select" name="estacion"><option>Grupo</option><option>Shell</option><option>YPF</option><option>Tolosa</option><option>Olmos</option></select></label>
-<label>Vencimiento / fecha de pago<input type="date" name="vence"></label>
-<label>Estado del pago<select class="dash-select" name="estado"><option>Pagado</option><option>Pendiente</option><option>Programado</option></select></label>
-<label>Responsable<input name="responsable" maxlength="80"></label>
-<label>Vincula a OC o factura (código)<input name="origen_id" maxlength="40" placeholder="OC-… / FAC-…"></label>
-<label class="gs-wide">Observaciones<input name="observaciones" maxlength="300"></label>
-<label class="gs-wide">Adjuntar documento o comprobante<input type="file" name="_adjunto"></label>
-</div>
-<div class="gs-imp" data-draw="impuestos" data-total="importe"></div>
-<p class="sp-note">Si el egreso paga una orden de compra o una factura ya cargada, poné su código en "Vincula a": así no se cuenta dos veces.</p>
-<div class="gs-pie" data-draw="pie"></div>
-</form></div>
-<div class="sp-card sp-tw sp-gap" id="tabla-egr">
-<div class="gs-tools" data-draw="tools" data-for="egresos" data-col="1"></div>
-<table class="sp-table gs-left" data-source="egresos" data-row-key="id">
-<thead><tr><th data-field="id">Código</th><th data-field="fecha">Fecha</th><th data-field="concepto">Concepto</th><th data-field="categoria">Categoría</th><th data-field="beneficiario">Beneficiario</th><th class=gs-num data-field="importe">Importe</th><th data-field="medio">Medio</th><th data-field="estacion">Estación</th><th data-field="estado">Estado</th><th>Situación</th><th>Documentos</th><th></th></tr></thead>
-<tbody data-draw="tb_store" data-ds="egresos" data-path="data/erp/egresos" data-cols="id:t,fecha:d,concepto:t,categoria:t,beneficiario:t,importe:m,medio:t,estacion:t,estado:t,sit:st,adjuntos:adj" data-orden="fecha" data-st="pago" data-stfecha="vence"></tbody>
-</table>
-</div>
 <h2>Gastos pagados por concepto (planillas)</h2>
 <p class="sp-note">Detalle de la planilla de gastos fijos 2026 de <span data-draw="emp_nombre">—</span>.</p>
 <div data-solo="shell grupo">
@@ -116,6 +81,16 @@
 </table>
 <p class="sp-note">Pagos de la planilla de gastos fijos 2026, tal como están cargados (incluye IVA, préstamos y planes). En Alvemem, los gastos comunes figuran en la planilla de Tolosa.</p>
 </div>
+</div>
+</div>
+<div id="fin-egresos" data-subpanel="fin-egresos" data-fechas hidden>
+<h2>Todos los gastos</h2>
+<div class="lb-barra" data-draw="ga_barra"></div>
+<div class="sp-card sp-tw sp-gap" id="tabla-egr-todos">
+<div class="gs-tools" data-draw="tools" data-for="egresos_todos" data-col="1"></div>
+<table class="sp-table gs-left" data-source="egresos_todos" data-row-key="id"><thead><tr><th data-field="fecha">Fecha</th><th data-field="concepto">Concepto</th><th data-field="rubro">Rubro</th><th data-field="beneficiario">Proveedor</th><th data-field="estacion">Estación</th><th class=gs-num data-field="importe">Importe</th><th data-field="estado">Estado</th><th data-field="origen">Origen</th><th data-field="comprobante">Comprobante</th><th></th></tr></thead>
+<tbody data-draw="tb_egr_todos" data-ds="egresos_todos"></tbody></table>
+<p class="sp-note">Cada gasto figura una sola vez, en la fecha de su comprobante. Pagarlo le cambia el estado: no crea otro gasto. Las compras de combustibles, GNC y tienda nacen en Compras y Pagos, al cargar el comprobante del proveedor. Usa el período y las estaciones elegidos arriba.</p>
 </div>
 </div>
 <div id="fin-planes" data-subpanel="fin-planes" hidden>
@@ -151,14 +126,16 @@
 <h2>Planes de pago propios</h2>
 <div class="sp-card sp-tw" id="tabla-planes-fin"><h3>Comparación de planes</h3><table class="sp-table gs-left" data-source="planes_fin_res" data-row-key="id"><thead><tr><th data-field="nombre">Plan</th><th data-field="tipo">Tipo</th><th data-field="acreedor">Acreedor</th><th data-field="estacion">Estación</th><th class="gs-num" data-field="total">Total</th><th class="gs-num" data-field="pagado">Pagado</th><th class="gs-num" data-field="saldo">Saldo</th><th class="gs-num">Cuotas</th><th data-field="proximo">Próximo vto.</th><th class="gs-num" data-field="interes_sobre_capital">Interés / capital</th><th>Situación</th></tr></thead><tbody data-draw="tb_planes_fin"></tbody></table></div>
 <div class="sp-gap" id="plan-ficha" data-draw="plan_ficha" data-source="planes_fin"></div>
-<div class="sp-gap"><form class="sp-card gs-form" data-ds="planes_fin" data-estado="Vigente" id="form-plan">
-<h3>Crear un plan de pago o financiación</h3>
+<div class="sp-gap"><form class="sp-card gs-form" data-ds="planes_fin" data-propio id="form-plan" novalidate>
+<h3>Crear un plan de pago</h3>
 <div class="gs-fields">
 <label class="gs-wide">Nombre del plan<input name="nombre" required maxlength="120" placeholder="Plan ARCA IVA 2026 / Financiación de proveedor"></label>
-<label>Tipo<select class="dash-select" name="tipo"><option>Plan ARCA</option><option>Plan ARBA</option><option>Financiación de proveedor</option><option>Acuerdo de pago</option><option>Otro</option></select></label>
-<label>Acreedor<input name="acreedor" maxlength="80"></label>
-<label>Banco (si corresponde)<input name="banco" list="lista-bancos" maxlength="60"></label>
-<label>Estación<select class="dash-select" name="estacion"><option>Grupo</option><option>Shell</option><option>YPF</option><option>Tolosa</option><option>Olmos</option></select></label>
+<label>Tipo<select class="dash-select" name="tipo"><option>Plan ARCA</option><option>Plan ARBA</option><option>Plan municipal</option><option>Financiación de proveedor</option><option>Acuerdo de pago</option></select></label>
+<label>Acreedor<select class="dash-select" name="acreedor_tipo" required><option value="">Elegí…</option><option value="Fisco">El fisco (ARCA, ARBA o un municipio)</option><option value="Proveedor">Un proveedor del maestro</option></select></label>
+<label data-plan="fisco" hidden>Organismo<select class="dash-select" name="organismo"><option>ARCA</option><option>ARBA</option><option>Municipio</option></select></label>
+<label data-plan="muni" hidden>Municipio<input name="municipio" maxlength="60" placeholder="La Plata"></label>
+<label class="gs-wide" data-plan="prov" hidden>Proveedor acreedor<select class="dash-select" name="tercero_id"></select></label>
+<label>Estación<select class="dash-select" name="estacion"><option value="">Elegí…</option><option>Shell</option><option>YPF</option><option>Tolosa</option><option>Olmos</option><option>Grupo</option></select></label>
 <label>Capital ($)<input type="number" name="capital" min="0" step="0.01" required></label>
 <label>Intereses totales ($)<input type="number" name="interes_total" min="0" step="0.01"></label>
 <label>Tasa nominal anual (%)<input type="number" name="tasa" min="0" step="0.01"></label>
@@ -169,9 +146,11 @@
 <label class="gs-wide">Condiciones y observaciones<input name="observaciones" maxlength="300"></label>
 <label class="gs-wide">Adjuntar documento o comprobante<input type="file" name="_adjunto"></label>
 </div>
-<p class="sp-note">Al guardar se arma el calendario de cuotas (capital + intereses repartidos en partes iguales, o el importe de cuota que indiques). Después se registran pagos, también parciales, y se reprograman vencimientos desde la ficha del plan. Los préstamos bancarios no se cargan acá: se llevan en GSala Finanzas.</p>
-<div class="gs-pie" data-draw="pie"></div>
+<p class="sp-note">El acreedor de un plan es el fisco o un proveedor del maestro. Las deudas con bancos se cargan en GSala Finanzas. Al guardar se arma el calendario de cuotas (capital más intereses en partes iguales, o el importe de cuota que indiques); cada cuota figura en Gastos en su vencimiento. Los pagos, también parciales, y las reprogramaciones se hacen desde la ficha del plan.</p>
+<p class="te-aviso lb-err" role="alert" hidden></p>
+<div class="gs-pie"><button class="gs-btn" type="submit">Crear plan</button></div>
 </form></div>
+<div class="sp-gap" data-draw="ga_planes_banco" data-source="planes_fin"></div>
 <div class="sp-card sp-tw sp-gap" id="tabla-plf">
 <div class="gs-tools" data-draw="tools" data-for="planes_fin" data-col="0"></div>
 <table class="sp-table gs-left" data-source="planes_fin" data-row-key="id">
@@ -206,39 +185,25 @@
 <p class="sp-note">Fuente: planilla PLANES DE PAGO <span data-draw="planes_fuente" data-source="planes_pago">(Drive)</span>. El próximo débito supone débito mensual el mismo día que figura en la planilla. Sala y El Chaperío solo aparecen con la vista Grupo.</p>
 </div>
 </div>
-<div id="fin-ctas" data-subpanel="fin-ctas" hidden>
-<h2>Cuentas por cobrar y por pagar</h2>
-<div class="sp-tiles">
-<div class="sp-card sp-tile"><p class="k">Por cobrar pendiente</p><p class="v" data-draw="cr" data-source="ctas_resumen" data-tipo="Cobrar" data-field="pendiente" data-fmt="m">—</p><p class="s"><span data-draw="cr" data-source="ctas_resumen" data-tipo="Cobrar" data-field="n" data-fmt="n">—</span> comprobantes</p></div>
-<div class="sp-card sp-tile"><p class="k">Por cobrar vencido</p><p class="v" data-draw="cr" data-source="ctas_resumen" data-tipo="Cobrar" data-field="vencido" data-fmt="m">—</p></div>
-<div class="sp-card sp-tile"><p class="k">Por pagar pendiente</p><p class="v" data-draw="cr" data-source="ctas_resumen" data-tipo="Pagar" data-field="pendiente" data-fmt="m">—</p><p class="s"><span data-draw="cr" data-source="ctas_resumen" data-tipo="Pagar" data-field="n" data-fmt="n">—</span> comprobantes</p></div>
-<div class="sp-card sp-tile"><p class="k">Por pagar vencido</p><p class="v" data-draw="cr" data-source="ctas_resumen" data-tipo="Pagar" data-field="vencido" data-fmt="m">—</p></div>
+<div id="gas-comp" data-subpanel="gas-comp" data-fechas hidden>
+<h2>Comprobantes A y B</h2>
+<div class="lb" data-draw="ga_comp" data-source="facturas"></div>
 </div>
-<form class="sp-card gs-form sp-gap" data-ds="cuentas" data-path="data/erp/cuentas" id="form-cuentas">
-<h3>Cargar un comprobante</h3>
-<div class="gs-fields">
-<label>Tipo<select class="dash-select" name="tipo" required><option>Cobrar</option><option>Pagar</option></select></label>
-<label>Cliente o proveedor<input name="tercero" required maxlength="120"></label>
-<label>Comprobante<input name="comprobante" maxlength="60" placeholder="FC A 0001-00001234"></label>
-<label>Estación<select class="dash-select" name="estacion"><option>Grupo</option><option>Shell</option><option>YPF</option><option>Tolosa</option><option>Olmos</option></select></label>
-<label>Fecha<input type="date" name="fecha" required></label>
-<label>Vencimiento<input type="date" name="vencimiento" required></label>
-
-<label class="gs-wide">Link al documento en Drive<input type="url" name="link" placeholder="https://drive.google.com/…"></label>
-<label class="gs-wide">Adjuntar documento o comprobante<input type="file" name="_adjunto"></label>
-</div>
-<div class="gs-imp" data-draw="impuestos" data-total="monto"></div>
-<div class="gs-pie" data-draw="pie"></div>
-</form>
-<div class="gs-leyenda" data-draw="ley"></div>
-<div class="sp-card sp-tw sp-gap" id="tabla-cuentas">
-<div class="gs-tools" data-draw="tools" data-for="cuentas" data-col="1"></div>
-<table class="sp-table gs-left" data-source="cuentas" data-row-key="id">
-<thead><tr><th data-field="vencimiento">Vence</th><th data-field="tipo">Tipo</th><th data-field="tercero">Cliente o proveedor</th><th data-field="comprobante">Comprobante</th><th data-field="estacion">Estación</th><th class=gs-num data-field="monto">Monto</th><th data-field="estado">Estado</th><th>Situación</th><th>Documentos</th><th></th></tr></thead>
-<tbody data-draw="tb_store" data-ds="cuentas" data-path="data/erp/cuentas" data-cols="vencimiento:d,tipo:t,tercero:t,comprobante:t,estacion:t,monto:m,estado:t,sit:st,adjuntos:adj" data-orden="vencimiento" data-st="cuenta" data-stfecha="vencimiento"></tbody>
-</table>
-</div>
-</div>
+</section>
+<section id="comp" data-panel="comp" hidden>
+<header class="gs-head"><h1>Compras y Pagos</h1></header>
+<div class="gs-subtabs" role="tablist" aria-label="Submódulos de Compras y Pagos"><button class="gs-subtab" role="tab" data-sub="compras-oc" aria-selected="true">Órdenes de compra</button><button class="gs-subtab" role="tab" data-sub="compras-rec" aria-selected="false">Recepciones</button><button class="gs-subtab" role="tab" data-sub="compras-pagos" aria-selected="false">Pagos</button><button class="gs-subtab" role="tab" data-sub="compras-pend" aria-selected="false">Pendientes de pago</button></div>
+<div id="compras-oc" data-subpanel="compras-oc"><h2>Órdenes de compra</h2><div class="lb" data-draw="co_ordenes" data-source="facturas"></div></div>
+<div id="compras-rec" data-subpanel="compras-rec" hidden><h2>Recepciones</h2><div class="lb" data-draw="co_recepciones" data-source="facturas"></div></div>
+<div id="compras-pagos" data-subpanel="compras-pagos" hidden data-fechas><h2>Pagos</h2><div class="lb" data-draw="co_pagos" data-source="facturas"></div></div>
+<div id="compras-pend" data-subpanel="compras-pend" hidden><h2>Pendientes de pago</h2><div class="lb" data-draw="co_pend" data-source="facturas"></div></div>
+</section>
+<section id="fac" data-panel="fac" hidden>
+<header class="gs-head"><h1>Facturación</h1></header>
+<div class="gs-subtabs" role="tablist" aria-label="Submódulos de Facturación"><button class="gs-subtab" role="tab" data-sub="adm-fac" aria-selected="true">Comprobantes emitidos</button><button class="gs-subtab" role="tab" data-sub="fac-notas" aria-selected="false">Notas de crédito y débito</button><button class="gs-subtab" role="tab" data-sub="fac-pend" aria-selected="false">Pendientes de cobro</button></div>
+<div id="adm-fac" data-subpanel="adm-fac" data-fechas><h2>Comprobantes emitidos</h2><div class="lb" data-draw="fa_emitidos" data-source="facturas"></div></div>
+<div id="fac-notas" data-subpanel="fac-notas" hidden data-fechas><h2>Notas de crédito y débito</h2><div class="lb" data-draw="fa_notas" data-source="facturas"></div></div>
+<div id="fac-pend" data-subpanel="fac-pend" hidden><h2>Pendientes de cobro</h2><div class="lb" data-draw="fa_pend" data-source="facturas"></div></div>
 </section>
 <section id="ventas" data-panel="ventas" hidden>
 <header class="gs-head"><h1>Ventas</h1></header>
@@ -530,31 +495,11 @@
 </section>
 <section id="adm" data-panel="adm" hidden>
 <header class="gs-head"><h1>Administración</h1></header>
-<div class="gs-subtabs" role="tablist" aria-label="Submódulos de Administración"><button class="gs-subtab" role="tab" data-sub="adm-tablero" aria-selected="true">Tablero</button><button class="gs-subtab" role="tab" data-sub="adm-venc" aria-selected="false">Vencimientos</button><button class="gs-subtab" role="tab" data-sub="adm-fac" aria-selected="false">Facturación</button><button class="gs-subtab" role="tab" data-sub="adm-con" aria-selected="false">Contratos y seguros</button><button class="gs-subtab" role="tab" data-sub="adm-soc" aria-selected="false">Societario y trámites</button><button class="gs-subtab" role="tab" data-sub="compras-oc" aria-selected="false">Compras y pagos</button></div>
+<div class="gs-subtabs" role="tablist" aria-label="Submódulos de Administración"><button class="gs-subtab" role="tab" data-sub="adm-tablero" aria-selected="true">Tablero</button><button class="gs-subtab" role="tab" data-sub="adm-venc" aria-selected="false">Vencimientos</button><button class="gs-subtab" role="tab" data-sub="adm-con" aria-selected="false">Contratos y seguros</button><button class="gs-subtab" role="tab" data-sub="adm-soc" aria-selected="false">Societario y trámites</button></div>
 <div id="adm-tablero" data-subpanel="adm-tablero">
 <h2>Tablero de Administración</h2>
 <div class="sp-tiles gs-tiles4 gs-kpis" data-draw="kpi_area" data-area="adm" data-source="kpis"></div>
 </div>
-<div id="adm-fac" data-subpanel="adm-fac" hidden><h2>Facturación</h2><form class="sp-card gs-form" data-ds="facturas" data-estado="Pendiente" id="form-fac">
-<h3>Comprobante</h3>
-<div class="gs-fields">
-<label>Tipo<select class="dash-select" name="tipo"><option>Recibida</option><option>Emitida</option></select></label>
-<label>Comprobante<select class="dash-select" name="comprobante"><option>Factura A</option><option>Factura B</option><option>Factura C</option><option>Nota de crédito</option><option>Nota de débito</option><option>Recibo</option><option>Otro</option></select></label>
-<label>Número<input name="numero" maxlength="30" placeholder="0001-00001234"></label><label class="gs-wide">Proveedor o cliente<select class="dash-select" name="tercero" required data-draw="sel_tercero" data-source="proveedores"></select><span class="gs-tercero-ayuda">Si no figura, cargalo primero: <button type="button" class="gs-act gs-go" data-go="adm-prov">Proveedores</button> <button type="button" class="gs-act gs-go" data-go="adm-cli">Clientes</button></span></label>
-<label>Fecha<input type="date" name="fecha" required></label><label>Vencimiento<input type="date" name="vence"></label>
-<label>Categoría<select class="dash-select" name="categoria"><option>Proveedores</option><option>Compras</option><option>Servicios</option><option>Mantenimiento</option><option>Honorarios</option><option>Seguros</option><option>Alquileres</option><option>Ventas</option><option>Otros conceptos</option></select></label>
-<label>Estación<select class="dash-select" name="estacion"><option>Grupo</option><option>Shell</option><option>YPF</option><option>Tolosa</option><option>Olmos</option></select></label><label class="gs-wide">Observaciones<input name="observaciones" maxlength="300"></label>
-<label class="gs-wide">Adjuntar documento o comprobante<input type="file" name="_adjunto"></label>
-</div>
-<div class="gs-imp" data-draw="impuestos" data-total="total"></div>
-<div class="gs-estado-sel" data-draw="estado_sel"></div><div class="gs-pie" data-draw="pie"></div>
-</form><div class="gs-leyenda" data-draw="ley"></div><div class="sp-card sp-tw sp-gap" id="tabla-fac">
-<div class="gs-tools" data-draw="tools" data-for="facturas" data-col="1"></div>
-<table class="sp-table gs-left" data-source="facturas" data-row-key="id">
-<thead><tr><th data-field="id">Código</th><th data-field="fecha">Fecha</th><th data-field="tipo">Tipo</th><th data-field="comprobante">Comprobante</th><th data-field="numero">Número</th><th data-field="tercero">Cliente o proveedor</th><th class=gs-num data-field="neto">Subtotal</th><th class=gs-num data-field="iva">IVA</th><th class=gs-num data-field="perc_iibb">IIBB</th><th class=gs-num data-field="impuestos">Total impuestos</th><th class=gs-num data-field="total">Total</th><th data-field="vence">Vence</th><th data-field="fecha_pago">Pagada / cobrada</th><th data-field="estado">Estado</th><th>Situación</th><th>Documentos</th><th></th></tr></thead>
-<tbody data-draw="tb_store" data-ds="facturas" data-path="data/erp/facturas" data-cols="id:t,fecha:d,tipo:t,comprobante:t,numero:t,tercero:t,neto:m,iva:m,perc_iibb:m,impuestos:m,total:m,vence:d,fecha_pago:d,estado:t,sit:st,adjuntos:adj" data-orden="vence" data-st="factura" data-stfecha="vence"></tbody>
-</table>
-</div></div>
 <div id="adm-con" data-subpanel="adm-con" hidden>
 <div class="gs-parte" id="parte-adm-con"><h2>Contratos</h2><form class="sp-card gs-form" data-ds="contratos" data-estado="Vigente" id="form-con">
 <h3>Contrato</h3>
@@ -654,62 +599,6 @@
 </table>
 </div>
 </div>
-<div id="compras-oc" data-subpanel="compras-oc" hidden>
-<datalist id="lista-prov" data-draw="lista_prov" data-source="proveedores"></datalist>
-<div class="gs-parte" id="parte-compras-oc">
-<h2>Órdenes de compra</h2>
-<form class="sp-card gs-form" data-ds="ordenes_compra" data-estado="Pendiente de pago" id="form-oc">
-<h3>Nueva orden de compra</h3>
-<div class="gs-fields">
-<label>Número de orden<input name="numero" required maxlength="30" placeholder="OC 0001-000123"></label><label>Fecha<input type="date" name="fecha" required></label>
-<label class="gs-wide">Proveedor<input name="proveedor" required maxlength="120" list="lista-prov"></label><label>CUIT<input name="cuit" maxlength="13"></label>
-<label>Estación<select class="dash-select" name="estacion"><option>Grupo</option><option>Shell</option><option>YPF</option><option>Tolosa</option><option>Olmos</option></select></label>
-<label>Categoría<select class="dash-select" name="categoria"><option>Combustible</option><option>Lubricantes</option><option>Tienda</option><option>Mantenimiento</option><option>Servicios</option><option>Insumos</option><option>Otro</option></select></label>
-<label class="gs-wide">Concepto<input name="concepto" maxlength="200"></label>
-<label>Moneda<select class="dash-select" name="moneda"><option>ARS</option><option>USD</option></select></label>
-<label>Vencimiento del pago<input type="date" name="fecha_pago"></label><label>Nº de factura<input name="factura" maxlength="30"></label>
-<label>Responsable<input name="responsable" maxlength="80"></label>
-<label class="gs-wide">Observaciones<input name="observaciones" maxlength="300"></label>
-<label class="gs-wide">Adjuntar documento o comprobante<input type="file" name="_adjunto"></label>
-</div>
-<div class="gs-imp" data-draw="impuestos" data-total="monto"></div>
-<p class="sp-note">El estado (pendiente de pago, pago parcial, pagada, vencida) se actualiza solo con los pagos que se registran en Pago a proveedores.</p>
-<div class="gs-pie" data-draw="pie"></div>
-</form>
-<div class="gs-leyenda" data-draw="ley"></div>
-<div class="sp-card sp-tw sp-gap" id="tabla-oc">
-<div class="gs-tools" data-draw="tools" data-for="ordenes_compra" data-col="1"></div>
-<table class="sp-table gs-left" data-source="ordenes_compra" data-row-key="id">
-<thead><tr><th data-field="numero">Nº de orden</th><th data-field="fecha">Fecha</th><th data-field="proveedor">Proveedor</th><th data-field="cuit">CUIT</th><th data-field="estacion">Estación</th><th data-field="concepto">Concepto</th><th class=gs-num data-field="monto">Importe</th><th data-field="moneda">Moneda</th><th data-field="fecha_pago">Vence</th><th data-field="responsable">Responsable</th><th data-field="estado">Estado</th><th>Situación</th><th>Documentos</th><th></th></tr></thead>
-<tbody data-draw="tb_store" data-ds="ordenes_compra" data-path="data/erp/ordenes_compra" data-cols="numero:t,fecha:d,proveedor:t,cuit:t,estacion:t,concepto:t,monto:m,moneda:t,fecha_pago:d,responsable:t,estado:t,sit:st,adjuntos:adj" data-orden="fecha_pago" data-st="compra" data-stfecha="fecha_pago"></tbody>
-</table>
-</div>
-</div>
-<div class="gs-parte" id="parte-compras-pagos">
-<h2>Pago a proveedores</h2>
-<div class="sp-tiles gs-tiles4"><div class="sp-card sp-tile"><p class="k">Saldo pendiente</p><p class="v" data-draw="ock" data-k="pend" data-source="oc_saldos">—</p></div><div class="sp-card sp-tile"><p class="k">Vencido</p><p class="v" data-draw="ock" data-k="venc" data-source="oc_saldos">—</p></div><div class="sp-card sp-tile"><p class="k">Órdenes con pago parcial</p><p class="v" data-draw="ock" data-k="parc" data-source="oc_saldos">—</p></div><div class="sp-card sp-tile"><p class="k">Pagado</p><p class="v" data-draw="ock" data-k="pag" data-source="oc_saldos">—</p></div></div>
-<div class="sp-card sp-tw sp-gap"><h3>Obligaciones pendientes</h3><table class="sp-table gs-left" data-source="oc_saldos" data-row-key="id"><thead><tr><th data-field="numero">Orden</th><th data-field="proveedor">Proveedor</th><th data-field="estacion">Estación</th><th class="gs-num" data-field="monto">Importe</th><th class="gs-num" data-field="pagado">Pagado</th><th class="gs-num" data-field="saldo">Saldo</th><th data-field="vence">Vence</th><th class="gs-num" data-field="pagos">Pagos</th><th data-field="estado">Estado</th><th></th></tr></thead><tbody data-draw="tb_oc_saldos" data-pend="1"></tbody></table></div>
-<div class="sp-gap"><form class="sp-card gs-form" data-ds="pagos_prov" data-estado="Registrado" id="form-pago">
-<h3>Registrar un pago</h3>
-<div class="gs-fields">
-<label class="gs-wide">Orden de compra<select class="dash-select" name="oc_id" required data-draw="sel_oc" data-source="oc_saldos"></select></label>
-<label>Fecha de pago<input type="date" name="fecha" required></label><label>Importe pagado<input type="number" name="importe" min="0.01" step="0.01" required></label>
-<label>Medio de pago<select class="dash-select" name="medio"><option>Transferencia</option><option>Cheque</option><option>E-Cheq</option><option>Efectivo</option><option>Débito automático</option><option>Tarjeta</option></select></label>
-<label>Banco o caja de origen<input name="banco" list="lista-bancos" maxlength="60"></label><label>Nº de comprobante u operación<input name="comprobante_nro" maxlength="40"></label>
-<label>Responsable<input name="responsable" maxlength="80"></label><label class="gs-wide">Observaciones<input name="observaciones" maxlength="300"></label>
-<label class="gs-wide">Adjuntar comprobante de pago<input type="file" name="_adjunto"></label>
-</div>
-<p class="sp-note">Se admiten pagos parciales. Cada pago entra una sola vez en Egresos, y el saldo de la orden se descuenta solo.</p>
-<div class="gs-pie" data-draw="pie"></div>
-</form></div>
-<div class="sp-card sp-tw sp-gap" id="tabla-pagos">
-<div class="gs-tools" data-draw="tools" data-for="pagos_prov" data-col="0"></div>
-<table class="sp-table gs-left" data-source="pagos_prov" data-row-key="id"><thead><tr><th data-field="id">Código</th><th data-field="fecha">Fecha</th><th data-field="oc_id">Orden</th><th class="gs-num" data-field="importe">Importe</th><th data-field="medio">Medio</th><th data-field="banco">Banco o caja</th><th data-field="comprobante_nro">Comprobante</th><th data-field="responsable">Responsable</th><th>Documentos</th><th></th></tr></thead>
-<tbody data-draw="tb_store" data-ds="pagos_prov" data-path="data/erp/pagos_prov" data-cols="id:t,fecha:d,oc_id:t,importe:m,medio:t,banco:t,comprobante_nro:t,responsable:t,adjuntos:adj" data-orden="fecha"></tbody></table>
-<p class="sp-note">Historial de pagos. Tocá el código para ver la ficha del pago.</p></div>
-<div class="sp-card sp-tw sp-gap"><h3>Todas las órdenes</h3><table class="sp-table gs-left" data-source="oc_saldos" data-row-key="id"><thead><tr><th data-field="numero">Orden</th><th data-field="proveedor">Proveedor</th><th data-field="estacion">Estación</th><th class="gs-num" data-field="monto">Importe</th><th class="gs-num" data-field="pagado">Pagado</th><th class="gs-num" data-field="saldo">Saldo</th><th data-field="vence">Vence</th><th class="gs-num" data-field="pagos">Pagos</th><th data-field="estado">Estado</th><th></th></tr></thead><tbody data-draw="tb_oc_saldos"></tbody></table></div>
-</div>
-</div>
 </section>
 <section id="ope" data-panel="ope" hidden>
 <header class="gs-head"><h1>Operativo</h1></header>
@@ -803,6 +692,7 @@
 </section>
 <section id="cli" data-panel="cli" hidden>
 <header class="gs-head"><h1>Clientes</h1></header>
+<div class="gs-subtabs" role="tablist" aria-label="Submódulos de Clientes"><button class="gs-subtab" role="tab" data-sub="adm-cli" aria-selected="true">Clientes</button><button class="gs-subtab" role="tab" data-sub="cli-ctas" aria-selected="false">Cuentas corrientes</button></div>
 <div id="adm-cli" data-subpanel="adm-cli"><h2>Clientes</h2>
 <div id="parte-com-tablero"><h3 class="te-tit">Tablero comercial</h3><div class="crm" data-draw="crm_panel" data-source="clientes"></div></div>
 <form class="sp-card gs-form" data-ds="clientes" data-estado="Activo" data-propio id="form-cli" novalidate>
@@ -831,10 +721,11 @@
 <tbody data-draw="tb_store" data-ds="clientes" data-path="data/erp/clientes" data-cols="id:t,razon_social:t,cuit:t,condicion_iva:t,telefono:t,_estaciones:t,_saldo:m,_vencido:m,ultimo_contacto:d,proximo_contacto:d" data-orden="razon_social"></tbody>
 </table>
 </div><div class="sp-card sp-tw sp-gap gs-drive-mod" data-draw="drive_mod" data-lee="drive_archivos" data-cat="Clientes" data-tit="Cuentas corrientes de mayoristas en Google Drive" data-source="drive_docs"></div></div>
+<div id="cli-ctas" data-subpanel="cli-ctas" hidden><h2>Cuentas corrientes de clientes</h2><div class="lb" data-draw="cc_clientes" data-source="facturas"></div></div>
 </section>
 <section id="prov" data-panel="prov" hidden>
 <header class="gs-head"><h1>Proveedores</h1></header>
-<div class="gs-subtabs" role="tablist" aria-label="Submódulos de Proveedores"><button class="gs-subtab" role="tab" data-sub="adm-prov" aria-selected="true">Proveedores</button><button class="gs-subtab" role="tab" data-sub="prov-pend" aria-selected="false">Sin vincular</button></div>
+<div class="gs-subtabs" role="tablist" aria-label="Submódulos de Proveedores"><button class="gs-subtab" role="tab" data-sub="adm-prov" aria-selected="true">Proveedores</button><button class="gs-subtab" role="tab" data-sub="prov-ctas" aria-selected="false">Cuentas corrientes</button><button class="gs-subtab" role="tab" data-sub="prov-pend" aria-selected="false">Sin vincular</button></div>
 <div id="adm-prov" data-subpanel="adm-prov"><h2>Proveedores</h2><form class="sp-card gs-form" data-ds="proveedores" data-estado="Activo" data-propio id="form-prv" novalidate>
 <h3>Proveedor</h3>
 <p class="sp-note te-vuelve" hidden></p>
@@ -864,6 +755,7 @@
 <tbody data-draw="tb_store" data-ds="proveedores" data-path="data/erp/proveedores" data-cols="id:t,razon_social:t,cuit:t,condicion_iva:t,_rubros:t,_estaciones:t,contacto:t,_pago:t,adjuntos:adj" data-orden="razon_social"></tbody>
 </table>
 </div><div class="sp-card sp-tw sp-gap gs-drive-mod" data-draw="drive_mod" data-lee="drive_archivos" data-cat="Proveedores y facturas" data-tit="Documentación de proveedores en Google Drive" data-source="drive_docs"></div></div>
+<div id="prov-ctas" data-subpanel="prov-ctas" hidden><h2>Cuentas corrientes de proveedores</h2><div class="lb" data-draw="cc_proveedores" data-source="facturas"></div></div>
 <div id="prov-pend" data-subpanel="prov-pend" hidden><h2>Registros sin vincular a un proveedor</h2>
 <p class="sp-note">Órdenes de compra, egresos y pólizas que nombran a un proveedor con texto y todavía no tienen el código del maestro. Vincular agrega el código: el texto que tenía el registro no se toca.</p>
 <div class="sp-card sp-tw sp-gap" id="te-pend" data-draw="te_pend" data-source="proveedores"></div>
@@ -1082,6 +974,7 @@
 </div>
 </section>
 
+<datalist id="lista-prov" data-draw="lista_prov" data-source="proveedores"></datalist>
 <datalist id="lista-bancos"><option value="Banco Galicia"><option value="Banco Macro"><option value="Banco Santander"><option value="Banco Nación"><option value="Banco Santa Fe"><option value="Banco Francés"><option value="Banco Provincia"></datalist>
 <footer class="dv-foot" id="pie"><span>Sala Group · Sistema de información y gestión</span><span>Desarrollado por <b>D'AVINCI MANAGEMENT</b></span></footer>
 </main>
