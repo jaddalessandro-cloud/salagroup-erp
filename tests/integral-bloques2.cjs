@@ -22,7 +22,7 @@ const util = (h) => {
   /** abre un registro en su formulario y guarda los cambios */
   const editar = async (pg, sec, formId, id, campos) => {
     await abrir(pg, sec);
-    await pg.evaluate(({ formId, id }) => { const ds = document.getElementById(formId).dataset.ds; const fila = window.dash.data(ds).data.find((r) => r.id === id); window.ERP.editar(ds, fila); }, { formId, id });
+    await pg.evaluate(({ formId, id }) => { const ds = document.getElementById(formId).dataset.ds; const fila = window.dash.data(ds).data.find((r) => r.id === id); if (window.ERP.editores && window.ERP.editores[ds]) window.ERP.editores[ds](fila); else window.ERP.editar(ds, fila); }, { formId, id }); // igual que el lápiz de la tabla
     await pg.waitForTimeout(200);
     return cargar(pg, sec, formId, campos, { editar: true });
   };
@@ -184,10 +184,22 @@ async function duplicados(h) {
   const tiene = (lista, re) => lista.some((t) => re.test(t));
   let c = await control();
   ver(10, tiene(c, /Cuentas corrientes que repiten una factura/), 'Control de datos avisa la cuenta corriente que repite una factura', c);
-  // cargas que el sistema no puede impedir pero sí avisar
+  // maestro de proveedores: el CUIT inválido y el CUIT repetido no entran; una razón social parecida con otro CUIT entra con advertencia
+  const fichaP = { condicion_iva: 'Responsable inscripto', rubros: ['Servicios'], estaciones: ['shell'], contacto: 'Contacto de prueba' };
+  const nProv0 = (await enBase('data/erp/proveedores')).length;
   const malCuit = cuit('3079999999').replace(/\d$/, (d) => String((Number(d) + 1) % 10));
-  let r = await cargar(p, 'adm-prov', 'form-prv', { razon_social: 'PROVEEDOR INTEGRAL S.A.', cuit: malCuit, estacion: 'Shell' });
+  let r = await cargar(p, 'adm-prov', 'form-prv', { ...fichaP, razon_social: 'Proveedor Con Cuit Malo SA', cuit: malCuit });
+  ver(10, !r.ok && /CUIT no es válido/.test(r.mensaje || ''), 'un CUIT con el dígito verificador equivocado no se guarda', r.mensaje);
+  r = await cargar(p, 'adm-prov', 'form-prv', { ...fichaP, razon_social: 'Otro Nombre Para El Mismo Cuit SA', cuit: cuit('3071234567') });
+  ver(10, !r.ok && /ya hay un proveedor con ese CUIT/.test(r.mensaje || '') && (await enBase('data/erp/proveedores')).length === nProv0, 'el mismo CUIT no se carga dos veces en el maestro de proveedores', r.mensaje);
+  ver(10, await p.evaluate(() => { const f = document.querySelector('.cf-panel'); return !!f && !f.hidden; }), 'al repetir el CUIT se abre la ficha que ya existe');
+  await p.keyboard.press('Escape'); await p.waitForTimeout(200);
+  const directoCuit = await p.evaluate(async (c) => { try { await window.__sg.llamar('guardarTercero')({ maestro: 'proveedores', datos: { razon_social: 'Directo al servidor', condicion_iva: 'Monotributo', cuit: c, rubros: ['Otro'], estaciones: ['ypf'], contacto: 'X' } }); return 'guardó'; } catch (e) { return e.code || e.message; } }, cuit('3071234567'));
+  ver(10, /already-exists/.test(directoCuit) && (await enBase('data/erp/proveedores')).length === nProv0, 'el servidor rechaza el CUIT repetido aunque no se pase por el formulario', directoCuit);
+  r = await cargar(p, 'adm-prov', 'form-prv', { ...fichaP, razon_social: 'PROVEEDOR INTEGRAL S.A.', cuit: cuit('3079999999') });
   const prov2 = r.id;
+  const cfRep = await h.CUADRO.ultimo(p);
+  ver(10, !!prov2 && /razón social parecida/.test(cfRep.texto), 'una razón social parecida con otro CUIT se guarda, con la advertencia en el cuadro', cfRep.texto.slice(0, 300));
   r = await cargar(p, 'adm-fac', 'form-fac', { tipo: 'Recibida', comprobante: 'Factura A', numero: '0001-00000101', tercero: PROV, fecha: hoy, vence: mas(5), categoria: 'Servicios', estacion: 'Shell', neto: 200000, iva: 42000 });
   const fac2 = r.id;
   r = await cargar(p, 'fin-egresos', 'form-egr', { fecha: hoy, concepto: 'Gasto en efectivo cargado también en caja', categoria: 'Servicios', medio: 'Efectivo', estacion: 'Shell', estado: 'Pagado', neto: 20000 });
@@ -195,7 +207,6 @@ async function duplicados(h) {
   ver(10, prov2 && fac2 && egE, 'cargas repetidas a propósito', [prov2, fac2, egE]);
   c = await control();
   ver(10, tiene(c, /Proveedores repetidos \(1\)/), 'avisa el proveedor repetido aunque esté escrito distinto', c);
-  ver(10, tiene(c, /CUIT inválido \(1\)/), 'avisa el CUIT con dígito verificador equivocado', c);
   ver(10, tiene(c, /Facturas repetidas \(1\)/), 'avisa la factura cargada dos veces', c);
   ver(10, !tiene(c, /cheque/i), 'el control ya no revisa cheques (se llevan en GSala Finanzas)', c);
   ver(10, tiene(c, /Egresos en efectivo que coinciden con un movimiento de caja \(1\)/), 'avisa el egreso en efectivo que coincide con un movimiento de caja', c);
@@ -429,7 +440,7 @@ async function permisos(h) {
   /* Consulta: ve todo, no carga nada */
   let q = await abrirComo('consulta'); let tk = await token(q); let m = await mira(q);
   ver(3, m.perfil === 'Consulta' && m.formularios === 0, 'Consulta: no ve ningún formulario de carga', [m.perfil, m.formularios]);
-  ver(3, m.menu.length === 9 && !m.usuarios, 'Consulta: ve los nueve módulos y no administra usuarios', m.menu.length);
+  ver(3, m.menu.length === 10 && !m.usuarios, 'Consulta: ve los diez módulos y no administra usuarios', m.menu.length);
   ver(3, (await pedir('data/erp/egresos', tk)) === 200 && (await pedir('data/erp/legajos', tk)) === 200, 'Consulta: el servidor le deja leer todas las áreas');
   ver(3, (await pedir('data/erp/prestamos', tk)) === 200 && (await escribir('data/erp/prestamos/PMO-CONS-1', { banco: BANCO, capital: 1000 }, tk)) === 403, 'Consulta: lo retirado y guardado (préstamos) lo puede leer un perfil general, pero no escribir');
   ver(3, (await escribir('data/erp/egresos/EGR-CONS-1', { concepto: 'x', importe: 100, estado: 'Pendiente', fecha: hoy }, tk)) === 403, 'Consulta: el servidor rechaza una carga');
@@ -477,7 +488,7 @@ async function permisos(h) {
 
   /* Gerencia: carga y da de baja; no administra usuarios ni borra comprobantes */
   q = await abrirComo('gerencia'); tk = await token(q); m = await mira(q);
-  ver(3, m.perfil === 'Gerencia' && m.formularios >= 20 && m.menu.length === 9 && !m.usuarios, 'Gerencia: ve todo y tiene los formularios de carga, sin administración de usuarios', [m.formularios, m.menu.length]);
+  ver(3, m.perfil === 'Gerencia' && m.formularios >= 19 && m.menu.length === 10 && !m.usuarios, 'Gerencia: ve todo y tiene los formularios de carga, sin administración de usuarios', [m.formularios, m.menu.length]);
   ver(3, (await escribir('data/erp/tramites/TRA-GER-1', { titulo: 'Trámite de Gerencia', estado: 'Iniciado' }, tk)) === 200, 'Gerencia: el servidor acepta su carga');
   ver(3, (await pedir('data/erp/proyectos', tk)) === 200 && (await escribir('data/erp/proyectos/PRY-GER-1', { nombre: 'Proyecto nuevo' }, tk)) === 403 && (await escribir('data/erp/cheques/CHQ-GER-1', { beneficiario: 'X', importe: 500, fecha_pago: hoy, direccion: 'Emitido' }, tk)) === 403, 'Gerencia: lee lo retirado y guardado, pero el servidor ya no le acepta cargas ahí (proyectos, cheques)');
   ver(8, (await borrar('data/erp/tramites/TRA-GER-1', tk)) === 403, 'Gerencia: directo contra la base no puede borrar un registro (se descarta el propio y reciente, o se anula)');

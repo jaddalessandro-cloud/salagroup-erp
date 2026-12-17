@@ -86,6 +86,11 @@ pregunta dónde cargarlo. El botón «Completar desde una foto o PDF» de cada f
 
 ## Cartera de clientes (CRM) · diciembre 2026
 
+> Desde la fase 4 de la reingeniería **Clientes** y **Proveedores** tienen cada uno su lugar en el menú: el módulo
+> Comercial y la pantalla Oportunidades ya no existen, y el tablero comercial quedó arriba de la lista de Clientes
+> (ver [modificaciones.md](modificaciones.md), «Reingeniería · fase 4: Proveedores y Clientes»). Lo que sigue describe
+> la cartera, que es la misma pantalla en su ubicación nueva.
+
 Comercial → Clientes pasa de ser un padrón a una cartera para trabajar todos los días.
 
 - **Segmentos** (un toque filtra la lista): Todos · A contactar (contacto agendado para hoy o atrasado) ·

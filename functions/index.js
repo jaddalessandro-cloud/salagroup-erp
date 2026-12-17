@@ -27,6 +27,8 @@ import { COLECCIONES_GSALA, DESTINOS as DESTINOS_GSALA, documentosRest, converti
 import { resumir } from './lib/resumen.js';
 import { tomarFoto, compararFotos } from './lib/foto.js';
 import * as CI from './lib/cierre.js';
+import * as TE from './lib/terceros.js';
+import { IDS as TE_IDS } from './lib/estaciones.js';
 
 initializeApp();
 setGlobalOptions({ region: 'southamerica-east1', maxInstances: 5 });
@@ -504,14 +506,16 @@ export const importarTerceros = onCall({ timeoutSeconds: 120, memory: '512MiB' }
     const lote = db.batch();
     nuevos.slice(i, i + 400).forEach((r) => {
       n += 1;
-      lote.set(ref.doc(`${pref}${String(n).padStart(3, '0')}`), { ...r, estacion, ...(coleccion === 'clientes' ? { condiciones: 'Cuenta corriente' } : {}), estado: 'Activo', observaciones: r.observaciones || `Importado de ${nombreArch}`, creado: ahora, modificado: ahora });
+      // el CUIT se guarda con su forma de siempre y, si es válido, también solo con números (cuit_n): es el que se compara para que no se repita
+      const cuit = TE.cuitValido(r.cuit) ? { cuit: TE.cuitFormato(r.cuit), cuit_n: TE.soloDig(r.cuit) } : {};
+      lote.set(ref.doc(`${pref}${String(n).padStart(3, '0')}`), { ...r, ...cuit, estacion, estaciones: estacion === 'Grupo' ? [...TE_IDS] : [estacion.toLowerCase()], ...(coleccion === 'clientes' ? { condiciones: 'Cuenta corriente' } : {}), estado: 'Activo', observaciones: r.observaciones || `Importado de ${nombreArch}`, creado: ahora, modificado: ahora });
     });
     await lote.commit();
   }
   // a los que ya estaban se les completan solo los datos de contacto vacíos (no se pisa nada cargado)
   for (let i = 0; i < cambios.length; i += 400) {
     const lote = db.batch();
-    cambios.slice(i, i + 400).forEach((c) => lote.update(ref.doc(c.id), { ...c.datos, modificado: ahora, modificado_por: quien.uid }));
+    cambios.slice(i, i + 400).forEach((c) => lote.update(ref.doc(c.id), { ...c.datos, ...(c.datos.cuit && TE.cuitValido(c.datos.cuit) ? { cuit: TE.cuitFormato(c.datos.cuit), cuit_n: TE.soloDig(c.datos.cuit) } : {}), modificado: ahora, modificado_por: quien.uid }));
     await lote.commit();
   }
   return { leidos: lista.length, cargados: nuevos.length, repetidos: lista.length - nuevos.length, completados: cambios.length, distintos };
@@ -784,6 +788,81 @@ export const anularVentaEspecial = onCall(async (req) => {
     if (reabre) reabrirEnTx(tx, rc, sc.data(), a.uid, `Venta especial ${id} anulada con el turno cerrado`);
     anotar(tx, a.uid, 'ventas_especiales', id, 'Anulación', `Motivo: ${motivo} · ${v.producto} · ${v.cantidad} × ${plata(v.precio)} · ${v.canal} · ${v.estacion} · ${v.turno} del ${v.fecha}`);
     return { id, estado: 'Anulada', reabrio: reabre ? rc.id : '' };
+  });
+});
+
+/* ---------- maestros de clientes y de proveedores (reingeniería, fase 4) ----------
+ * La ficha (alta y modificación) se guarda por acá: el servidor revisa el dígito verificador del CUIT, que no esté
+ * repetido en el maestro, las listas cerradas y los datos para transferir. Las reglas de la base no dejan dar de alta
+ * una ficha ni cambiarle la razón social, el CUIT, la condición de IVA o los datos de pago desde la pantalla.
+ *  - Que un CUIT no se repita se garantiza dentro de una transacción: todas las altas y modificaciones de un maestro
+ *    pasan por el mismo documento testigo (sistema/maestro_<maestro>), así dos cargas simultáneas no se cruzan.
+ *  - Los datos para transferir los carga y los cambia Administración, Gerencia o un Administrador. Cambiar los que ya
+ *    tenía pide la confirmación reforzada (confirma_cbu) y el dato anterior queda en la ficha (cbu_historial).
+ */
+const exigirTerceros = (req) => {
+  const a = exigirSesion(req);
+  if (a.token.temp === true || !PERFILES.includes(a.token.role) || !editaArea(a.token.role, 'terceros')) throw new HttpsError('permission-denied', 'Tu perfil no carga clientes ni proveedores.');
+  return a;
+};
+const codigoTercero = (pref) => `${pref}-${Date.now().toString(36).toUpperCase()}${[...randomBytes(3)].map((b) => 'ABCDEFGHJKMNPQRSTUVWXYZ23456789'[b % 31]).join('')}`;
+const verCampo = (v) => (Array.isArray(v) ? v.join(', ') : v == null || v === '' ? '—' : String(v));
+export const guardarTercero = onCall(async (req) => {
+  const a = exigirTerceros(req);
+  const d = req.data || {};
+  const maestro = String(d.maestro || '');
+  if (!TE.esMaestro(maestro)) throw new HttpsError('invalid-argument', 'Elegí si es un cliente o un proveedor.');
+  const M = TE.MAESTROS[maestro];
+  const esAlta = !d.id;
+  if (!esAlta && !/^[A-Za-z0-9_-]{1,60}$/.test(String(d.id))) throw new HttpsError('invalid-argument', 'El código de la ficha no es válido.');
+  if (d.datos == null || typeof d.datos !== 'object' || Array.isArray(d.datos)) throw new HttpsError('invalid-argument', 'Faltan los datos de la ficha.');
+  const n = TE.normalizar(maestro, d.datos);
+  if (n.error) throw invalido(n.error);
+  const ficha = n.datos;
+  // los datos para transferir son solo de proveedores; si el formulario no los manda, no se tocan
+  const traeBanco = maestro === 'proveedores' && ['cbu', 'alias', 'titular'].some((k) => k in d.datos);
+  let banco = null;
+  if (traeBanco) { const b = TE.normalizarBanco(d.datos); if (b.error) throw invalido(b.error); banco = b.banco; }
+  const col = db.collection(`data/erp/${maestro}`);
+  const testigo = db.doc(`sistema/maestro_${maestro}`);
+  return db.runTransaction(async (tx) => {
+    const sT = await tx.get(testigo);
+    const ref = col.doc(esAlta ? codigoTercero(M.prefijo) : String(d.id));
+    const sPrev = await tx.get(ref);
+    if (esAlta && sPrev.exists) throw new HttpsError('aborted', 'Volvé a intentar.');
+    if (!esAlta && !sPrev.exists) throw invalido(`Esa ficha de ${M.uno} no existe.`);
+    const prev = sPrev.exists ? sPrev.data() : null;
+    if (ficha.cuit_n) {
+      const todos = await tx.get(col.select('cuit', 'cuit_n', 'razon_social', 'estado'));
+      const rep = TE.conCuit(filasDe(todos), ficha.cuit_n, ref.id);
+      if (rep) throw new HttpsError('already-exists', `Ya hay un ${M.uno} con ese CUIT: ${rep.razon_social || rep.id} (${rep.id})${TE.activo(rep) ? '' : ', que está inactivo'}. No se carga dos veces: abrí esa ficha.`, { existente: rep.id });
+    }
+    // una ficha con datos para transferir no cambia de nombre ni de CUIT por cualquiera: sería apuntar ese CBU a otro proveedor
+    if (maestro === 'proveedores' && prev && TE.tieneBanco(prev) && TE.cambiaIdentidad(prev, ficha) && !TE.puedeBanco(a.token.role)) throw new HttpsError('permission-denied', 'Esta ficha tiene datos para transferir: la razón social y el CUIT los cambia Administración, Gerencia o un Administrador.');
+    const ts = new Date().toISOString();
+    const doc = { ...ficha, modificado: ts, modificado_por: a.uid };
+    let cambioBanco = false;
+    if (banco && TE.cambiaBanco(prev, banco)) {
+      if (!TE.puedeBanco(a.token.role)) throw new HttpsError('permission-denied', 'Los datos para transferir (CBU, alias y titular) los carga o los cambia Administración, Gerencia o un Administrador.');
+      const tenia = TE.tieneBanco(prev);
+      if (tenia && d.confirma_cbu !== true) throw new HttpsError('failed-precondition', 'Cambiar los datos para transferir pide confirmar que se habló con el proveedor.', { pedir: 'confirma_cbu' });
+      cambioBanco = true;
+      Object.assign(doc, banco);
+      if (tenia) doc.cbu_historial = [...(Array.isArray(prev.cbu_historial) ? prev.cbu_historial : []), { cbu: TE.soloDig(prev.cbu), alias: String(prev.alias || ''), titular: String(prev.titular || ''), hasta: ts, cambiado_por: a.uid }].slice(-20);
+    }
+    if (esAlta) tx.set(ref, { ...doc, estado: 'Activo', creado: ts, creado_por: a.uid, creado_ts: FieldValue.serverTimestamp() });
+    else tx.update(ref, doc);
+    tx.set(testigo, { cambios: FieldValue.increment(1), ultimo: ts, ultimo_por: a.uid, ...(sT.exists ? {} : { creado: ts }) }, { merge: true });
+    // el historial nombra cada dato que cambia; de los datos para transferir, solo los últimos cuatro números
+    const claves = Object.keys(ficha).filter((k) => k !== 'cuit_n' && k !== 'estacion' && k !== 'rubro');
+    const cambios = esAlta ? claves.filter((k) => verCampo(ficha[k]) !== '—' && ficha[k] !== 0).map((k) => `${k}: ${verCampo(ficha[k])}`)
+      : claves.filter((k) => JSON.stringify(prev[k] ?? '') !== JSON.stringify(ficha[k] ?? '') && !(prev[k] == null && (ficha[k] === '' || ficha[k] === 0 || (Array.isArray(ficha[k]) && !ficha[k].length)))).map((k) => `${k}: ${verCampo(prev[k])} → ${verCampo(ficha[k])}`);
+    // el cambio de los datos para transferir y el motivo van primero: el detalle se corta a 900 letras y eso no se puede perder
+    const lineaBanco = cambioBanco ? `datos para transferir: ${TE.tieneBanco(prev) ? `${TE.cbuCorto(prev.cbu) || prev.alias || '—'} → ` : ''}${TE.cbuCorto(banco.cbu) || banco.alias || 'sin datos'}${banco.titular ? ` · titular ${banco.titular}` : ''}${TE.tieneBanco(prev) ? ' · confirmado con el proveedor' : ''}` : '';
+    const motivo = texto(d.motivo, 300);
+    const detalle = [lineaBanco, motivo ? `Motivo: ${motivo}` : '', cambios.join('; ')].filter(Boolean).join(' · ');
+    anotar(tx, a.uid, maestro, ref.id, esAlta ? 'Alta' : 'Modificación', detalle || 'Sin cambios de datos');
+    return { id: ref.id, alta: esAlta, cambio_banco: cambioBanco };
   });
 });
 

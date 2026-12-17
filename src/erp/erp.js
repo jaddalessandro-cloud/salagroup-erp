@@ -86,7 +86,7 @@ const ENTIDAD = window.ERP_ENTIDAD = {
   lineas_credito: ['línea de crédito', 'f'], cheques_reg: ['cheque', 'm'], cheques: ['cheque', 'm'], caja: ['movimiento de caja', 'm'], cuentas_banco: ['cuenta bancaria', 'f'],
   extractos: ['extracto', 'm'], proveedores: ['proveedor', 'm'], facturas: ['factura', 'f'], contratos: ['contrato', 'm'], seguros: ['seguro', 'm'], societaria: ['documento societario', 'm'],
   tramites: ['trámite', 'm'], vencimientos: ['vencimiento', 'm'], ordenes_compra: ['orden de compra', 'f'], pagos_prov: ['pago a proveedor', 'm'], ordenes_trabajo: ['orden de trabajo', 'f'],
-  flota: ['vehículo', 'm'], mantenimientos: ['mantenimiento', 'm'], clientes: ['cliente', 'm'], oportunidades: ['oportunidad', 'f'], precios: ['precio', 'm'], tienda: ['registro de tienda', 'm'],
+  flota: ['vehículo', 'm'], mantenimientos: ['mantenimiento', 'm'], clientes: ['cliente', 'm'], precios: ['precio', 'm'], tienda: ['registro de tienda', 'm'],
   legajos: ['legajo', 'm'], proyectos: ['proyecto', 'm'],
 };
 ERP.entidad = (ds) => { const [n, g] = ENTIDAD[ds] || ['registro', 'm']; return { n, N: n[0].toUpperCase() + n.slice(1), f: g === 'f', este: g === 'f' ? 'esta' : 'este', un: g === 'f' ? 'una' : 'un', o: g === 'f' ? 'a' : 'o' }; };
@@ -136,7 +136,7 @@ ERP.quitar = async (ds, r) => {
       const ok = await ERP.confirmar({ tipo: 'quitar', titulo: `Descartar ${e.n}`, accion: `Vas a **descartar** ${e.este} ${e.n} que cargaste hace menos de ${Q.MINUTOS_DESCARTE} minutos.`, registro: ERP.resumen(real, r),
         consecuencias: [imp ? `Sale de la lista y resta ${ERP.plata2(imp[1])} de los totales de ${est}.` : 'Sale de la lista.', 'Queda anotado en el historial y en la auditoría, con tu usuario.', 'Se puede recuperar: un Administrador lo restaura desde Configuración › Auditoría de cambios.'], boton: `Descartar ${e.n}` });
       if (!ok) return false;
-      const db = await ERP.db(); await db.doc(`${PATH_DS[real]}/${r.id}`).delete(); await ERP.log(db, real, r.id, 'Baja', JSON.stringify(r).slice(0, 600));
+      const db = await ERP.db(); await db.doc(`${PATH_DS[real]}/${r.id}`).delete(); await ERP.log(db, real, r.id, 'Baja', JSON.stringify(r, (k, v) => (k === 'cbu' && v ? `… ${String(v).slice(-4)}` : k === 'cbu_historial' ? undefined : v)).slice(0, 600)); // del CBU, solo los últimos cuatro números
       if (window.ERP_AVISAR) window.ERP_AVISAR(`Descartado: ${r.id}.`);
       return true;
     }
@@ -178,11 +178,11 @@ ERP.subirAdjunto = async (file) => {
   const r = await assets.upload(file);
   return { url: r.url, nombre: file.name };
 };
-const ETIQ_DS = window.ERP_ETIQ = { vencimientos: 'Vencimientos', cuentas: 'Cuentas corrientes', flota: 'Flota', oportunidades: 'Oportunidades', legajos: 'Legajos', ordenes_trabajo: 'Órdenes de trabajo', ordenes_compra: 'Órdenes de compra', mantenimientos: 'Mantenimientos', config: 'Configuración', notif_estado: 'Notificaciones',
+const ETIQ_DS = window.ERP_ETIQ = { vencimientos: 'Vencimientos', cuentas: 'Cuentas corrientes', flota: 'Flota', legajos: 'Legajos', ordenes_trabajo: 'Órdenes de trabajo', ordenes_compra: 'Órdenes de compra', mantenimientos: 'Mantenimientos', config: 'Configuración', notif_estado: 'Notificaciones',
   /* colecciones retiradas (congeladas): el nombre queda solo para leer el historial */
-  cheques: 'Cheques', cheques_reg: 'Cheques', cheques_estado: 'Cheques (archivo)', prestamos: 'Préstamos', lineas_credito: 'Acuerdos, valores y calificación', bancos: 'Bancos' };
-const PATH_DS = window.ERP_PATHS = { vencimientos: 'data/erp/vencimientos', cuentas: 'data/erp/cuentas', flota: 'data/erp/flota', oportunidades: 'data/erp/oportunidades', legajos: 'data/erp/legajos', ordenes_trabajo: 'data/erp/ordenes_trabajo', ordenes_compra: 'data/erp/ordenes_compra', mantenimientos: 'data/erp/mantenimientos' };
-const PREF_DS = window.ERP_PREF = { vencimientos: 'VEN', cuentas: 'CTA', flota: 'UNI', oportunidades: 'OPO', legajos: 'LEG', ordenes_trabajo: 'OT', ordenes_compra: 'OC', mantenimientos: 'MAN' };
+  oportunidades: 'Oportunidades', cheques: 'Cheques', cheques_reg: 'Cheques', cheques_estado: 'Cheques (archivo)', prestamos: 'Préstamos', lineas_credito: 'Acuerdos, valores y calificación', bancos: 'Bancos' };
+const PATH_DS = window.ERP_PATHS = { vencimientos: 'data/erp/vencimientos', cuentas: 'data/erp/cuentas', flota: 'data/erp/flota', legajos: 'data/erp/legajos', ordenes_trabajo: 'data/erp/ordenes_trabajo', ordenes_compra: 'data/erp/ordenes_compra', mantenimientos: 'data/erp/mantenimientos' };
+const PREF_DS = window.ERP_PREF = { vencimientos: 'VEN', cuentas: 'CTA', flota: 'UNI', legajos: 'LEG', ordenes_trabajo: 'OT', ordenes_compra: 'OC', mantenimientos: 'MAN' };
 
 /* cambio de estado de un registro */
 ERP.cambiarEstado = async (ds, fila, estado, extra) => {
@@ -340,10 +340,14 @@ ERP.seleccion = () => EST().normalizarSeleccion(dash.params().est || '');
 ERP.enUnidad = (r) => EST().enSeleccion(r, dash.params().est || '');
 /** parte de un importe que corresponde a las estaciones elegidas (un registro repartido muestra solo su parte) */
 ERP.parte = (r, total) => EST().parteDe(r, dash.params().est || '', total);
+/** una ficha de cliente o de proveedor se ve cuando opera en alguna de las estaciones elegidas (functions/lib/terceros.js) */
+ERP.operaEn = (r) => (window.ERP_TERCEROS ? window.ERP_TERCEROS.operaEn(r, dash.params().est || '') : ERP.enUnidad(r));
+const ES_FICHA = { clientes: 1, proveedores: 1 };
 ERP.filtrar = (ds, rows, kind, stfecha) => {
   const f = ERP.f[ds] || {};
   const q = norm(f.q);
-  return rows.filter((r) => ERP.enUnidad(r) && (!q || norm(Object.values(r).filter((v) => typeof v !== 'object').join(' ')).includes(q)) && (!f.col || (kind && sitDe(r, kind, stfecha).c === f.col)));
+  const en = ES_FICHA[ds] ? ERP.operaEn : ERP.enUnidad;
+  return rows.filter((r) => en(r) && (!q || norm(Object.values(r).filter((v) => typeof v !== 'object').join(' ')).includes(q)) && (!f.col || (kind && sitDe(r, kind, stfecha).c === f.col)));
 };
 ERP.modoEdicion = (f, on) => modoEdicion(f, on);
 ERP.editar = (ds, fila) => {
@@ -352,7 +356,8 @@ ERP.editar = (ds, fila) => {
   for (const e of form.elements) {
     if (!e.name || e.name.startsWith('_') || e.type === 'file') continue;
     const v = fila[e.name] ?? '';
-    e.value = v;
+    if (e.type === 'checkbox') { e.checked = Array.isArray(v) ? v.includes(e.value) : v === true || v === e.value; continue; } // casillas: lista de valores marcados
+    e.value = Array.isArray(v) ? v.join(', ') : v;
     if (e.tagName === 'SELECT' && v !== '' && e.value !== String(v)) { e.add(new Option(String(v), String(v))); e.value = String(v); }
   }
   form.querySelectorAll('select[data-draw]').forEach((s) => dash.draw(s.dataset.draw));
@@ -755,7 +760,7 @@ dash.draw('migas', (nav) => {
   const seccionesDe = (mod) => [...document.querySelectorAll(`[data-panel="${mod}"] [data-subpanel]`)].map((x) => x.dataset.subpanel).filter((x) => ERP.ve(x));
   ERP.seccionesDe = seccionesDe;
   // (fase 3: Operación del período, Volúmenes y día puntual, el tablero operativo y Comercial › Ventas se unieron en Ventas › Resumen de ventas)
-  const ALIAS = window.ERP_ALIAS = { 'compras-pagos': 'compras-oc', 'adm-seg': 'adm-con', 'adm-tra': 'adm-soc', 'flota-mant': 'flota-unid', 'com-costos': 'com-precios',
+  const ALIAS = window.ERP_ALIAS = { 'compras-pagos': 'compras-oc', 'adm-seg': 'adm-con', 'adm-tra': 'adm-soc', 'flota-mant': 'flota-unid', 'com-costos': 'com-precios', 'com-tablero': 'adm-cli', // (fase 4: el tablero comercial quedó arriba de la lista de Clientes)
     'ope-per': 'ven-res', 'ope-res': 'ven-res', 'ope-dia': 'ven-res', 'ope-tablero': 'ven-res', 'com-ventas': 'ven-res', 'com-calc': 'ven-res' };
   /* Lo que se retiró del ERP (fase 2 de la reingeniería): cada dirección vieja abre Inicio con un aviso de una línea que dice dónde ir.
      Ningún enlace guardado termina en una pantalla en blanco. */
@@ -763,12 +768,14 @@ dash.draw('migas', (nav) => {
     teso: ['Tesorería ahora está en GSala Finanzas.', true],
     res: ['El estado de resultados ahora está en GSala Finanzas.', true],
     pry: ['Proyectos ya no forma parte del ERP.', false],
+    opor: ['La pantalla Oportunidades se retiró. Lo que estaba cargado se conserva en el respaldo; el seguimiento de cada cliente está en Clientes.', false],
   };
   const RETIRADAS = window.ERP_RETIRADAS = {
     teso: 'teso', 'teso-dash': 'teso', 'teso-bancos': 'teso', 'teso-prest': 'teso', 'teso-acu': 'teso', 'teso-vn': 'teso', 'fin-chcal': 'teso', 'teso-cal': 'teso',
     'teso-flujo': 'teso', 'teso-pos': 'teso', 'teso-tablero': 'teso', 'fin-deudas': 'teso', 'fin-cheques': 'teso', 'caja-bancos': 'teso', 'caja-ext': 'teso', 'teso-extractos': 'teso', 'teso-conc': 'teso',
     'fin-tablero': 'res', 'fin-resultados': 'res', 'fin-balance': 'res', 'est-comp': 'res', 'est-ind': 'res', est: 'res', empresa: 'res', pyl: 'res', 'rep-met': 'res',
     pry: 'pry', 'pry-tablero': 'pry', 'pry-roi': 'pry', 'pry-lista': 'pry', 'rep-roi': 'pry', rep: 'pry', roi: 'pry',
+    'com-opor': 'opor', oportunidades: 'opor',
   };
   const avisoRetiro = (cual) => document.querySelectorAll('#aviso-retiro').forEach((p) => {
     const r = RETIRO[cual];
@@ -810,7 +817,7 @@ dash.draw('migas', (nav) => {
   document.querySelectorAll('.gs-subnav-btn[data-go]').forEach((b) => b.addEventListener('click', () => ERP.abrir(modDe(b.dataset.go), b.dataset.go, true)));
   document.querySelectorAll('.gs-subtab[data-sub]').forEach((t) => t.addEventListener('click', () => ERP.abrir(modDe(t.dataset.sub), t.dataset.sub, true)));
   document.querySelectorAll('.gs-go[data-go]').forEach((b) => b.addEventListener('click', () => { document.querySelectorAll('#panel-notif').forEach((p) => { p.hidden = true; }); const m = modDe(b.dataset.go); if (m) ERP.abrir(m, b.dataset.go, true); else ERP.abrir(b.dataset.go, null, true); }));
-  const viejos = { 'flota-tablero': 'flota-unid', 'grupo-res': 'dash', resumen: 'ope-res', dia: 'ope-dia', grupo: 'com', flota: 'flota-unid', rrhh: 'rrhh-costo', compras: 'compras-oc', com: 'com-ventas', caja: 'caja-ventas' };
+  const viejos = { 'flota-tablero': 'flota-unid', 'grupo-res': 'dash', resumen: 'ope-res', dia: 'ope-dia', grupo: 'adm-cli', comercial: 'adm-cli', clientes: 'adm-cli', proveedores: 'adm-prov', flota: 'flota-unid', rrhh: 'rrhh-costo', compras: 'compras-oc', com: 'com-ventas', caja: 'caja-ventas' };
   let h = decodeURIComponent((location.hash || '').slice(1));
   h = viejos[h] || h;
   if (RETIRADAS[h]) ERP.abrir(null, h, false);
@@ -858,6 +865,7 @@ dash.draw('migas', (nav) => {
   /* formularios: alta, edición (con historial) y adjuntos */
   document.querySelectorAll('form.gs-form[data-ds]').forEach((form) => {
     const ds = form.dataset.ds;
+    if (form.dataset.propio != null) return; // Clientes y Proveedores guardan por el servidor: su formulario lo maneja src/shell/terceros.js
     form.addEventListener('click', (ev) => { if (!ev.target.closest || !ev.target.closest('.gs-btn-cancel')) return; form.reset(); form.querySelectorAll('input[name="_rid"]').forEach((i) => { i.value = ''; }); modoEdicion(form, false); });
     form.addEventListener('submit', async (e) => {
       e.preventDefault();

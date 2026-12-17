@@ -12,6 +12,8 @@
  * cerrar, reabrir, revisar y guardar o anular una venta especial se le piden al servidor, que vuelve a sumar todo.
  */
 import * as CI from '../../functions/lib/cierre.js';
+import * as TE from '../../functions/lib/terceros.js';
+import { reunir } from './cliente.js';
 
 const el = (tag, cls, txt) => { const e = document.createElement(tag); if (cls) e.className = cls; if (txt != null) e.textContent = txt; return e; };
 const filas = (id) => { const d = window.dash.data(id); return d && d.status === 'ok' && Array.isArray(d.data) ? d.data : []; };
@@ -336,11 +338,13 @@ export function montarVentas(ctx, role) {
     };
     const armarClientes = () => {
       const q = iBus.value.trim().toLowerCase(); const antes = iCli.value || v0.cliente || '';
-      const lista = clientes().filter((c) => !q || nombreCliente(c).toLowerCase().includes(q) || String(c.cuit || '').includes(q) || c.id === antes).sort((a, b) => nombreCliente(a).localeCompare(nombreCliente(b), 'es'));
+      // un cliente dado de baja no aparece para elegir en una venta nueva (sí el que ya tenía la venta que se está modificando)
+      const lista = clientes().filter((c) => TE.activo(c) || c.id === antes).filter((c) => !q || nombreCliente(c).toLowerCase().includes(q) || String(c.cuit || '').includes(q) || c.id === antes).sort((a, b) => nombreCliente(a).localeCompare(nombreCliente(b), 'es'));
       iCli.replaceChildren(new Option('— Sin cliente —', ''), ...lista.map((c) => new Option(`${nombreCliente(c)}${c.cuit ? ` · ${c.cuit}` : ''}`, c.id)));
       iCli.value = lista.some((c) => c.id === antes) ? antes : '';
     };
-    const armarPatentes = () => { const usadas = new Set(filas(VE).filter((v) => v.patente && (!iCli.value || v.cliente === iCli.value)).map((v) => v.patente)); dlPat.replaceChildren(...[...usadas].slice(0, 40).map((p) => new Option(p))); };
+    // primero las patentes autorizadas en la ficha del cliente; después las que ya se usaron en sus ventas
+    const armarPatentes = () => { const c = iCli.value ? clientes().find((x) => x.id === iCli.value) : null; const usadas = new Set([...(c && Array.isArray(c.patentes) ? c.patentes : []), ...filas(VE).filter((v) => v.patente && (!iCli.value || v.cliente === iCli.value)).map((v) => v.patente)]); dlPat.replaceChildren(...[...usadas].slice(0, 60).map((p) => new Option(p))); };
     const leer = () => ({
       ...(previa ? { id: previa.id } : {}), fecha: iFecha.value, estacion: iEst.value, turno: iTur.value, producto: iProd.value, cantidad: iCant.value, precio: iPrecio.value, canal: iCanal.value, cobro: iCobro.value,
       cliente: iCli.value, patente: iPat.value.trim(), observacion: iObs.value.trim(), direccion: iDir.value.trim(), fecha_entrega: iEnt.value, flete: iCanal.value === 'Con envío' ? iFlete.value : '',
@@ -393,10 +397,21 @@ export function montarVentas(ctx, role) {
       if (v.cobro === 'A cuenta') cons.push(`Se carga ${plata2(total)} en la cuenta corriente de ${cli ? nombreCliente(cli) : 'el cliente'} y queda pendiente de facturar.`);
       else if (previa && previa.cobro === 'A cuenta') cons.push('El cargo que tenía en la cuenta corriente del cliente se anula.');
       cons.push('Queda anotado en el historial y se puede modificar o anular.');
+      // control de crédito: avisa con los tres números, no bloquea (la decisión es de quien carga)
+      let credito = '';
+      if (v.cobro === 'A cuenta' && cli && CI.N(cli.limite_credito) > 0) {
+        const d = reunir('clientes', cli);
+        if (d.conPagos) {
+          const yaEsta = previa && previa.cobro === 'A cuenta' && previa.cliente === v.cliente ? CI.totalEspecial(previa) : 0; // al modificar, el cargo anterior ya está en el saldo
+          const x = TE.creditoSuperado(cli, d.saldo - yaEsta, total);
+          if (x) credito = `Con esta venta ${nombreCliente(cli)} supera su límite de crédito: debe ${plata2(x.saldo)}, esta venta suma ${plata2(x.venta)} y el límite es ${plata2(x.limite)}. Se puede guardar igual.`;
+        }
+      }
+      const patAut = cli && !TE.patenteAutorizada(cli, v.patente) ? `La patente ${CI.patente(v.patente) || v.patente} no está entre las autorizadas en la ficha de ${nombreCliente(cli)} (${cli.patentes.slice(0, 6).join(', ')}${cli.patentes.length > 6 ? '…' : ''}). Se puede guardar igual.` : '';
       const r = await ERP.confirmar({
         tipo: previa ? 'modificar' : 'agregar', titulo: previa ? 'Modificar venta especial' : 'Agregar venta especial', accion: previa ? `Vas a **modificar** la venta especial ${previa.id}.` : 'Vas a **agregar** una venta especial.',
         registro: [['Combustible', `${v.producto} · ${cant(v.cantidad)} ${u} × ${plata2(v.precio)} = ${plata2(CI.importeEspecial(v))}`], ...(v.canal === 'Con envío' && CI.N(v.flete) > 0 ? [['Flete', plata2(v.flete)], ['Total', plata2(total)]] : []), ['Canal', v.canal], ['Cliente', cli ? nombreCliente(cli) : ''], ['Patente', CI.patente(v.patente) || v.patente], ['Forma de cobro', v.cobro], ['Estación y turno', `${v.estacion} · ${ff(v.fecha)} · Turno ${v.turno}`], ...(v.canal === 'Con envío' ? [['Entrega', `${v.direccion} · ${ff(v.fecha_entrega)}`]] : [])],
-        advertencias: [...tocados.map((t) => `El turno ${t.turno} del ${ff(t.fecha).slice(0, 5)} está cerrado. Esta venta lo reabre: después hay que cerrarlo de nuevo.`), caro ? `El precio (${plata2(v.precio)}) es mayor que el de cartel (${plata2(cartel)}). Si es correcto, confirmá.` : ''],
+        advertencias: [...tocados.map((t) => `El turno ${t.turno} del ${ff(t.fecha).slice(0, 5)} está cerrado. Esta venta lo reabre: después hay que cerrarlo de nuevo.`), caro ? `El precio (${plata2(v.precio)}) es mayor que el de cartel (${plata2(cartel)}). Si es correcto, confirmá.` : '', credito, patAut],
         consecuencias: cons, boton: previa ? 'Guardar cambios' : 'Agregar venta especial',
       });
       if (!r) return;

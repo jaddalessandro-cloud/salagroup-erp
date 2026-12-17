@@ -29,7 +29,7 @@ Qué puede ver y cargar cada perfil, dónde está definido y cómo se cambia.
 | Caja histórica | Ve | Ve | Ve | — | — | — | — |
 | Vencimientos, contratos y trámites | Carga | Ve | Ve | Ve | Ve | — | — |
 | Clientes y proveedores | Carga | Carga | Carga | — | Ve | Carga | — |
-| Comercial | Ve | Ve | — | — | Ve | Carga | — |
+| Tienda y planillas de ventas | Ve | Ve | — | — | Ve | Carga | — |
 | Precios de cartel | Ve | Ve | Ve | — | Ve | Carga | — |
 | Ventas por turno y ventas especiales | — | — | Carga | — | Carga | Ve | — |
 | Cierres de turno | — | — | Carga | — | Carga | — | — |
@@ -49,6 +49,12 @@ cuando llegue ese módulo.
 Desde la fase 3 (Ventas) hay un área nueva, **«Precios de cartel»**, separada de Comercial: la carga Comercial y la leen
 también quienes cargan los turnos. Es el único acceso de lectura que se agregó (Tesorería, que antes no veía los
 precios). «Movimientos de caja» pasa a llamarse «Caja histórica» y ya no la carga nadie (ver «Colecciones protegidas»).
+
+Desde la fase 4 (Proveedores y Clientes) el área «Comercial» se llama **«Tienda y planillas de ventas»**: es lo que le
+quedó (la tienda y las planillas históricas de ventas) cuando Clientes y Proveedores pasaron a tener menú propio y se
+retiró la pantalla Oportunidades. Ningún perfil ganó ni perdió acceso con el cambio de nombre. Dentro de «Clientes y
+proveedores» hay dos límites nuevos, que no dependen del área sino del dato (ver «Clientes y Proveedores: la ficha la
+guarda el servidor»).
 
 El **Contador** es un perfil externo: entra solo a Recursos Humanos, lee los legajos y carga los recibos de
 haberes (la pantalla de recibos llega en una fase posterior; el permiso ya está definido y probado). Recursos Humanos
@@ -117,11 +123,35 @@ las ventas por turno tienen una comprobación propia y corta, y el bloque genera
 colecciones) como una expresión regular, que cuenta como una sola comprobación. `npm run test:reglas` prueba las
 operaciones más pesadas con las reglas tal cual y con unas 200 comprobaciones de más.
 
+## Clientes y Proveedores: la ficha la guarda el servidor
+
+Desde la fase 4, la ficha de un cliente o de un proveedor se da de alta y se le cambian sus datos de identidad **solo
+por el servidor** (función `guardarTercero`). Es la única forma de garantizar que no haya dos fichas con el mismo CUIT:
+el servidor lo comprueba dentro de una operación única, con un candado por maestro, y dos altas simultáneas del mismo
+CUIT no pueden entrar las dos.
+
+| Qué | Quién | Cómo se aplica |
+|---|---|---|
+| Dar de alta una ficha | Quien carga «Clientes y proveedores» (Administración, Finanzas, Tesorería, Comercial, Gerencia, Administrador) | Por el servidor. Las reglas rechazan el alta directa a todos salvo al Administrador (restauración de un respaldo) |
+| Cambiar razón social, CUIT o condición de IVA | Los mismos | Por el servidor. Las reglas rechazan que la pantalla toque esos campos (`FICHA_SERVIDOR`) |
+| Cambiar la razón social o el CUIT de un proveedor **que ya tiene datos para transferir** | Solo Administrador, Gerencia y Administración | Por el servidor: cambiarle el nombre o el CUIT a esa ficha sería apuntar su CBU a otro proveedor. A los demás perfiles el formulario les muestra esos dos campos fijos |
+| Cargar o cambiar los datos para transferir de un proveedor (CBU, alias, titular) | Solo Administrador, Gerencia y Administración | Por el servidor, que rechaza a los demás perfiles aunque carguen fichas. Cambiar un dato que ya existía exige además la confirmación expresa (`confirma_cbu`); el dato anterior queda en `cbu_historial` |
+| Los demás datos (estaciones, rubros, contacto, cuenta corriente, límite, plazo, patentes, estado, observaciones, adjuntos) | Quien carga «Clientes y proveedores» | Por el servidor desde el formulario; las reglas también los aceptan directo (seguimiento de la cartera, adjuntos) |
+| Vincular una orden de compra, un egreso o una póliza con su proveedor | Quien puede modificar ese registro | Escribe solo el código del proveedor (`tercero_id`); el texto original no se toca |
+
+El servidor valida el dígito verificador del CUIT y del CBU, exige el CUIT (salvo en un cliente «Consumidor final»),
+al menos una estación, el contacto y, si el cliente tiene cuenta corriente, el límite y el plazo. En el historial el
+CBU se anota solo con sus últimos cuatro números.
+
+`MAESTROS_SERVIDOR`, `FICHA_SERVIDOR` y `puedeCrear` están en `functions/lib/permisos.js`; los perfiles que cargan
+datos bancarios (`PERFILES_BANCO`), en `functions/lib/terceros.js`.
+
 ## Colecciones guardadas sin pantalla (congeladas)
 
 Diez colecciones dejaron de tener pantalla en la fase 2 y quedan guardadas tal cual estaban: las nueve bancarias
 (`prestamos`, `lineas_credito`, `bancos`, `cuentas_banco`, `extractos`, `extracto_mov`, `conciliacion`, `cheques`,
-`cheques_estado`) y `proyectos`. Están en `CONGELADAS`, en `functions/lib/permisos.js`.
+`cheques_estado`) y `proyectos`. En la fase 4 se sumó `oportunidades` (la pantalla Oportunidades se retiró por decisión
+de la dueña; lo cargado se conserva). Las once están en `CONGELADAS`, en `functions/lib/permisos.js`.
 
 | Quién | Qué puede |
 |---|---|
@@ -132,7 +162,7 @@ Diez colecciones dejaron de tener pantalla en la fase 2 y quedan guardadas tal c
 El navegador no las pide para ningún perfil: no suman en ningún total, aviso ni indicador. Entran en el respaldo
 diario, en la foto de datos y en «Exportar / Importar datos». Las nueve bancarias se borran del ERP recién cuando estén
 cargadas y verificadas en GSala Finanzas, con un respaldo probado guardado fuera del sistema y la conformidad escrita
-del dueño; `proyectos` queda congelada.
+del dueño; `proyectos` y `oportunidades` quedan congeladas.
 
 ## Habilitación reservada
 
@@ -150,8 +180,8 @@ marca no cambia nada de lo que ven hoy.
 ## Qué significa en la pantalla
 
 - **Una sección que combina áreas solo se muestra a quien ve todas.** Así nadie ve un total armado con la mitad de los
-  datos. Ejemplos: «Facturación» pide pagos y terceros; Comercial › «Ventas» pide comercial, operaciones y ventas por
-  turno. Las secciones que cruzan datos de todo el grupo («Costo laboral», «Volúmenes y día puntual») son solo de los
+  datos. Ejemplos: «Facturación» pide pagos y terceros; Proveedores › «Sin vincular» pide terceros, pagos y
+  vencimientos (cruza órdenes de compra, egresos y pólizas). Las secciones que cruzan datos de todo el grupo («Costo laboral», «Volúmenes y día puntual») son solo de los
   perfiles que ven todas las áreas.
 - Consecuencias de la tabla actual:
   - Recursos Humanos ve legajos, cumpleaños y vencimientos, pero no «Costo laboral».
@@ -169,7 +199,13 @@ marca no cambia nada de lo que ven hoy.
     ni la flota, ni Tienda.
   - Comercial y Operaciones ven la ficha de clientes y proveedores **sin saldos, comprobantes ni antigüedad de deuda**
     (son del área de pagos y cobros). La pantalla lo dice en la ficha en vez de mostrar ceros.
-  - Tesorería ve la ficha del cliente sin sus oportunidades comerciales.
+  - Clientes y Proveedores los ven todos los perfiles que leen «Clientes y proveedores» (todos menos Recursos Humanos
+    y Contador). Proveedores › «Sin vincular» la ven Administrador, Gerencia, Consulta, Administración, Finanzas y
+    Tesorería; Comercial y Operaciones no, porque no leen pagos.
+  - Los datos para transferir de un proveedor los ven todos los que ven la ficha, pero el formulario los muestra
+    apagados a quien no es Administrador, Gerencia o Administración, y el servidor rechaza el cambio.
+  - El aviso de límite de crédito en una venta especial a cuenta aparece solo a quien lee pagos y cobros (el saldo del
+    cliente sale de ahí).
 - El Inicio es el mismo para todos: ventas del día, turnos pendientes, gastos del mes y vencimientos, cada tarjeta
   solo si el perfil lee esos datos. No muestra resultados, deuda ni saldos bancarios a nadie.
 - El índice de documentos de Drive lo ven todos los perfiles activos.
@@ -213,7 +249,7 @@ registros inventados. Para cada uno comprueba, contra la tabla:
 - qué registros y planillas llegan al navegador;
 - qué responde el servidor si se le pide el resto con la credencial de esa persona (lectura de cada colección y
   planilla, historial, auditoría, accesos, claves privadas);
-- alta, modificación y baja en todas las colecciones (las que tienen pantalla, las tres protegidas y las 10 guardadas sin pantalla), más configuración, planillas y su propio usuario; borrar un
+- alta, modificación y baja en todas las colecciones (las que tienen pantalla, las tres protegidas y las 11 guardadas sin pantalla; en Clientes y Proveedores, que el alta directa es solo del Administrador), más configuración, planillas y su propio usuario; borrar un
   registro que no es recién cargado (solo Administrador) y descartar lo recién cargado por uno mismo;
 - las colecciones reservadas (nadie las lee sin la habilitación individual) y las fotos de datos;
 - las colecciones guardadas sin pantalla: el navegador no las pide, las leen solo los perfiles generales y las escribe

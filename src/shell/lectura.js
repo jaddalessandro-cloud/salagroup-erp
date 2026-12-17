@@ -96,7 +96,7 @@ const completar = (form, ds, d, avisos, acciones) => {
     const nombre = emitida ? d.receptor : d.emisor, cuit = emitida ? d.receptor_cuit : d.emisor_cuit;
     const t = buscarTercero(filas, nombre, cuit);
     if (t) { window.dash.draw('sel_tercero'); setTimeout(() => poner(form, 'tercero', t.razon_social, m), 50); }
-    else if (nombre) acciones.push({ texto: `Crear ${emitida ? 'cliente' : 'proveedor'} «${nombre}»${cuit ? ` (CUIT ${cuit})` : ''}`, ds: emitida ? 'clientes' : 'proveedores', nombre, cuit });
+    else if (nombre) acciones.push({ texto: `Agregar ${emitida ? 'cliente' : 'proveedor'} «${nombre}»${cuit ? ` (CUIT ${cuit})` : ''}`, ds: emitida ? 'clientes' : 'proveedores', nombre, cuit });
     avisos.push(ponerImportes(form, d, 'total', m));
   } else if (ds === 'ordenes_compra') {
     poner(form, 'proveedor', d.emisor, m); poner(form, 'cuit', d.emisor_cuit, m); poner(form, 'fecha', fecha, m);
@@ -140,18 +140,10 @@ const aplicarLectura = (ctx, form, ds, file, d, estado) => {
   if (d.dudas) hijos.push(el('span', 'gs-ocr-aviso', `A revisar: ${d.dudas}`));
   acciones.forEach((a) => {
     const b = el('button', 'gs-act', a.texto); b.type = 'button';
-    b.onclick = async () => {
-      const que = a.ds === 'clientes' ? 'cliente' : 'proveedor';
-      if (!(await window.ERP_CONFIRMAR({ tipo: 'agregar', titulo: `Agregar ${que}`, accion: `Vas a **agregar** un ${que} con los datos leídos del comprobante.`, registro: [['Razón social', a.nombre], ['CUIT', a.cuit || ''], ['Estación', 'Sin estación']], consecuencias: [`Se agrega a la lista de ${que === 'cliente' ? 'clientes' : 'proveedores'} y queda elegido en este comprobante.`, 'No cambia ningún importe.', 'Se puede deshacer: durante 15 minutos lo podés descartar; después se da de baja.'], boton: `Agregar ${que}` }))) return;
-      b.disabled = true;
-      try {
-        const db = await window.claude.use('db'); const ahora = new Date().toISOString();
-        const id = `${a.ds === 'clientes' ? 'CLI' : 'PRV'}-${Date.now().toString(36).toUpperCase()}`;
-        await db.doc(`data/erp/${a.ds}/${id}`).set({ razon_social: a.nombre, ...(a.cuit ? { cuit: a.cuit } : {}), estado: 'Activo', observaciones: 'Creado desde la lectura de un comprobante', creado: ahora, creado_por: ctx.auth.currentUser.uid, creado_ts: db.ahora(), modificado: ahora, modificado_por: ctx.auth.currentUser.uid });
-        if (window.ERP && window.ERP.log) await window.ERP.log(db, a.ds, id, 'Alta', `${a.nombre} (desde lectura de comprobante)`);
-        b.textContent = 'Creado ✓';
-        setTimeout(() => { window.dash.draw('sel_tercero'); setTimeout(() => poner(form, 'tercero', a.nombre, []), 80); }, 600);
-      } catch (e) { b.textContent = 'No se pudo crear'; b.disabled = false; }
+    // el alta pasa por el formulario del maestro (el servidor revisa el CUIT y que no esté repetido) y vuelve acá
+    b.onclick = () => {
+      const sub = form.closest('[data-subpanel]');
+      window.ERP.altaTercero(a.ds, { razon_social: a.nombre, cuit: a.cuit }, { sub: sub ? sub.dataset.subpanel : 'adm-fac', form: form.id, campo: 'tercero', titulo: 'Facturación' });
     };
     hijos.push(b);
   });

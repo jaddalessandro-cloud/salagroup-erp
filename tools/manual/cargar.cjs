@@ -75,6 +75,10 @@ const cumple = (n, anio) => `${anio}${dia(n).slice(4)}`;
       form.reset(); form.querySelectorAll('input[name="_rid"]').forEach((i) => { i.value = ''; });
       await new Promise((ok) => setTimeout(ok, 60));
       for (const k of Object.keys(campos)) {
+        if (Array.isArray(campos[k])) { // casillas (estaciones, rubros)
+          const cs = [...form.querySelectorAll(`input[type="checkbox"][name="${k}"]`)]; if (!cs.length) return { ok: false, mensaje: `el formulario no tiene las casillas ${k}` };
+          cs.forEach((c) => { c.checked = campos[k].includes(c.value); c.dispatchEvent(new Event('change', { bubbles: true })); }); continue;
+        }
         const x = form.elements[k]; if (!x) return { ok: false, mensaje: `el formulario no tiene el campo ${k}` };
         // lo que es de todo el grupo ya no se carga a «Grupo»: se reparte entre las cuatro estaciones en partes iguales
         let v = campos[k]; if (k === 'estacion' && v === 'Grupo' && x.tagName === 'SELECT' && ![...x.options].some((o) => o.value === 'Grupo') && [...x.options].some((o) => o.value === '__varias')) v = '__varias';
@@ -109,8 +113,21 @@ const cumple = (n, anio) => `${anio}${dia(n).slice(4)}`;
   };
 
   /* terceros */
-  for (const [razon_social, base, rubro, estacion, contacto, telefono, email] of PROVEEDORES) await cargar('adm-prov', 'form-prv', { razon_social, cuit: cuit(base), rubro, estacion, contacto, telefono, email, condiciones: '30 días fecha de factura' });
-  for (const [razon_social, base, estacion, contacto, telefono, email, condiciones] of CLIENTES) await cargar('adm-cli', 'form-cli', { razon_social, cuit: cuit(base), estacion, contacto, telefono, email, condiciones });
+  // las fichas llevan lo que pide el maestro: condición de IVA, estaciones (una a cuatro), rubros, contacto y, si corresponde, cuenta corriente
+  const TODAS = ['shell', 'ypf', 'tolosa', 'olmos'];
+  const estacionesDe = (e) => (e === 'Grupo' ? TODAS : [e.toLowerCase()]);
+  const ALIAS = { 'Distribuidora del Sur SA': 'DISTRI.SUR.PAGOS', 'Limpieza Integral Plata SA': 'LIMPIEZA.PLATA.SA' };
+  const ASEGURADORAS = [['Aseguradora del Centro SA', '3070512121', 'Seguros', 'Grupo', 'Mesa de productores', '221 555 0301', 'productores@aseguradoradelcentro.example'], ['Seguros Río de la Plata SA', '3070623232', 'Seguros', 'Grupo', 'Gabriela Sosa', '221 555 0312', 'empresas@segurosriodelaplata.example']];
+  for (const [razon_social, base, rubro, estacion, contacto, telefono, email] of [...PROVEEDORES, ...ASEGURADORAS]) {
+    await cargar('adm-prov', 'form-prv', { razon_social, condicion_iva: /\bSH$/.test(razon_social) ? 'Monotributo' : 'Responsable inscripto', cuit: cuit(base), rubros: [rubro], estaciones: estacionesDe(estacion), contacto, telefono, email,
+      plazo_pago: 30, medio_pago: 'Transferencia', ...(ALIAS[razon_social] ? { alias: ALIAS[razon_social], titular: razon_social } : {}), condiciones: '30 días fecha de factura' });
+  }
+  const PATENTES = { 'Transportes El Cóndor SA': 'AG214RT, AF902LM, AD377QX', 'Logística Ruta 2 SA': 'AC551TR, AE120PB' };
+  for (const [razon_social, base, estacion, contacto, telefono, email, condiciones] of CLIENTES) {
+    const plazo = (/a (\d+) días/.exec(condiciones) || [])[1];
+    await cargar('adm-cli', 'form-cli', { razon_social, condicion_iva: /^20/.test(base) ? 'Monotributo' : 'Responsable inscripto', cuit: cuit(base), estaciones: estacionesDe(estacion), contacto, telefono, email,
+      cta_cte: plazo ? 'Sí' : 'No', ...(plazo ? { limite_credito: 12000000, plazo_pago: Number(plazo) } : {}), ...(PATENTES[razon_social] ? { patentes: PATENTES[razon_social] } : {}), condiciones });
+  }
 
   /* compras: orden → factura → pago */
   const FAC = [
@@ -196,10 +213,6 @@ const cumple = (n, anio) => `${anio}${dia(n).slice(4)}`;
   }
   for (const [dominio, tipo, f, km, costo, taller, prox, estado] of [['AE418KD', 'Service', -40, 80000, 385000, 'Taller del Sur', 50, 'Realizado'], ['AC902LM', 'Neumáticos', -15, 210000, 1240000, 'Gomería Ruta 36', 0, 'Realizado'], ['AC902LM', 'Preventivo', 7, 0, 0, 'Taller del Sur', 0, 'Programado'], ['AF127QT', 'Service', 20, 0, 0, 'Concesionario oficial', 0, 'Programado']]) {
     await cargar('flota-unid', 'form-mant', { dominio, tipo, fecha: dia(f), ...(km ? { km } : {}), ...(costo ? { costo } : {}), taller, ...(prox ? { proximo: dia(prox) } : {}), estado });
-  }
-  for (const [cliente, servicio, etapa, monto, estacion, f] of [['Logística Ruta 2 SA', 'Abastecimiento de flota (40 unidades)', 'En negociación', 38000000, 'Tolosa', -12], ['Constructora Río Grande SA', 'Gasoil a granel en obra', 'Cotizada', 21500000, 'Shell', -5], ['Agropecuaria Los Álamos SRL', 'Cuenta corriente de campaña', 'Ganada', 16400000, 'YPF', -30],
-    ['Remises Centro SRL', 'Convenio de GNC con vales', 'Prospecto', 4200000, 'Olmos', -2], ['Viveros del Parque SA', 'Lubricantes para maquinaria', 'Perdida', 1900000, 'Tolosa', -45]]) {
-    await cargar('com-opor', 'form-opor', { cliente, servicio, etapa, monto, estacion, fecha: dia(f) });
   }
   for (const [estacion, producto, precio] of [['Shell', 'Nafta Súper', 1805], ['Shell', 'Nafta V-Power', 2222], ['Shell', 'Gasoil Evolux / Diesel 500', 1869], ['Shell', 'Gasoil V-Power / Infinia Diesel', 2286], ['YPF', 'Nafta Súper', 1793], ['YPF', 'Nafta Infinia', 2210], ['Tolosa', 'GNC', 640], ['Olmos', 'GNC', 640]]) {
     await cargar('com-precios', 'form-pre', { fecha_vigencia: dia(-9), estacion, producto, precio });

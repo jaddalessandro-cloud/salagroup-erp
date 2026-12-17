@@ -11,25 +11,24 @@ async function carga(h) {
   console.log('6 · carga por formulario');
   const hoy = S.hoy, mas = S.mas;
   const FORMAS = [
-    ['adm-prov', 'form-prv', { razon_social: PROV, cuit: cuit('3071234567'), estacion: 'Shell', telefono: '221 555 0101' }, 'proveedores', 'Activo'],
-    ['adm-cli', 'form-cli', { razon_social: CLI, cuit: cuit('3070000002'), estacion: 'Shell', email: 'cliente@prueba.example' }, 'clientes', 'Activo'],
+    ['adm-prov', 'form-prv', { razon_social: PROV, condicion_iva: 'Responsable inscripto', cuit: cuit('3071234567'), rubros: ['Servicios'], estaciones: ['shell'], contacto: 'Contacto de prueba', telefono: '221 555 0101' }, 'proveedores', 'Activo'],
+    ['adm-cli', 'form-cli', { razon_social: CLI, condicion_iva: 'Responsable inscripto', cuit: cuit('3070000002'), estaciones: ['shell'], contacto: 'Contacto de prueba', cta_cte: 'Sí', limite_credito: 5000000, plazo_pago: 30, email: 'cliente@prueba.example' }, 'clientes', 'Activo'],
     ['adm-con', 'form-con', { objeto: 'Alquiler de prueba', contraparte: 'Inmobiliaria Prueba', fin: mas(200), monto: 1000 }, 'contratos', 'Vigente'],
-    ['adm-con', 'form-seg', { compania: 'Seguros Prueba', vigencia_hasta: mas(120) }, 'seguros', 'Vigente'],
+    ['adm-con', 'form-seg', { compania: PROV, vigencia_hasta: mas(120) }, 'seguros', 'Vigente'], // la compañía de una póliza es un proveedor del maestro
     ['adm-soc', 'form-soc', { descripcion: 'Acta de prueba' }, 'societaria', 'Vigente'],
     ['adm-soc', 'form-tra', { titulo: 'Trámite de prueba', vence: mas(40) }, 'tramites', 'Iniciado'],
     ['adm-venc', 'form-venc', { titulo: 'Vencimiento de prueba', fecha: mas(9), monto: 15000, estacion: 'Shell', tipo: 'Impuesto' }, 'vencimientos', 'Pendiente'],
     ['ope-ot', 'form-ot', { titulo: 'Orden de prueba', fecha: hoy, vence: mas(6) }, 'ordenes_trabajo', 'Pendiente'],
     ['flota-unid', 'form-flota', { dominio: 'AB123CD', vto_vtv: mas(60) }, 'flota', 'Pendiente'],
     ['flota-unid', 'form-mant', { dominio: 'AB123CD', fecha: hoy, estado: 'Programado' }, 'mantenimientos', 'Programado'],
-    ['com-opor', 'form-opor', { cliente: CLI, monto: 500000 }, 'oportunidades', 'Pendiente'],
     ['com-precios', 'form-pre', { fecha_vigencia: hoy, precio: 1500 }, 'precios', 'Vigente'],
     ['com-tienda', 'form-tie', { fecha: hoy, importe: 70000 }, 'tienda', 'Registrado'],
     ['rrhh-leg', 'form-legajo', { nombre: 'Persona', apellido: 'De Prueba', fecha_nac: '1990-12-20' }, 'legajos', 'Activo'],
   ];
   S.ids = {};
   // lo retirado en la fase 2 no tiene formulario ni sección: bancos, líneas, extractos, cheques, préstamos y proyectos
-  const retirados = await p.evaluate(() => ['form-ban', 'form-bco', 'form-lin', 'form-ext', 'form-cheque', 'form-pmo', 'form-pry', 'form-importar'].filter((f) => document.getElementById(f)));
-  ver(6, retirados.length === 0, 'los formularios de lo retirado ya no existen (bancos, líneas, extractos, cheques, préstamos, proyectos)', retirados);
+  const retirados = await p.evaluate(() => ['form-ban', 'form-bco', 'form-lin', 'form-ext', 'form-cheque', 'form-pmo', 'form-pry', 'form-importar', 'form-opor'].filter((f) => document.getElementById(f)));
+  ver(6, retirados.length === 0, 'los formularios de lo retirado ya no existen (bancos, líneas, extractos, cheques, préstamos, proyectos, oportunidades)', retirados);
   for (const [sec, form, campos, col, estado] of FORMAS) {
     const r = await cargar(p, sec, form, campos);
     ver(6, r.ok && r.id, `${col}: el formulario guarda`, r.mensaje || r.invalido);
@@ -171,7 +170,7 @@ async function turnos(h) {
 
 /* ---------- cierre de turno, ventas especiales y resumen de ventas (fase 3) ---------- */
 async function cierre(h) {
-  const { S, ver, cerca, abrir, filas, enBase, espera } = h; const p = S.p;
+  const { S, ver, cerca, abrir, filas, enBase, espera, FS, dueño } = h; const p = S.p;
   console.log('6c · cierre de turno, ventas especiales y resumen de ventas');
   const D2 = S.mas(-2), D1 = S.mas(-1), cz = 'dialog.cz-dlg', tu = 'dialog.tu-dlg', ve = 'dialog.ve-dlg';
   const cierreDe = (f, t) => enBase(`data/erp/turnos_cierre/${f}-shell-${t[0]}`);
@@ -268,7 +267,14 @@ async function cierre(h) {
   ver(9, /patente/i.test(await errDe(ve)), 'la patente tiene que tener forma de dominio', await errDe(ve));
   await p.fill(`${ve} input[placeholder="AA 123 BB"]`, 'ae 412 kd');
   const litrosAntes = (await filas(p, 'ven_resumen')).filter((r) => r.estacion === 'Shell' && r.fecha === D2).reduce((t, r) => t + r.cantidad, 0);
+  // control de crédito y patentes autorizadas: con un límite chico y otra patente en la ficha, el cuadro avisa las dos cosas y deja guardar igual
+  const fichaCli = ((await enBase('data/erp/clientes')) || []).find((c) => c.razon_social === CLI);
+  const parche = async (campos) => { await fetch(`${FS}/data/erp/clientes/${fichaCli.id}?${Object.keys(campos).map((k) => `updateMask.fieldPaths=${k}`).join('&')}`, { method: 'PATCH', headers: { ...dueño.headers, 'Content-Type': 'application/json' }, body: JSON.stringify({ fields: campos }) }); await espera(1200); };
+  await parche({ limite_credito: { integerValue: '100000' }, patentes: { arrayValue: { values: [{ stringValue: 'AB123CD' }] } } });
   await guardarVE();
+  const cfVE = await h.CUADRO.ultimo(p);
+  ver(9, /supera su límite de crédito/.test(cfVE.texto) && /140\.000/.test(cfVE.texto) && /100\.000/.test(cfVE.texto) && /no está entre las autorizadas/.test(cfVE.texto), 'una venta a cuenta que supera el límite de crédito, o con una patente que no está autorizada, lo advierte en el cuadro con los números (y deja guardar)', cfVE.texto.slice(0, 900));
+  await parche({ limite_credito: { integerValue: '5000000' }, patentes: { arrayValue: { values: [] } } });
   let ves = await especiales();
   const v1 = ves.find((v) => v.canal === 'Por surtidor');
   ver(6, v1 && /^VE-/.test(v1.id) && cerca(v1.importe, 140000) && cerca(v1.descuento, 9990) && cerca(v1.precio_cartel, 1499.9) && v1.patente === 'AE412KD' && v1.pendiente_facturar === true && v1.creado_por === S.uid, 'la venta especial por surtidor queda guardada con su descuento contra el precio del turno', v1);
@@ -627,9 +633,9 @@ async function empresas(h) {
 const fs = require('node:fs');
 const aCampo = (v) => (typeof v === 'number' ? (Number.isInteger(v) ? { integerValue: String(v) } : { doubleValue: v }) : typeof v === 'boolean' ? { booleanValue: v } : Array.isArray(v) ? { arrayValue: { values: v.map(aCampo) } } : { stringValue: String(v) });
 const aCampos = (o) => Object.fromEntries(Object.entries(o).map(([k, v]) => [k, aCampo(v)]));
-const RETIRADAS = { teso: ['teso', 'teso-dash', 'teso-bancos', 'teso-prest', 'teso-acu', 'teso-vn', 'fin-chcal', 'teso-cal', 'teso-flujo', 'teso-pos', 'teso-tablero', 'fin-deudas', 'fin-cheques', 'caja-bancos', 'caja-ext', 'teso-extractos', 'teso-conc'], res: ['fin-tablero', 'fin-resultados', 'fin-balance', 'est-comp', 'est-ind', 'est', 'empresa', 'pyl', 'rep-met'], pry: ['pry', 'pry-tablero', 'pry-roi', 'pry-lista', 'rep-roi', 'rep', 'roi'] };
-const AVISO = { teso: /^Tesorería ahora está en GSala Finanzas\./, res: /^El estado de resultados ahora está en GSala Finanzas\./, pry: /^Proyectos ya no forma parte del ERP\.$/ };
-const CONGELADAS = ['prestamos', 'lineas_credito', 'bancos', 'cuentas_banco', 'extractos', 'extracto_mov', 'conciliacion', 'cheques', 'cheques_estado', 'proyectos'];
+const RETIRADAS = { teso: ['teso', 'teso-dash', 'teso-bancos', 'teso-prest', 'teso-acu', 'teso-vn', 'fin-chcal', 'teso-cal', 'teso-flujo', 'teso-pos', 'teso-tablero', 'fin-deudas', 'fin-cheques', 'caja-bancos', 'caja-ext', 'teso-extractos', 'teso-conc'], res: ['fin-tablero', 'fin-resultados', 'fin-balance', 'est-comp', 'est-ind', 'est', 'empresa', 'pyl', 'rep-met'], pry: ['pry', 'pry-tablero', 'pry-roi', 'pry-lista', 'rep-roi', 'rep', 'roi'], opor: ['com-opor', 'oportunidades'] };
+const AVISO = { teso: /^Tesorería ahora está en GSala Finanzas\./, res: /^El estado de resultados ahora está en GSala Finanzas\./, pry: /^Proyectos ya no forma parte del ERP\.$/, opor: /^La pantalla Oportunidades se retiró\./ };
+const CONGELADAS = ['prestamos', 'lineas_credito', 'bancos', 'cuentas_banco', 'extractos', 'extracto_mov', 'conciliacion', 'cheques', 'cheques_estado', 'proyectos', 'oportunidades'];
 async function retiros(h) {
   const { S, ver, cerca, cargar, abrir, filas, foto, delta, enBase, FS, dueño, espera, token, pedir } = h; const p = S.p;
   console.log('16-17 · retiros de la fase 2 y resumen para GSala');
@@ -648,6 +654,7 @@ async function retiros(h) {
     'cheques_estado/CHE-VIEJO-1': { estado: 'Debitado / Pagado' },
     'proyectos/PRY-VIEJO-1': { nombre: 'Proyecto guardado de antes', estacion: 'Tolosa', presupuesto: 9000000, ejecutado: 1000000, estado: 'En curso', adjuntos: [] },
     'proyectos/PRY-VIEJO-2': { nombre: 'Otro proyecto guardado', estacion: 'YPF', presupuesto: 500000, estado: 'Planificado' },
+    'oportunidades/OPO-VIEJA-1': { cliente: 'Cliente de una oportunidad guardada', servicio: 'Convenio de flota', etapa: 'Cotizada', monto: 2500000, estacion: 'Shell' },
     'egresos/EGR-DE-PROYECTO-1': { fecha: hoy, concepto: 'Obra del proyecto viejo', categoria: 'Mantenimiento', beneficiario: 'Constructora Vieja SA', medio: 'Transferencia', estacion: 'Tolosa', estado: 'Pagado', importe: 250000, proyecto: 'PRY-VIEJO-1', creado: `${hoy}T00:00:00.000Z` },
   };
   const f0 = await foto(p);
@@ -659,7 +666,7 @@ async function retiros(h) {
   await p.waitForTimeout(600);
   const cuenta = async () => Object.fromEntries(await Promise.all(CONGELADAS.map(async (c) => [c, ((await enBase(`data/erp/${c}`)) || []).length])));
   const n0 = await cuenta();
-  ver(16, n0.proyectos === 2 && CONGELADAS.every((c) => n0[c] >= 1), 'las diez colecciones retiradas tienen registros guardados', n0);
+  ver(16, n0.proyectos === 2 && CONGELADAS.every((c) => n0[c] >= 1), 'las once colecciones retiradas (las diez de la fase 2 y Oportunidades) tienen registros guardados', n0);
 
   /* nada de lo guardado se cuela en los números ni en los avisos: solo se suma el egreso (que sigue siendo un egreso) */
   const d1 = delta(f0, await foto(p));

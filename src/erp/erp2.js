@@ -75,7 +75,7 @@ dash.calc('drive_docs', {
       [/PRESTAMOS/, 'Préstamos', 'GSala Finanzas', 'teso'], [/PLANES AFIP|PLANES DE PAGO/, 'Planes de pago', 'Finanzas', 'fin-planes'], [/BANCO SANTA FE REQUISITOS/, 'Bancos', 'GSala Finanzas', 'teso'],
       [/BALANCES|DDJJ|IVA|ESTATUTO|ESCRITURA|CESION/, 'Documentación societaria e impositiva', 'Administración', 'adm-soc'], [/BMW|MERCEDES/, 'Vehículos', 'Flota', 'flota-unid'],
       [/CARPETAS MEDICAS|DATOS PERSONALES|CUOTA ALIMENTARIA|CARTAS DOCUMENTO/, 'RRHH · confidencial', 'RRHH', 'rrhh-leg'], [/SUELDOS|FRANCOS|VACACIONES|ALTAS Y BAJAS|FONDOS FAL|PEDIDOS DE ROPA|EMPLEADOS/, 'Recursos humanos', 'RRHH', 'rrhh-leg'],
-      [/CUENTAS CORRIENTES MAYORISTAS|RECIBOS/, 'Clientes', 'Comercial', 'adm-cli'], [/PROVEEDORES|BELPE|ANDREANI|FACTURAS/, 'Proveedores y facturas', 'Administración', 'adm-prov'], [/GASTOS FIJOS/, 'Egresos', 'Finanzas', 'fin-egresos'],
+      [/CUENTAS CORRIENTES MAYORISTAS|RECIBOS/, 'Clientes', 'Clientes', 'adm-cli'], [/PROVEEDORES|BELPE|ANDREANI|FACTURAS/, 'Proveedores y facturas', 'Proveedores', 'adm-prov'], [/GASTOS FIJOS/, 'Egresos', 'Finanzas', 'fin-egresos'],
       [/SECRETARIA DE ENERGIA|SEGURIDAD Y AMBIENTE/, 'Trámites y habilitaciones', 'Administración', 'adm-tra'], [/TIENDA/, 'Tienda', 'Ventas', 'com-tienda'], [/VENTAS COMB/, 'Ventas', 'Ventas', 'ven-res'],
       [/YPF EN RUTA|CAMPUS|INCIDENCIAS|NLP|SISTEMA UNICO/, 'Operaciones', 'Operativo', 'ope-ot'],
     ];
@@ -377,7 +377,6 @@ dash.calc('kpis', {
     const fU = (fac || []).filter((r) => U.enUnidad(r)); const fV = venceCol(fU, 'vence', ['Pagada', 'Cobrada']);
     k('adm', 'Facturas pendientes', fU.filter((r) => !['Pagada', 'Cobrada', 'Anulada'].includes(r.estado)).length, 'n', fV.color, 'adm-fac', `${fV.venc} vencidas · ${fV.prox} por vencer`, fU.length);
     k('adm', 'Proveedores registrados', (prov || []).length, 'n', 'azul', 'adm-prov', '', (prov || []).length);
-    k('com', 'Clientes registrados', (cli || []).length, 'n', 'azul', 'adm-cli', '', (cli || []).length);
     const cV = venceCol((con || []).filter((r) => U.enUnidad(r)), 'fin', ['Renovado', 'Finalizado']);
     k('adm', 'Contratos por vencer o vencidos', cV.venc + cV.prox, 'n', cV.color, 'adm-con', `${cV.venc} vencidos`, (con || []).length);
     const vV = venceCol([...(venc || []), ...(seg || []).map((r) => ({ ...r, fecha: r.vigencia_hasta })), ...(soc || []).map((r) => ({ ...r, fecha: r.vence })), ...(tra || []).map((r) => ({ ...r, fecha: r.vence }))].filter((r) => U.enUnidad(r)), 'fecha', ['Cumplido', 'Renovada', 'Presentado', 'Finalizado']);
@@ -744,10 +743,12 @@ E2.despues.pagos_prov = async (db, pago) => {
 };
 
 /* facturas: proveedor (recibidas) o cliente (emitidas) elegido de los cargados */
+const fichaActiva = (r) => (window.ERP_TERCEROS ? window.ERP_TERCEROS.activo(r) : r.estado !== 'Inactivo');
 dash.draw('sel_tercero', (s) => {
   const f = s.form; const t = f && f.elements.namedItem('tipo');
   const emitida = !!t && t.value === 'Emitida';
-  const lista = [...new Set(rows2(emitida ? 'clientes' : 'proveedores').map((r) => String(r.razon_social || '').trim()).filter(Boolean))].sort((a, b) => a.localeCompare(b, 'es'));
+  // solo las fichas activas: una ficha dada de baja no aparece para elegir en un comprobante nuevo
+  const lista = [...new Set(rows2(emitida ? 'clientes' : 'proveedores').filter(fichaActiva).map((r) => String(r.razon_social || '').trim()).filter(Boolean))].sort((a, b) => a.localeCompare(b, 'es'));
   const actual = s.value;
   const ops = [new Option(lista.length ? (emitida ? 'Elegí un cliente…' : 'Elegí un proveedor…') : (emitida ? 'No hay clientes cargados' : 'No hay proveedores cargados'), '')];
   lista.forEach((n) => ops.push(new Option(n, n)));
@@ -759,7 +760,8 @@ document.querySelectorAll('select[data-draw="sel_tercero"]').forEach((s) => {
   if (t) t.addEventListener('change', () => { s.value = ''; dash.draw('sel_tercero'); });
 });
 dash.draw('lista_prov', (dl) => {
-  const n = [...new Set([...rows2('proveedores').map((r) => r.razon_social), ...rows2('ordenes_compra').map((r) => r.proveedor)].filter(Boolean))].sort();
+  // el proveedor de una orden de compra o de una póliza se elige del maestro: solo las fichas activas
+  const n = [...new Set(rows2('proveedores').filter(fichaActiva).map((r) => String(r.razon_social || '').trim()).filter(Boolean))].sort((a, b) => a.localeCompare(b, 'es'));
   dl.replaceChildren(...n.map((x) => { const o = document.createElement('option'); o.value = x; return o; }));
 });
 /* ---------- bienvenida y saludo según la hora de Buenos Aires ---------- */

@@ -104,21 +104,23 @@ test('datos del traspaso y de respaldo: los escribe solo el servidor', async () 
 test('descartar: lo borra quien lo cargó, dentro de los 15 minutos; después se anula o se da de baja', async () => {
   const g = como('gerencia', 'g1');
   // recién cargado por la misma persona, con el sello de hora del servidor
-  await assertSucceeds(setDoc(doc(g, 'data/erp/clientes/K1'), { razon_social: 'Cliente', creado_por: 'g1', creado_ts: serverTimestamp() }));
+  // (la ficha de un cliente la da de alta el servidor, con el sello de quien la pidió)
+  await env.withSecurityRulesDisabled((c) => setDoc(doc(c.firestore(), 'data/erp/clientes/K1'), { razon_social: 'Cliente', creado_por: 'g1', creado_ts: Timestamp.now() }));
   await assertFails(deleteDoc(doc(como('gerencia', 'g2'), 'data/erp/clientes/K1')), 'otra persona no lo descarta');
   await assertSucceeds(deleteDoc(doc(g, 'data/erp/clientes/K1')));
   // un comprobante recién cargado también se puede descartar (antes solo lo borraba Administrador)
   await assertSucceeds(setDoc(doc(g, 'data/erp/egresos/E-D1'), { importe: 100, creado_por: 'g1', creado_ts: serverTimestamp() }));
   await assertSucceeds(deleteDoc(doc(g, 'data/erp/egresos/E-D1')));
   // sin sello (registros anteriores) o con más de 15 minutos: no se borra
-  await assertSucceeds(setDoc(doc(g, 'data/erp/clientes/K2'), { razon_social: 'Cliente', creado_por: 'g1' }));
+  await env.withSecurityRulesDisabled((c) => setDoc(doc(c.firestore(), 'data/erp/clientes/K2'), { razon_social: 'Cliente', creado_por: 'g1' }));
   await assertFails(deleteDoc(doc(g, 'data/erp/clientes/K2')));
   await env.withSecurityRulesDisabled((c) => setDoc(doc(c.firestore(), 'data/erp/clientes/K3'), { razon_social: 'Cliente', creado_por: 'g1', creado_ts: Timestamp.fromMillis(Date.now() - 16 * 60000) }));
   await assertFails(deleteDoc(doc(g, 'data/erp/clientes/K3')));
   await env.withSecurityRulesDisabled((c) => setDoc(doc(c.firestore(), 'data/erp/clientes/K4'), { razon_social: 'Cliente', creado_por: 'g1', creado_ts: Timestamp.fromMillis(Date.now() - 14 * 60000) }));
   await assertSucceeds(deleteDoc(doc(g, 'data/erp/clientes/K4')));
   // el sello no se puede inventar al cargar ni cambiar después
-  await assertFails(setDoc(doc(g, 'data/erp/clientes/K5'), { razon_social: 'Cliente', creado_por: 'g1', creado_ts: Timestamp.fromMillis(Date.now() + 86400000) }));
+  await assertFails(setDoc(doc(g, 'data/erp/contratos/K5'), { contraparte: 'Empresa', creado_por: 'g1', creado_ts: Timestamp.fromMillis(Date.now() + 86400000) }));
+  await assertSucceeds(setDoc(doc(g, 'data/erp/contratos/K6'), { contraparte: 'Empresa', creado_por: 'g1', creado_ts: serverTimestamp() }));
   await assertFails(updateDoc(doc(g, 'data/erp/clientes/K3'), { creado_ts: serverTimestamp() }));
   await assertFails(updateDoc(doc(g, 'data/erp/clientes/K2'), { creado_ts: serverTimestamp() }));
   await assertSucceeds(updateDoc(doc(g, 'data/erp/clientes/K3'), { estado: 'Inactivo', motivo_baja: 'dejó de comprar' })); // dar de baja es un cambio de estado
@@ -284,6 +286,41 @@ test('caja histórica, cierres de turno y ventas especiales: se leen por área y
   await assertSucceeds(getDocs(collection(como('operaciones'), 'data/erp/turnos_cierre')));
 });
 
+test('Clientes y Proveedores: la ficha se da de alta y se identifica por el servidor; el seguimiento se sigue cargando directo', async () => {
+  const base = { razon_social: 'Lubricantes del Sur SRL', cuit: '30-71234567-1', cuit_n: '30712345671', condicion_iva: 'Responsable inscripto', estaciones: ['shell'], estacion: 'Shell', contacto: 'Mario', estado: 'Activo', cbu: '', alias: '', titular: '' };
+  for (const col of ['clientes', 'proveedores']) {
+    await env.withSecurityRulesDisabled((c) => setDoc(doc(c.firestore(), `data/erp/${col}/M1`), base));
+    for (const perfil of ['gerencia', 'administracion', 'comercial', 'finanzas', 'tesoreria']) {
+      const db = como(perfil, `m-${perfil}`);
+      // alta directa: nadie, salvo el Administrador (para restaurar un respaldo)
+      await assertFails(setDoc(doc(db, `data/erp/${col}/M-${perfil}`), { ...base, creado_por: `m-${perfil}`, creado_ts: serverTimestamp() }));
+      // los datos que identifican a la ficha y los datos para transferir no se cambian directo contra la base
+      for (const campo of ['razon_social', 'cuit', 'cuit_n', 'condicion_iva', 'cbu', 'alias', 'titular', 'datos_bancarios']) await assertFails(updateDoc(doc(db, `data/erp/${col}/M1`), { [campo]: 'otro valor' }), `${perfil} · ${col} · ${campo}`);
+      await assertFails(updateDoc(doc(db, `data/erp/${col}/M1`), { cbu_historial: [{ cbu: '0000000000000000000000' }] }));
+      await assertFails(updateDoc(doc(db, `data/erp/${col}/M1`), { observaciones: 'con un CBU de contrabando', cbu: '0170099220000067797370' }));
+      // el seguimiento, las notas, el límite, los adjuntos y la baja siguen como siempre
+      await assertSucceeds(updateDoc(doc(db, `data/erp/${col}/M1`), { notas: [{ texto: 'llamado' }], ultimo_contacto: '2026-12-01', limite_credito: 500000, adjuntos: [], modificado_por: `m-${perfil}` }));
+      await assertSucceeds(updateDoc(doc(db, `data/erp/${col}/M1`), { estado: 'Inactivo', motivo_baja: 'dejó de operar con el grupo' }));
+      await env.withSecurityRulesDisabled((c) => setDoc(doc(c.firestore(), `data/erp/${col}/M1`), base));
+    }
+    for (const perfil of ['operaciones', 'rrhh', 'contador', 'consulta']) await assertFails(updateDoc(doc(como(perfil), `data/erp/${col}/M1`), { notas: [] }), `${perfil} no edita ${col}`);
+    await assertSucceeds(setDoc(doc(como('admin'), `data/erp/${col}/M-admin`), base)); // restaurar un respaldo
+    await assertSucceeds(updateDoc(doc(como('admin'), `data/erp/${col}/M-admin`), { razon_social: 'Nombre repuesto de un respaldo' }));
+  }
+  assert.equal(FICHA_SERVIDOR.includes('cbu'), true);
+});
+
+test('Oportunidades (pantalla retirada): lo cargado queda congelado, lo leen los perfiles generales y nadie lo carga', async () => {
+  await env.withSecurityRulesDisabled((c) => setDoc(doc(c.firestore(), 'data/erp/oportunidades/O1'), { titulo: 'Flota de camiones', cliente: 'Cliente Prueba SRL', monto: 900000, estado: 'Abierta' }));
+  for (const perfil of ['admin', 'gerencia', 'consulta']) await assertSucceeds(getDoc(doc(como(perfil), 'data/erp/oportunidades/O1')));
+  for (const perfil of ['comercial', 'administracion', 'finanzas', 'tesoreria', 'operaciones', 'rrhh', 'contador']) await assertFails(getDoc(doc(como(perfil), 'data/erp/oportunidades/O1')), perfil);
+  for (const perfil of ['gerencia', 'comercial', 'consulta']) {
+    await assertFails(setDoc(doc(como(perfil), `data/erp/oportunidades/O-${perfil}`), { titulo: 'Nueva', monto: 1 }));
+    await assertFails(updateDoc(doc(como(perfil), 'data/erp/oportunidades/O1'), { etapa: 'Ganada' }));
+  }
+  await assertSucceeds(setDoc(doc(como('admin'), 'data/erp/oportunidades/O2'), { titulo: 'Repuesta de un respaldo', monto: 1 }));
+});
+
 test('precios de cartel: los cambia Comercial; Tesorería los lee para cargar el turno y no los cambia', async () => {
   await env.withSecurityRulesDisabled((c) => setDoc(doc(c.firestore(), 'data/erp/precios/P1'), { producto: 'Nafta Súper', estacion: 'Shell', precio: 1500, fecha_vigencia: '2026-12-01', estado: 'Vigente' }));
   await assertSucceeds(getDoc(doc(como('tesoreria'), 'data/erp/precios/P1')));
@@ -376,7 +413,7 @@ test('configuración y claves privadas', async () => {
 });
 
 /* ---------- los diez perfiles: cada uno contra cada colección, según functions/lib/permisos.js ---------- */
-const { PERFILES, GENERALES, COLECCION_AREA, CONGELADAS, PLANILLA_AREAS, puedeLeer, puedeEditar, puedeLeerPlanilla } = await import('../functions/lib/permisos.js');
+const { PERFILES, GENERALES, COLECCION_AREA, CONGELADAS, PLANILLA_AREAS, FICHA_SERVIDOR, puedeLeer, puedeEditar, puedeCrear, puedeLeerPlanilla } = await import('../functions/lib/permisos.js');
 const sinReglas = (f) => env.withSecurityRulesDisabled((c) => f(c.firestore()));
 // lo mínimo que piden las reglas para dar de alta en cada colección
 const ALTA = {
@@ -401,7 +438,7 @@ for (const perfil of PERFILES) {
       const lee = puedeLeer(perfil, col), edita = puedeEditar(perfil, col);
       await debe(lee, getDoc(doc(db, `data/erp/${col}/base`)));
       await debe(lee, getDocs(collection(db, `data/erp/${col}`)));
-      await debe(edita, setDoc(doc(db, `data/erp/${col}/nuevo-${perfil}`), ejemplo(col)));
+      await debe(puedeCrear(perfil, col), setDoc(doc(db, `data/erp/${col}/nuevo-${perfil}`), ejemplo(col))); // la ficha de un cliente o de un proveedor la da de alta el servidor
       await debe(edita, updateDoc(doc(db, `data/erp/${col}/base`), { observaciones: 'editado' }));
       // un registro que no es propio y reciente lo borra solo Administrador (el resto anula o da de baja)
       await debe(edita && (perfil === 'admin' || SE_REEMPLAZAN.includes(col)), deleteDoc(doc(db, `data/erp/${col}/base`)));

@@ -65,7 +65,7 @@ export function montarVinculos(role) {
   const TRAMOS = [['por_vencer', 'Por vencer'], ['d30', '1 a 30 días'], ['d60', '31 a 60'], ['d90', '61 a 90'], ['mas', 'Más de 90']];
   window.dash.draw('vl_aging', (box) => {
     const hoy = new Date().toISOString().slice(0, 10);
-    const cli = filas('clientes').filter((r) => !ERP.enUnidad || ERP.enUnidad(r));
+    const cli = filas('clientes').filter((r) => !ERP.operaEn || ERP.operaEn(r));
     const porId = Object.fromEntries(cli.map((c) => [c.id, c]));
     const porClave = Object.fromEntries(cli.map((c) => [clave(c.razon_social), c]));
     const pend = [

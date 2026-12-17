@@ -15,8 +15,8 @@
  * Aparte de los perfiles hay una habilitación reservada, por persona (marca «reservado» en la credencial):
  * las colecciones de RESERVADAS se leen y se escriben solo con esa marca, sea cual sea el perfil.
  *
- * Lo que se retiró del ERP (bancos, préstamos, cheques, extractos y Proyectos: ahora se llevan en GSala Finanzas o
- * dejaron de usarse) queda en CONGELADAS: sin pantalla, lo leen solo los perfiles generales y no se escribe
+ * Lo que se retiró del ERP (bancos, préstamos, cheques, extractos, Proyectos y Oportunidades: ahora se llevan en GSala
+ * Finanzas o dejaron de usarse) queda en CONGELADAS: sin pantalla, lo leen solo los perfiles generales y no se escribe
  * (el Administrador conserva la escritura únicamente para restaurar un respaldo).
  */
 export const PERFILES = ['admin', 'gerencia', 'consulta', 'administracion', 'finanzas', 'tesoreria', 'rrhh', 'operaciones', 'comercial', 'contador'];
@@ -33,7 +33,7 @@ export const AREAS = {
   teso: 'Caja histórica',
   adm: 'Vencimientos, contratos y trámites',
   terceros: 'Clientes y proveedores',
-  com: 'Comercial',
+  com: 'Tienda y planillas de ventas',
   cartel: 'Precios de cartel',
   ventas: 'Ventas por turno y ventas especiales',
   cierres: 'Cierres de turno',
@@ -50,7 +50,7 @@ export const COLECCION_AREA = {
   proveedores: 'terceros', clientes: 'terceros',
   planes_fin: 'deuda', plan_cuotas: 'deuda',
   caja: 'teso',
-  oportunidades: 'com', tienda: 'com',
+  tienda: 'com',
   precios: 'cartel', // precio de cartel por estación y producto: lo carga Comercial; lo leen también quienes cargan los turnos
   flota: 'ope', ordenes_trabajo: 'ope', mantenimientos: 'ope',
   ventas_fisicas: 'ventas', // cantidades vendidas y carga por turno: la cargan Tesorería y Operaciones
@@ -60,10 +60,11 @@ export const COLECCION_AREA = {
   recibos: 'haberes', // recibos de haberes: los cargan el Contador y Recursos Humanos (el módulo llega en una fase posterior; el permiso ya queda definido)
 };
 /**
- * Colecciones congeladas (fase 2 de la reingeniería): las nueve bancarias, que pasan a GSala Finanzas, y Proyectos.
+ * Colecciones congeladas: las nueve bancarias, que pasan a GSala Finanzas, y Proyectos (fase 2 de la reingeniería), y
+ * Oportunidades, cuya pantalla se retiró en la fase 4 (lo cargado se conserva).
  * No tienen área: las leen solo los perfiles generales y ninguna pantalla las escribe. Siguen en el respaldo diario.
  */
-export const CONGELADAS = ['prestamos', 'lineas_credito', 'bancos', 'cuentas_banco', 'extractos', 'extracto_mov', 'conciliacion', 'cheques', 'cheques_estado', 'proyectos'];
+export const CONGELADAS = ['prestamos', 'lineas_credito', 'bancos', 'cuentas_banco', 'extractos', 'extracto_mov', 'conciliacion', 'cheques', 'cheques_estado', 'proyectos', 'oportunidades'];
 export const esCongelada = (col) => CONGELADAS.includes(col);
 /**
  * Colecciones protegidas (fase 3 de la reingeniería): se leen por área, pero desde la pantalla no se escriben.
@@ -74,6 +75,15 @@ export const esCongelada = (col) => CONGELADAS.includes(col);
  */
 export const PROTEGIDAS = ['caja', 'turnos_cierre', 'ventas_especiales'];
 export const esProtegida = (col) => PROTEGIDAS.includes(col);
+/**
+ * Maestros de clientes y de proveedores (fase 4 de la reingeniería): la ficha la guarda el servidor (guardarTercero), que revisa el
+ * dígito verificador del CUIT, que no se repita y quién cambia los datos para transferir. Desde la pantalla no se da de alta una ficha
+ * ni se le cambian los campos de FICHA_SERVIDOR; el resto (gestiones, notas, adjuntos, límite de crédito, dar de baja) se sigue
+ * escribiendo por área. El Administrador conserva la escritura directa únicamente para restaurar un respaldo.
+ */
+export const MAESTROS_SERVIDOR = ['clientes', 'proveedores'];
+export const FICHA_SERVIDOR = ['razon_social', 'cuit', 'cuit_n', 'condicion_iva', 'cbu', 'alias', 'titular', 'cbu_historial', 'datos_bancarios'];
+export const esMaestroServidor = (col) => MAESTROS_SERVIDOR.includes(col);
 /** Colecciones de funcionamiento del sistema, con reglas propias (ver puedeLeer y puedeEditar). */
 export const DE_SISTEMA = ['config', 'notif_estado', 'historial'];
 /** Áreas con datos personales que el perfil Consulta no lee, aunque sea general. */
@@ -142,6 +152,8 @@ export function puedeEditar(perfil, col, reservado = false) {
   const area = COLECCION_AREA[col];
   return area ? editaArea(perfil, area) : (perfil === 'admin' || perfil === 'gerencia');
 }
+/** ¿El perfil da de alta registros de esta colección escribiendo directo en la base? (las fichas de los maestros las da de alta el servidor) */
+export const puedeCrear = (perfil, col, reservado = false) => puedeEditar(perfil, col, reservado) && (!esMaestroServidor(col) || perfil === 'admin');
 /** ¿El perfil lee esta planilla? Acepta el nombre con o sin sufijo de parte (ventas_netas__2). */
 export function puedeLeerPlanilla(perfil, id) {
   if (!PERFILES.includes(perfil)) return false;
@@ -157,6 +169,7 @@ export const planillasDe = (perfil) => Object.keys(PLANILLA_AREAS).filter((id) =
  * datos de varias áreas mostraría totales incompletos si faltara alguna). Las secciones que no figuran
  * acá las ven solo los perfiles generales (RRHH › Costo laboral, que lee planillas reservadas a esos perfiles).
  * Ventas reúne lo que antes estaba en Caja, Operativo › Operación del período, Comercial › Ventas, Precios y Tienda.
+ * Clientes y Proveedores son menús propios desde la fase 4 (antes, Comercial › Clientes y Administración › Proveedores).
  */
 export const SECCION_AREAS = {
   'fin-egresos': ['pagos'], 'fin-planes': ['deuda'], 'fin-ctas': ['pagos'],
@@ -164,7 +177,8 @@ export const SECCION_AREAS = {
   'adm-tablero': ['adm'], 'adm-prov': ['terceros'], 'adm-fac': ['pagos', 'terceros'], 'adm-con': ['adm'], 'adm-soc': ['adm'], 'adm-venc': ['adm'],
   'compras-oc': ['pagos'],
   'ope-ot': ['ope'], 'flota-unid': ['ope'],
-  'com-tablero': ['com'], 'adm-cli': ['terceros'], 'com-opor': ['com'],
+  'adm-cli': ['terceros'], // Clientes, con el tablero comercial arriba de la lista (la cartera por segmentos)
+  'prov-pend': ['terceros', 'pagos', 'adm'], // «Sin vincular»: cruza órdenes de compra y egresos (pagos) y pólizas (adm) contra los proveedores
   'rrhh-tablero': ['rrhh'], 'rrhh-leg': ['rrhh'], 'rrhh-cumple': ['rrhh'],
   'docs-drive': ['docs'],
   'adm-notif': [],

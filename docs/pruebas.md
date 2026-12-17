@@ -6,8 +6,8 @@ Este documento no contiene datos de la empresa: todas las cifras de las pruebas 
 ## Resumen
 
 - **25 puntos, 562 comprobaciones automáticas, todas bien**, sin errores en la página.
-  (Fue el resultado de la etapa 6. La cifra de cada publicación posterior está en «Regresión»; la última, de la fase 3
-  de la reingeniería, es de 617 comprobaciones, todas bien.)
+  (Fue el resultado de la etapa 6. La cifra de cada publicación posterior está en «Regresión»; la última, de la fase 4
+  de la reingeniería, es de @@INT@@ comprobaciones, todas bien.)
 - La prueba encontró **ocho defectos**; los ocho se corrigieron y la prueba ahora los vigila
   ([modificaciones.md](modificaciones.md)). Cinco eran de doble cómputo o de importes que seguían contando después de anulados.
 - Quedan **cinco observaciones** que no son errores de programa sino decisiones de criterio; se dejan anotadas sin cambiar nada.
@@ -317,6 +317,54 @@ botón «Ventas» del menú, y la regla de ventas por turno superaba el tope de 
 prueba, no del sistema, que se adaptaron a las pantallas nuevas (el texto de la franja de aviso, celdas que ahora
 tienen dos botones, la caja que ya no se carga desde la pantalla).
 
+**Reingeniería, fase 4: Proveedores y Clientes.** Clientes y Proveedores tienen menú propio, la ficha la guarda el
+servidor (CUIT único, datos para transferir con confirmación reforzada), las órdenes de compra, los egresos y las
+pólizas se cruzan contra el maestro, y la pantalla Oportunidades se retiró con sus datos guardados. Se repitió todo en
+emuladores limpios: `npm test` @@TEST@@ de @@TEST@@ (suma once pruebas de la ficha: CUIT y CBU con dígito verificador,
+ficha completa o incompleta, estaciones, cruce por CUIT y por razón social, límite de crédito, patentes autorizadas y
+cambio de razón social o de CUIT),
+reglas @@REGLAS@@ de @@REGLAS@@ (el alta directa de una ficha es solo del Administrador; nadie más cambia desde el
+navegador la razón social, el CUIT, la condición de IVA ni los datos para transferir; Oportunidades quedó como las
+colecciones guardadas sin pantalla), reglas al día, perfiles @@PERF@@ comprobaciones sin problemas con los diez perfiles
+(suma, para cada uno, pedirle al servidor el alta de una ficha, el alta con datos para transferir y el cambio de razón
+social de un proveedor que ya tiene CBU, y mirar si el formulario le deja escribir CBU, alias y titular), punta a punta bien y la integral con @@INT@@ comprobaciones bien, sin
+errores en la página.
+
+La integral suma el tramo «10b · maestros de Clientes y Proveedores», que comprueba con el sistema entero, en la
+pantalla y en la base, los cuatro criterios de aceptación de la fase:
+
+| Criterio de aceptación | Cómo se comprueba |
+|---|---|
+| No se puede cargar dos veces el mismo CUIT en un maestro | Al cargar un cliente con un CUIT que ya existe el servidor lo rechaza y la pantalla ofrece abrir la ficha existente; lo mismo en Proveedores y en la importación desde Excel, que completa la ficha existente en vez de crear otra. El alta directa en la base, salteando al servidor, se le niega a todos menos al Administrador (prueba de reglas y de perfiles) |
+| Ningún registro perdió el texto de proveedor o cliente que tenía | Se cargan órdenes de compra, egresos y una póliza «viejos», con el proveedor escrito a mano; después de vincularlos uno por uno, de a varios y por CUIT, el texto original y los importes de cada registro son los mismos, y lo único que se agregó es el vínculo. Una ficha vieja, sin los campos nuevos, se abre, se completa y conserva lo que tenía |
+| La lista de registros sin vincular está entregada | Proveedores › Sin vincular muestra los registros agrupados por nombre, separa «Coincide el CUIT», «Razón social igual» y «Proveedor sin vincular», deja vincular de a uno o por grupo, y se descarga como planilla |
+| El cambio de CBU pide la confirmación reforzada | Al cambiar el CBU o el alias de un proveedor que ya los tenía aparece el cuadro con el dato anterior y el nuevo y la casilla «Lo confirmé con el proveedor por un teléfono que ya conocía»; sin tildarla no guarda. Llamado directo, el servidor tampoco lo acepta sin esa confirmación. El cambio queda en el historial de la ficha con el CBU enmascarado, y solo lo pueden hacer Administrador, Gerencia y Administración |
+
+Además: un cliente con cuenta corriente no se guarda sin límite de crédito y plazo (ni desde el formulario ni llamando
+al servidor); el consumidor final se guarda sin CUIT; un CBU con el dígito verificador mal se rechaza; las patentes se
+guardan ordenadas y sin repetir; el filtro de estación muestra las fichas que operan en esa estación; la orden de compra
+y la póliza exigen un proveedor del maestro y ofrecen «Agregar proveedor» sin perder lo escrito; una venta especial a
+cuenta que supera el límite de crédito, o con una patente que no está entre las autorizadas, lo advierte antes de
+guardar sin impedirlo (tramo 6c); y la colección Oportunidades, cargada con un registro de prueba, no llega al navegador
+ni mueve ningún total, y sus dos direcciones viejas llevan al Inicio con el aviso de retiro (35 direcciones retiradas en
+total).
+
+**Revisión independiente.** Una revisión de solo lectura, hecha por separado antes de publicar, buscó cómo saltearse
+las reglas de la fase con un usuario que no es Administrador. Encontró cuatro cosas, corregidas antes de publicar
+([modificaciones.md](modificaciones.md)), y cada una quedó con prueba: la razón social de un proveedor con CBU la
+cambia solo quien carga los datos para transferir (unitaria y perfiles); en el historial el cambio de CBU va primero y
+no se pierde con textos largos (integral); el historial de una ficha descartada no lleva el CBU completo; y editar una
+orden ya vinculada sin tocarle el proveedor no le cambia el texto, el CUIT, el vínculo ni el importe (integral).
+
+**Foto antes y después de la fase 4, con los mismos datos de ejemplo.** 124 cálculos antes y después. Cambian solo los
+esperados: los documentos de Drive nombran «Clientes» y «Proveedores» donde decían «Comercial» y «Administración», y
+sale el indicador «Clientes registrados» del tablero comercial, que ahora está arriba de la lista de Clientes. Ningún
+importe cambia.
+
+En las primeras corridas fallaron pasos de la prueba, no del sistema, que se adaptaron a las pantallas nuevas: diez
+módulos en vez de nueve, un menú con una sola sección (Clientes), el alta directa de fichas que ahora es solo del
+Administrador, y un paso que esperaba el rechazo del servidor cuando el formulario ya lo frena antes.
+
 ## Verificación en el sitio publicado
 
 Solo lectura, con el perfil Administrador.
@@ -423,6 +471,10 @@ igual, con el perfil Administrador: mismos registros y mismas huellas en las 36 
 las 33 direcciones retiradas siguen con su aviso, ningún error en la página, y la tabla «Qué puede cada perfil»
 muestra la columna nueva «Cierres de turno» con Comercial en «—». El logo se sirve desde el sitio y todavía no aparece
 en ninguna pantalla. No se entró con un usuario Comercial real: lo que ve ese perfil se probó en el emulador.
+
+### Fase 4 — Proveedores y Clientes
+
+@@PROD@@
 
 ## Límites de la prueba
 

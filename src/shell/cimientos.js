@@ -45,9 +45,10 @@ let abierto = null;
  *   cambios: [['Importe', '$ 1,00', '$ 2,00']]  antes → después (al modificar)
  *   consecuencias: ['…'], advertencias: ['…'],
  *   motivo: true                                 obligatorio, mínimo 10 letras
+ *   tilde: 'Lo confirmé con el proveedor'        confirmación reforzada: casilla que hay que marcar para poder seguir
  *   boton: 'Anular cheque', peligro: true
  * }
- * @returns Promise<null | { motivo }>            null = canceló
+ * @returns Promise<null | { motivo, tilde }>     null = canceló
  */
 export function confirmar(spec) {
   if (abierto) { try { abierto.close('cancelar'); } catch { /* */ } }
@@ -86,6 +87,11 @@ export function confirmar(spec) {
       motivo = el('textarea'); motivo.name = 'motivo'; motivo.rows = 2; motivo.maxLength = 300; motivo.required = true;
       lab.appendChild(motivo); cuerpo.appendChild(lab);
     }
+    let tilde = null;
+    if (spec.tilde) {
+      const lab = el('label', 'cf-tilde'); tilde = el('input'); tilde.type = 'checkbox'; tilde.name = 'tilde';
+      lab.append(tilde, el('span', null, String(spec.tilde))); cuerpo.appendChild(lab);
+    }
     const err = el('p', 'ci-err'); err.hidden = true; err.setAttribute('role', 'alert');
     const pie = el('div', 'ci-pie cf-pie');
     const no = el('button', 'gs-act cf-no', 'Cancelar'); no.type = 'button';
@@ -110,11 +116,12 @@ export function confirmar(spec) {
     si.onclick = () => {
       const m = motivo ? motivo.value.trim() : '';
       if (motivo && m.replace(/\s+/g, ' ').length < MOTIVO_MIN) { err.textContent = `Escribí el motivo (al menos ${MOTIVO_MIN} letras).`; err.hidden = false; motivo.focus(); return; }
-      cerrar({ motivo: m.slice(0, 300) });
+      if (tilde && !tilde.checked) { err.textContent = `Para seguir, marcá la casilla «${spec.tilde}».`; err.hidden = false; tilde.focus(); return; }
+      cerrar({ motivo: m.slice(0, 300), tilde: !!tilde });
     };
     d.showModal();
-    // al quitar, el foco arranca en «Cancelar»: un Enter apurado no borra nada
-    (quitar ? no : motivo || si).focus();
+    // al quitar, y en una confirmación reforzada, el foco arranca en «Cancelar»: un Enter apurado no borra ni confirma nada
+    (quitar || tilde ? no : motivo || si).focus();
   });
 }
 

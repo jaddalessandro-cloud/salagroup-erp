@@ -127,3 +127,7 @@
 [data-tema="oscuro"] .cf-adv, [data-tema="oscuro"] .est-nota { background: var(--osc-av-s); border-color: transparent; color: var(--osc-av-t); }
 [data-tema="oscuro"] .imp-pie { color: var(--osc-ok-t); }
 [data-tema="oscuro"] .imp-pie.mal { color: var(--osc-mal-t); }
+/* Clientes y Proveedores */
+[data-tema="oscuro"] .te-aviso, [data-tema="oscuro"] .te-incompletas { background: var(--osc-av-s); border-color: transparent; color: var(--osc-av-t); }
+[data-tema="oscuro"] .te-vuelve { background: var(--osc-chip); }
+[data-tema="oscuro"] .cf-chip.pend { background: var(--osc-av-s); color: var(--osc-av-t); }

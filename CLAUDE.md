@@ -1,7 +1,7 @@
 # ERP Sala Group — guía para trabajar en este repositorio
 
 Sistema de gestión de Sala Group (grupo de estaciones de servicio): egresos y planes de pago, ventas por
-turno con su cierre y ventas especiales, administración, comercial (CRM), terceros, recursos humanos, permisos por perfil y
+turno con su cierre y ventas especiales, administración, clientes y proveedores (con el tablero comercial), recursos humanos, permisos por perfil y
 tableros. El ERP no calcula resultados ni lleva bancos, deuda bancaria o cheques: eso está en GSala
 Finanzas, que le pide al ERP un resumen de solo lectura (`docs/resumen-gsala.md`).
 Publicado en https://erp-sala-group.web.app (proyecto de Firebase `erp-sala-group`).

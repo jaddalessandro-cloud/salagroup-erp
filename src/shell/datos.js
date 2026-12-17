@@ -8,9 +8,9 @@ import { collection, doc, onSnapshot, getDocs, setDoc, updateDoc, deleteDoc, add
 import { seAparta, estaAnulado } from '../../functions/lib/quitar.js';
 
 // colección de Firestore → nombre del conjunto de datos en el ERP
-// (las colecciones congeladas —bancarias y Proyectos— no están: ninguna pantalla las lee; se bajan solo para la copia de datos)
+// (las colecciones congeladas —bancarias, Proyectos y Oportunidades— no están: ninguna pantalla las lee; se bajan solo para la copia de datos)
 export const COLECCIONES = {
-  vencimientos: 'vencimientos', cuentas: 'cuentas', flota: 'flota', oportunidades: 'oportunidades',
+  vencimientos: 'vencimientos', cuentas: 'cuentas', flota: 'flota',
   legajos: 'legajos', ordenes_trabajo: 'ordenes_trabajo', ordenes_compra: 'ordenes_compra',
   mantenimientos: 'mantenimientos', notif_estado: 'notif_estado', historial: 'historial', config: 'config', egresos: 'egresos',
   caja: 'caja',

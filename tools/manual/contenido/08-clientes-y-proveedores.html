@@ -1,0 +1,119 @@
+<h1>Clientes y Proveedores</h1>
+<p class="baj">Los dos registros únicos del sistema: a quién se le vende y a quién se le compra. Cada uno tiene su menú propio.</p>
+
+<aside class="perfil">
+<p><strong>Quién ve y quién carga</strong></p>
+<ul>
+  <li><strong>Fichas de clientes y de proveedores:</strong> cargan Administrador, Gerencia, Administración, Finanzas, Tesorería y Comercial. Consulta y Operaciones solo las ven.</li>
+  <li><strong>Datos para transferir de un proveedor (CBU, alias y titular):</strong> solo los cargan y los cambian Administrador, Gerencia y Administración. Los demás los ven, pero no los pueden tocar.</li>
+  <li><strong>Sin vincular:</strong> la ve quien además ve los pagos y los vencimientos (Administrador, Gerencia, Consulta, Administración, Finanzas y Tesorería). Cada uno vincula solo los registros que puede cargar.</li>
+</ul>
+</aside>
+
+<aside><p><strong>Qué cambió.</strong> El menú <em>Comercial</em> ya no existe. <strong>Clientes</strong> y <strong>Proveedores</strong> pasaron a ser menús propios; el tablero comercial quedó arriba de la lista de clientes, y la pantalla <em>Oportunidades</em> se retiró (lo que estaba cargado se conserva guardado y entra en los respaldos, pero ya no tiene pantalla). Las ventas, los precios y la tienda están en <strong>Ventas</strong> (capítulo <a href="#c5">5</a>).</p></aside>
+
+<h2>Clientes</h2>
+<p>El menú <samp>Clientes</samp> es el registro único de clientes y el lugar desde donde se sigue la cobranza.</p>
+<fig src="08-clientes" class="w85">Clientes: el tablero comercial <n>1</n> arriba y la lista debajo.</fig>
+<ul>
+  <li>El <strong>tablero comercial</strong> <n>1</n> son los botones de arriba. Cada uno muestra un número y, al tocarlo, deja en la lista solo esos clientes: <kbd class="b">Todos</kbd>, <kbd class="b">A contactar</kbd>, <kbd class="b">Con deuda vencida</kbd>, <kbd class="b">Con saldo a cobrar</kbd>, <kbd class="b">Sin movimientos · 90 días</kbd> y <kbd class="b">Sin teléfono ni correo</kbd>.</li>
+  <li>La tabla muestra, por cliente, la condición de IVA, las estaciones en las que opera, el saldo a cobrar, lo vencido, el último contacto y el próximo contacto agendado.</li>
+  <li>Con el selector de estación de arriba de la pantalla, la lista muestra los clientes que operan en esa estación. Un cliente que opera en dos estaciones aparece en las dos.</li>
+  <li><kbd class="b">Cargar clientes desde Excel</kbd> sube una planilla con muchos clientes de una vez. Nunca repite un cliente: si el CUIT ya está, completa los datos que le faltaban a esa ficha.</li>
+</ul>
+
+<h3>Cargar un cliente</h3>
+<fig src="08-form-cliente">Formulario «Cliente» con un ejemplo.</fig>
+<ol class="pasos">
+  <li>Desplegá el formulario <kbd class="b">Cliente</kbd>.</li>
+  <li>Completá la <var>Razón social</var> <n>1</n> y elegí la <var>Condición de IVA</var> <n>2</n>: Responsable inscripto, Monotributo, Exento o Consumidor final.</li>
+  <li>Cargá el <var>CUIT</var> <n>3</n>. Es obligatorio, salvo para un <em>Consumidor final</em>. El sistema revisa que tenga los 11 números y que el último (el verificador) sea correcto.</li>
+  <li>Tildá las <var>Estaciones en las que opera</var> <n>4</n>: de una a cuatro.</li>
+  <li>Completá el <var>Contacto</var> (con quién se habla), el teléfono, el correo y el domicilio.</li>
+  <li>En <var>Cuenta corriente habilitada</var> <n>5</n> elegí <em>Sí</em> o <em>No</em>. Si es <em>Sí</em>, hay que cargar el <var>Límite de crédito</var> y el <var>Plazo de pago</var> en días.</li>
+  <li>Si el cliente tiene vehículos autorizados a cargar a su cuenta, anotá las <var>Patentes autorizadas</var>, separadas por comas.</li>
+  <li>Tocá <kbd>Guardar</kbd>, revisá el cuadro de confirmación y tocá <kbd>Agregar cliente</kbd>.</li>
+</ol>
+<aside class="ej"><p>Transportes El Cóndor SA, Responsable inscripto, opera en Shell, cuenta corriente con límite de $ 12.000.000 a 15 días, patentes AG214RT, AF902LM y AD377QX.</p></aside>
+<aside class="ojo"><p><strong>Un CUIT, una sola ficha.</strong> No se puede cargar dos veces el mismo CUIT. Si lo intentás, el sistema avisa que ese cliente ya existe y te abre su ficha para que la completes. Si cargás un consumidor final sin CUIT y hay un cliente con un nombre muy parecido, el cuadro de confirmación te lo advierte antes de guardar.</p></aside>
+
+<h3>Fichas incompletas</h3>
+<p>Los clientes que ya estaban cargados conservan todos sus datos, pero les pueden faltar los datos nuevos (condición de IVA, estaciones, contacto o cuenta corriente). Arriba de la lista aparece un aviso con cuántas fichas están incompletas; el botón <kbd class="b">Ver cuáles</kbd> deja en la lista solo esas. Tocá el lápiz de cada una, completá lo que falta y guardá.</p>
+
+<h3>El límite de crédito y las patentes en las ventas especiales</h3>
+<p>Cuando se carga una venta especial a cuenta corriente (capítulo <a href="#c5">5</a>), el sistema mira la ficha del cliente:</p>
+<ul>
+  <li>Si lo que el cliente ya debe más esa venta supera su <strong>límite de crédito</strong>, el cuadro de confirmación lo advierte con los tres números: cuánto debe, cuánto suma la venta y cuál es el límite. Es un aviso: la venta se puede guardar igual.</li>
+  <li>Si la patente que se anota no está entre las <strong>patentes autorizadas</strong> del cliente, también lo advierte.</li>
+  <li>Un cliente marcado <em>Inactivo</em> deja de aparecer en la lista para elegir.</li>
+</ul>
+
+<h3>La ficha del cliente</h3>
+<p>Al tocar el nombre de un cliente se abre su ficha: todo lo de ese cliente en una sola pantalla, con sus datos (condición de IVA, estaciones, cuenta corriente, plazo y patentes), sus comprobantes y sus gestiones.</p>
+<fig src="08-ficha-cliente">Ficha de un cliente, con sus indicadores, sus comprobantes y sus gestiones.</fig>
+<table>
+  <thead><tr><th style="width:8%"></th><th style="width:32%">Botón</th><th>Para qué sirve</th></tr></thead>
+  <tbody>
+    <tr><td><n>1</n></td><td><kbd>Nueva factura</kbd></td><td>Abre la factura emitida con el cliente ya elegido.</td></tr>
+    <tr><td><n>2</n></td><td><kbd class="b">Registrar gestión</kbd></td><td>Anota una llamada, un WhatsApp, una visita, un correo, una reunión o una nota, y permite agendar el <var>Próximo contacto</var>.</td></tr>
+    <tr><td><n>3</n></td><td><kbd class="v">Recordar deuda por WhatsApp</kbd></td><td>Arma el mensaje con los comprobantes pendientes y lo abre en WhatsApp para enviarlo. Deja la gestión anotada en la ficha.</td></tr>
+    <tr><td><n>4</n></td><td><kbd class="b">Estado de cuenta (PDF)</kbd></td><td>Genera el estado de cuenta del cliente en PDF, listo para mandar.</td></tr>
+    <tr><td><n>5</n></td><td><kbd class="v">Cobrar</kbd></td><td>Registra el cobro de ese comprobante (capítulo <a href="#c6">6</a>).</td></tr>
+  </tbody>
+</table>
+<p>Si el cliente también es proveedor (el mismo CUIT figura en los dos registros), la ficha lo dice y muestra el código de la otra ficha. Son dos fichas distintas, una en cada registro.</p>
+
+<h3>Antigüedad de la deuda</h3>
+<fig src="08-antiguedad" class="w85">Antigüedad de la deuda de clientes.</fig>
+<p>Debajo del listado, este cuadro reparte lo que debe cada cliente según cuánto hace que venció: <strong>por vencer</strong>, <strong>1 a 30 días</strong>, <strong>31 a 60</strong>, <strong>61 a 90</strong> y <strong>más de 90</strong>. Los días se cuentan desde el vencimiento de cada comprobante pendiente. Sirve para decidir a quién llamar primero.</p>
+
+<h2>Proveedores</h2>
+<p>El menú <samp>Proveedores</samp> tiene dos secciones: <samp>Proveedores</samp> (el registro único) y <samp>Sin vincular</samp>. Todo lo que se le compra o se le paga a un proveedor se vincula con su ficha, así que conviene cargarlo una sola vez y bien.</p>
+<fig src="08-proveedores" class="w85">Listado de proveedores, con sus rubros, las estaciones que abastecen y la forma de pago habitual.</fig>
+
+<h3>Cargar un proveedor</h3>
+<fig src="08-form-proveedor">Formulario «Proveedor» con un ejemplo.</fig>
+<ol class="pasos">
+  <li>Desplegá el formulario <kbd class="b">Proveedor</kbd>.</li>
+  <li>Completá la <var>Razón social</var> <n>1</n> tal como figura en sus facturas y elegí la <var>Condición de IVA</var>.</li>
+  <li>Cargá el <var>CUIT</var> <n>2</n>. Es obligatorio y no se puede repetir: si ya existe, el sistema abre la ficha que ya está.</li>
+  <li>Tildá los <var>Rubros que provee</var> <n>3</n> (uno o más) y las <var>Estaciones que abastece</var> <n>4</n>.</li>
+  <li>Completá el <var>Contacto</var>, el teléfono, el correo y el domicilio.</li>
+  <li>Si se conocen, cargá el <var>Plazo de pago</var> y el <var>Medio de pago habitual</var>.</li>
+  <li>Los <var>Datos para transferir</var> <n>5</n> (CBU o alias, y titular) son opcionales y solo los cargan Administración, Gerencia o un Administrador.</li>
+  <li>Tocá <kbd>Guardar</kbd>, revisá el cuadro de confirmación y tocá <kbd>Agregar proveedor</kbd>.</li>
+</ol>
+<aside class="ej"><p>Neumáticos del Oeste SRL, CUIT 30-71512345-2, Responsable inscripto, rubro Mantenimiento, abastece a las cuatro estaciones, paga a 30 días por transferencia.</p></aside>
+<aside class="tip"><p><strong>Muchos proveedores juntos.</strong> El botón <kbd class="b">Cargar proveedores desde Excel</kbd> sube una planilla (.xlsx). Agrega los que faltan y, a los que ya están (por CUIT o por nombre), les completa los datos que tenían vacíos. Nunca crea una segunda ficha con un CUIT que ya existe.</p></aside>
+
+<h3>Cambiar el CBU o el alias de un proveedor</h3>
+<p>Un cambio de CBU es la forma más común de desviar un pago: alguien se hace pasar por el proveedor y avisa por correo o por mensaje que «cambió de cuenta». Por eso el sistema pide una confirmación aparte.</p>
+<fig src="08-cbu" class="w70">Confirmación reforzada al cambiar los datos para transferir.</fig>
+<ol class="pasos">
+  <li>Antes de cambiar nada, llamá al proveedor a un teléfono que ya conocías (no al que figura en el aviso del cambio) y confirmá el dato nuevo.</li>
+  <li>Abrí la ficha con el lápiz, cambiá el <var>CBU</var>, el <var>Alias</var> o el <var>Titular</var> y tocá <kbd>Guardar</kbd>.</li>
+  <li>El cuadro muestra el dato anterior y el nuevo <n>1</n>. Tildá <var>Lo confirmé con el proveedor por un teléfono que ya conocía</var> <n>2</n>: sin esa tilde no se puede guardar.</li>
+  <li>Tocá <kbd>Cambiar los datos para transferir</kbd>.</li>
+</ol>
+<p>El dato anterior no se pierde: queda en la ficha como «Dato anterior para transferir», y el cambio queda anotado en el historial de operaciones con quién lo hizo y cuándo.</p>
+<aside class="ojo"><p><strong>Razón social y CUIT de un proveedor con CBU cargado.</strong> Cuando la ficha ya tiene datos para transferir, la razón social y el CUIT también los cambian solo Administración, Gerencia o un Administrador: a los demás perfiles esos dos campos les aparecen fijos. Cambiarle el nombre a esa ficha sería otra forma de mandar el pago a quien no corresponde.</p></aside>
+
+<h3>Proveedores que dejan de usarse</h3>
+<p>Un proveedor con operaciones no se borra: se edita y se pasa a <em>Inactivo</em>. Deja de aparecer en las listas para elegir, y sus facturas, órdenes y pagos anteriores siguen igual.</p>
+<p>Al pie, <strong>Documentación de proveedores en Google Drive</strong> muestra los archivos de proveedores guardados en la carpeta ESTACIONES. Se abren en Drive; el sistema no los modifica.</p>
+
+<h2>Agregar un proveedor sin salir de lo que estás cargando</h2>
+<p>En una orden de compra y en una póliza de seguro, el proveedor (o la compañía) tiene que estar en el registro de proveedores. Si no figura en la lista, tocá <kbd class="b">Agregar proveedor</kbd> debajo del campo: se abre el alta, y al guardar el sistema te devuelve al formulario donde estabas, con ese proveedor ya elegido. En Facturación pasa lo mismo con <kbd class="b">Agregar cliente</kbd> y <kbd class="b">Agregar proveedor</kbd>.</p>
+
+<h2>Sin vincular</h2>
+<p><samp>Proveedores › Sin vincular</samp> lista las órdenes de compra, los egresos y las pólizas que tienen escrito un nombre de proveedor pero todavía no están unidos a una ficha del registro. Ningún registro perdió el texto que tenía: se ve tal cual se cargó.</p>
+<fig src="08-sin-vincular" class="w85">Registros sin vincular, agrupados por el nombre que tienen escrito.</fig>
+<table>
+  <thead><tr><th style="width:30%">Situación</th><th>Qué hacer</th></tr></thead>
+  <tbody>
+    <tr><td><strong>Coincide el CUIT</strong></td><td>Es seguro: el botón de arriba <kbd class="b">Vincular los … que coinciden por CUIT</kbd> los une todos de una vez.</td></tr>
+    <tr><td><strong>Razón social igual</strong></td><td>El sistema propone un proveedor. Revisá que sea el mismo y tocá <kbd class="b">Vincular</kbd>.</td></tr>
+    <tr><td><strong>Proveedor sin vincular</strong></td><td>Si es un proveedor de verdad, tocá <kbd class="b">Agregar proveedor</kbd> y dalo de alta. Si es un gasto sin proveedor (un sueldo, un impuesto, un banco), no hace falta hacer nada: el registro queda con su texto.</td></tr>
+  </tbody>
+</table>
+<p><kbd class="b">Descargar la lista</kbd> baja todos los registros sin vincular en una planilla, uno por renglón, para repartir el trabajo.</p>
