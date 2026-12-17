@@ -310,6 +310,10 @@ que el Inicio no le ofrece a nadie un enlace a una pantalla que no ve.
 Con Clientes y Proveedores en menú propio y la ficha guardada por el servidor (fase 4): 3.453 comprobaciones, todas
 correctas; para cada perfil se le pide además al servidor el alta de una ficha, el alta con datos para transferir y el
 cambio de razón social de un proveedor que ya tiene CBU.
+Con Gastos, Compras y Pagos, Facturación y los comprobantes B (fase 5): 3.711 comprobaciones, todas correctas; las
+colecciones de plata no las escribe ningún perfil desde el navegador, y los comprobantes B no llegan a nadie que no sea
+Gerencia o Administrador. `tests/seguridad.mjs` (47 comprobaciones) le pide además al servidor, con la sesión de
+Tesorería, lo que la pantalla no ofrece, y prueba la carpeta de adjuntos de comprobantes B con tres perfiles.
 
 ## Asignar un perfil
 

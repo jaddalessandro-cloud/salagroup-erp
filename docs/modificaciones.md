@@ -229,6 +229,21 @@ y cubiertos con prueba:
 | Una cuenta vieja con el número sin ceros se sumaba además de su factura | Se compara punto de venta y número sin los ceros de relleno |
 | Un comprobante B repartido entre estaciones no se podía restaurar desde un respaldo | La base acepta el reparto en los comprobantes B |
 
+Al adaptar las pruebas de pantalla a las ventanas nuevas aparecieron ocho defectos más, también corregidos y con prueba:
+
+| Defecto | Corrección |
+|---|---|
+| «Nueva operación» ofrecía Gasto, Comprobante emitido, Orden de compra y Pago solo al Administrador | Los ve quien carga gastos, compras, pagos y cobros |
+| El botón «Repartir» de Anulados y pendientes aparecía solo al Administrador | Aparece a quien carga gastos y compras |
+| A Consulta le salía el aviso de «totales armados con datos que el perfil no lee» en Anulados y pendientes | La lista «sin repartir» saltea lo que el perfil no lee (los comprobantes B) |
+| El mismo aviso les salía a Recursos Humanos y a Contador | La lista de proveedores no se arma para quien no lee el maestro |
+| En Anulados, la fecha de lo que anula el servidor salía vacía | Se muestra la fecha de anulación que guarda el servidor |
+| Excel y PDF de Todos los gastos no bajaban nada | La tabla vuelve a declarar sus columnas |
+| El filtro «Estado» de Todos los gastos vaciaba la tabla | Filtra por el estado del pago |
+| La ventana «Elegir la estación» guardaba pero no se cerraba | Se cierra al guardar |
+
+Además, la ventana de un cobro decía «Fecha del pago»: ahora dice «Fecha del cobro».
+
 ### Revisión independiente antes de publicar
 
 Una revisión de solo lectura, hecha por separado antes de publicar, buscó cómo saltearse las reglas de esta fase con

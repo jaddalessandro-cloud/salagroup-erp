@@ -56,6 +56,7 @@ npm run build            # arma public/
 npm run emuladores       # levanta el sistema en la computadora, con datos de prueba
 npm run integral         # prueba integral de pantalla (con el emulador levantado)
 npm run perfiles         # cada perfil dentro y fuera de su área (con el emulador levantado)
+npm run seguridad        # intentos de saltear las reglas del libro, llamando al servidor (después de perfiles:sembrar)
 ```
 
 El detalle de qué cubre cada prueba y los últimos resultados está en `docs/pruebas.md`.

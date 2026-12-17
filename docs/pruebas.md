@@ -6,8 +6,8 @@ Este documento no contiene datos de la empresa: todas las cifras de las pruebas 
 ## Resumen
 
 - **25 puntos, 562 comprobaciones automáticas, todas bien**, sin errores en la página.
-  (Fue el resultado de la etapa 6. La cifra de cada publicación posterior está en «Regresión»; la última, de la fase 4
-  de la reingeniería, es de 652 comprobaciones, todas bien.)
+  (Fue el resultado de la etapa 6. La cifra de cada publicación posterior está en «Regresión»; la última, de la fase 5
+  de la reingeniería, es de 762 comprobaciones, todas bien.)
 - La prueba encontró **ocho defectos**; los ocho se corrigieron y la prueba ahora los vigila
   ([modificaciones.md](modificaciones.md)). Cinco eran de doble cómputo o de importes que seguían contando después de anulados.
 - Quedan **cinco observaciones** que no son errores de programa sino decisiones de criterio; se dejan anotadas sin cambiar nada.
@@ -367,6 +367,51 @@ En las primeras corridas fallaron pasos de la prueba, no del sistema, que se ada
 módulos en vez de nueve, un menú con una sola sección (Clientes), el alta directa de fichas que ahora es solo del
 Administrador, y un paso que esperaba el rechazo del servidor cuando el formulario ya lo frena antes.
 
+**Reingeniería, fase 5: Gastos, Compras y Pagos, Facturación.** Los gastos, los comprobantes, las órdenes, las
+recepciones, los pagos y los cobros los escribe solo el servidor; hay un libro único de comprobantes A, con clave que
+no se repite, y los comprobantes B aparte; las compras van encadenadas (orden, recepción, comprobante y pago); las
+cuentas corrientes se calculan. Se repitió todo en emuladores limpios: `npm test` 191 de 191, reglas 63 de 63, reglas
+al día, perfiles 3.711 comprobaciones sin problemas con los diez perfiles, punta a punta bien, la integral con 762
+comprobaciones bien y sin errores en la página, y la prueba nueva de seguridad (`npm run seguridad`) con 47
+comprobaciones bien.
+
+La integral comprueba, con el sistema entero, en la pantalla y en la base, los criterios de aceptación de la fase:
+
+| Criterio de aceptación | Cómo se comprueba |
+|---|---|
+| La suma de egresos por estación y mes es igual antes y después de la conversión de rubros | Con una copia de los datos reales cargada en el emulador (no queda en el repositorio): 45 combinaciones de estación y mes, ninguna distinta, y el mismo total. La prueba unitaria repite la cuenta con datos inventados para las catorce categorías anteriores |
+| Cargar el comprobante de una compra crea un gasto y solo uno, aun con un corte de conexión | Orden, recepción y comprobante: queda un gasto. Repetir la misma carga con los mismos códigos (lo que hace la pantalla cuando reintenta) devuelve lo ya guardado y no crea otro. Se probó repitiendo la llamada, no cortando la red |
+| Un comprobante repetido no se puede guardar | El mismo emisor, letra, punto de venta y número, aunque se escriba con los ceros de relleno, se rechaza con el aviso del comprobante que ya está |
+| Pagar no crea un segundo gasto | Después de pagar por transferencia y con cheque sigue habiendo un solo gasto, ahora «Pagado», y la suma por estación y mes no cambia |
+| El saldo de un proveedor es el mismo en su ficha y en Pendientes de pago | Se compara proveedor por proveedor, en la base y en lo que muestra la pantalla, antes y después de pagar |
+| Un plan con un banco como acreedor se rechaza con el mensaje que deriva a GSala | En la pantalla y llamando directo al servidor, con varios nombres de banco |
+
+Las pruebas de pantalla se adaptaron a las ventanas nuevas. Lo que ya no existe se reemplazó por lo que corresponde
+ahora: un gasto no se edita ni se descarta (se paga en parte, se paga el resto y se anula); el pago ya no «hereda el
+reparto» en un segundo gasto (se comprueba que el gasto del comprobante queda pagado con su reparto); y el número de
+cheque queda como referencia del pago, sin crear un cheque en el ERP.
+
+Al adaptar las pruebas aparecieron ocho defectos de pantalla, corregidos y vigilados por la prueba
+([modificaciones.md](modificaciones.md)): «Nueva operación» y el botón «Repartir» le aparecían solo al Administrador;
+a Consulta, Recursos Humanos y Contador les salía un aviso de totales incompletos por listas que no leen; la fecha de
+anulación salía vacía en Anulados; Excel y PDF de Todos los gastos no bajaban nada; el filtro «Estado» de esa tabla
+la vaciaba; y la ventana «Elegir la estación» guardaba pero no se cerraba.
+
+**Revisión independiente.** Una revisión de solo lectura, hecha por separado antes de publicar, buscó cómo saltearse
+las reglas de la fase con un usuario que no es Administrador. Encontró dieciséis cosas, corregidas antes de publicar
+([modificaciones.md](modificaciones.md)). La prueba `tests/seguridad.mjs` las intenta llamando al servidor a mano con
+la sesión de Tesorería, y comprueba el rechazo y que los registros ajenos quedan como estaban: pisar un pago o un gasto
+con un código repetido, cambiarle el proveedor o la estación a un registro guardado, pagar el comprobante de otro,
+compensar con un importe negativo, facturar dos veces una venta especial, pagar dos veces con la misma operación, usar
+un enlace de afuera como adjunto, anular un gasto de un comprobante pagado, y abrir o subir adjuntos de comprobantes B
+con un perfil que no es Gerencia ni Administrador. Las pruebas de reglas de la base suman el cargo de una venta
+especial y los datos fijos de un plan, y las unitarias tres casos. Una de las correcciones dejó la ventana «Pagar» de un
+gasto sin abrir; lo detectó la integral y se corrigió antes de seguir.
+
+**Foto antes y después de la fase 5, con los mismos datos de ejemplo.** Cambian solo los cálculos esperados (49): los
+que nombran los rubros nuevos, las secciones nuevas del menú y las cuentas corrientes, que ahora salen del libro. La
+suma de egresos por estación y mes es la misma.
+
 ## Verificación en el sitio publicado
 
 Solo lectura, con el perfil Administrador.
@@ -523,6 +568,7 @@ npx firebase-tools emulators:exec --project demo-salagroup "npm run integral"   
 BLOQUES=circuito,planes npm run integral                                        # solo algunos bloques
 INFORME=resultado.json npm run integral                                         # guarda el resultado por punto
 SITIO=https://… USUARIO=… CL=… npm run integridad                               # control de solo lectura sobre los datos reales
+npm run perfiles:sembrar && npm run perfiles && npm run seguridad               # perfiles y seguridad del libro (con el emulador levantado)
 ```
 
 La prueba integral no corre en cada publicación porque tarda; corre a pedido y antes de cambios que toquen cálculos.
