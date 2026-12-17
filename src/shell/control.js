@@ -87,6 +87,7 @@ export function montarControl(role) {
             if (x.vincular) {
               const b = el('button', 'gs-btn', 'Vincular comprobantes existentes'); b.type = 'button';
               b.onclick = async () => {
+                if (!(await window.ERP_CONFIRMAR({ tipo: 'modificar', titulo: 'Vincular comprobantes', accion: 'Vas a **vincular** los comprobantes ya cargados con su cliente o proveedor.', consecuencias: ['A cada comprobante se le anota el código del cliente o proveedor que coincide por nombre.', 'No cambia ningún importe, fecha ni estado.', 'Los que no coincidan con nadie quedan como están, y se listan.'], boton: 'Vincular comprobantes' }))) return;
                 ocupado = true; b.disabled = true; b.textContent = 'Vinculando…';
                 try { const r = await vincularExistentes(); window.ERP_AVISAR && window.ERP_AVISAR(`${r.hechos} comprobantes vinculados${r.sueltos.length ? `; ${r.sueltos.length} sin cliente o proveedor con ese nombre` : ''}.`); }
                 catch (e) { window.ERP_AVISAR && window.ERP_AVISAR(window.ERP.motivo(e), true); }

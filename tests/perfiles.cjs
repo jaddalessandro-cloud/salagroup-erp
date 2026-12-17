@@ -1,5 +1,5 @@
 /**
- * Prueba de perfiles: entra al sistema con un usuario de cada uno de los nueve perfiles y comprueba,
+ * Prueba de perfiles: entra al sistema con un usuario de cada uno de los diez perfiles y comprueba,
  * contra la tabla de permisos (functions/lib/permisos.js), que cada uno lee y escribe solo lo suyo:
  *   · lo que el navegador recibe (registros y planillas), y lo que el servidor responde si se le pide el resto;
  *   · altas en todas las colecciones (dentro y fuera de su área);
@@ -53,7 +53,8 @@ const ALTA = {
     /* 0 · lo que se pide a demanda (índice de Drive, historial) no se pidió para mostrar el inicio; se pide ahora, para comprobarlo abajo */
     const demanda = await p.evaluate(() => { const d = window.__sg.aDemanda(); d.disponibles.forEach((id) => window.dash.data(id)); return d; });
     ver(demanda.pedidos.length === 0, 'el inicio no pide el índice de Drive ni el historial', demanda.pedidos.join(' '));
-    ver(igual([...demanda.disponibles].sort(), general ? ['drive_archivos', 'drive_carpetas', 'historial'] : ['drive_archivos', 'drive_carpetas']), 'conjuntos a demanda según perfil', demanda.disponibles.join(' '));
+    const aDemanda = [...(P.puedeLeerPlanilla(perfil, 'drive_archivos') ? ['drive_archivos', 'drive_carpetas'] : []), ...(general ? ['historial'] : [])];
+    ver(igual([...demanda.disponibles].sort(), aDemanda), 'conjuntos a demanda según perfil', demanda.disponibles.join(' '));
     await p.waitForTimeout(1200);
 
     /* 1 · lo que el navegador recibió */
@@ -68,6 +69,8 @@ const ALTA = {
     ver(estados.quien.includes(P.NOMBRES[perfil]), 'el pie del menú nombra el perfil', estados.quien);
     for (const c of colecciones) {
       const lee = P.puedeLeer(perfil, c), e = estados.col[c];
+      // los recibos de haberes tienen el permiso definido pero todavía no tienen pantalla: el navegador no los pide (se prueban abajo, contra el servidor)
+      if (c === 'recibos') { ver(e.st === 'missing', 'recibos de haberes: el navegador todavía no los pide', JSON.stringify(e)); continue; }
       ver(lee ? e.st === 'ok' && e.n === 2 : e.st === 'restringido' && e.n === 0, `registros de ${c}: ${lee ? 'llegan' : 'no llegan'}`, JSON.stringify(e));
     }
     for (const id of planillas) {
@@ -92,6 +95,8 @@ const ALTA = {
     ver((await pedir('auditoria')) === (['admin', 'gerencia'].includes(perfil) ? 200 : 403), 'servidor: auditoría según perfil');
     ver((await pedir('accesos')) === (perfil === 'admin' ? 200 : 403), 'servidor: accesos solo Administrador');
     ver((await pedir('privado/ia')) === 403, 'servidor: claves privadas rechazadas');
+    for (const c of P.RESERVADAS) ver((await pedir(`data/erp/${c}`)) === 403, `servidor: ${c} (reservada) rechazada: nadie tiene la habilitación`);
+    ver((await pedir('fotos')) === (['admin', 'gerencia'].includes(perfil) ? 200 : 403), 'servidor: fotos de datos según perfil (las leen Administrador y Gerencia; las toma solo el Administrador)');
 
     /* 3 · altas, cambios y bajas en todas las colecciones, desde la sesión de la persona */
     const escrituras = await p.evaluate(async ({ colecciones, ALTA, perfil }) => {
@@ -104,6 +109,10 @@ const ALTA = {
           cambio: await intento(() => db.doc(`data/erp/${c}/base-2`).update({ observaciones: `tocado por ${perfil}` })),
           baja: await intento(() => ref.delete()),
         };
+        // descartar: lo recién cargado por la misma persona (con el sello de hora del servidor) se puede quitar dentro de los 15 minutos
+        const rec = db.doc(`data/erp/${c}/desc-${perfil}`);
+        out[c].sellada = await intento(() => rec.set({ ...(ALTA[c] || { nombre: 'alta de prueba' }), creado_por: window.ERP.uid, creado_ts: db.ahora() }));
+        out[c].descarte = await intento(() => rec.delete());
       }
       out.config = { alta: await intento(() => db.doc('data/erp/config/avisos').update({ amarillo_dias: 15 })) };
       out.planilla = { alta: await intento(() => db.doc('datasets/ventas_netas').set({ rows: [] })) };
@@ -111,13 +120,15 @@ const ALTA = {
       return out;
     }, { colecciones, ALTA, perfil });
     // lo que el perfil no pudo borrar se quita con la credencial del emulador: el perfil siguiente arranca con los mismos registros
-    for (const c of colecciones) await fetch(`${FS}/data/erp/${c}/alta-${perfil}`, { method: 'DELETE', headers: { Authorization: 'Bearer owner' } });
-    const COMPROBANTES = ['facturas', 'cheques', 'pagos_prov', 'egresos', 'cuentas', 'ordenes_compra', 'caja', 'prestamos', 'lineas_credito'];
+    for (const c of colecciones) for (const id of ['alta', 'desc']) await fetch(`${FS}/data/erp/${c}/${id}-${perfil}`, { method: 'DELETE', headers: { Authorization: 'Bearer owner' } });
+    // regla de tres niveles: un registro sin sello de carga reciente no se borra (se anula); solo el Administrador, o las colecciones que se regeneran
+    const SE_REGENERAN = ['ventas_fisicas', 'plan_cuotas'];
     for (const c of colecciones) {
       const ed = P.puedeEditar(perfil, c), e = escrituras[c];
       ver(e.alta === ed, `alta en ${c} ${ed ? 'aceptada' : 'rechazada'}`);
       ver(e.cambio === ed, `cambio en ${c} ${ed ? 'aceptado' : 'rechazado'}`);
-      ver(e.baja === (ed && (!COMPROBANTES.includes(c) || perfil === 'admin')), `baja en ${c} según perfil`);
+      ver(e.baja === (ed && (perfil === 'admin' || SE_REGENERAN.includes(c))), `borrar en ${c} un registro que no es recién cargado: solo el Administrador`);
+      ver(e.sellada === ed && e.descarte === ed, `descartar en ${c} lo recién cargado por uno mismo ${ed ? 'aceptado' : 'rechazado'}`, JSON.stringify(e));
     }
     ver(escrituras.config.alta === (perfil === 'admin'), 'configuración: solo Administrador');
     ver(escrituras.planilla.alta === (perfil === 'admin'), 'planillas: solo Administrador');
@@ -218,22 +229,26 @@ const ALTA = {
     if (FOTOS) { await p.evaluate(() => window.ERP.abrir('dash', null, true)); await p.waitForTimeout(500); await p.evaluate(() => window.scrollTo(0, 0)); await p.screenshot({ path: `${FOTOS}/${perfil}_inicio.png` }); }
 
     /* 5 · funciones del servidor y adjuntos */
-    const servidor = await p.evaluate(async () => {
+    const servidor = await p.evaluate(async (perfil) => {
       const cod = async (f) => { try { await f(); return 'ok'; } catch (e) { return String((e && e.code) || (e && e.message) || e); } };
       const out = {};
       out.crear = await cod(() => window.__sg.llamar('crearUsuario')({ usuario: 'intruso', nombre: 'Intruso', perfil: 'admin' }));
       out.perfil = await cod(() => window.__sg.llamar('cambiarPerfil')({ uid: window.ERP.uid, perfil: 'admin' }));
       out.respaldo = await cod(() => window.__sg.llamar('bajarRespaldo')({}));
+      out.foto = await cod(() => window.__sg.llamar('fotoDatos')({ modo: 'listar' }));
+      if (perfil !== 'admin') out.reservado = await cod(() => window.__sg.llamar('habilitarReservado')({ uid: window.ERP.uid, activo: true }));
       out.leer = await cod(() => window.__sg.llamar('leerImagen')({ datos: '', tipo: 'image/png', destino: 'facturas' }));
       const a = await window.claude.use('assets');
       out.subir = await cod(async () => { out.ruta = (await a.upload(new File(['prueba'], 'prueba.txt', { type: 'text/plain' }))).id; });
       return out;
-    });
+    }, perfil);
     if (perfil !== 'admin') {
       ver(/permission-denied/.test(servidor.crear), 'crear usuarios: rechazado', servidor.crear);
       ver(/permission-denied/.test(servidor.perfil), 'cambiarse el perfil: rechazado', servidor.perfil);
       ver(/permission-denied/.test(servidor.respaldo), 'bajar el respaldo: rechazado', servidor.respaldo);
-    }
+      ver(/permission-denied/.test(servidor.foto), 'foto de datos: rechazada', servidor.foto);
+      ver(/permission-denied/.test(servidor.reservado), 'darse la habilitación reservada: rechazado', servidor.reservado);
+    } else ver(servidor.foto === 'ok', 'foto de datos: el Administrador la consulta', servidor.foto);
     ver(/permission-denied/.test(servidor.leer) === !P.editaArea(perfil, 'pagos'), `lectura de comprobantes con IA ${P.editaArea(perfil, 'pagos') ? 'habilitada' : 'rechazada'}`, servidor.leer);
     ver((servidor.subir === 'ok') === (perfil !== 'consulta'), `subir un adjunto ${perfil !== 'consulta' ? 'aceptado' : 'rechazado'}`, servidor.subir);
     const cubo = await p.evaluate(() => window.__sg.st.app.options.storageBucket);

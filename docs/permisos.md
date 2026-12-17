@@ -10,37 +10,68 @@ Qué puede ver y cargar cada perfil, dónde está definido y cómo se cambia.
   La pantalla, además, no lo pide y oculta los menús, secciones, indicadores, avisos y formularios que dependen de eso.
 - Con contraseña provisoria no se lee ningún dato, sea cual sea el perfil.
 
-## Los nueve perfiles
+## Los diez perfiles
 
 **Ven todas las áreas** (igual que antes de esta etapa):
 
 | Perfil | Puede |
 |---|---|
-| Administrador | Todo: registros, configuración, usuarios, importación, Drive, accesos y auditoría. Único que borra comprobantes |
-| Gerencia | Ve todo; da de alta y modifica registros. No administra usuarios ni configuración |
-| Consulta | Solo lectura de todo |
+| Administrador | Todo: registros, configuración, usuarios, importación, Drive, accesos y auditoría. Único que borra un registro ajeno o viejo (mantenimiento) y que restaura respaldos |
+| Gerencia | Ve todo; da de alta y modifica registros; reactiva lo anulado. No administra usuarios ni configuración |
+| Consulta | Solo lectura de todo, salvo los recibos de haberes |
 
 **Por área** — «Carga» incluye ver; «Ve» es solo consulta; «—» es que el servidor no entrega esos datos:
 
-| Área | Administración | Finanzas | Tesorería | Recursos Humanos | Operaciones | Comercial |
-|---|---|---|---|---|---|---|
-| Resultados y balance | Ve | Ve | Ve | — | — | — |
-| Deudas y planes de pago | Ve | Carga | Ve | — | — | — |
-| Pagos, cobros y cheques | Carga | Carga | Carga | — | — | — |
-| Caja y bancos | Ve | Ve | Carga | — | — | — |
-| Vencimientos, contratos y trámites | Carga | Ve | Ve | Ve | Ve | — |
-| Clientes y proveedores | Carga | Carga | Carga | — | Ve | Carga |
-| Comercial | Ve | Ve | — | — | Ve | Carga |
-| Operaciones y flota | — | — | — | — | Carga | Ve |
-| Ventas por turno y cantidades | — | — | Carga | — | Carga | Ve |
-| Recursos humanos | — | — | — | Carga | — | — |
-| Proyectos | Ve | Ve | — | — | — | — |
-| Documentos de Drive | Ve | Ve | Ve | Ve | Ve | Ve |
+| Área | Administración | Finanzas | Tesorería | Recursos Humanos | Operaciones | Comercial | Contador |
+|---|---|---|---|---|---|---|---|
+| Resultados y balance | Ve | Ve | Ve | — | — | — | — |
+| Deudas y planes de pago | Ve | Carga | Ve | — | — | — | — |
+| Pagos, cobros y cheques | Carga | Carga | Carga | — | — | — | — |
+| Caja y bancos | Ve | Ve | Carga | — | — | — | — |
+| Vencimientos, contratos y trámites | Carga | Ve | Ve | Ve | Ve | — | — |
+| Clientes y proveedores | Carga | Carga | Carga | — | Ve | Carga | — |
+| Comercial | Ve | Ve | — | — | Ve | Carga | — |
+| Operaciones y flota | — | — | — | — | Carga | Ve | — |
+| Ventas por turno y cantidades | — | — | Carga | — | Carga | Ve | — |
+| Recursos humanos | — | — | — | Carga | — | — | Ve |
+| Recibos de haberes | — | — | — | Carga | — | — | Carga |
+| Proyectos | Ve | Ve | — | — | — | — | — |
+| Documentos de Drive | Ve | Ve | Ve | Ve | Ve | Ve | — |
 
 La misma tabla se ve dentro del sistema, en Configuración → Usuarios y sistema → «Qué puede cada perfil».
 
+El **Contador** es un perfil externo: entra solo a Recursos Humanos, lee los legajos y carga los recibos de
+haberes (la pantalla de recibos llega en una fase posterior; el permiso ya está definido y probado). Recursos Humanos
+también los carga (decisión del dueño, 17/12/2026).
+
 Esta distribución es la propuesta inicial, armada con el criterio de dar a cada área lo mínimo que necesita para
 trabajar. La define quien dirige la empresa: se ajusta cambiando una línea (ver «Cómo se cambia»).
+
+## Quitar un registro: tres niveles
+
+Lo aplican las reglas de la base, no solo la pantalla:
+
+| Nivel | Quién | Condición |
+|---|---|---|
+| Descartar (se borra) | Quien lo cargó, si su perfil carga esa área | Dentro de los 15 minutos. La hora de carga la pone el servidor: no se puede inventar ni cambiar después |
+| Anular (queda guardado, no suma) | Quien carga esa área | Motivo obligatorio, de diez letras o más |
+| Reactivar lo anulado | Gerencia y Administrador | Desde Configuración › Anulados y pendientes, con motivo |
+| Dar de baja un maestro (cliente, proveedor, legajo, vehículo, banco) | Quien carga esa área | Pasa a «Inactivo» o «Baja» |
+| Borrar un registro ajeno o viejo | Solo Administrador | Mantenimiento; queda en la auditoría del servidor con el registro completo |
+
+Las ventas por turno y las cuotas pagadas de un plan se reemplazan como conjunto al volver a guardar la carga, por eso
+quien las carga puede borrarlas. El historial y la auditoría no se editan ni se borran.
+
+Un reparto entre estaciones que no suma 100 % y el importe del registro se rechaza a cualquier perfil, incluido
+Administrador.
+
+## Habilitación reservada
+
+Además del perfil, una cuenta puede tener la marca «reservado», que da acceso a las colecciones del espacio reservado
+(fase siguiente). No depende del perfil: sin la marca, ni un Administrador las lee. La otorga o la quita solo quien
+ya la tiene (función `habilitarReservado` del servidor); la primera vez, cuando todavía no la tiene nadie, la puede
+otorgar un Administrador. Siempre tiene que quedar al menos una persona habilitada y cada cambio queda en el registro
+de accesos. **Hoy no la tiene ninguna cuenta** y todavía no hay pantalla para asignarla.
 
 ## Qué significa en la pantalla
 
@@ -93,18 +124,22 @@ Ejemplo — que Comercial vea los saldos de sus clientes: en `LEE`, `comercial: 
 
 ## Cómo se probó
 
-`tests/perfiles.cjs` usa nueve usuarios de prueba (uno por perfil) que existen **solo en el emulador local**, con
+`tests/perfiles.cjs` usa diez usuarios de prueba (uno por perfil) que existen **solo en el emulador local**, con
 registros inventados. Para cada uno comprueba, contra la tabla:
 
 - qué registros y planillas llegan al navegador;
 - qué responde el servidor si se le pide el resto con la credencial de esa persona (lectura de cada colección y
   planilla, historial, auditoría, accesos, claves privadas);
-- alta, modificación y baja en las 33 colecciones, más configuración, planillas y su propio usuario;
+- alta, modificación y baja en las 34 colecciones, más configuración, planillas y su propio usuario; borrar un
+  registro que no es recién cargado (solo Administrador) y descartar lo recién cargado por uno mismo;
+- las colecciones reservadas (nadie las lee sin la habilitación individual) y las fotos de datos;
 - menús, secciones, formularios, enlaces directos a secciones prohibidas y «Nueva operación»;
 - que ningún gráfico o indicador visible se haya armado con datos que el perfil no recibe (`dash.parciales()`);
-- funciones del servidor (alta de usuarios, cambio de perfil, copia completa, lectura con IA) y adjuntos.
+- funciones del servidor (alta de usuarios, cambio de perfil, copia completa, foto de datos, habilitación reservada,
+  lectura con IA) y adjuntos.
 
-Resultado de la etapa: 2.643 comprobaciones, todas correctas.
+Resultado de la etapa 4 (nueve perfiles): 2.643 comprobaciones, todas correctas. Con el perfil Contador, los recibos de
+haberes y la regla de tres niveles para quitar (fase 1 de la reingeniería): 3.474 comprobaciones, todas correctas.
 
 ## Asignar un perfil
 

@@ -353,8 +353,10 @@ dash.draw('plan_ficha', (div) => {
   const tabla = e2('table', 'sp-table gs-left');
   const th = e2('thead'); const trh = e2('tr'); ['Cuota', 'Vence', 'Capital', 'Interés', 'Importe', 'Pagado', 'Saldo', 'Estado', ''].forEach((t) => trh.appendChild(e2('th', null, t))); th.appendChild(trh);
   const tb = e2('tbody');
-  const guardar = async (nuevas, detalle, msg) => {
-    try { const db = await E2.db(); await db.doc(`data/erp/planes_fin/${p.id}`).update({ cuotas: nuevas, modificado: new Date().toISOString(), modificado_por: E2.uid || '' }); await E2.log(db, 'planes_fin', p.id, 'Cuotas', detalle); } catch { msg.textContent = 'No se guardó: hace falta ser editor del tablero.'; }
+  const guardar = async (nuevas, detalle, msg, spec) => {
+    const reg = [['Plan', `${p.id} · ${p.nombre || ''}`], ['Acreedor', p.acreedor || p.banco || ''], ['Estación', p.estacion || 'Sin estación']].concat(spec.registro || []);
+    if (!(await window.ERP.confirmar({ ...spec, registro: reg }))) return;
+    try { const db = await E2.db(); await db.doc(`data/erp/planes_fin/${p.id}`).update({ cuotas: nuevas, modificado: new Date().toISOString(), modificado_por: E2.uid || '' }); await E2.log(db, 'planes_fin', p.id, 'Cuotas', detalle); if (window.ERP_AVISAR) window.ERP_AVISAR(`${spec.hecho || 'Guardado'}: ${p.id}.`); } catch { msg.textContent = 'No se guardó: hace falta ser editor del tablero.'; }
   };
   cu.forEach((c, i) => {
     const tr = e2('tr');
@@ -365,10 +367,10 @@ dash.draw('plan_ficha', (div) => {
     if (saldo > 0 && E2.puedeEditar('pagos_prov')) {
       const imp = e2('input'); imp.type = 'number'; imp.min = '0'; imp.step = '0.01'; imp.value = String(Math.round(saldo * 100) / 100); imp.className = 'gs-inp-s'; imp.setAttribute('aria-label', 'Importe a pagar');
       const pagar = e2('button', 'gs-act', 'Registrar pago'); pagar.type = 'button';
-      pagar.onclick = () => { const v = n2(imp.value); if (v <= 0) return; const nuevas = cu.map((x, j) => (j === i ? { ...x, pagado: Math.round((n2(x.pagado) + v) * 100) / 100, fecha_pago: h2() } : x)); guardar(nuevas, `Pago cuota ${c.n}: ${window.SP.$(v)}`, msg); };
+      pagar.onclick = () => { const v = n2(imp.value); if (v <= 0) return; const nuevas = cu.map((x, j) => (j === i ? { ...x, pagado: Math.round((n2(x.pagado) + v) * 100) / 100, fecha_pago: h2() } : x)); guardar(nuevas, `Pago cuota ${c.n}: ${window.SP.$(v)}`, msg, { tipo: 'agregar', titulo: 'Registrar pago de cuota', accion: `Vas a **registrar un pago** de la cuota ${c.n}.`, registro: [['Cuota', `${c.n} · vence ${f2(c.vence)}`], ['Importe del pago', window.ERP.plata2(v)]], consecuencias: [`El saldo de la cuota pasa de ${window.ERP.plata2(saldo)} a **${window.ERP.plata2(Math.max(0, saldo - v))}**.`, 'La deuda del plan baja por ese importe.', 'Queda anotado en el historial con tu usuario.'], boton: 'Registrar pago', hecho: 'Pago registrado' }); };
       const fe = e2('input'); fe.type = 'date'; fe.value = c.vence; fe.className = 'gs-inp-s'; fe.setAttribute('aria-label', 'Nuevo vencimiento');
       const rep = e2('button', 'gs-act', 'Reprogramar'); rep.type = 'button';
-      rep.onclick = () => { if (!fe.value || fe.value === c.vence) return; const nuevas = cu.map((x, j) => (j === i ? { ...x, vence: fe.value, reprogramada: c.vence } : x)); guardar(nuevas, `Cuota ${c.n}: vencimiento ${f2(c.vence)} → ${f2(fe.value)}`, msg); };
+      rep.onclick = () => { if (!fe.value || fe.value === c.vence) return; const nuevas = cu.map((x, j) => (j === i ? { ...x, vence: fe.value, reprogramada: c.vence } : x)); guardar(nuevas, `Cuota ${c.n}: vencimiento ${f2(c.vence)} → ${f2(fe.value)}`, msg, { tipo: 'modificar', titulo: 'Reprogramar cuota', accion: `Vas a **reprogramar** el vencimiento de la cuota ${c.n}.`, registro: [['Cuota', `${c.n}`], ['Importe', window.ERP.plata2(n2(c.importe))]], cambios: [['Vencimiento', f2(c.vence), f2(fe.value)]], consecuencias: ['El importe no cambia: solo se mueve la fecha en el calendario de pagos.', 'La fecha anterior queda a la vista al lado de la nueva.'], boton: 'Reprogramar', hecho: 'Cuota reprogramada' }); };
       acc.append(imp, pagar, fe, rep, msg);
     }
     tr.append(e2('td', null, String(c.n)), e2('td', null, f2(c.vence) + (c.reprogramada ? ` (antes ${f2(c.reprogramada)})` : '')), e2('td', 'gs-num', window.SP.$(c.capital)), e2('td', 'gs-num', window.SP.$(c.interes)), e2('td', 'gs-num', window.SP.$(c.importe)), e2('td', 'gs-num', window.SP.$(n2(c.pagado))), e2('td', 'gs-num', window.SP.$(saldo)));
@@ -582,7 +584,7 @@ dash.draw('tb_conc', (tb) => {
       const ok = e2('button', 'gs-act', 'Conciliar'); ok.type = 'button';
       const pe = e2('button', 'gs-act', 'Pendiente'); pe.type = 'button';
       const msg = e2('span', 'gs-pop-err');
-      const guardar = async (estado) => { try { const db = await E2.db(); await db.doc(`data/erp/conciliacion/${r.id}`).set({ estado, registro: r.registro, obs: obs.value.trim(), fecha: new Date().toISOString(), usuario: E2.uid || '' }); await E2.log(db, 'conciliacion', r.id, 'Conciliación', `${estado}${obs.value ? ' · ' + obs.value : ''}`); } catch { msg.textContent = 'Sin permiso de editor.'; } };
+      const guardar = async (estado) => { if (!(await window.ERP.confirmar({ tipo: 'modificar', titulo: estado === 'Pendiente' ? 'Volver a pendiente el movimiento' : 'Conciliar movimiento', accion: estado === 'Pendiente' ? 'Vas a **volver a pendiente** este movimiento del extracto.' : 'Vas a **conciliar a mano** este movimiento del extracto.', registro: [['Movimiento', r.id], ['Fecha', f2(r.fecha)], ['Concepto', r.concepto], ['Importe', window.ERP.plata2(r.importe)], ['Registro del sistema', r.registro || 'Ninguno'], ['Observación', obs.value.trim()]], cambios: [['Estado', r.estado, estado]], consecuencias: ['No cambia ningún importe: solo la marca de conciliación de este movimiento.', 'Se puede volver a cambiar cuando haga falta.'], boton: estado === 'Pendiente' ? 'Volver a pendiente' : 'Conciliar' }))) return; try { const db = await E2.db(); await db.doc(`data/erp/conciliacion/${r.id}`).set({ estado, registro: r.registro, obs: obs.value.trim(), fecha: new Date().toISOString(), usuario: E2.uid || '' }); await E2.log(db, 'conciliacion', r.id, 'Conciliación', `${estado}${obs.value ? ' · ' + obs.value : ''}`); if (window.ERP_AVISAR) window.ERP_AVISAR(`Movimiento ${r.id}: ${estado}.`); } catch { msg.textContent = 'Sin permiso de editor.'; } };
       ok.onclick = () => guardar('Conciliado manual'); pe.onclick = () => guardar('Pendiente');
       acc.append(obs, ok, pe, msg);
     }
@@ -610,6 +612,11 @@ E2.importarCSV = async (texto, extId) => {
   const iF = idx(/fecha/), iC = idx(/concepto|descrip|detalle|referencia/), iI = idx(/^importe|monto/), iD = idx(/debito|debe/), iCr = idx(/credito|haber/);
   if (iF < 0 || (iI < 0 && iD < 0 && iCr < 0)) throw new Error('No se encontraron las columnas Fecha e Importe (o Débito/Crédito).');
   const movs = lineas.slice(1).map(split).map((c) => ({ fecha: parseFecha(c[iF]), concepto: iC >= 0 ? c[iC] : '', importe: iI >= 0 ? parseNum(c[iI]) : parseNum(c[iCr]) - Math.abs(parseNum(c[iD])) })).filter((m) => m.fecha && m.importe);
+  if (!movs.length) throw new Error('El archivo no tiene movimientos con fecha e importe.');
+  const ya = rows2('extracto_mov').filter((m) => m.extracto === extId).length;
+  const neto = movs.reduce((a, m) => a + m.importe, 0);
+  const conf = await window.ERP.confirmar({ tipo: 'agregar', titulo: 'Importar movimientos del extracto', accion: `Vas a **importar** ${movs.length} movimientos al extracto ${extId}.`, registro: [['Extracto', extId], ['Movimientos', String(movs.length)], ['Desde', f2(movs.map((m) => m.fecha).sort()[0])], ['Hasta', f2(movs.map((m) => m.fecha).sort().pop())], ['Suma neta', window.ERP.plata2(neto)]], consecuencias: ['Los movimientos quedan disponibles para conciliar contra lo cargado en el sistema.', 'No cambia ningún saldo ni pago: es solo la copia del extracto del banco.'], advertencias: [ya ? `Este extracto ya tiene ${ya} movimientos importados: los primeros ${Math.min(ya, movs.length)} se reemplazan por los de este archivo.` : ''], boton: 'Importar' });
+  if (!conf) return null;
   const db = await E2.db();
   for (let i = 0; i < movs.length; i++) await db.collection('data/erp/extracto_mov').doc(`MOV-${extId}-${String(i + 1).padStart(4, '0')}`).set({ ...movs[i], extracto: extId, creado: new Date().toISOString(), creado_por: E2.uid || '' });
   await E2.log(db, 'extracto_mov', extId, 'Importación de extracto', `${movs.length} movimientos`);
@@ -1211,7 +1218,7 @@ dash.draw('saludo', (el) => {
     ok.forEach((m) => { m.hidden = true; }); err.forEach((m) => { m.hidden = true; });
     const ext = form.elements.namedItem('extracto').value, file = form.elements.namedItem('archivo').files[0];
     if (!ext || !file) { err.forEach((m) => { m.hidden = false; }); return; }
-    try { await E2.importarCSV(await file.text(), ext); form.reset(); ok.forEach((m) => { m.hidden = false; }); dash.setParams({ conc_ext: ext }); } catch { err.forEach((m) => { m.hidden = false; }); }
+    try { const n = await E2.importarCSV(await file.text(), ext); if (n == null) return; form.reset(); ok.forEach((m) => { m.hidden = false; }); if (window.ERP_AVISAR) window.ERP_AVISAR(`Importados ${n} movimientos al extracto ${ext}.`); dash.setParams({ conc_ext: ext }); } catch { err.forEach((m) => { m.hidden = false; }); }
   }));
   document.querySelectorAll('#btn-nuevo-cheque').forEach((b) => b.addEventListener('click', () => { E2.abrir('teso', 'fin-chcal', true); setTimeout(() => document.querySelectorAll('#form-cheque').forEach((f) => { f.reset(); f.scrollIntoView({ behavior: 'smooth', block: 'start' }); const s = f.elements.namedItem('estado'); if (s) s.value = 'Emitido'; }), 50); }));
   /* ficha individual: clic en el código de cualquier tabla de registros */

@@ -97,3 +97,27 @@ test('lectura de la API REST de Firestore', () => {
   assert.deepEqual(docs, [{ capital: 100, banco: 'Uno', id: 'p-1' }]);
   assert.deepEqual(documentosRest({}), []);
 });
+
+test('comparación ERP contra GSala: igual, distinto, falta, solo en el ERP y ya no está', async () => {
+  const { comparar, ORIGEN } = await import('../lib/gsala.js');
+  const base = (id, extra) => ({ id, banco: 'Banco Inventado', capital: 1000, estado: 'Vigente', origen: ORIGEN, origen_id: id, migrado: '2026-01-01T00:00:00.000Z', modificado: '2026-01-01T00:00:00.000Z', ...extra });
+  const convertido = { prestamos: [base('PMO-GS-1'), base('PMO-GS-2', { capital: 2000 }), base('PMO-GS-3')], lineas_credito: [], bancos: [], cuentas_banco: [], cheques: [] };
+  const erp = {
+    prestamos: [
+      base('PMO-GS-1', { modificado: '2026-05-05T00:00:00.000Z', estados_hist: [{ estado: 'Vigente' }] }), // solo cambian campos de control
+      base('PMO-GS-2', { capital: 2500, estado: 'Cancelado' }),
+      base('PMO-GS-9'),                                           // vino de GSala y allá ya no está
+      { id: 'PMO-ABC', banco: 'Banco Inventado', capital: 5, estado: 'Vigente' }, // cargado a mano en el ERP
+    ],
+  };
+  const { filas, resumen } = comparar(convertido, erp);
+  const de = (id) => filas.find((f) => f.id === id);
+  assert.equal(de('PMO-GS-1').situacion, 'Igual');
+  assert.equal(de('PMO-GS-2').situacion, 'Distinto');
+  assert.match(de('PMO-GS-2').detalle, /capital: GSala 2000 · ERP 2500/);
+  assert.match(de('PMO-GS-2').detalle, /estado: GSala Vigente · ERP Cancelado/);
+  assert.equal(de('PMO-GS-3').situacion, 'Falta en el ERP');
+  assert.equal(de('PMO-GS-9').situacion, 'Ya no está en GSala');
+  assert.equal(de('PMO-ABC').situacion, 'Solo en el ERP (cargado a mano)');
+  assert.deepEqual(resumen, { Igual: 1, Distinto: 1, 'Falta en el ERP': 1, 'Ya no está en GSala': 1, 'Solo en el ERP (cargado a mano)': 1 });
+});

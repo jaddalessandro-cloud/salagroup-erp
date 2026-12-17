@@ -4,6 +4,7 @@
  * permisos por perfil, respaldo y restauración, auditoría y rendimiento con volumen.
  */
 const fs = require('node:fs');
+const CUADRO = require('./cuadro.cjs');
 const path = require('node:path');
 const cuit = (base) => { const p = [5, 4, 3, 2, 7, 6, 5, 4, 3, 2]; const s = p.reduce((a, x, i) => a + x * Number(base[i]), 0); let v = 11 - (s % 11); if (v === 11) v = 0; if (v === 10) v = 9; return `${base.slice(0, 2)}-${base.slice(2)}-${v}`; };
 const PROV = 'Proveedor Integral SA', CLI = 'Cliente Integral SRL', BANCO = 'Banco Prueba Uno';
@@ -97,10 +98,17 @@ async function eliminacion(h) {
   await abrir(p, 'adm-soc'); await p.waitForTimeout(300);
   const fila = p.locator('[data-subpanel="adm-soc"] tr:has-text("Trámite de prueba")');
   const antes = await enBase(`data/erp/tramites/${S.ids.tramites}`);
-  await fila.locator('button[title="Borrar"]').click(); await p.waitForTimeout(200);
-  ver(8, (await enBase(`data/erp/tramites/${S.ids.tramites}`)) !== null && /¿Borrar\?/.test(await fila.locator('button[title="Borrar"]').textContent()), 'el primer clic en Borrar no borra: pide confirmación');
-  await fila.locator('button[title="Borrar"]').click(); await p.waitForTimeout(900);
-  ver(8, (await enBase(`data/erp/tramites/${S.ids.tramites}`)) === null, 'con la confirmación, el trámite se da de baja');
+  // el trámite lo cargó esta misma persona hace menos de 15 minutos y nada lo nombra: nivel «Descartar»
+  ver(8, (await fila.locator('button[data-quitar]').getAttribute('data-quitar')) === 'descartar' && (await p.locator('button[title="Borrar"]').count()) === 0, 'un registro propio y recién cargado ofrece «Descartar»; ya no existe el botón «Borrar»');
+  await CUADRO.modo(p, 'cancelar');
+  await fila.locator('button[data-quitar]').click(); await p.waitForTimeout(400);
+  let cf = await CUADRO.ultimo(p);
+  ver(8, (await enBase(`data/erp/tramites/${S.ids.tramites}`)) !== null && cf && /^Descartar trámite$/.test(cf.titulo), 'cancelar el cuadro no quita nada', cf && cf.titulo);
+  ver(8, cf && cf.quitar && cf.rojo && /cf-no/.test(cf.foco) && cf.cancelar === 'Cancelar' && /^Descartar trámite$/.test(cf.boton) && !/acept|^s[ií]$/i.test(cf.boton), 'al quitar: el foco arranca en «Cancelar», el botón de la acción es rojo y lleva el verbo', cf);
+  ver(8, cf && /Trámite de prueba/.test(cf.texto) && /Estación/.test(cf.texto) && /Qué pasa al confirmar/i.test(cf.texto) && /recuperar/i.test(cf.texto), 'el cuadro identifica el registro, muestra la estación y dice las consecuencias', cf && cf.texto);
+  await CUADRO.modo(p, 'aceptar');
+  await fila.locator('button[data-quitar]').click(); await p.waitForTimeout(900);
+  ver(8, (await enBase(`data/erp/tramites/${S.ids.tramites}`)) === null, 'confirmando el cuadro, el trámite recién cargado se descarta');
   await espera(1500);
   let hist = (await enBase('data/erp/historial')) || [];
   let aud = (await enBase('auditoria')) || [];
@@ -116,7 +124,10 @@ async function eliminacion(h) {
   // comprobantes: se anulan con motivo y quedan guardados
   await abrir(p, 'fin-egresos'); await p.waitForTimeout(400);
   const eg = p.locator('[data-subpanel="fin-egresos"] tbody[data-path="data/erp/egresos"] tr:has-text("Mantenimiento de prueba")').first();
-  ver(8, (await eg.locator('button[title^="Anular"]').count()) === 1, 'un egreso ofrece Anular', await eg.count());
+  ver(8, (await eg.locator('button[data-quitar="descartar"]').count()) === 1, 'un egreso propio y recién cargado ofrece Descartar', await eg.count());
+  await h.envejecer(`data/erp/egresos/${S.ids.egr3}`); // pasaron más de 15 minutos
+  await abrir(p, 'fin-egresos'); await p.waitForTimeout(400);
+  ver(8, (await eg.locator('button[title^="Anular"]').count()) === 1 && (await eg.locator('button[data-quitar="descartar"]').count()) === 0, 'pasados los 15 minutos, el egreso ofrece Anular y ya no Descartar', await eg.count());
   await eg.locator('button[title^="Anular"]').click(); await p.waitForTimeout(900);
   const an = await enBase(`data/erp/egresos/${S.ids.egr3}`);
   ver(8, an && an.estado === 'Anulado' && an.motivo_anulacion === 'Motivo de la prueba integral' && an.anulado_por === S.uid && /^\d{4}-/.test(an.anulado_el || ''), 'el egreso anulado queda guardado con motivo, persona y fecha', an && [an.estado, an.motivo_anulacion]);
@@ -124,9 +135,9 @@ async function eliminacion(h) {
   await paso('egreso anulado: sale del flujo y del consolidado', { egr_real: -30000, consolidado: -30000, consolidadoN: -1 });
   await abrir(p, 'fin-egresos'); await p.waitForTimeout(300);
   ver(8, (await p.locator('[data-subpanel="fin-egresos"] tbody[data-path="data/erp/egresos"] tr:has-text("Mantenimiento de prueba") button[title^="Anular"]').count()) === 0, 'un egreso anulado no ofrece anularlo otra vez');
-  await estado('cheques_reg', S.ids.chq1, 'Anulado', { motivo_anulacion: 'prueba' });
+  await estado('cheques_reg', S.ids.chq1, 'Anulado', { motivo_anulacion: 'prueba integral' });
   await paso('cheque emitido anulado: deja de comprometer fondos', { emitidos: -70000, egr_proy: -70000, neta: 70000 }, 13);
-  await estado('facturas', S.ids.fac5, 'Anulada', { motivo_anulacion: 'prueba' });
+  await estado('facturas', S.ids.fac5, 'Anulada', { motivo_anulacion: 'prueba integral' });
   await paso('factura emitida anulada: deja de contarse como cobro pendiente', { cobrar: -100000, ing_proy: -100000 });
   ver(8, (await enBase(`data/erp/facturas/${S.ids.fac5}`)).estado === 'Anulada' && (await enBase(`data/erp/cheques/${S.ids.chq1}`)).estado === 'Anulado', 'la factura y el cheque anulados siguen en la base');
   await espera(1200);
@@ -209,9 +220,9 @@ async function duplicados(h) {
   ver(10, tiene(c, /Egresos pagados con cheque que coinciden con un cheque emitido \(1\)/), 'avisa el egreso con cheque que coincide con un cheque cargado aparte', c);
   ver(10, tiene(c, /Egresos en efectivo que coinciden con un movimiento de caja \(1\)/), 'avisa el egreso en efectivo que coincide con un movimiento de caja', c);
   // al anular las cargas repetidas, los avisos se van y los importes vuelven
-  await estado('facturas', fac2, 'Anulada', { motivo_anulacion: 'repetida' });
-  await estado('egresos', egC, 'Anulado', { motivo_anulacion: 'repetido' });
-  await estado('egresos', egE, 'Anulado', { motivo_anulacion: 'repetido' });
+  await estado('facturas', fac2, 'Anulada', { motivo_anulacion: 'cargada dos veces' });
+  await estado('egresos', egC, 'Anulado', { motivo_anulacion: 'cargado dos veces' });
+  await estado('egresos', egE, 'Anulado', { motivo_anulacion: 'cargado dos veces' });
   await p.evaluate(async (id) => { const db = await window.claude.use('db'); await db.doc(`data/erp/proveedores/${id}`).delete(); }, prov2); await p.waitForTimeout(500);
   c = await control();
   ver(10, !tiene(c, /Proveedores repetidos|CUIT inválido|Facturas repetidas|Egresos pagados con cheque|Egresos en efectivo/), 'corregidas las cargas, los avisos desaparecen', c);
@@ -323,7 +334,7 @@ async function documentacion(h) {
   await p.evaluate((id) => { const fila = window.dash.data('egresos').data.find((r) => r.id === id); window.ERP.editar('egresos', fila); }, S.ids.egr1); await p.waitForTimeout(200);
   await p.setInputFiles('#form-egr input[name="_adjunto"]', { name: 'Comprobante de prueba.pdf', mimeType: 'application/pdf', buffer: contenido });
   const r = await h.cargar(p, 'fin-egresos', 'form-egr', {}, { editar: true });
-  ver(21, r.ok && /^Guardado\.$/.test((r.mensaje || '').trim()), 'adjuntar un comprobante a un egreso', r.mensaje || r.invalido);
+  ver(21, r.ok && /^Modificado: EGR-/.test((r.mensaje || '').trim()), 'adjuntar un comprobante a un egreso', r.mensaje || r.invalido);
   let e = await enBase(`data/erp/egresos/${S.ids.egr1}`);
   const adj = (e.adjuntos || [])[0] || {};
   ver(21, (e.adjuntos || []).length === 1 && adj.nombre === 'Comprobante de prueba.pdf' && /^\/adjunto\/adjuntos%2F/.test(adj.url || ''), 'el egreso guarda el nombre y la ubicación del adjunto', e.adjuntos);
@@ -342,15 +353,22 @@ async function documentacion(h) {
   const [emergente] = await Promise.all([p.waitForEvent('popup', { timeout: 8000 }).catch(() => null), enlace.click()]);
   ver(21, !!emergente, 'al tocarlo se abre en otra pestaña');
   if (emergente) await emergente.close().catch(() => {});
-  // quitar el adjunto: pide confirmación y borra el archivo
+  // quitar el adjunto: pasa por el cuadro de confirmación; el archivo no se destruye (queda en el depósito y en el historial)
   const quitar = p.locator('[data-subpanel="fin-egresos"] .gs-adj-w:has-text("Comprobante de prueba.pdf") .gs-adj-x').first();
-  await quitar.click(); await p.waitForTimeout(200);
-  ver(21, ((await enBase(`data/erp/egresos/${S.ids.egr1}`)).adjuntos || []).length === 1, 'quitar el adjunto pide confirmación');
+  await CUADRO.modo(p, 'cancelar');
+  await quitar.click(); await p.waitForTimeout(500);
+  const cq = await CUADRO.ultimo(p);
+  ver(21, cq && cq.titulo === 'Quitar adjunto' && cq.quitar && cq.boton === 'Quitar adjunto' && /Comprobante de prueba\.pdf/.test(cq.texto) && /EGR-/.test(cq.texto) && /No cambia ningún importe/.test(cq.texto),
+    'quitar el adjunto abre el cuadro con el archivo, el registro y la consecuencia', cq && [cq.titulo, cq.boton]);
+  ver(21, ((await enBase(`data/erp/egresos/${S.ids.egr1}`)).adjuntos || []).length === 1, 'si se cancela, el adjunto sigue en el registro');
+  await CUADRO.modo(p, 'aceptar');
   await quitar.click(); await p.waitForTimeout(1200);
   e = await enBase(`data/erp/egresos/${S.ids.egr1}`);
   ver(21, (e.adjuntos || []).length === 0, 'con la confirmación, el adjunto se quita del registro', e.adjuntos);
   const ya = await fetch(ST(ruta), { headers: { Authorization: `Firebase ${await token(p)}` } });
-  ver(21, ya.status === 404, 'y el archivo se borra del depósito', ya.status);
+  ver(21, ya.status === 200, 'el archivo no se destruye: sigue en el depósito para poder volver a vincularlo', ya.status);
+  const hq = ((await enBase('data/erp/historial')) || []).find((x) => x.registro === S.ids.egr1 && x.accion === 'Adjunto quitado');
+  ver(21, hq && /Comprobante de prueba\.pdf/.test(hq.detalle) && hq.detalle.includes(adj.url) && hq.usuario === S.uid, 'el historial guarda el nombre y la ubicación del adjunto quitado, y quién lo quitó', hq && hq.detalle);
   S.ST = ST;
 }
 
@@ -443,7 +461,7 @@ async function permisos(h) {
   ver(3, /permission-denied/.test(await llamar(q, 'crearUsuario', { usuario: 'intruso.uno', nombre: 'Intruso', perfil: 'admin' })), 'Consulta: no puede crear usuarios');
   ver(24, /permission-denied/.test(await llamar(q, 'bajarRespaldo', {})), 'Consulta: no puede bajar el respaldo');
   await abrir(q, 'fin-egresos'); await q.waitForTimeout(400);
-  ver(3, (await q.locator('[data-subpanel="fin-egresos"] button[title="Editar"], [data-subpanel="fin-egresos"] button[title="Borrar"], [data-subpanel="fin-egresos"] button[title^="Anular"]').count()) === 0, 'Consulta: las tablas no le ofrecen editar, anular ni borrar');
+  ver(3, (await q.locator('[data-subpanel="fin-egresos"] button[title="Editar"], [data-subpanel="fin-egresos"] button[data-quitar]').count()) === 0, 'Consulta: las tablas no le ofrecen editar, anular ni borrar');
   const stSubida = await fetch(`http://127.0.0.1:9199/v0/b/${await q.evaluate(() => window.__sg.st.app.options.storageBucket)}/o?name=${encodeURIComponent(`adjuntos/${await q.evaluate(() => window.ERP.uid)}/intento.pdf`)}`, { method: 'POST', headers: { Authorization: `Firebase ${tk}`, 'Content-Type': 'application/pdf' }, body: 'x' });
   ver(21, stSubida.status === 403, 'Consulta: el depósito rechaza que suba un adjunto', stSubida.status);
   await q.context().close();
@@ -460,14 +478,17 @@ async function permisos(h) {
   ver(8, (await borrar(`data/erp/egresos/${S.ids.egr1}`, tk)) === 403, 'Tesorería: no puede borrar un comprobante (solo anularlo)');
   ver(8, (await escribir(`data/erp/caja/${c.id}?updateMask.fieldPaths=estado&updateMask.fieldPaths=motivo_anulacion`, { estado: 'Anulado', motivo_anulacion: 'prueba de permisos' }, tk)) === 200, 'Tesorería: sí puede anular un movimiento de su área');
   await abrir(q, 'fin-egresos'); await q.waitForTimeout(400);
-  ver(8, (await q.locator('[data-subpanel="fin-egresos"] button[title="Borrar"]').count()) === 0 && (await q.locator('[data-subpanel="fin-egresos"] button[title^="Anular"]').count()) > 0, 'Tesorería: en los comprobantes ve Anular y no ve Borrar');
+  ver(8, (await q.locator('[data-subpanel="fin-egresos"] button[data-quitar="descartar"]').count()) === 0 && (await q.locator('[data-subpanel="fin-egresos"] button[data-quitar="anular"]').count()) > 0, 'Tesorería: en los comprobantes que cargó otra persona ve Anular y no ve Descartar');
   await q.context().close();
 
   /* Gerencia: carga y da de baja; no administra usuarios ni borra comprobantes */
   q = await abrirComo('gerencia'); tk = await token(q); m = await mira(q);
   ver(3, m.perfil === 'Gerencia' && m.formularios > 20 && m.menu.length === 11 && !m.usuarios, 'Gerencia: ve todo y tiene los formularios de carga, sin administración de usuarios', [m.formularios, m.menu.length]);
   ver(3, (await escribir('data/erp/tramites/TRA-GER-1', { titulo: 'Trámite de Gerencia', estado: 'Iniciado' }, tk)) === 200, 'Gerencia: el servidor acepta su carga');
-  ver(8, (await borrar('data/erp/tramites/TRA-GER-1', tk)) === 200, 'Gerencia: puede dar de baja un registro que no es comprobante');
+  ver(8, (await borrar('data/erp/tramites/TRA-GER-1', tk)) === 403, 'Gerencia: directo contra la base no puede borrar un registro (se descarta el propio y reciente, o se anula)');
+  ver(8, (await escribir('data/erp/tramites/TRA-GER-1', { titulo: 'Trámite de Gerencia', estado: 'Anulado', motivo_anulacion: 'corto' }, tk)) === 403
+    && (await escribir('data/erp/tramites/TRA-GER-1', { titulo: 'Trámite de Gerencia', estado: 'Anulado', motivo_anulacion: 'Cargado por error en la prueba' }, tk)) === 200, 'Gerencia: el servidor rechaza anular sin un motivo de diez letras y acepta anular con motivo');
+  ver(8, (await escribir('data/erp/tramites/TRA-GER-1', { titulo: 'Trámite de Gerencia', estado: 'Iniciado' }, tk)) === 200, 'Gerencia: puede reactivar un registro anulado');
   ver(8, (await borrar(`data/erp/egresos/${S.ids.egr1}`, tk)) === 403 && (await borrar(`data/erp/facturas/${S.ids.fac1}`, tk)) === 403, 'Gerencia: no puede borrar comprobantes (egresos, facturas): se anulan');
   ver(3, (await pedir('accesos', tk)) === 403 && (await pedir('auditoria', tk)) === 200, 'Gerencia: lee la auditoría y no el registro de accesos');
   ver(3, /permission-denied/.test(await llamar(q, 'crearUsuario', { usuario: 'intruso.dos', nombre: 'Intruso', perfil: 'admin' })) && /permission-denied/.test(await llamar(q, 'cambiarPerfil', { uid: await q.evaluate(() => window.ERP.uid), perfil: 'admin' })), 'Gerencia: no puede crear usuarios ni cambiarse el perfil');
@@ -490,6 +511,197 @@ async function permisos(h) {
   S.usuarios = U;
 }
 
+
+/* ============ fases 0 y 1 · estaciones, reparto, anulados, pendientes de repartir y foto de datos ============ */
+async function cimientos(h) {
+  const { S, ver, cerca, cargar, abrir, filas, enBase, token, FS, dueño, envejecer, CUADRO } = h; const p = S.p; const { escribir, bajar, editar } = util(h);
+  console.log('5-9 · estaciones, reparto entre estaciones y anulados');
+  const hoy = S.hoy, mas = S.mas;
+  await CUADRO.modo(p, 'aceptar');
+  const elegir = async (ids) => { await p.click('.gs-est[data-est="todas"]'); for (const id of ids) await p.click(`.gs-est[data-est="${id}"]`); await p.waitForTimeout(350); };
+  const sel = () => p.evaluate(() => window.dash.params().est || '');
+  const marcadas = () => p.evaluate(() => [...document.querySelectorAll('.gs-est.on')].map((b) => b.dataset.est).join(','));
+  const egresosVistos = () => p.evaluate(() => { const d = window.dash.data('egresos_todos').data || []; const v = d.filter((r) => window.ERP.enUnidad(r)); return { n: v.length, suma: Math.round(v.reduce((t, r) => t + (Number(r.importe) || 0), 0) * 100) / 100, ids: v.map((r) => r.id) }; });
+  const nota = () => p.evaluate(() => { const n = document.querySelector('#est-nota'); return n && !n.hidden ? n.textContent : ''; });
+
+  /* selector de estaciones: varias a la vez, por persona, y se mantiene al cambiar de menú */
+  await elegir(['alvemem']);
+  const uid = await p.evaluate(() => window.__sg.auth.currentUser.uid);
+  const guardada = await p.evaluate((u) => localStorage.getItem(`sg_est_${u}`), uid);
+  ver(5, (await sel()) === 'tolosa,olmos' && guardada === 'tolosa,olmos' && (await marcadas()) === 'alvemem', 'Alvemem marca Tolosa y Olmos juntas y la barra recuerda la elección de cada persona', [await sel(), guardada, await marcadas()]);
+  await abrir(p, 'adm-fac'); await abrir(p, 'fin-egresos');
+  ver(5, (await sel()) === 'tolosa,olmos' && (await marcadas()) === 'alvemem', 'la elección se mantiene al cambiar de menú', await marcadas());
+
+  /* «Grupo» ya no es una opción de carga; lo de varias estaciones se reparte */
+  const opciones = await p.evaluate(() => [...document.getElementById('form-egr').elements.estacion.options].map((o) => o.value));
+  ver(9, !opciones.some((o) => /^grupo/i.test(o)) && opciones.includes('__varias') && ['Shell', 'YPF', 'Tolosa', 'Olmos'].every((e) => opciones.includes(e)), 'el formulario ofrece las cuatro estaciones y «Varias estaciones…»; «Grupo» ya no se puede elegir', opciones);
+
+  /* reparto que no suma 100 %: no se guarda por pantalla */
+  const preparar = (modo, pcts) => p.evaluate(async ({ modo, pcts }) => {
+    const f = document.getElementById('form-egr'); const pausa = (ms) => new Promise((ok) => setTimeout(ok, ms));
+    if (f.classList.contains('gs-plegado')) { const h3 = f.querySelector(':scope > h3'); if (h3) h3.click(); f.classList.remove('gs-plegado'); }
+    f.reset(); f.querySelectorAll('input[name="_rid"]').forEach((i) => { i.value = ''; }); await pausa(80);
+    const s = f.elements.estacion; s.value = '__varias'; s.dispatchEvent(new Event('change', { bubbles: true })); await pausa(40);
+    const caja = f.querySelector('.imp-caja');
+    const inicial = { visible: !caja.hidden, marcadas: [...caja.querySelectorAll('input[data-imp="est"]:checked')].map((c) => c.value) };
+    if (modo) { caja.querySelector(`.imp-modo[data-modo="${modo}"]`).click(); await pausa(40); }
+    for (const [id, v] of Object.entries(pcts || {})) { const i = caja.querySelector(`input[data-imp="p"][data-id="${id}"]`); i.value = v; i.dispatchEvent(new Event('change', { bubbles: true })); await pausa(40); }
+    return inicial;
+  }, { modo, pcts });
+  const cajaAhora = () => p.evaluate(() => { const c = document.querySelector('#form-egr .imp-caja'); return { pie: c.querySelector('.imp-pie').textContent, mal: c.querySelector('.imp-pie').classList.contains('mal'), filas: [...c.querySelectorAll('.imp-fila')].map((f) => [f.querySelector('input[data-imp="p"]').dataset.id, Number(f.querySelector('input[data-imp="p"]').value), Number(f.querySelector('input[data-imp="m"]').value)]) }; });
+  const base = { fecha: hoy, concepto: 'Gasto repartido de prueba', categoria: 'Servicios', medio: 'Efectivo', estado: 'Pendiente', neto: 100000 };
+  const antesN = (await filas(p, 'egresos')).length;
+  let ini = await preparar('manual', { tolosa: 60, olmos: 30 });
+  ver(9, ini.visible && ini.marcadas.join(',') === 'tolosa,olmos', 'al elegir «Varias estaciones…» se abre el reparto con las estaciones marcadas en la barra', ini);
+  let r = await cargar(p, 'fin-egresos', 'form-egr', { ...base, concepto: 'Reparto que no suma' }, { editar: true });
+  let c = await cajaAhora();
+  ver(9, !r.ok && /No se guardó/.test(r.mensaje || '') && c.mal && (await filas(p, 'egresos')).length === antesN, 'un reparto manual de 60 % + 30 % no se guarda y avisa cuánto falta', [r.mensaje, c.pie]);
+
+  /* reparto en partes iguales: se guarda con porcentaje e importe por estación */
+  ini = await preparar('iguales');
+  r = await cargar(p, 'fin-egresos', 'form-egr', base, { editar: true });
+  ver(6, r.ok && r.id, 'egreso repartido en partes iguales entre Tolosa y Olmos', r.mensaje || r.invalido);
+  S.ids.egrRep = r.id;
+  let d = r.id ? await enBase(`data/erp/egresos/${r.id}`) : null;
+  const imp = (d && d.imputacion) || {};
+  ver(9, d && Object.keys(imp).sort().join(',') === 'olmos,tolosa' && cerca(imp.tolosa.p, 50) && cerca(imp.olmos.p, 50) && cerca(imp.tolosa.m, 50000) && cerca(imp.olmos.m, 50000) && d.imputacion_modo === 'iguales' && d.estacion === 'Tolosa 50 % · Olmos 50 %' && cerca(d.importe, 100000), 'queda guardado con 50 % y $ 50.000 por estación, y la leyenda del reparto como estación', d && [d.imputacion, d.estacion, d.importe]);
+  const cf = await CUADRO.ultimo(p);
+  ver(7, cf && /Tolosa 50 % · Olmos 50 %/.test(cf.texto), 'el cuadro de confirmación muestra el reparto antes de guardar', cf && cf.texto.slice(0, 300));
+
+  /* un registro repartido entra una sola vez: con todas sus estaciones marcadas o con «Grupo» */
+  await elegir([]);
+  const todas = await egresosVistos();
+  await elegir(['alvemem']);
+  const alv = await egresosVistos(); const avisoAlv = await nota();
+  await elegir(['shell']);
+  const ajena = await egresosVistos(); const avisoAjena = await nota();
+  ver(5, todas.ids.includes(r.id) && alv.ids.includes(r.id) && !ajena.ids.includes(r.id) && !/repartid/.test(avisoAlv) && !/repartid/.test(avisoAjena), 'el egreso repartido entre Tolosa y Olmos se ve con «Grupo» y con Alvemem, una sola vez; con otra estación no entra ni se avisa', [todas.ids.includes(r.id), alv.ids.includes(r.id), ajena.ids.includes(r.id), avisoAlv, avisoAjena]);
+  // un segundo reparto, entre Shell e YPF: con una sola de las dos queda afuera y la barra lo avisa
+  await elegir(['shell', 'ypf']);
+  ini = await preparar('iguales');
+  const r2 = await cargar(p, 'fin-egresos', 'form-egr', { ...base, concepto: 'Gasto repartido entre Shell e YPF' }, { editar: true });
+  ver(6, r2.ok && r2.id && ini.marcadas.join(',') === 'shell,ypf', 'egreso repartido en partes iguales entre Shell e YPF (las marcadas en la barra)', r2.mensaje || r2.invalido || ini);
+  S.ids.egrRep2 = r2.id;
+  const dos = await egresosVistos();
+  await elegir(['shell']);
+  const una = await egresosVistos(); const aviso = await nota();
+  await elegir(['ypf']);
+  const otra = await egresosVistos();
+  ver(5, dos.ids.includes(r2.id) && !una.ids.includes(r2.id) && !otra.ids.includes(r2.id), 'el egreso repartido entre Shell e YPF se ve con las dos marcadas; con una sola de las dos no entra (no se cuenta dos veces)', [dos.ids.includes(r2.id), una.ids.includes(r2.id), otra.ids.includes(r2.id)]);
+  ver(11, cerca(dos.suma, una.suma + otra.suma + 100000), 'Shell + YPF suma lo de Shell, lo de YPF y el repartido una sola vez', [dos.suma, una.suma, otra.suma]);
+  ver(5, /1 registro repartido/.test(aviso) && /50\.000,00/.test(aviso), 'con una sola estación la barra avisa que hay un registro repartido afuera y cuánto le toca', aviso);
+
+  /* un registro viejo con una sola estación se ve igual que antes */
+  await elegir(['shell']);
+  const viejo = (await filas(p, 'egresos')).find((x) => x.id === S.ids.egr1);
+  ver(5, !viejo || (await egresosVistos()).ids.includes(S.ids.egr1), 'un registro con estación única (Shell) se sigue viendo al filtrar por su estación');
+  await elegir([]);
+
+  /* directo contra la base: un reparto que no suma 100 % o no coincide con el importe se rechaza */
+  const tk = await token(p);
+  const sello = { fecha: hoy, concepto: 'Directo', categoria: 'Servicios', medio: 'Efectivo', estado: 'Pendiente', importe: 1000 };
+  const malPct = await escribir('data/erp/egresos/DIR-REP-1', { ...sello, estacion: 'Tolosa 60 % · Olmos 30 %', imputacion: { tolosa: { p: 60, m: 600 }, olmos: { p: 30, m: 300 } } }, tk);
+  const malImp = await escribir('data/erp/egresos/DIR-REP-2', { ...sello, estacion: 'Tolosa 50 % · Olmos 50 %', imputacion: { tolosa: { p: 50, m: 500 }, olmos: { p: 50, m: 400 } } }, tk);
+  const malEst = await escribir('data/erp/egresos/DIR-REP-3', { ...sello, estacion: 'Tolosa 50 % · Otra 50 %', imputacion: { tolosa: { p: 50, m: 500 }, otra: { p: 50, m: 500 } } }, tk);
+  ver(9, malPct === 403 && malImp === 403 && malEst === 403, 'la base rechaza un reparto que no suma 100 %, que no suma el importe o que nombra una estación que no existe', [malPct, malImp, malEst]);
+
+  /* factura repartida entre las cuatro: el pago hereda el reparto y el cheque lleva la leyenda */
+  const prep = (formId) => p.evaluate(async (formId) => {
+    const f = document.getElementById(formId); const pausa = (ms) => new Promise((ok) => setTimeout(ok, ms));
+    if (f.classList.contains('gs-plegado')) { const h3 = f.querySelector(':scope > h3'); if (h3) h3.click(); f.classList.remove('gs-plegado'); }
+    f.reset(); f.querySelectorAll('input[name="_rid"]').forEach((i) => { i.value = ''; }); await pausa(80);
+    const s = f.elements.estacion; s.value = '__varias'; s.dispatchEvent(new Event('change', { bubbles: true })); await pausa(40);
+    return [...f.querySelectorAll('.imp-caja input[data-imp="est"]:checked')].map((x) => x.value);
+  }, formId);
+  await abrir(p, 'adm-fac');
+  const cuatro = await prep('form-fac');
+  r = await cargar(p, 'adm-fac', 'form-fac', { tipo: 'Recibida', comprobante: 'Factura A', numero: '0001-00000777', tercero: PROV, fecha: hoy, vence: mas(9), categoria: 'Servicios', neto: 100000, iva: 21000 }, { editar: true });
+  ver(6, r.ok && r.id && cuatro.join(',') === 'shell,ypf,tolosa,olmos', 'factura recibida repartida entre las cuatro estaciones (con «Grupo» en la barra se proponen las cuatro)', r.mensaje || r.invalido || cuatro);
+  S.ids.facRep = r.id;
+  d = r.id ? await enBase(`data/erp/facturas/${r.id}`) : null;
+  const fi = (d && d.imputacion) || {};
+  ver(9, d && Object.keys(fi).length === 4 && cerca(Object.values(fi).reduce((t, x) => t + x.m, 0), 121000) && cerca(Object.values(fi).reduce((t, x) => t + x.p, 0), 100) && cerca(fi.shell.m, 30250), 'los cuatro importes suman el total de la factura ($ 121.000) y los porcentajes 100', d && d.imputacion);
+  await p.click('tr:has-text("0001-00000777") .ci-pagar');
+  await p.waitForSelector('dialog.ci-dlg form.ci-form');
+  const dlg = p.locator('dialog.ci-dlg form.ci-form');
+  await dlg.locator('select').selectOption('Cheque');
+  const t = dlg.locator('label.ci-chq input'); await t.nth(0).fill(BANCO); await t.nth(1).fill('00077701'); await t.nth(2).fill(mas(20));
+  await dlg.locator('button[type=submit]').click();
+  await p.waitForSelector('dialog.ci-dlg', { state: 'detached', timeout: 15000 });
+  await p.waitForTimeout(600);
+  const egrPago = ((await enBase('data/erp/egresos')) || []).find((x) => x.origen_id === S.ids.facRep);
+  const chqPago = ((await enBase('data/erp/cheques')) || []).find((x) => String(x.numero) === '00077701');
+  ver(13, egrPago && egrPago.imputacion && Object.keys(egrPago.imputacion).length === 4 && cerca(Object.values(egrPago.imputacion).reduce((t2, x) => t2 + x.m, 0), egrPago.importe), 'el pago de la factura repartida hereda el mismo reparto', egrPago && [egrPago.imputacion, egrPago.importe]);
+  const delCheque = chqPago ? await p.evaluate((txt) => window.ERP_EST.estacionesDe(txt), chqPago.empresa || chqPago.estacion || '') : null;
+  ver(13, chqPago && delCheque && delCheque.ids.length === 4, 'el cheque del pago lleva la leyenda del reparto y alcanza a las mismas estaciones', chqPago && [chqPago.empresa, chqPago.estacion]);
+
+  /* anular → queda a la vista en «Anulados y pendientes» con su motivo → Gerencia o Administrador lo reactiva */
+  await envejecer(`data/erp/egresos/${S.ids.egrRep}`); await p.waitForTimeout(500);
+  await abrir(p, 'fin-egresos'); await p.waitForTimeout(300);
+  const filaRep = p.locator('[data-subpanel="fin-egresos"] tr:has-text("Gasto repartido de prueba")').first();
+  ver(8, (await filaRep.locator('button[data-quitar]').getAttribute('data-quitar')) === 'anular', 'pasados los 15 minutos el registro ya no se descarta: se anula');
+  await p.evaluate(() => { window.__cf.motivo = 'Se cargó dos veces el mismo gasto'; });
+  await filaRep.locator('button[data-quitar]').click(); await p.waitForTimeout(700);
+  d = await enBase(`data/erp/egresos/${S.ids.egrRep}`);
+  ver(8, d && /^Anulad/.test(d.estado) && d.motivo_anulacion === 'Se cargó dos veces el mismo gasto' && d.estado_previo === 'Pendiente' && d.anulado_por === uid && d.imputacion, 'anular guarda el motivo, quién y el estado anterior; el registro y su reparto no se pierden', d && [d.estado, d.motivo_anulacion, d.estado_previo]);
+  await abrir(p, 'adm-datos'); await p.waitForTimeout(400);
+  const filaAn = p.locator('#adm-datos tbody[data-draw="anulados"] tr', { hasText: S.ids.egrRep });
+  ver(8, (await filaAn.count()) === 1 && /Se cargó dos veces el mismo gasto/.test(await filaAn.textContent()) && /100\.000,00/.test(await filaAn.textContent()), 'Configuración › Anulados y pendientes lo lista con importe, estación y motivo', (await filaAn.count()) ? await filaAn.textContent() : 'no está');
+  await p.evaluate(() => { window.__cf.motivo = 'Estaba bien cargado: no era duplicado'; });
+  await filaAn.locator('button', { hasText: 'Reactivar' }).click(); await p.waitForTimeout(700);
+  d = await enBase(`data/erp/egresos/${S.ids.egrRep}`);
+  ver(8, d && d.estado === 'Pendiente' && d.motivo_reactivacion === 'Estaba bien cargado: no era duplicado' && (await filaAn.count()) === 0, 'reactivar lo devuelve a su estado anterior, con motivo, y sale de la lista de anulados', d && [d.estado, d.motivo_reactivacion]);
+  await p.evaluate(() => { window.__cf.motivo = 'Motivo de la prueba integral'; });
+
+  /* pendientes de repartir: lo cargado a «Grupo» antes del cambio queda listado, se exporta y se reparte */
+  const alta = await fetch(`${FS}/data/erp/egresos/GRUPO-VIEJO-1`, { method: 'PATCH', headers: { ...dueño.headers, 'Content-Type': 'application/json' }, body: JSON.stringify({ fields: aCampos({ fecha: mas(-40), concepto: 'Seguro del grupo (carga vieja)', categoria: 'Seguros', medio: 'Transferencia', estacion: 'Grupo', estado: 'Pagado', importe: 80000, creado: `${mas(-40)}T10:00:00.000Z` }) }) });
+  await p.waitForFunction(() => (window.dash.data('egresos').data || []).some((x) => x.id === 'GRUPO-VIEJO-1'), null, { timeout: 15000 });
+  await abrir(p, 'adm-datos'); await p.waitForTimeout(400);
+  const filaSr = p.locator('#adm-datos tbody[data-draw="sin_repartir"] tr', { hasText: 'GRUPO-VIEJO-1' });
+  ver(5, alta.ok && (await filaSr.count()) === 1, 'un registro viejo cargado a «Grupo» aparece en la lista de pendientes de repartir', (await filaSr.count()));
+  await elegir(['shell']);
+  const conShell = (await egresosVistos()).ids.includes('GRUPO-VIEJO-1');
+  await elegir([]);
+  ver(5, !conShell && (await egresosVistos()).ids.includes('GRUPO-VIEJO-1'), 'mientras no se reparte, cuenta solo en «Grupo» (igual que antes del cambio)');
+  await abrir(p, 'adm-datos');
+  const csv = await bajar(p, () => p.click('#sr-exportar'));
+  const texto = csv.datos.toString('utf8');
+  ver(20, /^registros-para-repartir-.*\.csv$/.test(csv.nombre) && /GRUPO-VIEJO-1/.test(texto) && /Seguro del grupo/.test(texto), 'la lista de pendientes de repartir se baja en CSV para entregarla', csv.nombre);
+  // repartirlo: se abre en su formulario, se elige «Varias estaciones…» y se guarda
+  await filaSr.locator('button', { hasText: 'Repartir' }).click(); await p.waitForTimeout(600);
+  const enEdicion = await p.evaluate(() => { const f = document.getElementById('form-egr'); return { rid: f.querySelector('input[name="_rid"]').value, est: f.elements.estacion.value, visible: !f.closest('[hidden]') }; });
+  ver(5, enEdicion.rid === 'GRUPO-VIEJO-1' && enEdicion.est === 'Grupo' && enEdicion.visible, '«Repartir» abre el registro en su formulario, con «Grupo» todavía a la vista', enEdicion);
+  r = await cargar(p, 'fin-egresos', 'form-egr', { estacion: '__varias' }, { editar: true });
+  d = await enBase('data/erp/egresos/GRUPO-VIEJO-1');
+  ver(5, r.ok && d && d.imputacion && Object.keys(d.imputacion).length === 4 && cerca(Object.values(d.imputacion).reduce((t3, x) => t3 + x.m, 0), 80000) && cerca(d.importe, 80000), 'al guardarlo repartido entre las cuatro, el importe no cambia y cada estación queda con su parte', r.mensaje || (d && d.imputacion));
+  await abrir(p, 'adm-datos'); await p.waitForTimeout(400);
+  ver(5, (await filaSr.count()) === 0, 'y sale de la lista de pendientes');
+
+  /* foto de datos (fase 0): contar y sumar por colección, estación y mes, y comparar */
+  console.log('24 · foto de datos');
+  await abrir(p, 'adm-config'); await p.waitForTimeout(300);
+  const msg = async (viejo) => { await p.waitForFunction((v) => { const m = document.querySelector('#vd-msg'); return m && !m.hidden && /ok|err/.test(m.className) && m.textContent !== v; }, viejo || '', { timeout: 60000 }); return p.textContent('#vd-msg'); };
+  await p.click('#vd-tomar');
+  const m1 = await msg();
+  const huella1 = (m1.match(/huella (\w+)/) || [])[1];
+  ver(24, /Foto guardada: \d+ registros/.test(m1) && huella1, 'Configuración: «Tomar una foto ahora» cuenta los registros, suma los importes y guarda la foto', m1);
+  await p.click('#vd-tomar');
+  const m2 = await msg(m1);
+  ver(24, /Idéntica a la foto anterior/.test(m2) && (m2.match(/huella (\w+)/) || [])[1] === huella1, 'sin cambios en el medio, la segunda foto es idéntica a la primera (misma huella)', m2);
+  // un cambio de importe se nota: colección, estación y mes
+  r = await cargar(p, 'fin-egresos', 'form-egr', { fecha: hoy, concepto: 'Gasto posterior a la foto', categoria: 'Servicios', medio: 'Efectivo', estacion: 'Olmos', estado: 'Pendiente', neto: 1234 });
+  S.ids.egrFoto = r.id;
+  await abrir(p, 'adm-config'); await p.waitForTimeout(300);
+  await p.locator('#vd-filas tr').first().locator('button', { hasText: 'Comparar con la base de ahora' }).click();
+  await p.waitForFunction(() => { const c = document.querySelector('#vd-dif'); return c && !c.hidden && c.textContent.length > 10; }, null, { timeout: 60000 });
+  const dif = await p.textContent('#vd-dif');
+  ver(24, /Hay diferencias en 1 celdas/.test(dif) && /egresos/.test(dif) && /Olmos/.test(dif) && /1\.234,00/.test(dif), 'comparar la foto con la base de ahora muestra exactamente qué cambió (egresos · Olmos · el mes · $ 1.234)', dif.slice(0, 260));
+  const fotos = (await enBase('fotos')) || [];
+  ver(24, fotos.length >= 2 && fotos.every((f) => f.huella && f.celdas_json), 'las fotos quedan guardadas en la base (fuera del repositorio)', fotos.length);
+  const tkAdm = await token(p);
+  ver(3, (await escribir(`fotos/${fotos[0] ? fotos[0].id : 'x'}`, { huella: 'cambiada' }, tkAdm)) === 403, 'una foto guardada no se puede modificar desde la página (ni siendo Administrador)');
+}
+
 /* ============ 24 · respaldo, pérdida de datos y restauración ============ */
 async function respaldos(h) {
   const { S, ver, cerca, abrir, enBase, foto, token, FS, dueño } = h; const p = S.p; const { bajar } = util(h);
@@ -507,6 +719,8 @@ async function respaldos(h) {
   const dicho = Number((msg.match(/(\d+) registros/) || [])[1]);
   ver(24, /Respaldo guardado/.test(msg) && dicho >= total, 'Configuración: «Hacer un respaldo ahora» guarda el respaldo en el servidor', msg);
   await p.waitForTimeout(600);
+  const resp = await enBase('sistema/respaldo');
+  ver(24, resp && resp.verificado === true && resp.huella && !resp.verificacion, 'el respaldo se vuelve a leer del depósito y se compara con la base: queda marcado como verificado, con su huella', resp && [resp.verificado, resp.verificacion, resp.huella]);
   ver(24, /Último respaldo: .*manual/.test(await p.textContent('#resp-estado')), 'el estado muestra la fecha del último respaldo', await p.textContent('#resp-estado'));
   const estadoSrv = await enBase('sistema/respaldo');
   ver(24, estadoSrv && estadoSrv.origen === 'manual' && !estadoSrv.error && /^respaldos\/json\//.test(estadoSrv.destino || ''), 'el servidor anota el respaldo y dónde quedó', estadoSrv && estadoSrv.destino);
@@ -598,8 +812,10 @@ async function rendimiento(h) {
   const sumaEgr = docs.filter(([r]) => r.startsWith('egresos/')).reduce((a, [, d]) => a + d.importe, 0);
   const auditados = async () => { const r = await fetch(`${FS}:runAggregationQuery`, { method: 'POST', headers: { ...dueño.headers, 'Content-Type': 'application/json' }, body: JSON.stringify({ structuredAggregationQuery: { structuredQuery: { from: [{ collectionId: 'auditoria' }] }, aggregations: [{ count: {}, alias: 'n' }] } }) }); return Number((await r.json())[0].result.aggregateFields.n.integerValue); };
   const a0 = await auditados();
+  // Cada tanda entra de una sola vez (commit atómico), como una importación real: la página recibe un aviso por tanda.
+  // Sembradas de a una (batchWrite), el emulador manda miles de avisos sueltos y se le llena la cola de mensajes.
   for (let i = 0; i < docs.length; i += 400) {
-    const r = await fetch(`${FS}:batchWrite`, { method: 'POST', headers: { ...dueño.headers, 'Content-Type': 'application/json' }, body: JSON.stringify({ writes: docs.slice(i, i + 400).map(([ruta, d]) => ({ update: { name: `${base}/data/erp/${ruta}`, fields: aCampos(d) } })) }) });
+    const r = await fetch(`${FS}:commit`, { method: 'POST', headers: { ...dueño.headers, 'Content-Type': 'application/json' }, body: JSON.stringify({ writes: docs.slice(i, i + 400).map(([ruta, d]) => ({ update: { name: `${base}/data/erp/${ruta}`, fields: aCampos(d) } })) }) });
     if (!r.ok) throw new Error(`no se pudo sembrar el volumen: ${r.status} ${await r.text()}`);
   }
   await p.waitForFunction((n) => (window.dash.data('egresos').data || []).length >= n, N.egresos, { timeout: 90000 });
@@ -636,4 +852,4 @@ async function rendimiento(h) {
   console.log('   medidas:', JSON.stringify(S.medidas));
 }
 
-module.exports = [edicion, eliminacion, validacion, duplicados, reportes, documentacion, drive, permisos, respaldos, auditoria, rendimiento];
+module.exports = [edicion, eliminacion, validacion, duplicados, reportes, documentacion, drive, permisos, cimientos, respaldos, auditoria, rendimiento];

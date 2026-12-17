@@ -3,13 +3,16 @@ import assert from 'node:assert/strict';
 import {
   PERFILES, NOMBRES, GENERALES, AREAS, COLECCION_AREA, DE_SISTEMA, PLANILLA_AREAS, LEE, EDITA, SECCION_AREAS,
   puedeLeer, puedeEditar, puedeLeerPlanilla, planillasDe, leeArea, editaArea, edita, veSeccion, tabla, perfilNombre,
+  RESERVADAS, SIN_CONSULTA, esReservada, leenRecibos,
 } from '../lib/permisos.js';
 
 const POR_AREA = PERFILES.filter((p) => !GENERALES.includes(p));
 const COLECCIONES = [...Object.keys(COLECCION_AREA), ...DE_SISTEMA];
 
-test('hay nueve perfiles, cada uno con su nombre', () => {
-  assert.equal(PERFILES.length, 9);
+test('hay diez perfiles, cada uno con su nombre', () => {
+  assert.equal(PERFILES.length, 10);
+  assert.equal(perfilNombre('contador'), 'Contador');
+  assert.equal(Object.keys(AREAS).includes('haberes'), true);
   PERFILES.forEach((p) => assert.ok(NOMBRES[p], p));
   assert.equal(perfilNombre('rrhh'), 'Recursos Humanos');
   assert.equal(perfilNombre('otro'), 'otro');
@@ -29,7 +32,8 @@ test('la tabla es coherente: áreas conocidas y nadie edita lo que no lee', () =
 
 test('los perfiles generales conservan lo que tenían', () => {
   COLECCIONES.forEach((c) => {
-    GENERALES.forEach((p) => assert.equal(puedeLeer(p, c), true, `${p} lee ${c}`));
+    // los generales leen todo, salvo Consulta en las áreas con datos personales (haberes)
+    GENERALES.forEach((p) => assert.equal(puedeLeer(p, c), !(p === 'consulta' && SIN_CONSULTA.includes(COLECCION_AREA[c])), `${p} lee ${c}`));
     assert.equal(puedeEditar('consulta', c), false, `consulta no edita ${c}`);
     assert.equal(puedeEditar('admin', c), true, `admin edita ${c}`);
     assert.equal(puedeEditar('gerencia', c), c !== 'config', `gerencia y ${c}`);
@@ -51,7 +55,7 @@ test('un perfil por área no lee ni edita fuera de su área', () => {
   assert.equal(puedeLeer('rrhh', 'vencimientos'), true);
   assert.equal(puedeEditar('rrhh', 'vencimientos'), false);
   // nadie fuera de RRHH y los generales lee legajos
-  POR_AREA.filter((p) => p !== 'rrhh').forEach((p) => assert.equal(puedeLeer(p, 'legajos'), false, `${p} no lee legajos`));
+  POR_AREA.filter((p) => !['rrhh', 'contador'].includes(p)).forEach((p) => assert.equal(puedeLeer(p, 'legajos'), false, `${p} no lee legajos`));
   // Tesorería ve la deuda pero no la modifica; Finanzas ve la caja pero no la modifica
   assert.equal(puedeLeer('tesoreria', 'prestamos'), true);
   assert.equal(puedeEditar('tesoreria', 'prestamos'), false);
@@ -152,4 +156,47 @@ test('la tabla para mostrar marca lectura y edición', () => {
   assert.equal(t.tesoreria.deuda, 'lee');
   assert.equal(t.finanzas.resultados, 'lee'); // las planillas no se editan desde la pantalla
   assert.ok(editaArea('gerencia', 'teso') && leeArea('consulta', 'teso'));
+});
+
+test('Contador: entra solo a RRHH, lee los legajos y carga los recibos de haberes', () => {
+  assert.deepEqual(LEE.contador, ['rrhh', 'haberes']);
+  assert.deepEqual(EDITA.contador, ['haberes']);
+  assert.equal(puedeLeer('contador', 'legajos'), true);
+  assert.equal(puedeEditar('contador', 'legajos'), false, 'no modifica legajos');
+  assert.equal(puedeLeer('contador', 'recibos'), true);
+  assert.equal(puedeEditar('contador', 'recibos'), true);
+  // fuera de RRHH no ve nada: ni pagos, ni deuda, ni caja, ni terceros, ni vencimientos, ni documentos
+  Object.keys(COLECCION_AREA).filter((c) => !['rrhh', 'haberes'].includes(COLECCION_AREA[c])).forEach((c) => {
+    assert.equal(puedeLeer('contador', c), false, `contador no lee ${c}`);
+    assert.equal(puedeEditar('contador', c), false, `contador no edita ${c}`);
+  });
+  assert.equal(puedeLeer('contador', 'historial'), false);
+  assert.equal(puedeEditar('contador', 'config'), false);
+  assert.deepEqual(planillasDe('contador'), [], 'ninguna planilla, tampoco Drive');
+  assert.deepEqual(Object.keys(SECCION_AREAS).filter((s) => veSeccion('contador', s)).sort(), ['adm-notif', 'rrhh-cumple', 'rrhh-leg', 'rrhh-tablero']);
+});
+
+test('haberes: los recibos los leen Contador, Recursos Humanos, Gerencia y Administrador; Consulta no', () => {
+  assert.equal(COLECCION_AREA.recibos, 'haberes');
+  assert.deepEqual(PERFILES.filter((p) => puedeLeer(p, 'recibos')), ['admin', 'gerencia', 'rrhh', 'contador']);
+  assert.deepEqual(leenRecibos(), ['admin', 'gerencia', 'rrhh', 'contador']);
+  assert.deepEqual(PERFILES.filter((p) => puedeEditar(p, 'recibos')), ['admin', 'gerencia', 'rrhh', 'contador'], 'los cargan el Contador y Recursos Humanos (decisión del dueño, 17/12/2026)');
+  assert.equal(leeArea('consulta', 'haberes'), false);
+  assert.equal(leeArea('consulta', 'rrhh'), true, 'Consulta sigue leyendo los legajos');
+});
+
+test('espacio reservado: se entra con la habilitación individual, no por perfil', () => {
+  assert.deepEqual(RESERVADAS, ['black_cheques', 'black_historial']);
+  RESERVADAS.forEach((c) => {
+    assert.equal(esReservada(c), true);
+    PERFILES.forEach((p) => {
+      assert.equal(puedeLeer(p, c), false, `${p} sin habilitación no lee ${c}`);
+      assert.equal(puedeEditar(p, c), false, `${p} sin habilitación no edita ${c}`);
+      assert.equal(puedeLeer(p, c, true), true, `${p} con habilitación lee ${c}`);
+      assert.equal(puedeEditar(p, c, true), p !== 'consulta', `${p} con habilitación y ${c}`);
+    });
+    assert.equal(puedeLeer('desconocido', c, true), false);
+  });
+  // la habilitación no abre nada más
+  assert.equal(puedeLeer('rrhh', 'prestamos', true), false);
 });

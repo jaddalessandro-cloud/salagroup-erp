@@ -66,7 +66,8 @@ export function instalarClaude(ctx, datos, user, role) {
       if (ventana) ventana.location.href = url; else location.assign(url);
     } catch (e) {
       if (ventana) ventana.close();
-      alert(e && e.code === 'storage/object-not-found' ? 'El adjunto ya no existe.' : 'No se pudo abrir el adjunto.');
+      const t = e && e.code === 'storage/object-not-found' ? 'El adjunto ya no existe.' : 'No se pudo abrir el adjunto.';
+      if (window.ERP_AVISAR) window.ERP_AVISAR(t, true); else console.warn(t);
     }
   });
 }

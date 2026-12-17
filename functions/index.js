@@ -21,7 +21,8 @@ import { editaArea } from './lib/permisos.js';
 import { recorrerCarpeta, partirFilas } from './lib/drive.js';
 import { leerPlanesDePago, leerSituacion, leerCheques, leerListaTerceros, claveNombre, repartirTerceros } from './lib/planillas.js';
 import { leerComprobante, TIPOS_ADMITIDOS, MODELO } from './lib/lectura.js';
-import { ORIGEN as ORIGEN_GSALA, COLECCIONES_GSALA, DESTINOS as DESTINOS_GSALA, documentosRest, convertir as convertirGsala } from './lib/gsala.js';
+import { ORIGEN as ORIGEN_GSALA, COLECCIONES_GSALA, DESTINOS as DESTINOS_GSALA, documentosRest, convertir as convertirGsala, comparar as compararGsala } from './lib/gsala.js';
+import { tomarFoto, compararFotos } from './lib/foto.js';
 
 initializeApp();
 setGlobalOptions({ region: 'southamerica-east1', maxInstances: 5 });
@@ -46,6 +47,8 @@ const origen = (req) => ({
   ip: String((req.rawRequest && (req.rawRequest.headers['x-forwarded-for'] || req.rawRequest.ip)) || '').split(',')[0].trim().slice(0, 60),
   agente: String((req.rawRequest && req.rawRequest.headers['user-agent']) || '').slice(0, 200),
 });
+/** Marcas de la credencial: el perfil, la contraseña provisoria y la habilitación reservada (que no depende del perfil). */
+const marcas = (u, perfil, temp) => ({ role: perfil, temp: !!temp, ...(u && u.get('reservado') === true ? { reservado: true } : {}) });
 const contarAdmins = async () => (await db.collection('usuarios').where('perfil', '==', 'admin').where('activo', '==', true).count().get()).data().count;
 
 /* ---------- usuarios (solo Administrador) ---------- */
@@ -78,7 +81,7 @@ export const restablecerClave = onCall(async (req) => {
   if (!u.exists) throw new HttpsError('not-found', 'Usuario inexistente.');
   const clave = claveProvisoria(randomInt);
   await auth.updateUser(uid, { password: clave });
-  await auth.setCustomUserClaims(uid, { role: u.get('perfil'), temp: true });
+  await auth.setCustomUserClaims(uid, marcas(u, u.get('perfil'), true));
   await auth.revokeRefreshTokens(uid);
   await u.ref.update({ clave_provisoria: true, modificado: FieldValue.serverTimestamp(), modificado_por: admin.uid });
   await registrarAcceso({ uid: admin.uid, evento: 'Contraseña provisoria', detalle: u.get('usuario'), ...origen(req) });
@@ -93,7 +96,7 @@ export const cambiarPerfil = onCall(async (req) => {
   const u = await db.doc(`usuarios/${uid}`).get();
   if (!u.exists) throw new HttpsError('not-found', 'Usuario inexistente.');
   if (u.get('perfil') === 'admin' && perfil !== 'admin' && (await contarAdmins()) <= 1) throw new HttpsError('failed-precondition', 'Tiene que quedar al menos un Administrador activo.');
-  await auth.setCustomUserClaims(uid, { role: perfil, temp: !!u.get('clave_provisoria') });
+  await auth.setCustomUserClaims(uid, marcas(u, perfil, u.get('clave_provisoria')));
   await auth.revokeRefreshTokens(uid);
   await u.ref.update({ perfil, modificado: FieldValue.serverTimestamp(), modificado_por: admin.uid });
   await registrarAcceso({ uid: admin.uid, evento: 'Cambio de perfil', detalle: `${u.get('usuario')}: ${perfilNombre(u.get('perfil'))} → ${perfilNombre(perfil)}`, ...origen(req) });
@@ -115,6 +118,28 @@ export const activarUsuario = onCall(async (req) => {
   return { ok: true };
 });
 
+/* ---------- habilitación reservada (espacio Black Edition) ---------- */
+// Es una marca en la credencial de la persona, aparte del perfil. La otorga y la quita solo quien ya la tiene.
+// La primera vez no la tiene nadie: en ese único caso la otorga un Administrador.
+export const habilitarReservado = onCall(async (req) => {
+  const a = exigirSesion(req);
+  if (a.token.temp === true) throw new HttpsError('permission-denied', 'Primero cambiá tu contraseña provisoria.');
+  const uid = String((req.data && req.data.uid) || '');
+  const activo = !!(req.data && req.data.activo);
+  const conMarca = await db.collection('usuarios').where('reservado', '==', true).count().get();
+  const hay = conMarca.data().count;
+  const puede = a.token.reservado === true || (hay === 0 && a.token.role === 'admin');
+  if (!puede) throw new HttpsError('permission-denied', 'La habilitación reservada la otorga solo quien ya la tiene.');
+  const u = await db.doc(`usuarios/${uid}`).get();
+  if (!u.exists || u.get('activo') === false) throw new HttpsError('not-found', 'Usuario inexistente o inactivo.');
+  if (!activo && hay <= 1 && u.get('reservado') === true) throw new HttpsError('failed-precondition', 'Tiene que quedar al menos una persona habilitada.');
+  await auth.setCustomUserClaims(uid, { role: u.get('perfil'), temp: !!u.get('clave_provisoria'), ...(activo ? { reservado: true } : {}) });
+  await auth.revokeRefreshTokens(uid);
+  await u.ref.update({ reservado: activo, modificado: FieldValue.serverTimestamp(), modificado_por: a.uid });
+  await registrarAcceso({ uid: a.uid, evento: activo ? 'Habilitación reservada otorgada' : 'Habilitación reservada quitada', detalle: u.get('usuario'), ...origen(req) });
+  return { ok: true };
+});
+
 /* ---------- contraseña propia ---------- */
 // El navegador vuelve a pedir la contraseña actual antes de llamar (reautenticación);
 // acá se exige que ese ingreso sea reciente y se valida la política de contraseñas.
@@ -128,7 +153,7 @@ export const cambiarClave = onCall(async (req) => {
   const error = validarClave(nueva, u.get('usuario'), u.get('nombre'));
   if (error) throw new HttpsError('invalid-argument', error);
   await auth.updateUser(a.uid, { password: nueva });
-  await auth.setCustomUserClaims(a.uid, { role: u.get('perfil'), temp: false });
+  await auth.setCustomUserClaims(a.uid, marcas(u, u.get('perfil'), false));
   await u.ref.update({ clave_provisoria: false, clave_cambiada: FieldValue.serverTimestamp() });
   await registrarAcceso({ uid: a.uid, evento: 'Cambio de contraseña', detalle: u.get('usuario'), ...origen(req) });
   return { ok: true };
@@ -177,8 +202,58 @@ const bucketRespaldos = async () => {
 // Copia completa en el mismo formato que «Importar datos» (salagroup-erp/1), comprimida, en Storage.
 // Las reglas de Storage no dejan leer la carpeta respaldos/ desde la página: se baja con bajarRespaldo.
 const json = (v) => JSON.stringify(v, (k, x) => (x && typeof x === 'object' && typeof x.toDate === 'function' ? x.toDate().toISOString() : x));
+/* ---------- foto de datos (cantidad y suma por colección, estación y mes) ---------- */
+// Se guarda en la base (colección «fotos»), fuera del repositorio. Las celdas van como texto para no multiplicar índices.
+const leerRegistros = async () => {
+  const registros = {};
+  for (const col of await db.doc('data/erp').listCollections()) registros[col.id] = (await col.get()).docs.map((d) => ({ ...d.data(), id: d.id }));
+  return registros;
+};
+const guardarFoto = async (foto, extra) => {
+  const ahora = new Date();
+  const id = ahora.toISOString().replace(/[:.]/g, '-');
+  const celdas = JSON.stringify(foto.celdas);
+  await db.doc(`fotos/${id}`).set({ formato: foto.formato, tomada: ahora.toISOString(), registros: foto.registros, importe: foto.importe, huella: foto.huella, colecciones_json: JSON.stringify(foto.colecciones), ...(celdas.length < 900000 ? { celdas_json: celdas } : { celdas_omitidas: true }), ...extra });
+  return id;
+};
+const abrirFoto = (d) => { const x = d.data(); return { id: d.id, ...x, colecciones: JSON.parse(x.colecciones_json || '{}'), celdas: JSON.parse(x.celdas_json || '{}') }; };
+const sinCeldas = ({ celdas, celdas_json, colecciones_json, ...resto }) => resto;
+/**
+ * Foto de datos, solo Administrador.
+ *   modo 'tomar'    saca una foto ahora, la guarda y la compara con la anterior
+ *   modo 'listar'   las últimas fotos (sin el detalle)
+ *   modo 'comparar' compara dos fotos guardadas (a y b); sin b, contra la base de este momento (sin guardar nada)
+ *   modo 'bajar'    una foto con todo su detalle
+ */
+export const fotoDatos = onCall({ timeoutSeconds: 300, memory: '512MiB' }, async (req) => {
+  const quien = exigirAdmin(req);
+  const modo = String((req.data || {}).modo || '');
+  const fotos = db.collection('fotos');
+  if (modo === 'listar') return { fotos: (await fotos.orderBy('tomada', 'desc').limit(40).get()).docs.map((d) => sinCeldas(abrirFoto(d))) };
+  if (modo === 'bajar') { const d = await fotos.doc(String(req.data.id || '')).get(); if (!d.exists) throw new HttpsError('not-found', 'Esa foto no existe.'); return { foto: abrirFoto(d) }; }
+  if (modo === 'comparar') {
+    const a = await fotos.doc(String(req.data.a || '')).get();
+    if (!a.exists) throw new HttpsError('not-found', 'La foto de partida no existe.');
+    let b, bId = String(req.data.b || '');
+    if (bId) { const d = await fotos.doc(bId).get(); if (!d.exists) throw new HttpsError('not-found', 'La segunda foto no existe.'); b = abrirFoto(d); } else { b = tomarFoto(await leerRegistros()); bId = 'la base ahora'; }
+    const fa = abrirFoto(a);
+    if (fa.celdas_omitidas || b.celdas_omitidas) throw new HttpsError('failed-precondition', 'Una de las fotos no guardó el detalle.');
+    const dif = compararFotos(fa, b);
+    return { a: sinCeldas(fa), b: bId === 'la base ahora' ? { id: bId, registros: b.registros, importe: b.importe, huella: b.huella } : sinCeldas(b), iguales: dif.iguales, colecciones: dif.colecciones, celdas: dif.celdas.slice(0, 500), total_celdas: dif.celdas.length };
+  }
+  if (modo !== 'tomar') throw new HttpsError('invalid-argument', 'Indicá qué hacer: tomar, listar, comparar o bajar.');
+  const previa = (await fotos.orderBy('tomada', 'desc').limit(1).get()).docs[0];
+  const foto = tomarFoto(await leerRegistros());
+  const nota = String((req.data || {}).nota || '').trim().slice(0, 120);
+  const id = await guardarFoto(foto, { origen: 'manual', por: quien.uid, ...(nota ? { nota } : {}) });
+  await registrarAcceso({ uid: quien.uid, evento: 'Foto de datos', detalle: `${foto.registros} registros · huella ${foto.huella}${nota ? ` · ${nota}` : ''}`, ...origen(req) });
+  let contra = null;
+  if (previa) { const fp = abrirFoto(previa); if (!fp.celdas_omitidas) { const dif = compararFotos(fp, foto); contra = { id: fp.id, tomada: fp.tomada, iguales: dif.iguales, colecciones: dif.colecciones, total_celdas: dif.celdas.length }; } }
+  return { id, registros: foto.registros, importe: foto.importe, huella: foto.huella, colecciones: foto.colecciones, contra };
+});
+
 const respaldar = async (origen) => {
-  const { gzipSync } = await import('node:zlib');
+  const { gzipSync, gunzipSync } = await import('node:zlib');
   const ahora = new Date();
   const fecha = new Intl.DateTimeFormat('sv-SE', { timeZone: ZONA }).format(ahora);
   const hora = new Intl.DateTimeFormat('es-AR', { timeZone: ZONA, hour: '2-digit', minute: '2-digit', hourCycle: 'h23' }).format(ahora).replace(':', '');
@@ -198,16 +273,27 @@ const respaldar = async (origen) => {
     const bucket = await bucketRespaldos();
     const nombre = `${CARPETA_RESPALDOS}${fecha}_${hora}.json.gz`;
     await bucket.file(nombre).save(cuerpo, { contentType: 'application/gzip', resumable: false });
+    // Prueba de restauración: el archivo guardado se vuelve a bajar, se abre y su foto de datos se compara con la de la base.
+    const foto = tomarFoto(paquete.registros);
+    let verificado = false, verificacion = '';
+    try {
+      const [vuelta] = await bucket.file(nombre).download();
+      const leido = JSON.parse(gunzipSync(vuelta).toString('utf8'));
+      const dif = compararFotos(foto, tomarFoto(leido.registros));
+      verificado = leido.formato === paquete.formato && dif.iguales;
+      verificacion = verificado ? '' : `El archivo guardado difiere de la base en ${dif.celdas.length} grupo(s).`;
+    } catch (e) { verificacion = `No se pudo volver a leer el archivo: ${String(e.message || e).slice(0, 160)}`; }
+    try { await guardarFoto(foto, { origen: `respaldo ${origen}`, respaldo: nombre, por: '' }); } catch (e) { logger.warn('Foto de datos', e.message); }
     let borrados = 0;
     try {
       const limite = new Date(ahora.getTime() - DIAS_RESPALDO * 86400000).toISOString().slice(0, 10);
       const [archivos] = await bucket.getFiles({ prefix: CARPETA_RESPALDOS });
       for (const f of archivos) { if (f.name.slice(CARPETA_RESPALDOS.length, CARPETA_RESPALDOS.length + 10) < limite) { await f.delete().catch(() => {}); borrados += 1; } }
     } catch (e) { logger.warn('Limpieza de respaldos', e.message); }
-    const resumen = { ultimo: FieldValue.serverTimestamp(), destino: nombre, origen, error: null, borrados, registros, planillas: Object.keys(paquete.datasets).length, tamano_kb: Math.round(cuerpo.length / 1024) };
+    const resumen = { ultimo: FieldValue.serverTimestamp(), destino: nombre, origen, error: null, borrados, registros, verificado, verificacion, huella: foto.huella, planillas: Object.keys(paquete.datasets).length, tamano_kb: Math.round(cuerpo.length / 1024) };
     await db.doc('sistema/respaldo').set(resumen, { merge: true });
     logger.info('Respaldo guardado', { nombre, registros });
-    return { destino: nombre, registros, planillas: resumen.planillas, tamano_kb: resumen.tamano_kb };
+    return { destino: nombre, registros, planillas: resumen.planillas, tamano_kb: resumen.tamano_kb, verificado, verificacion, huella: foto.huella };
   } catch (e) {
     const msg = String(e.message || e).slice(0, 300);
     await db.doc('sistema/respaldo').set({ error: msg, intento: FieldValue.serverTimestamp() }, { merge: true });
@@ -452,7 +538,7 @@ const leerGsala = async () => {
 export const migrarGsala = onCall({ timeoutSeconds: 180, memory: '512MiB' }, async (req) => {
   const quien = exigirAdmin(req);
   const modo = String((req.data || {}).modo || '');
-  if (!['vista', 'traer', 'deshacer'].includes(modo)) throw new HttpsError('invalid-argument', 'Indicá qué hacer: vista, traer o deshacer.');
+  if (!['vista', 'traer', 'deshacer', 'comparar'].includes(modo)) throw new HttpsError('invalid-argument', 'Indicá qué hacer: vista, comparar, traer o deshacer.');
   const col = (c) => db.collection('data').doc('erp').collection(c);
   const estadoRef = db.collection('sistema').doc('migracion_gsala');
   const ahora = new Date().toISOString();
@@ -476,6 +562,14 @@ export const migrarGsala = onCall({ timeoutSeconds: 180, memory: '512MiB' }, asy
   }
 
   const convertido = convertirGsala(await leerGsala(), ahora, quien.uid);
+  if (modo === 'comparar') {
+    // planilla de diferencias, registro por registro: solo lee (de GSala y del ERP) y anota cuándo se hizo
+    const erp = {};
+    for (const c of DESTINOS_GSALA) erp[c] = (await col(c).get()).docs.map((d) => ({ ...d.data(), id: d.id }));
+    const r = compararGsala(convertido, erp);
+    await db.doc('sistema/comparacion_gsala').set({ fecha: ahora, por: quien.uid, resumen: r.resumen, registros: r.filas.length });
+    return r;
+  }
   const ya = {};
   for (const c of DESTINOS_GSALA) {
     const refs = convertido[c].map((r) => col(c).doc(r.id));

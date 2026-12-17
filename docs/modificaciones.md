@@ -18,8 +18,109 @@ El punto de partida está en [auditoria-inicial.md](auditoria-inicial.md); las p
 | 6 · Pruebas integrales | Prueba automática de los 25 puntos; correcciones de los defectos que encontró (abajo) | Lo que no tenía defecto |
 | 7 · Manual de usuario | Manual en PDF con capturas del sistema definitivo ([manual/](manual/)); corrección del signo del impuesto de 2025 y de tres defectos de pantalla que aparecieron al tomar las capturas (abajo) | El resto del sistema |
 | Ventas por turno (después de la etapa 7) | Carga de cantidad y precio por litro de cada combustible, turno por turno, en Tesorería › Caja (y en Operativo); el importe se calcula solo; aviso obligatorio en todas las pantallas, en el menú y en la campana. Reemplaza el formulario «Cargar cantidades vendidas» de Operativo (detalle abajo) | Saldo de caja, circuito de cobros y pagos, datos ya cargados |
+| Reingeniería · fases 0 y 1 (preparación y cimientos) | Foto de datos y respaldo verificado; comparación con GSala; maestro de las cuatro estaciones y selector múltiple en la barra; reparto de un importe entre estaciones; cuadro único de confirmación para agregar, modificar y quitar; regla de tres niveles para quitar (descartar, anular, dar de baja); perfil Contador y área Haberes (detalle abajo) | Fórmulas, importes ya cargados y usuarios existentes: no se creó ni se modificó ningún usuario |
 
 Cada etapa se publicó por separado, con sus pruebas, y se verificó en el sitio publicado en modo lectura.
+
+## Reingeniería · fases 0 y 1: preparación y cimientos
+
+Primeras dos fases del plan de reingeniería. No cambian ninguna fórmula ni ningún importe cargado: preparan el terreno
+(poder medir que nada se pierde) y unifican cuatro cosas que cada pantalla resolvía a su manera: de qué estación es un
+registro, cómo se elige qué estaciones mirar, cómo se confirma una carga y cómo se quita un registro.
+
+### Fase 0 · Preparación
+
+| Qué | Cómo quedó |
+|---|---|
+| Foto de datos | Configuración › Seguridad › «Foto de datos» (solo Administrador). Cuenta los registros y suma los importes de cada colección, por estación y por mes, y la guarda en la base, en una colección aparte que solo escribe el servidor (fuera del repositorio). Dos fotos se comparan entre sí y la pantalla dice si son idénticas o lista las celdas que cambiaron. Leer no modifica nada |
+| Respaldo verificado | Al terminar, cada respaldo (diario o manual) se vuelve a leer y se compara con la base: cantidad de registros por colección y una huella del contenido. El estado del último respaldo dice «verificado» o qué no coincidió |
+| Restauración probada | La prueba integral borra colecciones enteras, restaura el respaldo con «Importar datos» y compara cantidades, estados e indicadores contra los de antes de la pérdida |
+| Comparación con GSala Finanzas | Configuración › Seguridad › «Comparación con GSala Finanzas». Lee GSala (solo lectura) y arma la planilla de diferencias registro por registro: lo que está igual, lo que difiere (y en qué dato), lo que está solo en un lado. Se descarga en CSV. No escribe en ninguno de los dos sistemas |
+
+### Fase 1 · Cimientos
+
+**Estaciones.** `functions/lib/estaciones.js` es el maestro único: Shell, YPF, Tolosa y Olmos, cada una con su sociedad,
+y la tabla de equivalencias con todas las formas en que venían escritas («Shell (DSB)», «Alvemem (Tolosa)», etc.).
+Pantalla, servidor y reglas de la base leen de ahí.
+
+**Selector de estación.** La barra de arriba tiene Grupo · Shell · YPF · Alvemem, con el logo de cada marca (decisión
+del dueño del 17/12/2026 sobre el documento de reingeniería). «Grupo» es todo junto. Alvemem muestra siempre juntas a
+Tolosa y Olmos: en la barra no se mira una sola, aunque cada dato se sigue cargando a Tolosa o a Olmos. Se pueden marcar
+varias a la vez; la selección se guarda por usuario (en ese navegador) y se mantiene al cambiar de menú. Un registro viejo, cargado
+a una sola estación, se ve igual que antes al filtrar por esa estación. Los tableros que vienen de las planillas de
+Drive no saben combinar estaciones sueltas: con una combinación que no existe en la planilla muestran el total del grupo
+y un aviso lo dice.
+
+**Reparto entre estaciones (imputación).** En egresos, facturas, órdenes de compra, cuentas, contratos y vencimientos el
+campo «Estación» ofrece cuatro atajos: una estación, partes iguales, por litros del mes anterior y manual. El reparto
+tiene que sumar 100 % y el importe del registro: si no, no se guarda ni por la pantalla ni escribiendo directo contra la
+base (lo rechazan las reglas, también a un Administrador). Un registro de una sola estación se guarda igual que siempre;
+el de varias agrega el detalle `imputacion` (porcentaje e importe de cada estación). El egreso y el cheque que nacen al
+pagar una factura repartida heredan el mismo reparto. «Grupo» ya no se puede elegir en cargas nuevas de esas pantallas;
+los registros viejos cargados a «Grupo» quedan como están y se listan en Configuración › Anulados y pendientes ›
+«Registros a repartir», con descarga en CSV, para decidir cómo repartirlos.
+
+*No es un cambio de fórmula:* ningún total cambia. Para que un importe nunca se cuente dos veces, un registro
+repartido entra en las listas y en los totales **una sola vez**: cuando están elegidas todas sus estaciones (o «Grupo»),
+igual que ya pasaba con lo cargado a Alvemem, que se ve con el botón Alvemem marcado. Con una sola de sus estaciones
+elegida no entra, y un aviso debajo de la barra dice cuántos registros repartidos quedaron afuera y cuánto le toca a esa
+estación. Abrir cada registro por su parte dentro de una estación («parte de $ … (25 %)») llega con el módulo de Gastos
+(fase 3), junto con sus listados.
+
+**Cuadro único de confirmación.** Todo lo que guarda, modifica o quita pasa por el mismo cuadro: dice la acción, el
+registro (con importe y estación), la consecuencia (qué número cambia y cuánto) y, al modificar, el antes y el después
+de cada dato. Reemplaza los tres mecanismos anteriores (cuadros del navegador, segundo clic «¿Borrar?» y formularios
+que guardaban directo). Los botones son «Cancelar» y el verbo de la acción. Es información para la persona, no un
+control de seguridad: los permisos siguen aplicándose en el servidor y en las reglas.
+
+**Quitar, en tres niveles.**
+
+| Nivel | Cuándo | Qué pasa |
+|---|---|---|
+| Descartar | Registro propio, cargado hace menos de 15 minutos y sin vínculos | Se borra. Queda en la auditoría del servidor, que guarda el registro completo |
+| Anular | Todo lo demás con importe o estado | Queda guardado con estado «Anulado», motivo obligatorio (diez letras o más), quién y cuándo. Deja de sumar. Lo reactiva Gerencia o Administrador, también con motivo, desde Configuración › Anulados y pendientes |
+| Dar de baja | Maestros (clientes, proveedores, legajos, flota, bancos) | Pasan a «Inactivo» o «Baja»; no se borran |
+
+Las reglas de la base aplican lo mismo: nadie borra un registro salvo quien lo cargó dentro de los 15 minutos (la hora
+la pone el servidor y no se puede inventar ni cambiar) o un Administrador en mantenimiento; anular exige el motivo y
+reactivar exige ser Gerencia o Administrador. Excepción documentada: las ventas por turno y las cuotas pagadas de un plan
+de la planilla se guardan como un conjunto que se reemplaza entero al volver a guardar la carga, por eso se pueden
+borrar; cada borrado queda en la auditoría del servidor.
+
+**Adjuntos.** Quitar un adjunto ya no destruye el archivo: se desvincula del registro y queda anotado en el historial
+con su nombre y su ubicación, para poder volver a vincularlo.
+
+**Permisos.** Perfil nuevo **Contador** (entra solo a Recursos Humanos: lee los legajos y carga los recibos de
+haberes) y área nueva **Haberes** (recibos de sueldo: los cargan el Contador y Recursos Humanos, por decisión del dueño del 17/12/2026; el perfil Consulta no los ve). Queda preparada la **habilitación reservada por usuario** para el espacio reservado de la fase siguiente: no
+depende del perfil sino de una marca en la cuenta, que otorga quien ya la tiene (la primera vez, un Administrador);
+hoy no la tiene nadie. Detalle en
+[permisos.md](permisos.md). No se creó ni se modificó ningún usuario.
+
+**Restaurar un respaldo.** Un Administrador puede reponer registros con la hora de carga y el estado que tenían en el
+respaldo (hace falta para que «Importar datos» devuelva la base tal cual estaba). El reparto entre estaciones se le
+exige igual que a todos.
+
+### Defectos encontrados al hacer este cambio
+
+| Defecto | Corrección |
+|---|---|
+| En el cuadro de pago de una factura, el comprobante adjunto no se subía | Se sube y queda vinculado al pago |
+| Con las reglas nuevas, «Importar datos» no podía restaurar un respaldo (la hora de carga del respaldo no es la del momento) | Excepción para Administrador, con su prueba de reglas y la prueba integral de restauración |
+| En el cuadro de pago, si llegaba una novedad de datos justo al abrirlo, el cursor volvía solo a «Forma de pago» y lo que se estaba escribiendo (por ejemplo el número de cheque) quedaba vacío. Venía de antes de este cambio | El cursor se acomoda solo si la persona todavía no empezó a escribir en el cuadro |
+| Un registro repartido entre las cuatro estaciones (una factura, un vencimiento o un egreso con todos sus datos) no se podía guardar: las reglas de la base superaban el tope de 1.000 comprobaciones por operación que impone Firestore, y la base lo rechazaba. Lo encontró la prueba integral nueva | Las reglas se reescribieron en forma más corta, con exactamente los mismos controles. Los casos más pesados quedan con un 30 % de margen y hay pruebas de reglas que vigilan ese margen |
+| Al tomar una foto de datos, el aviso «Foto guardada…» con la cantidad de registros y la huella se borraba apenas aparecía, porque la lista de fotos se refrescaba encima. Lo encontró la prueba integral | La lista se refresca sin tocar el aviso: el resultado queda a la vista |
+| El perfil nuevo Contador veía en Recursos humanos el bloque «Documentación de empleados en Google Drive» vacío: no lee el índice de Drive. Lo encontró la prueba de perfiles | Los nueve bloques de documentos de Drive se muestran solo a quien lee ese índice (igual que el resto de los bloques por permiso) |
+| Un registro repartido se habría contado entero en cada una de sus estaciones (dos veces al sumar Shell e YPF) | Entra una sola vez: con «Grupo» o con todas sus estaciones marcadas. Con una parte de ellas, la barra avisa cuántos quedaron afuera y cuánto le toca a la selección |
+
+### Límites conocidos
+
+- La selección de estaciones se guarda por usuario **en cada navegador**: en otra computadora arranca en «Grupo».
+- «Por litros del mes anterior» necesita las ventas por turno de ese mes; si no hay, el atajo avisa y no reparte.
+- La comprobación de «sin vínculos» para descartar se hace en la pantalla; las reglas garantizan autor y tiempo.
+- Con una sola estación elegida, los registros repartidos con otras no se suman a sus totales: se informa aparte lo
+  que le toca. La apertura por parte llega en la fase 3.
+- Las áreas siguen siendo trece hasta la fase 2, que reordena el menú.
+- Préstamos y egresos derivados de registros viejos pueden seguir en «Grupo»: aparecen en la lista para repartir.
 
 ## Cambios de fórmulas (etapa 6)
 
@@ -247,3 +348,4 @@ reemplazaron por el circuito del ERP.
 | 6 | `src/erp/calc.js`, `src/erp/erp2.js`, `src/erp/erp4.js`, `src/shell/control.js`, `src/shell/vinculos.js`, `tests/integral*.cjs`, `tests/integridad.cjs` |
 | 7 | `src/erp/calc.js` (signo del impuesto 2025, hora local), `src/erp/erp.js`, `src/erp/erp2.js`, `src/shell/cliente.js`, `src/shell/rediseno.css`, `src/erp/app.css`, `src/erp/index.html`, `tests/integridad.cjs`, `tools/manual/` (datos de ejemplo, capturas y armado del PDF), `docs/manual/` |
 | Ventas por turno | `src/erp/turnos.js` (reglas: turnos exigidos, importe, precio sugerido, códigos), `src/erp/erp5.js` (formulario, grilla del día, aviso, configuración), `src/erp/erp.js`, `src/erp/erp2.js`, `src/erp/calc.js` (aviso de la campana), `src/erp/index.html`, `src/shell/sistema.css`, `src/shell/oscuro.css`, `functions/lib/permisos.js`, `firestore.rules`, `functions/test/turnos.test.js`, `tests/integral-bloques.cjs`, `tests/perfiles.cjs`, `tests/e2e.cjs` |
+| Reingeniería · fases 0 y 1 | `functions/lib/estaciones.js`, `functions/lib/quitar.js`, `functions/lib/foto.js`, `functions/lib/permisos.js`, `functions/lib/gsala.js`, `functions/index.js`, `firestore.rules`, `storage.rules`, `tools/permisos-reglas.mjs`, `src/shell/cimientos.js` (cuadro, selector, reparto, anulados, foto de datos), `src/shell/paneles.js`, `src/shell/paneles.html`, `src/shell/circuito.js`, `src/shell/cliente.js`, `src/erp/erp.js` a `erp5.js`, `src/erp/index.html`, `src/shell/rediseno.css`, `src/shell/oscuro.css`, `tests/cuadro.cjs`, `tests/integral*.cjs`, `tests/reglas-firestore.test.mjs` |

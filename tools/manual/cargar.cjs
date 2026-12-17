@@ -6,6 +6,7 @@
  *   NODE_PATH=$(npm root -g) node tools/manual/cargar.cjs
  */
 const { chromium } = require('playwright');
+const CUADRO = require('../../tests/cuadro.cjs');
 
 const SITIO = process.env.SITIO || 'http://127.0.0.1:5000/';
 const CLAVE = 'Ejemplo2026manual';
@@ -46,9 +47,12 @@ const cumple = (n, anio) => `${anio}${dia(n).slice(4)}`;
 
 (async () => {
   const b = await chromium.launch({ args: ['--no-proxy-server'] });
-  const p = await (await b.newContext({ viewport: { width: 1400, height: 900 }, locale: 'es-AR', timezoneId: 'America/Argentina/Buenos_Aires' })).newPage();
+  const ctx = await b.newContext({ viewport: { width: 1400, height: 900 }, locale: 'es-AR', timezoneId: 'America/Argentina/Buenos_Aires' });
+  // cada carga pasa por el cuadro de confirmación del sistema: se acepta solo, con este motivo cuando lo pide
+  await CUADRO.instalar(ctx); await ctx.addInitScript(() => { window.__cf.motivo = 'Cargada por error en la carga de ejemplo'; });
+  const p = await ctx.newPage();
   const errores = []; p.on('pageerror', (e) => errores.push(e.message));
-  p.on('dialog', (d) => d.accept(d.type() === 'prompt' ? 'Cargada por error' : undefined));
+  CUADRO.sinNativos(p, errores);
   await p.goto(SITIO); await p.waitForSelector('#ac-login:not([hidden])');
   await p.fill('#l-usuario', 'laura'); await p.fill('#l-clave', CLAVE); await p.click('#l-btn');
   await p.waitForSelector('#erp:not([hidden])', { timeout: 90000 }); await p.waitForTimeout(2000);
@@ -66,8 +70,10 @@ const cumple = (n, anio) => `${anio}${dia(n).slice(4)}`;
       if (form.classList.contains('gs-plegado')) { const h3 = form.querySelector(':scope > h3'); if (h3) h3.click(); form.classList.remove('gs-plegado'); }
       form.reset(); form.querySelectorAll('input[name="_rid"]').forEach((i) => { i.value = ''; });
       await new Promise((ok) => setTimeout(ok, 60));
-      for (const [k, v] of Object.entries(campos)) {
+      for (const k of Object.keys(campos)) {
         const x = form.elements[k]; if (!x) return { ok: false, mensaje: `el formulario no tiene el campo ${k}` };
+        // lo que es de todo el grupo ya no se carga a «Grupo»: se reparte entre las cuatro estaciones en partes iguales
+        let v = campos[k]; if (k === 'estacion' && v === 'Grupo' && x.tagName === 'SELECT' && ![...x.options].some((o) => o.value === 'Grupo') && [...x.options].some((o) => o.value === '__varias')) v = '__varias';
         if (x.tagName === 'SELECT' && ![...x.options].some((o) => o.value === String(v))) return { ok: false, mensaje: `${k}=${v} no es una opción (${[...x.options].map((o) => o.value).slice(0, 8).join('|')})` };
         x.value = v; x.dispatchEvent(new Event('input', { bubbles: true })); x.dispatchEvent(new Event('change', { bubbles: true }));
         await new Promise((ok) => setTimeout(ok, 15));

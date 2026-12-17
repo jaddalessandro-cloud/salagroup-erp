@@ -38,7 +38,7 @@ export function montarPulido() {
   })).observe(document.body, { attributes: true, attributeFilter: ['hidden'], attributeOldValue: true, subtree: true });
   if (window.ERP && typeof window.ERP.cambiarEstado === 'function') {
     const cambiar = window.ERP.cambiarEstado;
-    window.ERP.cambiarEstado = async (ds, fila, estado, extra) => { const r = await cambiar(ds, fila, estado, extra); avisar(`Estado actualizado: ${estado}`); return r; };
+    window.ERP.cambiarEstado = async (ds, fila, estado, extra) => { const r = await cambiar(ds, fila, estado, extra); avisar(`Estado actualizado: ${estado} · ${(fila && fila.id) || ''}`); return r; };
   }
 
   /* botón para volver arriba en páginas largas */

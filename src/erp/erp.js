@@ -58,8 +58,8 @@ ERP.quitarAdjunto = async (path, ds, fila, i) => {
   const lista = Array.isArray(fila.adjuntos) ? fila.adjuntos.slice() : [];
   const [x] = lista.splice(i, 1);
   await db.doc(`${path}/${fila.id}`).update({ adjuntos: lista, modificado: new Date().toISOString(), modificado_por: ERP.uid || '' });
-  await ERP.log(db, ds, fila.id, 'Adjunto eliminado', (x && x.nombre) || '');
-  try { const as = await claude.use('assets'); if (as && as.remove && x) await as.remove(x.url); } catch { /* el registro ya no lo muestra; el archivo queda en el depósito */ }
+  // el archivo no se borra: queda en el depósito y su dirección en el historial, para poder volver a vincularlo
+  await ERP.log(db, ds, fila.id, 'Adjunto quitado', x ? `${x.nombre || ''} · ${x.url || ''}` : '');
 };
 ERP.motivo = (ex) => {
   const c = String((ex && ex.code) || '');
@@ -76,6 +76,93 @@ ERP.log = async (db, ds, registro, accion, detalle) => {
 };
 ERP.cambios = (prev, nuevo) => Object.keys(nuevo).filter((k) => !['modificado', 'modificado_por'].includes(k) && JSON.stringify(prev[k] ?? '') !== JSON.stringify(nuevo[k] ?? ''))
   .map((k) => `${k}: ${typeof prev[k] === 'object' ? '[…]' : prev[k] ?? '—'} → ${typeof nuevo[k] === 'object' ? '[…]' : nuevo[k]}`).join('; ');
+/* ---------- cuadro de confirmación: nombre de cada cosa, resumen del registro y niveles para quitar ---------- */
+const QUITAR = () => window.ERP_QUITAR;
+const ENTIDAD = window.ERP_ENTIDAD = {
+  egresos: ['egreso', 'm'], planes_fin: ['plan de financiación', 'm'], cuentas: ['comprobante de cuenta corriente', 'm'], bancos: ['banco', 'm'], prestamos: ['préstamo', 'm'],
+  lineas_credito: ['línea de crédito', 'f'], cheques_reg: ['cheque', 'm'], cheques_todos: ['cheque', 'm'], cheques: ['cheque', 'm'], caja: ['movimiento de caja', 'm'], cuentas_banco: ['cuenta bancaria', 'f'],
+  extractos: ['extracto', 'm'], proveedores: ['proveedor', 'm'], facturas: ['factura', 'f'], contratos: ['contrato', 'm'], seguros: ['seguro', 'm'], societaria: ['documento societario', 'm'],
+  tramites: ['trámite', 'm'], vencimientos: ['vencimiento', 'm'], ordenes_compra: ['orden de compra', 'f'], pagos_prov: ['pago a proveedor', 'm'], ordenes_trabajo: ['orden de trabajo', 'f'],
+  flota: ['vehículo', 'm'], mantenimientos: ['mantenimiento', 'm'], clientes: ['cliente', 'm'], oportunidades: ['oportunidad', 'f'], precios: ['precio', 'm'], tienda: ['registro de tienda', 'm'],
+  legajos: ['legajo', 'm'], proyectos: ['proyecto', 'm'],
+};
+ERP.entidad = (ds) => { const [n, g] = ENTIDAD[ds] || ['registro', 'm']; return { n, N: n[0].toUpperCase() + n.slice(1), f: g === 'f', este: g === 'f' ? 'esta' : 'este', un: g === 'f' ? 'una' : 'un', o: g === 'f' ? 'a' : 'o' }; };
+ERP.plata2 = (v) => window.ERP_EST.plata2(v);
+const CAMPOS_PLATA = ['importe', 'total', 'monto', 'capital', 'autorizado', 'neto', 'iva', 'saldo', 'limite_credito', 'prima', 'costo', 'precio', 'cuota', 'utilizado', 'valor'];
+/** [campo, valor] del importe principal de un registro (o null si no tiene) */
+ERP.importeDe = (r) => { const k = CAMPOS_PLATA.find((c) => typeof r[c] === 'number' && r[c] !== 0); return k ? [k, r[k]] : null; };
+ERP.detalleDe = (r) => r.descripcion || r.concepto || r.razon_social || r.nombre || r.tercero || r.beneficiario || r.proveedor || r.banco || r.patente || r.titulo || r.producto || '';
+ERP.estacionDe = (r) => r.estacion || r.empresa || r.unidad || 'Sin estación';
+/** Renglones del registro para el cuadro: qué es, importe con dos decimales y estación (siempre, aunque no tenga). */
+ERP.resumen = (ds, r) => {
+  const e = ERP.entidad(ds); const imp = ERP.importeDe(r);
+  const f = r.fecha || r.fecha_pago || r.fecha_emision || r.vence || r.vencimiento || '';
+  return [[e.N, [r.id, r.numero ? `Nº ${r.numero}` : '', ERP.detalleDe(r)].filter(Boolean).join(' · ') || '(nuevo)'], ['Fecha', fmtF(f)], ['Importe', imp ? ERP.plata2(imp[1]) : ''], ['Estación', ERP.estacionDe(r)]];
+};
+/** etiqueta de un campo tal como la ve la persona en el formulario */
+ERP.etiqueta = (form, campo) => {
+  const x = form && form.elements.namedItem(campo); const l = x && x.closest ? x.closest('label') : null;
+  const t = l ? [...l.childNodes].filter((n) => n.nodeType === 3).map((n) => n.textContent.trim()).join(' ').trim() || (l.querySelector('span') || {}).textContent : '';
+  return (t || campo).replace(/\s*\*$/, '').replace(/[:：]\s*$/, '');
+};
+const verValor = (k, v) => (v == null || v === '' ? '' : typeof v === 'object' ? (k === 'imputacion' ? window.ERP_EST.leyenda(v) : '[…]') : typeof v === 'number' && CAMPOS_PLATA.includes(k) ? ERP.plata2(v) : /^\d{4}-\d{2}-\d{2}$/.test(String(v)) ? fmtF(v) : String(v));
+/** cambios de una modificación, para mostrar antes → después */
+ERP.cambiosLista = (form, prev, nuevo) => Object.keys(nuevo).filter((k) => !['modificado', 'modificado_por', 'imputacion_modo', 'tercero_id'].includes(k) && JSON.stringify(prev[k] ?? '') !== JSON.stringify(nuevo[k] ?? ''))
+  .map((k) => [k === 'imputacion' ? 'Reparto entre estaciones' : ERP.etiqueta(form, k), verValor(k, prev[k]), verValor(k, nuevo[k])]).filter(([, a, b]) => a !== b);
+/** ¿registro cerrado? (pagado, cobrado, cumplido, conciliado…): modificarlo pide motivo */
+ERP.cerrado = (r) => /^(pagad|cobrad|saldad|cumplid|finalizad|acreditad|debitad|conciliad|cerrad|cancelad|anulad|realizad)/i.test(String((r && r.estado) || ''));
+ERP.gerencia = () => ['Administrador', 'Gerencia'].includes(ERP.perfil);
+/** ¿otro registro nombra a este? (un pago a su factura, un mantenimiento a su vehículo…) */
+ERP.vinculado = (r) => Object.keys(PATH_DS).some((ds) => { const d = dash.data(ds); return d && d.status === 'ok' && d.data.some((x) => x.id !== r.id && Object.entries(x).some(([k, v]) => k !== 'id' && v === r.id)); });
+const colDe = (ds) => String(PATH_DS[ds === 'cheques_todos' ? 'cheques_reg' : ds] || '').split('/').pop() || ds;
+/**
+ * Quitar un registro, con el nivel que corresponde (functions/lib/quitar.js) y siempre con el cuadro de confirmación.
+ * Devuelve true si se quitó.
+ */
+ERP.quitar = async (ds, r) => {
+  const real = ds === 'cheques_todos' ? 'cheques_reg' : ds; const col = colDe(ds); const e = ERP.entidad(real); const Q = QUITAR();
+  const nivel = Q.nivelQuitar(col, r, { uid: ERP.uid, vinculado: ERP.vinculado(r) });
+  const imp = ERP.importeDe(r); const est = ERP.estacionDe(r);
+  try {
+    if (nivel === 'descartar') {
+      const ok = await ERP.confirmar({ tipo: 'quitar', titulo: `Descartar ${e.n}`, accion: `Vas a **descartar** ${e.este} ${e.n} que cargaste hace menos de ${Q.MINUTOS_DESCARTE} minutos.`, registro: ERP.resumen(real, r),
+        consecuencias: [imp ? `Sale de la lista y resta ${ERP.plata2(imp[1])} de los totales de ${est}.` : 'Sale de la lista.', 'Queda anotado en el historial y en la auditoría, con tu usuario.', 'Se puede recuperar: un Administrador lo restaura desde Configuración › Auditoría de cambios.'], boton: `Descartar ${e.n}` });
+      if (!ok) return false;
+      const db = await ERP.db(); await db.doc(`${PATH_DS[real]}/${r.id}`).delete(); await ERP.log(db, real, r.id, 'Baja', JSON.stringify(r).slice(0, 600));
+      if (window.ERP_AVISAR) window.ERP_AVISAR(`Descartado: ${r.id}.`);
+      return true;
+    }
+    if (nivel === 'baja') {
+      const a = Q.MAESTROS[col];
+      const ok = await ERP.confirmar({ tipo: 'quitar', titulo: `Dar de baja ${e.n}`, accion: `Vas a **dar de baja** ${e.este} ${e.n}.`, registro: ERP.resumen(real, r), motivo: true,
+        consecuencias: [`Pasa a estado «${a}»: deja de ofrecerse en las cargas nuevas.`, 'No se borra nada: sus comprobantes, pagos e historial quedan como están.', 'Se puede deshacer: editando el registro y volviendo a ponerlo activo.'],
+        advertencias: [ERP.vinculado(r) ? 'Tiene registros asociados, que siguen a la vista con su nombre.' : ''], boton: `Dar de baja ${e.n}` });
+      if (!ok) return false;
+      await ERP.cambiarEstado(real, r, a, { estado_previo: r.estado || '', motivo_baja: ok.motivo, baja_por: ERP.uid || '', baja_el: new Date().toISOString() });
+      return true;
+    }
+    const palabra = Q.palabraAnulado(col); const aparte = Q.seAparta(col);
+    const ok = await ERP.confirmar({ tipo: 'quitar', titulo: `Anular ${e.n}`, accion: `Vas a **anular** ${e.este} ${e.n}.`, registro: ERP.resumen(real, r), motivo: true,
+      consecuencias: [imp ? `Deja de contar en los totales: resta ${ERP.plata2(imp[1])} de ${est}.` : 'Deja de contar en listas y avisos.', aparte ? 'Sale de la lista y pasa a Configuración › Anulados y pendientes, con el motivo, tu usuario y la fecha.' : `Queda en la lista con estado «${palabra}», el motivo, tu usuario y la fecha.`, 'No se borra. Lo puede reactivar Gerencia o Administrador.'],
+      advertencias: [ERP.vinculado(r) ? 'Otros registros lo nombran (por ejemplo un pago o una orden): revisalos después de anular.' : '', r.fecha_pago && ERP.cerrado(r) ? 'Figura como pagado o cobrado: anularlo no revierte el movimiento de dinero.' : ''], boton: `Anular ${e.n}` });
+    if (!ok) return false;
+    await ERP.cambiarEstado(ds, r, palabra, { estado_previo: r.estado || '', motivo_anulacion: ok.motivo, anulado_por: ERP.uid || '', anulado_el: new Date().toISOString() });
+    return true;
+  } catch (ex) { if (window.ERP_AVISAR) window.ERP_AVISAR(ERP.motivo(ex), true); return false; }
+};
+/** Reactivar un registro anulado o dado de baja (Gerencia o Administrador). */
+ERP.reactivar = async (ds, r) => {
+  const real = ds === 'cheques_todos' ? 'cheques_reg' : ds; const e = ERP.entidad(real); const imp = ERP.importeDe(r);
+  const hist = Array.isArray(r.estados_hist) ? r.estados_hist : [];
+  const previo = r.estado_previo || (hist.length ? hist[hist.length - 1].anterior : '') || 'Pendiente';
+  const ok = await ERP.confirmar({ tipo: 'modificar', titulo: `Reactivar ${e.n}`, accion: `Vas a **reactivar** ${e.este} ${e.n}.`, registro: ERP.resumen(real, r), cambios: [['Estado', r.estado, previo]], motivo: true,
+    consecuencias: [imp ? `Vuelve a contar en los totales: suma ${ERP.plata2(imp[1])} en ${ERP.estacionDe(r)}.` : 'Vuelve a las listas y a los avisos.', 'El motivo de la anulación y el de la reactivación quedan en el historial.', 'Se puede deshacer: anulándolo de nuevo.'], boton: `Reactivar ${e.n}` });
+  if (!ok) return false;
+  try {
+    await ERP.cambiarEstado(ds, r, previo, { anulado_el: '', baja_el: '', motivo_reactivacion: ok.motivo, reactivado_por: ERP.uid || '', reactivado_el: new Date().toISOString() });
+    return true;
+  } catch (ex) { if (window.ERP_AVISAR) window.ERP_AVISAR(ERP.motivo(ex), true); return false; }
+};
 ERP.subirAdjunto = async (file) => {
   const assets = await claude.use('assets');
   if (!assets) throw new Error('adjuntos no disponibles');
@@ -149,14 +236,22 @@ ERP.boton = (fila, kind, ds, opts = {}) => {
     msg.style.display = "none";
     if (!ERP.puedeEditar(ds)) { pop.appendChild(el('p', 'gs-pop-s', ERP.puedeEditar() ? 'Tu perfil puede ver estos registros, pero no cambiar su estado.' : 'Tu perfil es de consulta: no puede cambiar estados.')); wrap.appendChild(pop); ERP.ubicarPop(pop, b); return; }
     const lista = el('div', 'gs-pop-ops');
+    if (QUITAR().estaAnulado(fila)) {
+      // un registro anulado no cambia de estado por acá: lo reactiva Gerencia o Administrador, con motivo
+      pop.appendChild(el('p', 'gs-pop-s', `Está anulado${fila.motivo_anulacion ? `: ${fila.motivo_anulacion}` : ''}. Lo puede reactivar Gerencia o Administrador.`));
+      if (ERP.gerencia()) { const v = el('button', 'gs-act', 'Reactivar'); v.type = 'button'; v.onclick = () => { pop.remove(); ERP.reactivar(ds, fila); }; pop.appendChild(v); }
+      wrap.appendChild(pop); ERP.ubicarPop(pop, b); return;
+    }
     ESTADOS[kind].filter((s) => s !== fila.estado).forEach((s) => {
       const o = el('button', 'gs-act', s); o.type = 'button';
       o.onclick = async () => {
+        // anular no es un cambio de estado más: pide motivo y sigue la regla de los tres niveles
+        if (/^anulad/i.test(s)) { pop.remove(); ERP.quitar(ds, fila); return; }
         const esPago = (window.ERP_OK[kind] || []).includes(s);
         const conPago = esPago && ['pago', 'factura', 'cuenta'].includes(kind);
         if (esPago && !o.dataset.ok) {
           o.dataset.ok = '1';
-          o.textContent = `Confirmar: ${s}`;
+          o.textContent = `Continuar: ${s}`;
           o.classList.add('gs-act-warn');
           lista.querySelectorAll('button').forEach((x) => { if (x !== o) x.style.display = 'none'; });
           const caja = el('div', 'gs-pop-pago');
@@ -190,9 +285,18 @@ ERP.boton = (fila, kind, ds, opts = {}) => {
             }
           } else if (fila.fecha_pago && (window.ERP_OK[kind] || []).includes(fila.estado)) {
             extra.fecha_pago = ''; extra.medio_pago = ''; extra.operacion_pago = '';
-            const f = pop.querySelector('.gs-pop-file input');
-            if (f && f.files && f.files[0]) { try { extra.comprobante = (await ERP.subirAdjunto(f.files[0])).url; } catch (ex) { aviso = `Estado actualizado, pero sin el comprobante: ${ex.message}`; } }
           }
+          const archivo = (() => { const f = pop.querySelector('.gs-pop-file input'); return f && f.files && f.files[0] ? f.files[0] : null; })();
+          const real = ds === 'cheques_todos' ? 'cheques_reg' : ds; const en = ERP.entidad(real); const imp = ERP.importeDe(fila);
+          const vuelve = !esPago && (window.ERP_OK[kind] || []).includes(fila.estado);
+          const conf = await ERP.confirmar({ tipo: 'modificar', titulo: `Cambiar estado de ${en.n}`, accion: `Vas a **cambiar el estado** de ${en.este} ${en.n}.`, registro: ERP.resumen(real, fila),
+            cambios: [['Estado', fila.estado || 'Sin estado', s], ...(extra.fecha_pago ? [[s === 'Cobrada' ? 'Fecha de cobro' : 'Fecha de pago', '', fmtF(extra.fecha_pago)], ['Medio', '', extra.medio_pago], ['Nº de operación', '', extra.operacion_pago || '']] : []), ...(archivo ? [['Comprobante', '', archivo.name]] : [])].filter(([, a2, b2]) => a2 !== b2),
+            motivo: vuelve,
+            consecuencias: [esPago && imp ? `Deja de figurar como pendiente: ${ERP.plata2(imp[1])} de ${ERP.estacionDe(fila)} pasan a «${s}».` : vuelve && imp ? `Vuelve a figurar como pendiente: ${ERP.plata2(imp[1])} de ${ERP.estacionDe(fila)}.` : 'Cambia el color y los avisos del registro; los importes no cambian.', 'El cambio queda en el historial del registro, con tu usuario y la hora.', 'Se puede deshacer: cambiando el estado otra vez.'],
+            advertencias: [vuelve ? `Estaba en «${fila.estado}»: volver atrás un registro cerrado pide motivo.` : ''], boton: `Pasar a ${s}` });
+          if (!conf) { o.disabled = false; return; }
+          if (conf.motivo) extra.motivo_cambio = conf.motivo;
+          if (archivo) { try { extra.comprobante = (await ERP.subirAdjunto(archivo)).url; } catch (ex) { aviso = `Estado actualizado, pero sin el comprobante: ${ex.message}`; } }
           await ERP.cambiarEstado(ds, fila, s, extra);
           if (aviso) { lista.remove(); msg.style.display = ""; msg.textContent = aviso; setTimeout(() => pop.remove(), 6000); } else pop.remove();
         } catch (ex) {
@@ -229,7 +333,12 @@ const sitDe = (r, kind, stfecha) => {
 };
 const UNI = { shell: ['Shell', 'Shell (DSB)', 'DSB'], ypf: ['YPF', 'YPF (Comb. Magdalena)', 'Comb. Magdalena'], alvemem: ['Alvemem', 'Tolosa', 'Olmos', 'Alvemem · Tolosa', 'Alvemem · Olmos'], tolosa: ['Tolosa', 'Alvemem · Tolosa'], olmos: ['Olmos', 'Alvemem · Olmos'] };
 ERP.UNI = window.ERP_UNI = UNI;
-ERP.enUnidad = (r) => { const u = dash.params().emp || 'grupo'; if (!UNI[u]) return true; const v = r.estacion || r.empresa || r.unidad || ''; return UNI[u].includes(v); };
+// qué registros se ven con las estaciones elegidas arriba: lo resuelve el maestro de estaciones (functions/lib/estaciones.js)
+const EST = () => window.ERP_EST;
+ERP.seleccion = () => EST().normalizarSeleccion(dash.params().est || '');
+ERP.enUnidad = (r) => EST().enSeleccion(r, dash.params().est || '');
+/** parte de un importe que corresponde a las estaciones elegidas (un registro repartido muestra solo su parte) */
+ERP.parte = (r, total) => EST().parteDe(r, dash.params().est || '', total);
 ERP.filtrar = (ds, rows, kind, stfecha) => {
   const f = ERP.f[ds] || {};
   const q = norm(f.q);
@@ -296,9 +405,11 @@ ERP.tabla = (tb, rows, o) => {
             const q = el('button', 'gs-adj-x', '×'); q.type = 'button'; q.title = `Quitar ${x.nombre || 'adjunto'}`; q.setAttribute('aria-label', q.title);
             q.onclick = async (ev) => {
               ev.stopPropagation();
-              if (!q.dataset.ok) { q.dataset.ok = '1'; q.textContent = '¿Quitar?'; q.classList.add('gs-adj-x-ok'); setTimeout(() => { if (q.isConnected) { delete q.dataset.ok; q.textContent = '×'; q.classList.remove('gs-adj-x-ok'); } }, 5000); return; }
+              const ok = await ERP.confirmar({ tipo: 'quitar', titulo: 'Quitar adjunto', accion: `Vas a **quitar** el adjunto «${x.nombre || `Doc ${i + 1}`}».`, registro: ERP.resumen(o.formDs || o.ds, r),
+                consecuencias: ['El archivo deja de verse en el registro. No cambia ningún importe.', 'Queda anotado en el historial, con el nombre del archivo.', 'El archivo no se destruye: queda guardado y un Administrador lo puede volver a vincular.'], boton: 'Quitar adjunto' });
+              if (!ok) return;
               q.disabled = true;
-              try { await ERP.quitarAdjunto(o.path, o.formDs || o.ds, r, i); } catch (e) { q.textContent = 'No se pudo'; q.title = ERP.motivo(e); }
+              try { await ERP.quitarAdjunto(o.path, o.formDs || o.ds, r, i); if (window.ERP_AVISAR) window.ERP_AVISAR(`Adjunto quitado de ${r.id}.`); } catch (e) { q.disabled = false; if (window.ERP_AVISAR) window.ERP_AVISAR(ERP.motivo(e), true); }
             };
             w.appendChild(q);
           }
@@ -313,27 +424,19 @@ ERP.tabla = (tb, rows, o) => {
     const ta = el('td', 'gs-acciones');
     if (puede && o.editable !== false && (!o.editableSi || o.editableSi(r))) {
       const e = ERP.botonIcono('editar', 'Editar'); e.onclick = () => { const ds = o.formDs || o.ds; if (ERP.editores && ERP.editores[ds]) ERP.editores[ds](r); else ERP.editar(ds, r); };
-      const x = ERP.botonIcono('borrar', 'Borrar'); x.classList.add('gs-ico-peligro');
-      const volver = () => { delete x.dataset.ok; x.classList.remove('gs-confirmar'); x.replaceChildren(ERP.icono('borrar')); };
-      x.onclick = async () => {
-        if (!x.dataset.ok) { x.dataset.ok = '1'; x.classList.add('gs-confirmar'); x.replaceChildren(ERP.icono('borrar'), document.createTextNode('¿Borrar?')); setTimeout(() => { if (x.isConnected && x.dataset.ok) volver(); }, 5000); return; }
-        try { const db = await ERP.db(); await db.doc(`${o.path}/${r.id}`).delete(); await ERP.log(db, o.formDs || o.ds, r.id, 'Baja', JSON.stringify(r).slice(0, 600)); } catch { x.replaceChildren(document.createTextNode('No se pudo')); }
-      };
       const col = String(o.path || '').split('/').pop();
-      const anulado = ANULABLES[col];
-      if (anulado) {
-        if (!/^anulad/i.test(r.estado || '')) {
-          const n = ERP.botonIcono('anular', 'Anular (queda registrado con el motivo)'); n.classList.add('gs-ico-peligro');
-          n.onclick = async () => {
-            const motivo = window.prompt(`Motivo de la anulación de ${r.id}:`, '');
-            if (motivo == null) return;
-            if (motivo.trim().length < 3) { window.alert('Escribí el motivo (al menos 3 letras).'); return; }
-            try { await ERP.cambiarEstado(o.ds, r, anulado, { motivo_anulacion: motivo.trim().slice(0, 300), anulado_por: ERP.uid || '', anulado_el: new Date().toISOString() }); if (window.ERP_AVISAR) window.ERP_AVISAR(`${r.id} anulado.`); } catch (ex) { if (window.ERP_AVISAR) window.ERP_AVISAR(ERP.motivo(ex), true); }
-          };
-          ta.append(e, n);
-        } else ta.append(e);
-        if (ERP.perfil === 'Administrador') ta.append(x);
-      } else ta.append(e, x);
+      const Q = QUITAR(); const dsq = o.ds;
+      const fuera = Q.estaAnulado(r) || Q.estaDeBaja(col, r);
+      if (fuera) {
+        // anulado o dado de baja: no se modifica; lo reactiva Gerencia o Administrador
+        if (ERP.gerencia()) { const v = ERP.botonIcono('estado', 'Reactivar', 'Reactivar'); v.onclick = () => ERP.reactivar(dsq, r); ta.append(v); }
+      } else {
+        const nivel = Q.nivelQuitar(col, r, { uid: ERP.uid });
+        const x = nivel === 'descartar' ? ERP.botonIcono('borrar', 'Descartar (lo cargaste hace menos de 15 minutos)') : nivel === 'baja' ? ERP.botonIcono('anular', 'Dar de baja (queda como inactivo)') : ERP.botonIcono('anular', 'Anular (queda registrado con el motivo)');
+        x.classList.add('gs-ico-peligro'); x.dataset.quitar = nivel;
+        x.onclick = () => ERP.quitar(dsq, r);
+        ta.append(e, x);
+      }
     }
     if (puede && ESTADOS[o.kind] && o.kind !== 'compra') {
       const s = ERP.botonIcono('estado', 'Cambiar estado', 'Estado'); s.classList.add('gs-act-estado');
@@ -667,7 +770,7 @@ dash.draw('tb_perfiles', (tb) => {
   tb.replaceChildren(...a.map(([id, p]) => {
     const tr = el('tr');
     const acc = el('td');
-    if (ERP.canEdit) { const x = el('button', 'gs-act', 'Quitar'); x.type = 'button'; x.onclick = async () => { try { const db = await ERP.db(); const n = { ...asignaciones() }; delete n[id]; await db.doc('data/erp/config/perfiles').set({ asignaciones: n }); await ERP.log(db, 'config', 'perfiles', 'Quitar perfil', `${ERP.nombre(id)}: ${p}`); } catch { x.textContent = 'Sin permiso'; } }; acc.appendChild(x); }
+    if (ERP.canEdit) { const x = el('button', 'gs-act', 'Quitar'); x.type = 'button'; x.onclick = async () => { if (!(await ERP.confirmar({ tipo: 'quitar', titulo: 'Quitar asignación de perfil', accion: `Vas a **quitar** la asignación de perfil de ${ERP.nombre(id)}.`, registro: [['Persona', ERP.nombre(id)], ['Perfil asignado', p]], consecuencias: ['La persona vuelve al perfil por defecto.', 'Queda anotado en el historial.', 'Se puede deshacer: volviendo a asignarle el perfil.'], boton: 'Quitar asignación' }))) return; try { const db = await ERP.db(); const n = { ...asignaciones() }; delete n[id]; await db.doc('data/erp/config/perfiles').set({ asignaciones: n }); await ERP.log(db, 'config', 'perfiles', 'Quitar perfil', `${ERP.nombre(id)}: ${p}`); } catch { x.textContent = 'Sin permiso'; } }; acc.appendChild(x); }
     tr.append(el('td', null, ERP.nombre(id)), el('td', null, p), acc);
     return tr;
   }));
@@ -681,6 +784,7 @@ dash.draw('perfil_busq', (ul) => {
     b.onclick = async () => {
       const sel = document.querySelector('#perfil-sel');
       const p = sel ? sel.value : 'Consulta';
+      if (!(await ERP.confirmar({ tipo: 'modificar', titulo: 'Asignar perfil', accion: `Vas a **asignar** un perfil a ${h.name}.`, registro: [['Persona', h.name]], cambios: [['Perfil', asignaciones()[h.id] || 'Por defecto', p]], consecuencias: ['Cambia lo que esa persona ve en esta lista de asignaciones.', 'Queda anotado en el historial.', 'Se puede deshacer: quitando la asignación.'], boton: 'Asignar perfil' }))) return;
       try { const db = await ERP.db(); await db.doc('data/erp/config/perfiles').set({ asignaciones: { ...asignaciones(), [h.id]: p } }); ERP.nombres[h.id] = h.name; await ERP.log(db, 'config', 'perfiles', 'Asignar perfil', `${h.name}: ${p}`); ERP.busqueda = []; dash.draw('perfil_busq'); } catch { b.textContent = 'Sin permiso'; }
     };
     li.appendChild(b);
@@ -757,13 +861,7 @@ dash.draw('migas', (nav) => {
   };
   const modDe = (sub) => { sub = (window.ERP_ALIAS && window.ERP_ALIAS[sub]) || sub; const s = document.querySelector(`[data-subpanel="${sub}"]`); const p = s && s.closest('[data-panel]'); return p ? p.dataset.panel : null; };
   ERP.modDe = modDe;
-  document.querySelectorAll('.gs-emp[data-emp]').forEach((b) => b.addEventListener('click', () => {
-    const sn = b.closest('[data-subnav]');
-    const mod = sn ? sn.dataset.subnav : ERP.nav.mod;
-    ERP.unidad[mod] = b.dataset.emp;
-    if (mod !== ERP.nav.mod) ERP.abrir(mod, null, true);
-    dash.setParams({ emp: b.dataset.emp });
-  }));
+  // el selector de estaciones de la barra lo maneja src/shell/cimientos.js (selección múltiple, por usuario)
   tabs.forEach((t) => t.addEventListener('click', () => {
     if (ERP.nav.mod === t.dataset.tab && t.getAttribute('aria-expanded') === 'true' && !app.classList.contains('gs-min')) { expandir(t.dataset.tab, false); return; }
     ERP.abrir(t.dataset.tab, null, true);
@@ -855,34 +953,59 @@ dash.draw('migas', (nav) => {
       const botones = form.querySelectorAll('button[type="submit"]');
       botones.forEach((b) => { b.disabled = true; });
       try {
-        const db = await ERP.db();
         const ahora = new Date().toISOString();
         const prev = rid ? ((dash.data(ds).data || []).find((r) => r.id === rid) || {}) : {};
+        if (ERP.antes && ERP.antes[ds]) ERP.antes[ds](fila, prev, !!rid);
+        /* cuadro de confirmación: qué se va a guardar y qué cambia */
+        const e = ERP.entidad(ds); const real = colDe(ds); const Q = QUITAR();
+        let conf;
+        if (rid) {
+          const cambios = ERP.cambiosLista(form, prev, fila);
+          if (archivo) cambios.push(['Adjunto', '', archivo.name]);
+          if (!cambios.length) { ok.forEach((m) => { m.textContent = 'No cambiaste ningún dato: no hay nada para guardar.'; m.style.color = 'var(--color-warn)'; m.hidden = false; }); botones.forEach((b) => { b.disabled = false; }); return; }
+          const ia = ERP.importeDe(prev), ib = ERP.importeDe({ ...prev, ...fila });
+          const dif = ia && ib && ia[0] === ib[0] ? window.ERP_EST.r2(ib[1] - ia[1]) : 0;
+          const cerrado = ERP.cerrado(prev);
+          conf = await ERP.confirmar({ tipo: 'modificar', titulo: `Modificar ${e.n}`, accion: `Vas a **modificar** ${e.este} ${e.n}.`, registro: ERP.resumen(ds, prev), cambios, motivo: cerrado,
+            consecuencias: [dif ? `El importe ${dif > 0 ? 'sube' : 'baja'} ${ERP.plata2(Math.abs(dif))}: los totales de ${ERP.estacionDe({ ...prev, ...fila })} cambian en esa cifra.` : 'Los importes no cambian.', 'El cambio queda en el historial, dato por dato, con tu usuario.', 'Se puede deshacer: volviendo a editar el registro.'],
+            advertencias: [cerrado ? `Está en estado «${prev.estado}»: modificar un registro cerrado pide motivo.` : '', 'estacion' in fila && (prev.estacion || '') !== (fila.estacion || '') ? 'Cambia la estación: el importe pasa de una a otra en los totales.' : ''], boton: 'Guardar cambios' });
+        } else {
+          if (!fila.estado) fila.estado = form.dataset.estado || 'Pendiente';
+          const imp = ERP.importeDe(fila); const maestro = !!Q.MAESTROS[real];
+          conf = await ERP.confirmar({ tipo: 'agregar', titulo: `Agregar ${e.n}`, accion: repetir > 1 ? `Vas a **agregar** ${repetir} registros de ${e.este} ${e.n}, uno cada ${cada} días.` : `Vas a **agregar** ${e.un} ${e.n}.`, registro: [...ERP.resumen(ds, fila), ['Estado', fila.estado], ['Adjunto', archivo ? archivo.name : '']],
+            consecuencias: [imp ? `Suma ${ERP.plata2(imp[1] * repetir)} a ${(ETIQ_DS[ds] || e.n).toLowerCase()} de ${ERP.estacionDe(fila)}${fila.imputacion ? ', cada estación con su parte' : ''}.` : `Se agrega a la lista de ${(ETIQ_DS[ds] || `${e.n}s`).toLowerCase()}.`, 'Queda anotado en el historial con tu usuario.', `Se puede deshacer: durante ${Q.MINUTOS_DESCARTE} minutos lo podés descartar; después se ${maestro ? 'da de baja' : 'anula con motivo'}.`],
+            advertencias: [ERP.estacionDe(fila) === 'Sin estación' ? 'No tiene estación: se va a ver solo con «Grupo» elegido.' : ''], boton: `Agregar ${e.n}` });
+        }
+        if (!conf) { botones.forEach((b) => { b.disabled = false; }); return; } // canceló: el formulario queda como estaba
+        const db = await ERP.db();
         let sinAdj = '';
         if (archivo) { try { fila.adjuntos = [...(Array.isArray(prev.adjuntos) ? prev.adjuntos : []), await ERP.subirAdjunto(archivo)]; } catch (ex) { sinAdj = (ex && ex.message) || 'no se pudo subir el archivo'; } }
         form.dataset.sinAdj = sinAdj;
-        if (ERP.antes && ERP.antes[ds]) ERP.antes[ds](fila, prev, !!rid);
+        let codigo = rid;
         if (rid) {
           const datos = { ...fila, modificado: ahora, modificado_por: ERP.uid || '' };
           await db.doc(`${PATH_DS[ds]}/${rid}`).update(datos);
-          await ERP.log(db, ds, rid, 'Modificación', ERP.cambios(prev, fila) || 'Sin cambios de datos');
+          await ERP.log(db, ds, rid, 'Modificación', `${ERP.cambios(prev, fila) || 'Sin cambios de datos'}${conf.motivo ? ` · Motivo: ${conf.motivo}` : ''}`);
           if (ERP.despues && ERP.despues[ds]) await ERP.despues[ds](db, { ...prev, ...fila, id: rid });
         } else {
-          if (!fila.estado) fila.estado = form.dataset.estado || 'Pendiente';
+          const ids = [];
           for (let i = 0; i < repetir; i++) {
             const id = nuevoId(PREF_DS[ds] || 'REG');
             const f = { ...fila };
             if (i > 0) ['fecha_pago', 'fecha_emision', 'fecha', 'vence', 'proximo'].forEach((k) => { if (f[k]) f[k] = sumaDias(f[k], cada * i); });
             if (repetir > 1) f.serie = `${i + 1} de ${repetir}`;
-            await db.collection(PATH_DS[ds]).doc(id).set({ ...f, creado: ahora, creado_por: ERP.uid || '', modificado: ahora, modificado_por: ERP.uid || '' });
-            await ERP.log(db, ds, id, 'Alta', Object.entries(f).filter(([k]) => k !== 'adjuntos').map(([k, v]) => `${k}: ${v}`).join('; '));
+            // creado_ts: sello de hora del servidor (es el que cuenta para poder descartar dentro de los 15 minutos)
+            await db.collection(PATH_DS[ds]).doc(id).set({ ...f, creado: ahora, creado_por: ERP.uid || '', creado_ts: db.ahora ? db.ahora() : null, modificado: ahora, modificado_por: ERP.uid || '' });
+            await ERP.log(db, ds, id, 'Alta', Object.entries(f).filter(([k]) => k !== 'adjuntos').map(([k, v]) => `${k}: ${typeof v === 'object' ? JSON.stringify(v) : v}`).join('; '));
             if (ERP.despues && ERP.despues[ds]) await ERP.despues[ds](db, { ...f, id });
+            ids.push(id);
           }
+          codigo = ids.length > 1 ? `${ids[0]} y ${ids.length - 1} más` : ids[0];
         }
         form.reset();
         form.querySelectorAll('input[name="_rid"]').forEach((i) => { i.value = ''; });
         modoEdicion(form, false);
-        ok.forEach((m) => { m.textContent = form.dataset.sinAdj ? `Guardado, pero sin el adjunto: ${form.dataset.sinAdj}` : 'Guardado.'; m.style.color = form.dataset.sinAdj ? 'var(--color-warn)' : ''; m.hidden = false; });
+        ok.forEach((m) => { m.textContent = form.dataset.sinAdj ? `Guardado ${codigo}, pero sin el adjunto: ${form.dataset.sinAdj}` : `${rid ? 'Modificado' : 'Agregado'}: ${codigo}.`; m.style.color = form.dataset.sinAdj ? 'var(--color-warn)' : ''; m.hidden = false; });
       } catch (ex) { err.forEach((m) => { m.textContent = ERP.motivo(ex); m.hidden = false; }); }
       botones.forEach((b) => { b.disabled = false; });
     });
@@ -902,6 +1025,12 @@ dash.draw('migas', (nav) => {
         doc.eventos[k] = { activo: !!(g(`ev_${k}_activo`) && g(`ev_${k}_activo`).checked), obligatoria: !!(g(`ev_${k}_oblig`) && g(`ev_${k}_oblig`).checked), prioridad: g(`ev_${k}_prio`) ? g(`ev_${k}_prio`).value : 'Automática', destinatarios: dest };
       });
       const err = form.querySelectorAll('.gs-unsaved'), ok = form.querySelectorAll('.gs-saved');
+      const C0 = cfg(); const lst = (a) => (Array.isArray(a) ? a.join(', ') : String(a == null ? '' : a));
+      const camb = [['Días para «por vencer»', C0.amarillo_dias, doc.amarillo_dias], ['Días para prioridad alta', C0.alta_dias, doc.alta_dias], ['Aviso de cumpleaños (días antes)', lst(C0.cumple_dias), lst(doc.cumple_dias)], ['Aviso de cheques (días antes)', lst(C0.cheque_dias), lst(doc.cheque_dias)]].filter(([, a, b]) => String(a) !== String(b));
+      const evs = Object.keys(doc.eventos).filter((k) => JSON.stringify(doc.eventos[k]) !== JSON.stringify((C0.eventos || {})[k] || {})).length;
+      if (evs) camb.push(['Tipos de aviso', '', `${evs} con cambios`]);
+      if (!camb.length) { ERP.cfgSucio = false; form.classList.remove('gs-form-edit'); if (window.ERP_AVISAR) window.ERP_AVISAR('No cambiaste nada: no hay nada para guardar.'); return; }
+      if (!(await ERP.confirmar({ tipo: 'modificar', titulo: 'Modificar configuración de avisos', accion: 'Vas a **modificar** la configuración de avisos del sistema.', cambios: camb, consecuencias: ['Cambia qué avisos aparecen y con cuánta anticipación, para todos los usuarios.', 'No cambia ningún importe ni registro.', 'Queda anotado en el historial y se puede volver a cambiar.'], boton: 'Guardar cambios' }))) return;
       try { const db = await ERP.db(); await db.doc('data/erp/config/avisos').set(doc); await ERP.log(db, 'config', 'avisos', 'Configuración de avisos', `amarillo ${doc.amarillo_dias} d · alta ${doc.alta_dias} d · cumpleaños ${doc.cumple_dias.join(',')} · cheques ${doc.cheque_dias.join(',')}`); ERP.cfgSucio = false; form.classList.remove('gs-form-edit'); ok.forEach((m) => { m.hidden = false; }); err.forEach((m) => { m.hidden = true; }); } catch { err.forEach((m) => { m.hidden = false; }); }
     });
   });
@@ -925,7 +1054,6 @@ dash.draw('migas', (nav) => {
     const setH = (x, v) => { if (x.hidden !== v) x.hidden = v; };
     document.querySelectorAll('[data-solo]').forEach((x) => setH(x, !toca(x.dataset.solo)));
     document.querySelectorAll('[data-nota]').forEach((x) => setH(x, !toca(x.dataset.nota)));
-    document.querySelectorAll('.gs-emp[data-emp]').forEach((x) => { const on = x.dataset.emp === emp; x.classList.toggle('on', on); x.setAttribute('aria-pressed', String(on)); });
     if (ERP.nav && ERP.nav.mod) ERP.unidad[ERP.nav.mod] = emp;
     document.querySelectorAll('.sp-mes[data-mes]').forEach((x) => { const on = a === b && a === x.dataset.mes; x.classList.toggle('on', on); x.setAttribute('aria-pressed', String(on)); });
     document.querySelectorAll('.sp-chip[data-rango]').forEach((x) => { x.classList.toggle('on', x.dataset.rango === `${a},${b}`); });

@@ -213,7 +213,7 @@ async function circuito(h) {
   await paso('depósito de caja en el banco (sale de caja y no es un gasto)', { efectivo: -10000, egr: 0, ing: 0 }, 15);
   r = await cargar(p, 'teso-caja', 'form-caja', { fecha: hoy, estacion: 'Shell', tipo: 'Retiro', sentido: 'Salida', importe: 5000, concepto: 'Retiro que se anula' });
   await paso('retiro', { efectivo: -5000, egr_real: 5000, saldoFin: -5000 }, 15);
-  await estado('caja', r.id, 'Anulado', { motivo_anulacion: 'prueba' });
+  await estado('caja', r.id, 'Anulado', { motivo_anulacion: 'prueba integral' });
   await paso('retiro anulado: vuelve el saldo y sale del flujo', { efectivo: 5000, egr_real: -5000, saldoFin: 5000 }, 15);
 
   /* egresos */
@@ -373,8 +373,13 @@ async function deuda(h) {
   S.ids.pmo2 = r.id;
   const alta = await paso('segundo préstamo', { deuda: 300000 });
   await p.evaluate((id) => window.ERP.verPrestamo(id), S.ids.pmo2); await p.waitForTimeout(400);
+  // pasados los 15 minutos ya no se descarta: se anula, con motivo
+  await h.envejecer(`data/erp/prestamos/${S.ids.pmo2}`);
+  await p.evaluate((id) => window.ERP.verPrestamo(id), S.ids.pmo2); await p.waitForTimeout(400);
   await boton('Anular préstamo'); await p.waitForTimeout(900);
-  ver(8, (await enBase(`data/erp/prestamos/${S.ids.pmo2}`)).estado === 'Anulado', 'el préstamo anulado queda guardado, con estado Anulado');
+  const cfp = await h.CUADRO.ultimo(p); const pm2 = await enBase(`data/erp/prestamos/${S.ids.pmo2}`);
+  ver(8, pm2 && pm2.estado === 'Anulado' && pm2.motivo_anulacion === 'Motivo de la prueba integral' && pm2.anulado_por === S.uid, 'el préstamo anulado queda guardado, con estado Anulado, el motivo y quién lo anuló', pm2 && [pm2.estado, pm2.motivo_anulacion]);
+  ver(8, cfp && /^Anular préstamo$/.test(cfp.titulo) && cfp.motivo && cfp.quitar && /300\.000,00/.test(cfp.texto) && /YPF/.test(cfp.texto), 'anular pide motivo y muestra el importe con dos decimales y la estación', cfp && cfp.texto);
   await paso('préstamo anulado: sale de la deuda y del flujo', { deuda: -300000, egr_proy: -alta.egr_proy });
   const lin = (await p.evaluate(() => window.dash.data('deuda_bancos').data)).find((x) => x.banco === 'Total') || {};
   ver(11, cerca(lin.saldo_lineas, 250000) && lin.fuente === 'legajo', 'deuda por banco: una sola fuente (el legajo) con préstamos y líneas', [lin.saldo_lineas, lin.fuente]);
@@ -432,8 +437,10 @@ async function planes(h) {
   const d = await paso('cuota de la planilla pagada: deja de proyectarse y queda como realizada', { egr: 0, egr_proy: -10000, egr_real: 10000 });
   ver(14, cerca(d.comp90, -10000), 'y sale de los compromisos de 90 días', [antes90, d.comp90]);
   const li = await cuotaEnCalendario(pp[0].id, pp[0].vence);
-  await li.locator('button:has-text("Volver a pendiente")').click(); await li.locator('button:has-text("Confirmar")').click(); await p.waitForTimeout(900);
+  await li.locator('button:has-text("Volver a pendiente")').click(); await p.waitForTimeout(900);
+  const cfc = await h.CUADRO.ultimo(p);
   ver(14, (await enBase(`data/erp/plan_cuotas/${pp[0].id}`)) === null && cerca(await resumen(), 50000), 'volver a pendiente deshace el pago');
+  ver(14, cfc && /^Anular pago de cuota$/.test(cfc.titulo) && cfc.motivo && /10\.000,00/.test(cfc.texto), 'volver a pendiente pasa por el cuadro y pide motivo', cfc && cfc.titulo);
   await paso('pago deshecho', { egr: 0, egr_proy: 10000, egr_real: -10000 });
   await pagarCuota(pp[0].id, pp[0].vence);
   await paso('pago registrado otra vez', { egr: 0, egr_proy: -10000 });
@@ -524,12 +531,43 @@ async function empresas(h) {
   ver(5, y.length === 1 && /Honorarios de prueba/.test(y[0]), 'la tabla de egresos con YPF elegida muestra solo los de YPF', y.length);
   ver(5, t.length === 1 && /Mantenimiento de prueba/.test(t[0]), 'con Tolosa, solo los de Tolosa', t.length);
   ver(5, g.length > y.length + t.length, 'con Grupo, todos', g.length);
-  await p.click('.gs-emp[data-emp="shell"]'); await p.waitForTimeout(250);
-  ver(5, (await p.evaluate(() => window.dash.params().emp)) === 'shell' && (await p.evaluate(() => document.querySelector('.gs-emp[data-emp="shell"]').matches('.on, .activo, [aria-pressed="true"], [aria-current="true"]'))), 'el selector de arriba cambia la empresa y queda marcado');
+  // selector de estaciones de la barra: Grupo · Shell · YPF · Alvemem (Tolosa y Olmos siempre juntas), de selección múltiple y por usuario
+  const sel = () => p.evaluate(() => ({ est: window.dash.params().est, emp: window.dash.params().emp, on: [...document.querySelectorAll('.gs-est[aria-pressed="true"]')].map((b) => b.dataset.est), nota: !document.querySelector('#est-nota').hidden }));
+  ver(5, (await p.evaluate(() => [...document.querySelectorAll('.gs-est')].map((b) => b.dataset.est).join(','))) === 'todas,shell,ypf,alvemem' && (await p.locator('.gs-emp').count()) === 0 && /GRUPO/.test(await p.textContent('.gs-est[data-est="todas"]')) && (await p.locator('.gs-est[data-est="todas"] img, .gs-est[data-est="shell"] img, .gs-est[data-est="ypf"] img').count()) === 3 && (await p.locator('.gs-est[data-est="alvemem"] b').count()) === 1, 'la barra ofrece Grupo, Shell e YPF con su logo y Alvemem en negrita (Tolosa y Olmos ya no van sueltas)');
+  await p.click('.gs-est[data-est="shell"]'); await p.waitForTimeout(250);
+  let e5 = await sel();
+  ver(5, e5.est === 'shell' && e5.emp === 'shell' && e5.on.join() === 'shell' && !e5.nota, 'el selector de arriba elige la estación y queda marcado', e5);
+  await p.click('.gs-est[data-est="ypf"]'); await p.waitForTimeout(250);
+  e5 = await sel();
+  ver(5, e5.est === 'shell,ypf' && e5.on.join() === 'shell,ypf' && e5.nota, 'se pueden elegir dos estaciones a la vez, y avisa qué tableros todavía no las combinan', e5);
+  const dos = await p.evaluate(() => { const d = window.dash.data('egresos_todos'); const r = Array.isArray(d.data) ? d.data : []; return { ven: r.filter((x) => window.ERP.enUnidad(x)).map((x) => x.estacion), todos: r.length }; });
+  ver(5, dos.ven.length > 0 && dos.ven.length < dos.todos && dos.ven.every((x) => /shell|ypf|dsb|spc/i.test(x || '')), 'con dos estaciones elegidas, las listas muestran solo lo de esas dos', [...new Set(dos.ven)]);
+  await abrir(p, 'teso-caja'); await p.waitForTimeout(200); await abrir(p, 'adm-fac'); await p.waitForTimeout(200);
+  ver(5, (await sel()).est === 'shell,ypf', 'la selección se mantiene al cambiar de menú');
   await p.reload(); await p.waitForSelector('#erp:not([hidden]), #ac-login:not([hidden])'); await p.waitForTimeout(600);
   if (await p.isVisible('#ac-login')) await h.entrar(p, h.ADMIN, S.clave);
   await h.adentro(p);
-  ver(5, (await p.evaluate(() => window.dash.params().emp)) === 'shell', 'la empresa elegida se conserva al recargar');
+  e5 = await sel();
+  ver(5, e5.est === 'shell,ypf' && e5.on.join() === 'shell,ypf', 'la selección se conserva al recargar (queda guardada por usuario)', e5);
+  ver(5, (await p.evaluate(() => Object.keys(localStorage).filter((k) => k.startsWith('sg_est_')).length)) === 1 && (await p.evaluate(() => localStorage.getItem(`sg_est_${window.ERP.uid}`))) === 'shell,ypf', 'la selección se guarda con el código del usuario');
+  await p.click('.gs-est[data-est="ypf"]'); await p.click('.gs-est[data-est="shell"]'); await p.waitForTimeout(250);
+  e5 = await sel();
+  ver(5, e5.est === '' && e5.on.join() === 'todas' && e5.emp === 'grupo', 'al desmarcar todas las estaciones vuelve a «Grupo»', e5);
+  await p.click('.gs-est[data-est="alvemem"]'); await p.waitForTimeout(250);
+  e5 = await sel();
+  ver(5, e5.est === 'tolosa,olmos' && e5.emp === 'alvemem' && e5.on.join() === 'alvemem' && !e5.nota, 'Alvemem marca Tolosa y Olmos juntas (los tableros de planilla muestran Alvemem)', e5);
+  await p.click('.gs-est[data-est="shell"]'); await p.waitForTimeout(250);
+  e5 = await sel();
+  ver(5, e5.est === 'shell,tolosa,olmos' && e5.on.join() === 'shell,alvemem', 'Alvemem se puede sumar a otra estación', e5);
+  await p.click('.gs-est[data-est="alvemem"]'); await p.waitForTimeout(250);
+  ver(5, (await sel()).est === 'shell', 'al volver a tocar Alvemem salen las dos juntas');
+  await p.evaluate(() => localStorage.setItem(`sg_est_${window.ERP.uid}`, 'tolosa')); await p.reload(); await p.waitForSelector('#erp:not([hidden]), #ac-login:not([hidden])'); await p.waitForTimeout(600);
+  if (await p.isVisible('#ac-login')) await h.entrar(p, h.ADMIN, S.clave);
+  await h.adentro(p);
+  e5 = await sel();
+  ver(5, e5.est === 'tolosa,olmos' && e5.on.join() === 'alvemem', 'una elección guardada de antes con Tolosa sola se abre como Alvemem', e5);
+  await p.click('.gs-est[data-est="todas"]'); await p.waitForTimeout(250);
+  ver(5, (await sel()).est === '', '«Grupo» limpia la selección');
   await p.evaluate(() => window.dash.setParams({ emp: 'grupo' })); await p.waitForTimeout(200);
 }
 
