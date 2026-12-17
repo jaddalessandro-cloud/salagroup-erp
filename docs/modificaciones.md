@@ -94,7 +94,7 @@ con su nombre y su ubicación, para poder volver a vincularlo.
 haberes) y área nueva **Haberes** (recibos de sueldo: los cargan el Contador y Recursos Humanos, por decisión del dueño del 17/12/2026; el perfil Consulta no los ve). Queda preparada la **habilitación reservada por usuario** para el espacio reservado de la fase siguiente: no
 depende del perfil sino de una marca en la cuenta, que otorga quien ya la tiene (la primera vez, un Administrador);
 al publicar no la tenía nadie; el 16/12/2026 se otorgó, con autorización expresa de la dueña, a las tres cuentas iniciales. Detalle en
-[permisos.md](permisos.md). No se creó ni se modificó ningún usuario.
+[permisos.md](permisos.md). No se creó ningún usuario ni se cambió ningún perfil.
 
 **Restaurar un respaldo.** Un Administrador puede reponer registros con la hora de carga y el estado que tenían en el
 respaldo (hace falta para que «Importar datos» devuelva la base tal cual estaba). El reparto entre estaciones se le
