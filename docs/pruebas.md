@@ -554,7 +554,7 @@ el sistema las marca como incompletas y no las toca.
 
 ### Fase 5 — Gastos, Compras y Pagos, Facturación
 
-Versión publicada: `bb225e5`. Se revisó el sitio antes y después de publicar, con el perfil Administrador y solo mirando.
+Versión publicada: `bb225e5`, y después `5d04b4b` con los dos ajustes de presentación (tarjetas de Gastos › Resumen y título de Planes de pago), que se volvieron a mirar en el sitio: los importes entran en un renglón y los datos siguen iguales. Se revisó el sitio antes y después de publicar, con el perfil Administrador y solo mirando.
 
 | Control | Resultado |
 |---|---|
