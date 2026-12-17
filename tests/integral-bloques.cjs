@@ -485,6 +485,10 @@ async function retiros(h) {
   await p.evaluate(() => { location.hash = '#teso-prest'; }); await p.waitForTimeout(200);
   const enlace = await p.evaluate(() => { const a = document.querySelector('#aviso-retiro a'); return a ? [a.textContent, a.href, a.target, a.rel] : null; });
   ver(16, enlace && /Abrir GSala Finanzas/.test(enlace[0]) && /^https:\/\/gsala-finanzas\.web\.app\/?$/.test(enlace[1]) && enlace[2] === '_blank' && /noopener/.test(enlace[3]), 'el aviso de Tesorería ofrece abrir GSala Finanzas en otra pestaña', enlace);
+  const lugar = await p.evaluate(() => { window.scrollTo(0, 0); const a = document.querySelector('#aviso-retiro').getBoundingClientRect(), m = document.querySelector('#dash .md').getBoundingClientRect(); return { aviso: [Math.round(a.top), Math.round(a.bottom)], inicio: Math.round(m.top), alto: window.innerHeight }; });
+  ver(16, lugar.aviso[0] >= 0 && lugar.aviso[1] <= lugar.inicio && lugar.aviso[1] < lugar.alto, 'el aviso se ve arriba de todo, antes del contenido del Inicio, sin tener que bajar', lugar);
+  const nombrados = await p.evaluate(() => { const re = /Deudas y financiamiento|Saldos bancarios|Extractos y conciliación|Metodología y supuestos|Calendario financiero|Flujo de fondos|Posición financiera|Estado de resultados por|Tablero de proyectos/i; const w = document.createTreeWalker(document.body, NodeFilter.SHOW_TEXT); const r = []; for (let n = w.nextNode(); n; n = w.nextNode()) { if (/^(SCRIPT|STYLE|TEMPLATE)$/.test(n.parentElement.tagName)) continue; if (re.test(n.nodeValue)) r.push(n.nodeValue.trim().slice(0, 90)); } return r; });
+  ver(16, nombrados.length === 0, 'ningún texto de la página, tampoco dentro de los formularios cerrados, nombra una pantalla retirada', nombrados.slice(0, 4));
   await p.evaluate(() => { location.hash = '#pry-tablero'; }); await p.waitForTimeout(200);
   ver(16, (await p.locator('#aviso-retiro a').count()) === 0, 'el aviso de Proyectos no lleva a ningún lado (Proyectos no pasó a otro sistema)');
   await abrir(p, 'fin-egresos'); await p.waitForTimeout(200);

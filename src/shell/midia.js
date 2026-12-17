@@ -114,6 +114,7 @@ export function montarMiDia(role) {
   const box = el('section', 'md'); box.dataset.draw = 'md_dia'; box.setAttribute('aria-label', 'Inicio');
   window.ERP.pendientes = movimientos; // cobros y pagos pendientes de la unidad elegida, tal como los suma Inicio (también para las pruebas)
   ancla.after(box);
+  const retiro = dash.querySelector('#aviso-retiro'); if (retiro) box.before(retiro); // el aviso de una dirección retirada va arriba de todo, no al pie del Inicio
 
   window.dash.draw('md_dia', (box) => {
     const hoy = window.SP_HOY(), en7 = window.SP_MAS_DIAS(hoy, 7);

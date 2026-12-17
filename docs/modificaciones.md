@@ -159,6 +159,13 @@ redefinen los perfiles Finanzas y Tesorería ahora que bancos y deuda están en 
 de `migrarGsala` queda solo el modo de comparación. Nuevo: `functions/lib/resumen.js` y su prueba. El documento
 [deuda-bancaria.md](deuda-bancaria.md) queda como referencia histórica.
 
+### Dos arreglos después de publicar
+
+La revisión de las capturas del manual encontró dos detalles en la versión ya publicada, corregidos enseguida: el aviso
+de una dirección retirada quedaba al pie del Inicio y ahora va arriba de todo, y la nota del formulario de planes de
+pago dejó de nombrar «Deudas y financiamiento» (ahora dice que los préstamos bancarios se llevan en GSala Finanzas).
+Ninguno toca datos ni cálculos.
+
 ### Cómo volver atrás
 
 Es un cambio de programa, no de datos: se vuelve a la versión anterior como indica

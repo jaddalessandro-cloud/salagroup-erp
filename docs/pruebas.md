@@ -198,8 +198,9 @@ de confirmación).
 y de Proyectos se repitió todo en emuladores limpios: `npm test` 81 de 81 (salen las pruebas del cuadro de cuotas de
 préstamos, entran siete del resumen para GSala y las de las colecciones guardadas sin pantalla), reglas 52 de 52, reglas
 al día, perfiles 3.226 comprobaciones sin problemas con los diez perfiles, punta a punta bien y la integral con
-564 comprobaciones bien. La regresión completa se corrió tres veces; la última, con el programa definitivo, después de
-aplicar las dos mejoras que dejó la revisión de seguridad independiente del resumen para GSala.
+566 comprobaciones bien. La regresión completa se corrió cuatro veces: la tercera después de aplicar las dos mejoras
+que dejó la revisión de seguridad independiente del resumen para GSala, y la cuarta con los dos arreglos que salieron
+de revisar el manual (más abajo), que sumaron dos comprobaciones a la integral.
 
 La prueba integral se reescribió donde nombraba lo retirado y conserva los 25 puntos. Cambian cuatro:
 
@@ -229,6 +230,15 @@ Las pruebas encontraron dos defectos antes de publicar, los dos corregidos:
 - La lista de proveedores que completa el formulario de órdenes de compra quedó fuera de su sección y se armaba para
   todos los perfiles, también para los que no leen proveedores (no recibían ningún dato: la lista les quedaba vacía, pero
   la prueba de perfiles lo marca). Volvió a su sección.
+
+Al revisar las capturas del manual, ya con la fase publicada (`70fb37a`), aparecieron dos más, corregidos en la
+publicación siguiente:
+
+- El aviso de una dirección retirada («Tesorería ahora está en GSala Finanzas…») se dibujaba al pie del Inicio y en una
+  pantalla común había que bajar para verlo. Ahora va arriba de todo. La integral comprueba que se vea sin bajar.
+- La nota del formulario de planes de pago todavía mandaba a cargar los préstamos bancarios en «Deudas y
+  financiamiento». Ahora dice que se llevan en GSala Finanzas. La integral revisa todos los textos de la página,
+  también los de los formularios cerrados, para que ninguno nombre una pantalla retirada.
 
 **Restauración con el respaldo real (fase 0).** El último respaldo del sitio publicado se bajó con la función del
 Administrador, se restauró con «Importar datos» en un emulador limpio y se compararon los cálculos del sistema restaurado
