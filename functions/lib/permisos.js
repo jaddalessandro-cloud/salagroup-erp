@@ -35,7 +35,8 @@ export const AREAS = {
   terceros: 'Clientes y proveedores',
   com: 'Comercial',
   cartel: 'Precios de cartel',
-  ventas: 'Ventas por turno, cierres y ventas especiales',
+  ventas: 'Ventas por turno y ventas especiales',
+  cierres: 'Cierres de turno',
   ope: 'Operaciones y flota',
   rrhh: 'Recursos humanos',
   haberes: 'Recibos de haberes',
@@ -53,7 +54,7 @@ export const COLECCION_AREA = {
   precios: 'cartel', // precio de cartel por estación y producto: lo carga Comercial; lo leen también quienes cargan los turnos
   flota: 'ope', ordenes_trabajo: 'ope', mantenimientos: 'ope',
   ventas_fisicas: 'ventas', // cantidades vendidas y carga por turno: la cargan Tesorería y Operaciones
-  turnos_cierre: 'ventas', // cierre de cada turno (cobros por medio, diferencia y estado): lo escribe el servidor
+  turnos_cierre: 'cierres', // cierre de cada turno (responsable, cobros por medio, efectivo, diferencia y estado): lo escribe el servidor. Área propia: Comercial ve las ventas pero no los cierres
   ventas_especiales: 'ventas', // ventas a precio distinto del de cartel: las escribe el servidor
   legajos: 'rrhh',
   recibos: 'haberes', // recibos de haberes: los cargan el Contador y Recursos Humanos (el módulo llega en una fase posterior; el permiso ya queda definido)
@@ -96,10 +97,10 @@ export const PLANILLA_AREAS = {
 export const LEE = {
   administracion: ['deuda', 'pagos', 'teso', 'adm', 'terceros', 'com', 'cartel', 'docs'],
   finanzas: ['deuda', 'pagos', 'teso', 'adm', 'terceros', 'com', 'cartel', 'docs'],
-  tesoreria: ['deuda', 'pagos', 'teso', 'ventas', 'cartel', 'adm', 'terceros', 'docs'], // lee el precio de cartel para cargar los turnos
+  tesoreria: ['deuda', 'pagos', 'teso', 'ventas', 'cierres', 'cartel', 'adm', 'terceros', 'docs'], // lee el precio de cartel para cargar los turnos
   rrhh: ['rrhh', 'haberes', 'adm', 'docs'],
-  operaciones: ['ope', 'ventas', 'adm', 'terceros', 'com', 'cartel', 'docs'],
-  comercial: ['com', 'cartel', 'terceros', 'ope', 'ventas', 'docs'],
+  operaciones: ['ope', 'ventas', 'cierres', 'adm', 'terceros', 'com', 'cartel', 'docs'],
+  comercial: ['com', 'cartel', 'terceros', 'ope', 'ventas', 'docs'], // ve las ventas (Resumen y ventas especiales), no los cierres de turno
   contador: ['rrhh', 'haberes'],
 };
 /** Qué áreas edita cada perfil por área (siempre dentro de lo que lee). */
@@ -159,7 +160,7 @@ export const planillasDe = (perfil) => Object.keys(PLANILLA_AREAS).filter((id) =
  */
 export const SECCION_AREAS = {
   'fin-egresos': ['pagos'], 'fin-planes': ['deuda'], 'fin-ctas': ['pagos'],
-  'caja-ventas': ['ventas'], 'ven-esp': ['ventas', 'terceros'], 'ven-res': ['ventas'], 'com-precios': ['cartel'], 'com-tienda': ['com'], 'teso-caja': ['teso'],
+  'caja-ventas': ['ventas', 'cierres'], 'ven-esp': ['ventas', 'terceros'], 'ven-res': ['ventas'], 'com-precios': ['cartel'], 'com-tienda': ['com'], 'teso-caja': ['teso'],
   'adm-tablero': ['adm'], 'adm-prov': ['terceros'], 'adm-fac': ['pagos', 'terceros'], 'adm-con': ['adm'], 'adm-soc': ['adm'], 'adm-venc': ['adm'],
   'compras-oc': ['pagos'],
   'ope-ot': ['ope'], 'flota-unid': ['ope'],
@@ -178,8 +179,11 @@ export function veSeccion(perfil, sub) {
 
 /** Un área cuyas colecciones escribe solo el servidor (la caja histórica) no la carga nadie: en la tabla figura como «Ve». */
 const soloServidor = (a) => { const cols = Object.keys(COLECCION_AREA).filter((c) => COLECCION_AREA[c] === a); return cols.length > 0 && cols.every(esProtegida); };
+/** Áreas que escribe el servidor a pedido de quien carga otra: los turnos los cierra quien carga las ventas por turno (cerrarTurno lo exige). */
+export const POR_SERVIDOR = { cierres: 'ventas' };
+const cargaArea = (p, a) => (POR_SERVIDOR[a] ? leeArea(p, a) && editaArea(p, POR_SERVIDOR[a]) : editaArea(p, a) && a !== 'docs' && !soloServidor(a));
 /** Tabla perfil × área para mostrar y documentar: 'edita', 'lee' o ''. */
 export const tabla = () => PERFILES.map((p) => ({
   perfil: p, nombre: NOMBRES[p],
-  areas: Object.fromEntries(Object.keys(AREAS).map((a) => [a, editaArea(p, a) && a !== 'docs' && !soloServidor(a) ? 'edita' : leeArea(p, a) ? 'lee' : ''])),
+  areas: Object.fromEntries(Object.keys(AREAS).map((a) => [a, cargaArea(p, a) ? 'edita' : leeArea(p, a) ? 'lee' : ''])),
 }));

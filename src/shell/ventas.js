@@ -530,7 +530,7 @@ export function montarVentas(ctx, role) {
       const est = nombre === 'Total' ? null : nombre;
       const tr = el('tr', cls || null);
       tr.append(el('td', null, nombre), el('td', 'gs-num', cant(de1('Litros'))), el('td', 'gs-num', cant(de1('m³'))), el('td', 'gs-num', cant(de1('Unidades'))), el('td', 'gs-num', plata2(imp)), el('td', 'gs-num', pct(imp, total)),
-        el('td', 'gs-num', String(cargados.filter((c) => !est || c.estacion === est).length)), el('td', 'gs-num', String(cierres.filter((c) => c.estado === 'Con diferencia' && (!est || c.estacion === est)).length)));
+        el('td', 'gs-num', String(cargados.filter((c) => !est || c.estacion === est).length)), el('td', 'gs-num', lee() ? String(cierres.filter((c) => c.estado === 'Con diferencia' && (!est || c.estacion === est)).length) : '—'));
       return tr;
     };
     const ests = CI.ESTACIONES.filter((e) => rows.some((r) => r.estacion === e));

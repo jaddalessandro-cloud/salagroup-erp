@@ -39,7 +39,8 @@ service cloud.firestore {
         : col.matches('^(proveedores|clientes)$') ? 'terceros'
         : col.matches('^(oportunidades|tienda)$') ? 'com'
         : col == 'precios' ? 'cartel'
-        : col.matches('^(ventas_fisicas|turnos_cierre|ventas_especiales)$') ? 'ventas'
+        : col.matches('^(ventas_fisicas|ventas_especiales)$') ? 'ventas'
+        : col == 'turnos_cierre' ? 'cierres'
         : col.matches('^(flota|ordenes_trabajo|mantenimientos)$') ? 'ope'
         : col == 'legajos' ? 'rrhh'
         : col == 'recibos' ? 'haberes'
@@ -50,9 +51,9 @@ service cloud.firestore {
       return (general() && !(role() == 'consulta' && a == 'haberes'))
         || (role() == 'administracion' && a.matches('^(deuda|pagos|teso|adm|terceros|com|cartel|docs)$'))
         || (role() == 'finanzas' && a.matches('^(deuda|pagos|teso|adm|terceros|com|cartel|docs)$'))
-        || (role() == 'tesoreria' && a.matches('^(deuda|pagos|teso|ventas|cartel|adm|terceros|docs)$'))
+        || (role() == 'tesoreria' && a.matches('^(deuda|pagos|teso|ventas|cierres|cartel|adm|terceros|docs)$'))
         || (role() == 'rrhh' && a.matches('^(rrhh|haberes|adm|docs)$'))
-        || (role() == 'operaciones' && a.matches('^(ope|ventas|adm|terceros|com|cartel|docs)$'))
+        || (role() == 'operaciones' && a.matches('^(ope|ventas|cierres|adm|terceros|com|cartel|docs)$'))
         || (role() == 'comercial' && a.matches('^(com|cartel|terceros|ope|ventas|docs)$'))
         || (role() == 'contador' && a.matches('^(rrhh|haberes)$'));
     }

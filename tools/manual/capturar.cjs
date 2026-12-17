@@ -538,7 +538,7 @@ const EN_PAGINA = () => {
       await p.click('#us-clave-ok');
     } catch (e) { fallas.push(`12-provisoria: ${e.message.split('\n')[0]}`); }
   }
-  await A.recorte('12-permisos', { sel: '#adm-config h2', txt: 'Qué puede cada perfil', sig: 1 }, { maxAlto: 620, ancho: 2300 });
+  await A.recorte('12-permisos', { sel: '#adm-config h2', txt: 'Qué puede cada perfil', sig: 1 }, { maxAlto: 620, ancho: 2480 });
   await A.recorte('12-drive', { sel: '#adm-config h2', txt: 'Google Drive', sig: 1 }, { maxAlto: 300 });
   await A.recorte('12-planillas', { sel: '#adm-config h2', txt: 'Planillas vinculadas', sig: 1 }, { maxAlto: 420 });
   await A.recorte('12-ia', { sel: '#adm-config h2', txt: 'Lectura de comprobantes con IA', sig: 1 }, { maxAlto: 420 });

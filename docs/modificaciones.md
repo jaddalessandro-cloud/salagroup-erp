@@ -180,14 +180,26 @@ Al rehacer el manual, la revisión de las pantallas encontró estos detalles, ta
 | El nombre del combustible se cortaba en la ventana de venta especial | El campo es más ancho |
 | En «Qué puede cada perfil», Caja histórica decía «Carga» para Administrador y Gerencia | Dice «Ve»: no la carga nadie |
 
+### Después de publicar: Comercial no ve los cierres de turno
+
+Decisión de la dueña del 17/12/2026, al revisar la fase publicada.
+
+- Los cierres de turno pasan a un área propia, **«Cierres de turno»**. La leen los perfiles generales, Tesorería y
+  Operaciones. **Comercial deja de leerla:** el servidor ya no le entrega responsable, cobros por medio, efectivo que
+  salió, diferencia ni motivo de ningún turno.
+- Comercial deja de ver la pantalla **Ventas › Ventas por turno** (pide ventas y cierres). Sigue viendo Ventas
+  especiales y Resumen de ventas, y cargando Precios y Tienda. En el Resumen, la columna «Con diferencia» le sale con
+  una raya y las celdas de cada turno no llevan la marca de diferencia.
+- Nadie más cambia: quien carga las ventas por turno sigue cerrando los turnos, y en la tabla de permisos figura con
+  «Carga» en la columna nueva.
+- No cambia ninguna cuenta ni ningún dato guardado. Las reglas de la base se regeneraron desde la tabla.
+
 ### Límites conocidos
 
 - Guardar un turno escribe sus filas una por una. Si se corta la conexión a la mitad, puede quedar a medio guardar:
   la pantalla lo muestra al volver a abrir el turno y se guarda de nuevo. Cerrar el turno sí es una sola operación.
 - Las cargas anteriores a los turnos no se pueden mover de día ni de estación desde la pantalla (ver la tabla anterior).
   Para corregir una así, se anula y se carga por turno.
-- Quien lee Ventas lee también los cierres (cobros, diferencias, efectivo que salió, responsable). Hoy eso incluye a
-  Comercial. Si no corresponde, se cambia una línea en la tabla de permisos.
 - La aceptación «un encargado real cargó y cerró un turno en menos de tres minutos» solo se puede medir en la
   estación, con una persona; no se probó con datos reales.
 - El control de precio compara contra el precio de cartel cargado en Ventas › Precios. Si una estación no tiene

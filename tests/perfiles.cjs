@@ -213,6 +213,14 @@ const ALTA = {
       return out;
     });
     const leeT = P.puedeLeer(perfil, 'ventas_fisicas'), cargaT = P.puedeEditar(perfil, 'ventas_fisicas');
+    // Inicio: «Turnos pendientes» es de quien ve la pantalla de carga y cierre; quien solo ve las ventas (Comercial) va al Resumen
+    const ini = await p.evaluate(async () => {
+      window.ERP.abrir('dash', null, true); await new Promise((ok) => setTimeout(ok, 700));
+      return [...document.querySelectorAll('.md-tile')].map((t) => ({ titulo: (t.querySelector('.md-tile-tit') || {}).textContent || '', texto: t.textContent }));
+    });
+    const veTu = P.veSeccion(perfil, 'caja-ventas'), tPend = ini.find((t) => t.titulo === 'Turnos pendientes'), tVen = ini.find((t) => t.titulo === 'Ventas del día');
+    ver(!!tPend === veTu, 'Inicio: «Turnos pendientes» aparece solo a quien ve Ventas por turno', JSON.stringify(ini.map((t) => t.titulo)));
+    ver(!!tVen === (P.puedeLeer(perfil, 'ventas_fisicas') && (veTu || P.veSeccion(perfil, 'ven-res'))) && (!tVen || /Ver ventas por turno/.test(tVen.texto) === veTu), 'Inicio: «Ventas del día» lleva a una pantalla que la persona ve', tVen ? tVen.texto : '');
     ver(tu.lee === leeT && tu.edita === cargaT, 'ventas por turno: lectura y carga según la tabla', JSON.stringify(tu));
     if (tu.sec) ver(tu.bloque === leeT, `ventas por turno: el bloque de ${tu.sec} se muestra solo a quien las lee`, JSON.stringify(tu));
     ver((tu.botones > 0) === (!!tu.bloque && cargaT), 'ventas por turno: los botones de carga son solo de quien carga', JSON.stringify(tu));

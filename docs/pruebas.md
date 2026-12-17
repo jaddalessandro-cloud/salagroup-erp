@@ -259,6 +259,17 @@ protegidas no las escribe ningún perfil; y los precios de cartel los carga Come
 comprobaciones sin problemas con los diez perfiles, punta a punta bien y la integral con 617 comprobaciones bien, sin
 errores en la página.
 
+**Después de publicar la fase 3: Comercial sin cierres de turno.** Los cierres pasaron a un área propia que Comercial
+no lee. Se repitió todo en emuladores limpios: `npm test` 103 de 103 (la tabla de permisos comprueba que Comercial ve
+las ventas y las ventas especiales pero no los cierres ni la pantalla Ventas por turno, y que todo el que carga
+turnos lee los cierres), reglas 57 de 57 (la base le niega a Comercial un cierre suelto y la lista de cierres, y le
+sigue entregando ventas por turno y ventas especiales), reglas al día, perfiles 3.425 comprobaciones sin problemas
+(suma que «Turnos pendientes» del Inicio aparece solo a quien ve Ventas por turno, y que «Ventas del día» lleva a una
+pantalla que la persona ve), punta a punta bien y la integral con 617 comprobaciones bien, sin errores en la página.
+Al mirar la pantalla con un usuario Comercial apareció un defecto que las pruebas no cubrían: el Inicio le seguía
+mostrando «Turnos pendientes» y lo contaba como tema atrasado, con un enlace a una pantalla que ya no ve. Se corrigió
+y se agregó la comprobación.
+
 La integral suma el tramo «6c · cierre de turno, ventas especiales y resumen de ventas», que comprueba con el sistema
 entero, en la pantalla y en la base:
 

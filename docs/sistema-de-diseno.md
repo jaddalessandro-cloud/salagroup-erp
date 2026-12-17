@@ -169,6 +169,21 @@ redefine los valores del sistema de diseño bajo `html[data-tema="oscuro"]`:
 Los logos de las empresas quedan sobre una plaquita blanca. Un componente nuevo debe usar los valores `--su-*`
 para funcionar en los dos modos sin reglas propias.
 
+### Logo de Black Edition
+
+Lo entregó la dueña el 17/12/2026 y es el único elemento con identidad propia. Está en `src/shell/logos/black-edition/`
+(se sirve en `/logos/black-edition/`):
+
+| Archivo | Qué es | Dónde va |
+|---|---|---|
+| `original.webp` | La imagen tal cual se entregó (1344 × 756) | No se usa en pantalla: es la fuente de los otros |
+| `marca.webp` | Isotipo y «BLACK EDITION» en dos líneas (875 × 429) | Encabezado de la pantalla de Black Edition |
+| `isotipo.webp` | La H con las dos flechas, sola (372 × 372) | Botón de entrada, en la barra superior |
+| `isotipo-96.webp` | El isotipo reducido | Botón en pantallas angostas |
+
+Se usa siempre sobre negro, sin redibujar ni cambiar de color. Todavía no aparece en ninguna pantalla: el espacio
+Black Edition se construye en la fase 6 de la reingeniería.
+
 ## Etapa 3 · deuda bancaria unificada (diciembre 2026)
 
 > Pantallas retiradas en la fase 2 de la reingeniería: se llevan en GSala Finanzas.

@@ -153,7 +153,14 @@ test('ventas por turno: las cargan Tesorería y Operaciones; Comercial las lee',
   assert.equal(veSeccion('tesoreria', 'teso-caja'), true);
   // Operaciones y Comercial siguen viendo las ventas (ahora en Ventas › Resumen de ventas)
   assert.equal(veSeccion('operaciones', 'ven-res'), true);
-  assert.equal(veSeccion('comercial', 'caja-ventas'), true);
+  assert.equal(veSeccion('comercial', 'ven-res'), true);
+  assert.equal(veSeccion('comercial', 'ven-esp'), true);
+  // …pero Comercial no ve los cierres de turno (efectivo, diferencias, responsable), ni la pantalla donde se cierran
+  assert.equal(veSeccion('comercial', 'caja-ventas'), false);
+  assert.equal(puedeLeer('comercial', 'turnos_cierre'), false);
+  assert.equal(puedeLeer('comercial', 'ventas_fisicas'), true);
+  assert.equal(puedeLeer('comercial', 'ventas_especiales'), true);
+  ['tesoreria', 'operaciones', 'admin', 'gerencia', 'consulta'].forEach((p) => { assert.equal(puedeLeer(p, 'turnos_cierre'), true, p); assert.equal(veSeccion(p, 'caja-ventas'), true, p); });
   assert.equal(veSeccion('operaciones', 'teso-caja'), false);
   assert.equal(puedeEditar('comercial', 'ventas_fisicas'), false);
   // la configuración de la exigencia (config/turnos) es del Administrador
@@ -173,6 +180,12 @@ test('la tabla para mostrar marca lectura y edición', () => {
   // la caja histórica la escribe solo el servidor: en la tabla nadie figura como que la «carga»
   assert.deepEqual([...new Set(PERFILES.map((p) => t[p].teso))].sort(), ['', 'lee']);
   assert.equal(t.tesoreria.ventas, 'edita');
+  // los cierres los escribe el servidor a pedido de quien carga las ventas por turno: esos figuran como que los «cargan»
+  assert.equal(t.tesoreria.cierres, 'edita');
+  assert.equal(t.operaciones.cierres, 'edita');
+  assert.equal(t.consulta.cierres, 'lee');
+  assert.equal(t.comercial.cierres, '');
+  assert.equal(t.comercial.ventas, 'lee');
 });
 
 test('Contador: entra solo a RRHH, lee los legajos y carga los recibos de haberes', () => {
@@ -251,8 +264,11 @@ test('colecciones protegidas: se leen por área y desde la pantalla no se escrib
     assert.deepEqual(PERFILES.filter((p) => puedeEditar(p, c)), ['admin'], c);
     PERFILES.forEach((p) => assert.equal(puedeLeer(p, c), leeArea(p, COLECCION_AREA[c]), `${p} lee ${c}`));
   });
-  // el cierre y las ventas especiales los ve quien ve las ventas por turno
-  ['turnos_cierre', 'ventas_especiales'].forEach((c) => assert.deepEqual(PERFILES.filter((p) => puedeLeer(p, c)), PERFILES.filter((p) => puedeLeer(p, 'ventas_fisicas')), c));
+  // las ventas especiales las ve quien ve las ventas por turno; los cierres, los mismos menos Comercial
+  assert.deepEqual(PERFILES.filter((p) => puedeLeer(p, 'ventas_especiales')), PERFILES.filter((p) => puedeLeer(p, 'ventas_fisicas')));
+  assert.deepEqual(PERFILES.filter((p) => puedeLeer(p, 'turnos_cierre')), PERFILES.filter((p) => puedeLeer(p, 'ventas_fisicas') && p !== 'comercial'));
+  // nadie lee los cierres sin leer las ventas por turno, y todo el que carga ventas por turno lee los cierres (los cierra por el servidor)
+  PERFILES.forEach((p) => { if (leeArea(p, 'cierres')) assert.ok(leeArea(p, 'ventas'), p); if (editaArea(p, 'ventas')) assert.ok(leeArea(p, 'cierres'), p); });
   assert.equal(esProtegida('ventas_fisicas'), false);
   assert.equal(PROTEGIDAS.some(esCongelada), false);
 });

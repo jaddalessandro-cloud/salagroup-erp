@@ -128,7 +128,7 @@ td { padding: 1.7mm 2.2mm; border-bottom: .5pt solid var(--linea); vertical-alig
 tr { break-inside: avoid; }
 tbody tr:nth-child(even) td { background: #F8FAFC; }
 td.c, th.c { text-align: center; }
-table.perm td { text-align: center; padding: 1.4mm 1mm; font-size: 7.8pt; } table.perm td:first-child { text-align: left; font-weight: 650; } table.perm th { font-size: 6.4pt; padding: 1.6mm 1mm; text-align: center; letter-spacing: 0; }
+table.perm { table-layout: fixed; width: 100%; } table.perm td { text-align: center; padding: 1.4mm 0.4mm; font-size: 7.4pt; } table.perm td:first-child { text-align: left; font-weight: 650; padding-left: 1mm; } table.perm th { font-size: 5.2pt; padding: 1.6mm 0.3mm; text-align: center; letter-spacing: 0; overflow-wrap: break-word; } table.perm th:first-child { width: 21mm; } /* catorce columnas: ancho fijo, para que la tabla no desborde la hoja (si desborda, el navegador achica todo el documento) */
 .si { color: var(--ok); font-weight: 700; } .ve { color: var(--azul); font-weight: 600; } .nn { color: #9AA6B4; }
 
 /* resumen del capítulo y fichas */

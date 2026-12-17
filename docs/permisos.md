@@ -31,7 +31,8 @@ Qué puede ver y cargar cada perfil, dónde está definido y cómo se cambia.
 | Clientes y proveedores | Carga | Carga | Carga | — | Ve | Carga | — |
 | Comercial | Ve | Ve | — | — | Ve | Carga | — |
 | Precios de cartel | Ve | Ve | Ve | — | Ve | Carga | — |
-| Ventas por turno, cierres y ventas especiales | — | — | Carga | — | Carga | Ve | — |
+| Ventas por turno y ventas especiales | — | — | Carga | — | Carga | Ve | — |
+| Cierres de turno | — | — | Carga | — | Carga | — | — |
 | Operaciones y flota | — | — | — | — | Carga | Ve | — |
 | Recursos humanos | — | — | — | Carga | — | — | Ve |
 | Recibos de haberes | — | — | — | Carga | — | — | Carga |
@@ -156,8 +157,13 @@ marca no cambia nada de lo que ven hoy.
   - Recursos Humanos ve legajos, cumpleaños y vencimientos, pero no «Costo laboral».
   - Administración y Finanzas no ven la carga por turno, los cierres, las ventas especiales ni el Resumen de ventas; del
     menú Ventas ven Precios, Tienda y Caja histórica.
-  - Comercial ve Operaciones (órdenes de trabajo, flota) y, de solo consulta, los turnos, sus cierres, las ventas
-    especiales y el Resumen de ventas. Carga Precios y Tienda.
+  - Comercial ve Operaciones (órdenes de trabajo, flota) y, de solo consulta, las ventas especiales y el Resumen de
+    ventas. Carga Precios y Tienda. **No ve los cierres de turno** (responsable, cobros por medio, efectivo que salió,
+    diferencia y motivo) ni la pantalla Ventas por turno, donde se cargan y se cierran: los cierres son un área aparte
+    («Cierres de turno») que el servidor no le entrega. En el Resumen de ventas, la columna «Con diferencia» le sale
+    con una raya. Decisión de la dueña del 17/12/2026.
+  - Los cierres los escribe el servidor a pedido de quien carga las ventas por turno; por eso en la tabla figuran con
+    «Carga» los mismos perfiles que cargan los turnos.
   - Las ventas por turno (cantidad y precio por litro de cada combustible) las cargan y cierran Tesorería y
     Operaciones, en Ventas › Ventas por turno, que es el único lugar de carga. Tesorería no ve el resto de Operaciones
     ni la flota, ni Tienda.
@@ -221,6 +227,8 @@ Resultado de la etapa 4 (nueve perfiles): 2.643 comprobaciones, todas correctas.
 haberes y la regla de tres niveles para quitar (fase 1 de la reingeniería): 3.474 comprobaciones, todas correctas.
 Con el menú Ventas, el cierre de turno y las ventas especiales (fase 3): 3.407 comprobaciones, todas correctas; para
 cada perfil se prueba además quién puede cerrar, revisar y cargar ventas especiales, pidiéndoselo al servidor.
+Con los cierres de turno como área aparte, que Comercial no lee: 3.425 comprobaciones, todas correctas; se prueba además
+que el Inicio no le ofrece a nadie un enlace a una pantalla que no ve.
 
 ## Asignar un perfil
 

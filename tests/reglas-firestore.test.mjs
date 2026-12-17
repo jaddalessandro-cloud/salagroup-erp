@@ -276,6 +276,12 @@ test('caja histórica, cierres de turno y ventas especiales: se leen por área y
   }
   await assertSucceeds(updateDoc(doc(como('admin'), 'data/erp/turnos_cierre/2026-12-11-shell-M'), { observaciones: 'restaurado' }));
   for (const ruta of ['data/erp/caja/C1', 'data/erp/turnos_cierre/2026-12-11-shell-M', 'data/erp/ventas_especiales/VE-AAAA']) await assertFails(getDoc(doc(como('rrhh'), ruta)), `RRHH lee ${ruta}`);
+  // Comercial ve las ventas (por turno y especiales) pero no los cierres: ni uno suelto ni la lista
+  await assertSucceeds(getDoc(doc(como('comercial'), 'data/erp/ventas_especiales/VE-AAAA')));
+  await assertSucceeds(getDocs(collection(como('comercial'), 'data/erp/ventas_fisicas')));
+  await assertFails(getDoc(doc(como('comercial'), 'data/erp/turnos_cierre/2026-12-11-shell-M')), 'Comercial lee un cierre');
+  await assertFails(getDocs(collection(como('comercial'), 'data/erp/turnos_cierre')), 'Comercial lista los cierres');
+  await assertSucceeds(getDocs(collection(como('operaciones'), 'data/erp/turnos_cierre')));
 });
 
 test('precios de cartel: los cambia Comercial; Tesorería los lee para cargar el turno y no los cambia', async () => {
