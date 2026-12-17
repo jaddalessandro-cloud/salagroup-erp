@@ -265,6 +265,9 @@ Con el menú Ventas, el cierre de turno y las ventas especiales (fase 3): 3.407 
 cada perfil se prueba además quién puede cerrar, revisar y cargar ventas especiales, pidiéndoselo al servidor.
 Con los cierres de turno como área aparte, que Comercial no lee: 3.425 comprobaciones, todas correctas; se prueba además
 que el Inicio no le ofrece a nadie un enlace a una pantalla que no ve.
+Con Clientes y Proveedores en menú propio y la ficha guardada por el servidor (fase 4): 3.453 comprobaciones, todas
+correctas; para cada perfil se le pide además al servidor el alta de una ficha, el alta con datos para transferir y el
+cambio de razón social de un proveedor que ya tiene CBU.
 
 ## Asignar un perfil
 
