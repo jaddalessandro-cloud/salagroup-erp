@@ -226,6 +226,21 @@ el resumen de ventas físicas, la campana y los saldos de caja calculan sin erro
 tabla de ventas estaba vacía, así que la carga se exige desde el día de la publicación: a la mañana los turnos figuraban
 «Abierto» y el primer aviso aparece cuando cierra el turno Mañana. No se cargó ningún dato.
 
+**Fases 0 y 1 de la reingeniería (17/12/2026).** Versión publicada: `7b88616`. Solo lectura, con el perfil Administrador.
+
+| Control | Resultado |
+|---|---|
+| Foto de resultados antes y después de publicar (`tests/resultados.cjs`) | Los 192 cálculos (por empresa) dan igual. De las secciones cambian cuatro textos, los esperados: aparece el perfil Contador en la lista de perfiles, aparece la sección «Anulados y pendientes», la factura anulada muestra el botón «Reactivar» y el historial suma los ingresos de esta verificación |
+| Integridad de los datos (`tests/integridad.cjs`) | Bien: ningún movimiento registrado dos veces, ningún vínculo roto |
+| Barra de estaciones | Grupo · Shell · YPF · Alvemem, con sus logos; Alvemem muestra Tolosa y Olmos juntas |
+| Registros para repartir | Ninguno: no hay registros con importe cargados a «Grupo» pendientes de repartir |
+| Errores en la página y cuadros del navegador | Ninguno |
+| Respaldo automático | El último tiene menos de un día, sin errores. El primero con verificación automática y foto de datos es el de la madrugada siguiente a la publicación |
+
+No se cargó, modificó ni borró ningún dato en el sitio publicado. Lo que queda escrito son los ingresos al sistema de
+esta verificación y la descarga del respaldo usada para la prueba de restauración, que el propio sistema anota en el
+registro de accesos.
+
 ## Límites de la prueba
 
 Lo que la prueba local no puede cubrir, y cómo se cubrió:
