@@ -306,6 +306,10 @@ Administrador, antes y después de publicar.
 | Errores en la página | Ninguno |
 | Respaldo automático | El último tiene menos de un día, sin errores |
 
+La publicación siguiente (`eebe011`, los dos arreglos que salieron de revisar el manual) se revisó igual: mismos
+registros y mismas huellas, las 33 direcciones viejas con su aviso, ahora arriba del Inicio y a la vista sin bajar, la
+nota del formulario de planes de pago corregida y ningún error en la página.
+
 No se cargó, modificó ni borró ningún dato en el sitio publicado, y no se generó la clave del resumen: eso lo hace el
 Administrador cuando GSala Finanzas esté listo para pedirlo. Lo único que queda escrito son los ingresos al sistema de
 esta verificación.
