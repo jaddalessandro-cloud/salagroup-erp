@@ -73,6 +73,7 @@ Un registro sin estación reconocible va a «Grupo».
 | Bloque | Fuente | De dónde sale | Mes | Datos extra |
 |---|---|---|---|---|
 | `ventas` | `turnos` | Ventas cargadas por turno; el rubro es el producto | Fecha del turno | `cantidad` (litros, m³ o unidades) |
+| `ventas` | `especiales` | Ventas especiales (desde la fase 3). «Por cantidad» y «Con envío»: importe y cantidad, con el producto como rubro; el flete va en el rubro «Flete de envíos». «Por surtidor»: solo el descuento, en negativo y con cantidad 0, porque esos litros ya están en `turnos` | Fecha de la venta | `cantidad` |
 | `ventas` | `tienda` | Ventas de tienda; el rubro es «Tienda · categoría» | Fecha | — |
 | `ventas` | `planilla` | Planilla mensual de ventas netas | Mes de la planilla | — |
 | `gastos` | `egresos` | Egresos cargados; el rubro es el del egreso | Fecha del egreso | — |
@@ -88,7 +89,9 @@ El ERP entrega cada fuente por separado y **no las suma entre sí**: elegir qué
 resultados, que es de GSala. Tres cruces a tener en cuenta:
 
 1. **Ventas.** La planilla mensual de ventas netas y las ventas por turno pueden cubrir el mismo mes. Para un mes dado se
-   usa una u otra.
+   usa una u otra. Las fuentes `turnos` y `especiales` no se pisan: **se suman**, y juntas dan lo mismo que la pantalla
+   Ventas › Resumen de ventas del ERP, al centavo, por estación y producto. Usar `turnos` sola deja afuera los
+   descuentos de las ventas por surtidor y las ventas por cantidad y con envío.
 2. **Compras.** La factura de una orden de compra figura en `ordenes` y también en `facturas`. Se usa una de las dos.
 3. **Gastos y compras.** Pagar una factura genera un egreso: ese pago aparece en `gastos · egresos`. Lo mismo el pago de
    una cuota de un plan. Los egresos son lo pagado; facturas y órdenes, lo comprado.

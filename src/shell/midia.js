@@ -1,6 +1,6 @@
 /**
  * Inicio: lo del día en una mirada.
- * Cuatro tarjetas (ventas del día, turnos pendientes, gastos del mes y vencimientos), los cobros y pagos
+ * Cuatro tarjetas (ventas del día, turnos pendientes de cargar, cerrar o revisar, gastos del mes y vencimientos), los cobros y pagos
  * pendientes de las próximas dos semanas y los avisos urgentes. No muestra resultados, márgenes ni deuda
  * con bancos: eso está en GSala Finanzas. Solo lee datos que ya están en el sistema; no guarda nada.
  */
@@ -123,13 +123,20 @@ export function montarMiDia(role) {
 
     const cobAtr = movs.filter((x) => x.lado === 'entra' && x.f < hoy);
     const pagAtr = movs.filter((x) => x.lado === 'sale' && x.f < hoy);
-    /* ventas del día y turnos sin cargar: salen de la carga por turno (Caja › Ventas por turno) */
+    /* ventas del día y turnos sin cargar: salen de la carga por turno (Ventas › Ventas por turno) */
     const TU = window.ERP.turnos || {};
     const leeTurnos = !!(TU.lee && TU.lee());
     const vHoy = leeTurnos ? filas('ventas_fisicas').filter(en).filter((r) => iso(r.fecha) === hoy && !anulado(r)) : [];
     const turnosHoy = new Set(vHoy.map((r) => `${r.estacion}|${r.turno || ''}`)).size;
     const pend = leeTurnos ? TU.pendientes().filter(en) : [];
     const pendViejo = pend[0];
+    /* cierre de turno: los cargados que falta cerrar y los que cerraron «Con diferencia» y nadie revisó */
+    const CZ = window.ERP.cierre || null;
+    const d0 = new Date(), ahora = `${hoy}T${String(d0.getHours()).padStart(2, '0')}:${String(d0.getMinutes()).padStart(2, '0')}`;
+    const sinCerrar = leeTurnos && CZ ? CZ.sinCerrar(ahora).filter(en) : [];
+    const conDif = leeTurnos && CZ ? CZ.sinRevisar() : [];
+    const nTurnos = pend.length + sinCerrar.length;
+    const detTurnos = [pend.length && `${pend.length} sin cargar`, sinCerrar.length && `${sinCerrar.length} sin cerrar`, conDif.length && `${conDif.length} con diferencia sin revisar`].filter(Boolean).join(' · ');
     /* gastos del mes en curso: los mismos egresos de Finanzas › Egresos, sin lo anulado */
     const mes = hoy.slice(0, 7);
     const egr = veSub('fin-egresos') ? filas('egresos_todos').filter(en).filter((r) => iso(r.fecha).slice(0, 7) === mes && !anulado(r)) : [];
@@ -139,7 +146,7 @@ export function montarMiDia(role) {
 
     const alertas = filas('alertas').filter((a) => (typeof SP_ALERTA_EN === 'function' ? SP_ALERTA_EN(a) : true)).filter((a) => !MOD_SUB[a.modulo] || veSub(MOD_SUB[a.modulo]));
     const urgentes = alertas.filter((a) => a.nivel === 'alta');
-    const n = cobAtr.length + pagAtr.length + vencAtr.length + pend.length;
+    const n = cobAtr.length + pagAtr.length + vencAtr.length + nTurnos;
 
     /* encabezado: fecha y una frase que resume el día */
     const hoyD = new Date(`${hoy}T12:00:00`);
@@ -157,8 +164,8 @@ export function montarMiDia(role) {
     const tarjetas = [
       leeTurnos && tarjeta({ ico: ICO.ventas, titulo: 'Ventas del día', valor: corto(vHoy.reduce((t, r) => t + num(r.importe), 0)), nivel: 'info', sub: TU.seccion(), accion: 'Ver ventas por turno',
         detalle: turnosHoy ? `${turnosHoy} ${turnosHoy === 1 ? 'turno cargado' : 'turnos cargados'} hoy` : 'Todavía no se cargó ningún turno de hoy' }),
-      leeTurnos && tarjeta({ ico: ICO.turnos, titulo: 'Turnos pendientes', valor: String(pend.length), nivel: pend.length ? 'urgente' : 'ok', sub: TU.seccion(), accion: pend.length ? 'Cargar turnos' : 'Ver ventas por turno',
-        detalle: pendViejo ? `El más viejo: ${pendViejo.estacion}, turno ${pendViejo.turno} del ${fecha(pendViejo.fecha)}` : 'Todos los turnos cerrados están cargados' }),
+      leeTurnos && tarjeta({ ico: ICO.turnos, titulo: 'Turnos pendientes', valor: String(nTurnos), nivel: nTurnos ? 'urgente' : conDif.length ? 'aviso' : 'ok', sub: TU.seccion(), accion: pend.length ? 'Cargar turnos' : sinCerrar.length ? 'Cerrar turnos' : conDif.length ? 'Revisar diferencias' : 'Ver ventas por turno',
+        detalle: sinCerrar.length || conDif.length ? detTurnos : pendViejo ? `El más viejo: ${pendViejo.estacion}, turno ${pendViejo.turno} del ${fecha(pendViejo.fecha)}` : 'Todos los turnos terminados están cargados y cerrados' }),
       veSub('fin-egresos') && tarjeta({ ico: ICO.gastos, titulo: 'Gastos del mes', valor: corto(egr.reduce((t, r) => t + num(r.importe), 0)), nivel: 'info', sub: 'fin-egresos', accion: 'Ver egresos',
         detalle: egr.length ? `${egr.length} ${egr.length === 1 ? 'egreso' : 'egresos'}${egrPend.length ? ` · ${egrPend.length} sin pagar` : ''}` : 'Sin egresos cargados este mes' }),
       veSub('adm-venc') && tarjeta({ ico: ICO.venc, titulo: 'Vencimientos · 7 días', valor: String(venc.length), nivel: vencAtr.length ? 'urgente' : venc.length ? 'aviso' : 'ok', sub: 'adm-venc', accion: 'Ver vencimientos',

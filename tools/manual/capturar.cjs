@@ -191,10 +191,10 @@ const EN_PAGINA = () => {
     await p.click('#c-cancelar'); await p.waitForTimeout(400);
   }
   if (quiere('03-menu') || quiere('05-menu')) {
-    await A.clic({ sel: '#menu .sp-tab', txt: 'Caja' });
-    await A.recorte('03-menu', '#menu', { pad: 0, maxAlto: 700, marcas: [{ sel: '#menu .sp-tab', txt: 'Caja', n: 1, pos: 'e' }, { sel: '#menu .gs-subnav-btn', txt: 'Movimientos de caja', n: 2, pos: 'e' }, { sel: '#menu .gs-side-colapsar, #menu [aria-label*="menú"], #btn-menu', n: 3, pos: 'w' }] });
-    // el menú Caja desplegado, para el capítulo 5: sus dos secciones
-    await A.recorte('05-menu', { sel: '#menu .gs-navgrp', tiene: 'Movimientos de caja' }, { pad: 10 });
+    await A.clic({ sel: '#menu .sp-tab', txt: 'Ventas' });
+    await A.recorte('03-menu', '#menu', { pad: 0, maxAlto: 700, marcas: [{ sel: '#menu .sp-tab', txt: 'Ventas', n: 1, pos: 'e' }, { sel: '#menu .gs-subnav-btn', txt: 'Resumen de ventas', n: 2, pos: 'e' }, { sel: '#menu .gs-side-colapsar, #menu [aria-label*="menú"], #btn-menu', n: 3, pos: 'w' }] });
+    // el menú Ventas desplegado, para el capítulo 5: sus seis secciones
+    await A.recorte('05-menu', { sel: '#menu .gs-navgrp', tiene: 'Ventas especiales' }, { pad: 10 });
     await A.inicio();
   }
   if (quiere('03-buscar')) {
@@ -307,29 +307,135 @@ const EN_PAGINA = () => {
   await A.recorte('04-form-cuenta', '#form-cuentas', { maxAlto: 560, marcas: [campo('form-cuentas', 'Tipo', 1), campo('form-cuentas', 'Cliente o proveedor', 2), campo('form-cuentas', 'Vencimiento', 3), campo('form-cuentas', 'Subtotal', 4)] });
   await A.plegar('form-cuentas');
 
-  /* ---------- 5 · Caja ---------- */
-  await A.ir('teso-caja'); await A.pantalla('05-caja', { alto: 900 });
-  await A.form('form-caja', { fecha: hoy, estacion: 'Shell', tipo: 'Depósito en banco', importe: 5800000, responsable: 'Julieta Fernández', concepto: 'Depósito de la recaudación del día' });
-  await A.recorte('05-form-caja', '#form-caja', { maxAlto: 480, marcas: [campo('form-caja', 'Fecha', 1), campo('form-caja', 'Estación', 2), campo('form-caja', 'Tipo', 3), campo('form-caja', 'Importe', 4), boton('form-caja', 'Guardar', 5, 'ne')] });
-  await A.plegar('form-caja');
-  // ventas por turno: aviso de carga pendiente, grilla del día y formulario
-  await A.ir('caja-ventas');
-  await A.pantalla('05-aviso', { alto: 460, marcas: [{ sel: '.tu-aviso', n: 1, pos: 'sw', g: 2 }, { sel: '[data-tu-pend]', i: 0, n: 2, pos: 'e' }] });
-  // el día de ayer: turnos cargados y uno que falta (la tarde de Olmos)
-  await p.evaluate(() => { const b = document.querySelector('#caja-turnos .tu-nav button'); if (b) b.click(); }); await p.waitForTimeout(500);
-  await A.recorte('05-turnos', '#caja-turnos', { maxAlto: 640, arriba: 220 });
-  await p.evaluate(() => { const b = [...document.querySelectorAll('#caja-turnos .tu-nav button')].find((x) => x.textContent.trim() === 'Hoy'); if (b) b.click(); }); await p.waitForTimeout(300);
-  if (quiere('05-form-turno')) {
-    await p.evaluate((f) => window.ERP.turnos.abrir({ fecha: f, estacion: 'Shell', turno: 'Mañana' }), hoy); await p.waitForTimeout(500);
-    await p.evaluate(() => {
-      const d = document.querySelector('dialog.tu-dlg[open]');
-      const pon = (x, v) => { if (!x) return; x.value = v; x.dispatchEvent(new Event('input', { bubbles: true })); x.dispatchEvent(new Event('change', { bubbles: true })); };
-      pon(d.querySelector('input[data-producto="Nafta Súper"][data-campo="cantidad"]'), 3120);
-      pon(d.querySelector('input[data-producto="Gasoil Evolux / Diesel 500"][data-campo="cantidad"]'), 1280);
-      pon(d.querySelector('[name=responsable]'), 'Carlos Benítez');
-    }); await p.waitForTimeout(250);
-    await A.recorte('05-form-turno', 'dialog.tu-dlg[open]', { maxAlto: 900, marcas: [{ sel: 'dialog.tu-dlg label', txt: 'Fecha', n: 1, g: 3, pos: 'ne' }, { sel: 'dialog.tu-dlg label', txt: 'Turno', n: 2, g: 3, pos: 'ne' }, { sel: 'dialog.tu-dlg th', txt: 'Cantidad', n: 3, g: 3 }, { sel: 'dialog.tu-dlg th', txt: 'Precio por unidad', n: 4, g: 3 }, { sel: 'dialog.tu-dlg .tu-total', n: 5, g: 3 }, { sel: 'dialog.tu-dlg button', txt: 'Guardar turno', n: 6, g: 3 }] });
-    await p.evaluate(() => document.querySelectorAll('dialog.tu-dlg').forEach((d) => d.close())); await p.waitForTimeout(200);
+  /* ---------- 5 · Ventas ---------- */
+  {
+    const ayer = dia(-1);
+    const ALTO = 1500; // las ventanas de carga y de cierre son más altas que la pantalla: se fotografían enteras
+    const pon = (sel, v) => p.evaluate(({ sel, v }) => { const x = document.querySelector(sel); if (!x) return; x.value = v; x.dispatchEvent(new Event('input', { bubbles: true })); x.dispatchEvent(new Event('change', { bubbles: true })); }, { sel, v });
+    const cerrarVentanas = async () => { await p.evaluate(() => document.querySelectorAll('dialog.cf-dlg, dialog.tu-dlg, dialog.cz-dlg').forEach((d) => d.close())); await p.waitForTimeout(250); };
+    const rotulo = (dlg, txt, n, pos) => ({ sel: `${dlg} label`, txt, n, pos: pos || 'ne', g: 3 });
+    const abrirCierre = async (fecha, estacion, turno) => {
+      await p.setViewportSize({ width: VP.width, height: ALTO });
+      await p.evaluate((o) => window.ERP.cierre.abrir(o), { fecha, estacion, turno });
+      await p.waitForSelector('dialog.cz-dlg[open]', { timeout: 8000 }).catch(() => fallas.push(`cierre ${estacion} ${turno}: no se abrió la ventana`));
+      await p.waitForFunction(() => { const s = document.querySelector('dialog.cz-dlg [name=responsable_id]'); return !s || s.closest('label').hidden || s.options.length > 1; }, null, { timeout: 8000 }).catch(() => {});
+      await p.waitForTimeout(300);
+    };
+
+    /* ventas por turno: aviso de pendientes, grilla del día, lista de turnos y configuración */
+    await A.ir('caja-ventas');
+    await A.pantalla('05-aviso', { alto: 460, marcas: [{ sel: '.tu-aviso', n: 1, pos: 'sw', g: 2 }, { sel: '[data-tu-pend]', i: 0, n: 2, pos: 'e' }] });
+    // el día de ayer: turnos cerrados, uno con diferencia, uno revisado, dos sin cerrar y uno que falta cargar (la tarde de Olmos)
+    await p.evaluate(() => { const b = document.querySelector('#caja-turnos .tu-nav button'); if (b) b.click(); }); await p.waitForTimeout(500);
+    const celda = (txt, n, pos) => ({ sel: '#caja-turnos .tu-celda', txt, n, pos: pos || 'nw', g: 0 });
+    await A.recorte('05-turnos', ['#caja-turnos > h3', '#caja-turnos .tu-dia'], { maxAlto: 800, arriba: 220, marcas: [{ sel: '#caja-turnos .tu-nav input', n: 1, pos: 's' }, celda('Cerrado', 2), celda('Con diferencia', 3), celda('Revisado', 4), { sel: '#caja-turnos .tu-celda', tiene: 'Falta cerrar el turno', n: 5, pos: 'nw', g: 0 }, celda('Falta cargar', 6), { sel: '#caja-turnos .tu-cargar', n: 7, pos: 'n' }] });
+    await A.recorte('05-turnos-lista', '#caja-turnos .tu-det-lista', { maxAlto: 520, ancho: 1760, marcas: [{ sel: '#caja-turnos .tu-det-lista th', txt: 'Vendido', n: 1, pos: 'n', g: 2 }, { sel: '#caja-turnos .tu-det-lista th', txt: 'Cobrado', n: 2, pos: 'n', g: 2 }, { sel: '#caja-turnos .tu-det-lista th', txt: 'Diferencia', n: 3, pos: 'n', g: 2 }, { sel: '#caja-turnos .tu-det-lista th', txt: 'Estado', n: 4, pos: 'n', g: 2 }] });
+    await p.evaluate(() => { const b = [...document.querySelectorAll('#caja-turnos .tu-nav button')].find((x) => x.textContent.trim() === 'Hoy'); if (b) b.click(); }); await p.waitForTimeout(300);
+    if (quiere('05-config')) {
+      await p.evaluate(() => { const d = document.querySelector('#caja-turnos .tu-det-cfg'); if (d) d.open = true; }); await p.waitForTimeout(400);
+      await A.recorte('05-config', '#caja-turnos .tu-det-cfg', { maxAlto: 640, marcas: [{ sel: '#caja-turnos .tu-cfg-form label', txt: 'Exigir la carga diaria', n: 1, pos: 'e', g: 3 }, { sel: '#caja-turnos .tu-cfg-form label', txt: 'Exigir desde', n: 2, pos: 's', g: 3 }, { sel: '#caja-turnos .tu-cfg-form label', txt: 'Tolerancia', n: 3, pos: 's', g: 3 }, { sel: '#caja-turnos .tu-cfg-form label', txt: 'Exigir el cierre de turno desde', n: 4, pos: 's', g: 3 }, { sel: '#caja-turnos .tu-cfg-t', n: 5, pos: 'nw' }] });
+      await p.evaluate(() => { const d = document.querySelector('#caja-turnos .tu-det-cfg'); if (d) d.open = false; });
+    }
+    /* paso 1 · cargar: la ventana de carga, con el precio de cartel propuesto, y un precio cambiado a mano */
+    if (quiere('05-form-turno') || quiere('05-precio-modificado')) {
+      await p.setViewportSize({ width: VP.width, height: ALTO });
+      await p.evaluate((f) => window.ERP.turnos.abrir({ fecha: f, estacion: 'Shell', turno: 'Mañana' }), hoy); await p.waitForTimeout(500);
+      await pon('dialog.tu-dlg input[data-producto="Nafta Súper"][data-campo="cantidad"]', 3120);
+      await pon('dialog.tu-dlg input[data-producto="Gasoil Evolux / Diesel 500"][data-campo="cantidad"]', 1280);
+      await pon('dialog.tu-dlg [name=responsable]', 'Carlos Benítez'); await p.waitForTimeout(250);
+      await A.recorte('05-form-turno', 'dialog.tu-dlg[open]', { maxAlto: 1200, marcas: [{ sel: 'dialog.tu-dlg label', txt: 'Fecha', n: 1, g: 3, pos: 'ne' }, { sel: 'dialog.tu-dlg label', txt: 'Turno', n: 2, g: 3, pos: 'ne' }, { sel: 'dialog.tu-dlg th', txt: 'Cantidad', n: 3, g: 3 }, { sel: 'dialog.tu-dlg th', txt: 'Precio por unidad', n: 4, g: 3 }, { sel: 'dialog.tu-dlg .tu-total', n: 5, g: 3 }, { sel: 'dialog.tu-dlg button', txt: 'Guardar turno', n: 6, g: 3 }] });
+      // el mismo turno con el precio de la nafta cambiado a mano: queda marcado y pide el motivo
+      await p.setViewportSize({ width: VP.width, height: ALTO });
+      await pon('dialog.tu-dlg input[data-producto="Nafta Súper"][data-campo="precio"]', 1790);
+      await pon('dialog.tu-dlg [name=precio_motivo]', 'Cambio de precio a mitad del turno'); await p.waitForTimeout(250);
+      await A.recorte('05-precio-modificado', ['dialog.tu-dlg .tu-tabla-w', 'dialog.tu-dlg .tu-motivo'], { maxAlto: 700, pad: 18, marcas: [{ sel: 'dialog.tu-dlg .tu-pm', n: 1, pos: 'w', g: 9 }, { sel: 'dialog.tu-dlg .tu-motivo', n: 2, pos: 'ne', g: 3 }] });
+      await cerrarVentanas();
+    }
+    /* paso 2 · cerrar: la ventana de cierre de un turno cargado (Tolosa, tarde de ayer), sin guardar nada */
+    if (quiere('05-cierre')) {
+      await abrirCierre(ayer, 'Tolosa', 'Tarde');
+      const v = await p.evaluate((f) => window.ERP.cierre.cuentas(f, 'Tolosa', 'Tarde').vendido, ayer);
+      const ef = Math.round((v * 0.5) / 100) * 100, ta = Math.round((v * 0.3) / 100) * 100, qr = Math.round((v - ef - ta - 2500) * 100) / 100;
+      await pon('dialog.cz-dlg [name=efectivo]', ef); await pon('dialog.cz-dlg [name=tarjetas]', ta); await pon('dialog.cz-dlg [name=qr]', qr);
+      await A.clic({ sel: 'dialog.cz-dlg .cz-bloque > button', txt: '+ Agregar una salida' }, 250);
+      await pon('dialog.cz-dlg .cz-salida input[type=number]', Math.round((ef * 0.8) / 1000) * 1000); await pon('dialog.cz-dlg .cz-salida select', 'Depósito en banco'); await pon('dialog.cz-dlg .cz-salida input:not([type=number])', 'Recaudación del turno');
+      await p.waitForTimeout(250);
+      await A.recorte('05-cierre', 'dialog.cz-dlg[open]', { maxAlto: 1400, marcas: [{ sel: 'dialog.cz-dlg .cz-vendido', n: 1, pos: 'nw', g: 2 }, rotulo('dialog.cz-dlg', 'Responsable del turno', 2), rotulo('dialog.cz-dlg', 'Cobrado en efectivo', 3), rotulo('dialog.cz-dlg', 'Cobrado con tarjetas', 4), rotulo('dialog.cz-dlg', 'Cobrado con QR', 5), rotulo('dialog.cz-dlg', 'Vendido en cuenta corriente', 6), rotulo('dialog.cz-dlg', 'Otros medios', 7), { sel: 'dialog.cz-dlg .cz-bloque', n: 8, pos: 'nw', g: 2 }, { sel: 'dialog.cz-dlg .cz-dif', n: 9, pos: 'nw', g: 2 }, { sel: 'dialog.cz-dlg button', txt: 'Cerrar turno', n: 10, pos: 'n', g: 3 }] });
+      // con menos efectivo del que corresponde: la diferencia supera la tolerancia y pide el motivo
+      await p.setViewportSize({ width: VP.width, height: ALTO });
+      await pon('dialog.cz-dlg [name=efectivo]', ef - 42000);
+      await pon('dialog.cz-dlg [name=motivo_tipo]', 'Faltante de caja'); await pon('dialog.cz-dlg [name=motivo]', 'Faltaron billetes al contar la caja del turno: se revisa con el encargado'); await p.waitForTimeout(250);
+      await A.recorte('05-cierre-diferencia', ['dialog.cz-dlg .cz-dif', 'dialog.cz-dlg .cz-motivo'], { maxAlto: 520, pad: 18, marcas: [{ sel: 'dialog.cz-dlg .cz-dif', n: 1, pos: 'nw', g: 2 }, rotulo('dialog.cz-dlg', 'Motivo de la diferencia', 2), rotulo('dialog.cz-dlg', 'Explicación', 3)] });
+      await cerrarVentanas();
+    }
+    /* un turno cerrado «Con diferencia» (Shell, tarde de ayer), visto por quien lo revisa; y el cuadro para reabrirlo (se cancela) */
+    if (quiere('05-cierre-ver') || quiere('05-reabrir')) {
+      await abrirCierre(ayer, 'Shell', 'Tarde');
+      await A.recorte('05-cierre-ver', 'dialog.cz-dlg[open]', { maxAlto: 1400, marcas: [{ sel: 'dialog.cz-dlg .ci-sub .gs-st', n: 1, pos: 'e', g: 3 }, { sel: 'dialog.cz-dlg .cz-dif', n: 2, pos: 'nw', g: 2 }, { sel: 'dialog.cz-dlg .cz-motivo', n: 3, pos: 'se', g: 2 }, { sel: 'dialog.cz-dlg .cz-datos', n: 4, pos: 'se', g: 2 }, { sel: 'dialog.cz-dlg button', txt: 'Reabrir turno', n: 5, pos: 'n', g: 3 }, { sel: 'dialog.cz-dlg button', txt: 'Marcar revisado', n: 6, pos: 'n', g: 3 }] });
+      if (quiere('05-reabrir')) {
+        await A.clic({ sel: 'dialog.cz-dlg button', txt: 'Reabrir turno' }, 300);
+        await p.waitForSelector('dialog.cf-dlg[open]', { timeout: 8000 }).catch(() => fallas.push('05-reabrir: no se abrió el cuadro'));
+        await p.fill('dialog.cf-dlg textarea[name="motivo"]', 'Se cargaron mal los litros de gasoil: hay que corregirlos').catch(() => {});
+        await A.recorte('05-reabrir', 'dialog.cf-dlg', { pad: 26 });
+        await p.click('dialog.cf-dlg .cf-no').catch(() => {}); await p.waitForTimeout(300);
+      }
+      await cerrarVentanas();
+    }
+
+    /* ventas especiales: la lista y la ventana de carga (por surtidor a cuenta; con envío), sin guardar nada */
+    await A.ir('ven-esp');
+    await A.pantalla('05-especiales', { alto: 700, marcas: [{ sel: '[data-ve-nueva]', n: 1, pos: 'e' }, { sel: '#ven-esp .sp-tiles', n: 2, pos: 'nw' }] });
+    await A.recorte('05-especiales-lista', '#tabla-ve', { maxAlto: 560, ancho: 1960, marcas: [{ sel: '#tabla-ve th', txt: 'Canal', n: 1, pos: 'n', g: 2 }, { sel: '#tabla-ve th', txt: 'Cobro', n: 2, pos: 'n', g: 2 }, { sel: '#tabla-ve th', txt: 'Estado', n: 3, pos: 'n', g: 2 }, { sel: '#tabla-ve td', txt: 'Anulada', n: 4, pos: 'e', g: 3 }] });
+    if (quiere('05-form-especial')) {
+      await p.setViewportSize({ width: VP.width, height: ALTO });
+      await A.clic('[data-ve-nueva]', 500);
+      const elegir = (rot, valor, sel = 'select, input') => p.evaluate(({ rot, valor, sel }) => {
+        const d = document.querySelector('dialog.ve-dlg[open]'); if (!d) return;
+        const l = [...d.querySelectorAll('label')].find((x) => x.firstChild && String(x.firstChild.textContent).trim().startsWith(rot)); const x = l && l.querySelector(sel); if (!x) return;
+        if (x.tagName === 'SELECT' && ![...x.options].some((o) => o.value === valor)) { const o = [...x.options].find((q) => q.textContent.includes(valor)); if (o) valor = o.value; }
+        x.value = valor; x.dispatchEvent(new Event('input', { bubbles: true })); x.dispatchEvent(new Event('change', { bubbles: true }));
+      }, { rot, valor, sel });
+      for (const [rot, valor, sel] of [['Fecha', ayer], ['Estación', 'Shell'], ['Turno', 'Noche'], ['Canal', 'Por surtidor'], ['Combustible', 'Gasoil Evolux / Diesel 500'], ['Forma de cobro', 'A cuenta'], ['Cliente', 'Transportes El Cóndor SA', 'select'], ['Patente', 'AC 512 TR'], ['Observación', 'Precio de convenio de flota']]) { await elegir(rot, valor, sel); await p.waitForTimeout(60); }
+      await pon('dialog.ve-dlg [name=cantidad]', 300); await pon('dialog.ve-dlg [name=precio]', 1790); await p.waitForTimeout(250);
+      await A.recorte('05-form-especial', 'dialog.ve-dlg[open]', { maxAlto: 1200, marcas: [rotulo('dialog.ve-dlg', 'Turno', 1), rotulo('dialog.ve-dlg', 'Canal', 2), rotulo('dialog.ve-dlg', 'Combustible', 3), rotulo('dialog.ve-dlg', 'Litros', 4), rotulo('dialog.ve-dlg', 'Precio por litro', 5), rotulo('dialog.ve-dlg', 'Forma de cobro', 6), rotulo('dialog.ve-dlg', 'Cliente', 7), rotulo('dialog.ve-dlg', 'Patente', 8), { sel: 'dialog.ve-dlg .ve-info', n: 9, pos: 'nw', g: 2 }, { sel: 'dialog.ve-dlg button', txt: 'Agregar venta especial', n: 10, pos: 'n', g: 3 }] });
+      // la misma ventana con el canal «Con envío»: aparecen la dirección, la fecha de entrega y el flete
+      await p.setViewportSize({ width: VP.width, height: ALTO });
+      for (const [rot, valor, sel] of [['Canal', 'Con envío'], ['Cliente', 'Constructora Río Grande SA', 'select'], ['Patente', ''], ['Dirección de entrega', 'Obrador de la Ruta 36, km 44'], ['Fecha de entrega', hoy], ['Observación', 'Gasoil a granel para la obra']]) { await elegir(rot, valor, sel); await p.waitForTimeout(60); }
+      await pon('dialog.ve-dlg [name=cantidad]', 5000); await pon('dialog.ve-dlg [name=precio]', 1820); await pon('dialog.ve-dlg [name=flete]', 180000); await p.waitForTimeout(250);
+      await A.recorte('05-form-especial-envio', 'dialog.ve-dlg[open]', { maxAlto: 1200, marcas: [rotulo('dialog.ve-dlg', 'Canal', 1), rotulo('dialog.ve-dlg', 'Dirección de entrega', 2), rotulo('dialog.ve-dlg', 'Fecha de entrega', 3), rotulo('dialog.ve-dlg', 'Flete', 4), { sel: 'dialog.ve-dlg .ve-info', n: 5, pos: 'nw', g: 2 }] });
+      await cerrarVentanas();
+    }
+
+    /* resumen de ventas */
+    await A.ir('ven-res', 1200);
+    await A.pantalla('05-resumen', { alto: 900 });
+    await A.recorte('05-resumen-productos', '#vr-productos', { maxAlto: 620 });
+    await A.recorte('05-resumen-dias', '#vr-dias', { maxAlto: 520 });
+    await A.recorte('05-resumen-graficos', [{ sel: '#ven-res .sp-card', tiene: 'Evolución diaria por producto' }, { sel: '#ven-res .sp-card', tiene: 'Ventas diarias en pesos' }], { maxAlto: 900 });
+    await A.recorte('05-resumen-desplegables', [{ sel: '#ven-res details.vr-det', i: 0 }, { sel: '#ven-res details.vr-det', i: 2 }], { maxAlto: 300 });
+    if (quiere('05-resumen-planillas')) {
+      await p.evaluate(() => { const d = document.querySelector('#ven-res details.vr-det[data-lee="ventas_netas"]'); if (d) d.open = true; }); await p.waitForTimeout(900);
+      await A.recorte('05-resumen-planillas', '#ven-res details.vr-det[data-lee="ventas_netas"]', { maxAlto: 760 });
+      await p.evaluate(() => { const d = document.querySelector('#ven-res details.vr-det[data-lee="ventas_netas"]'); if (d) d.open = false; });
+    }
+    if (quiere('05-resumen-volumenes') || quiere('05-resumen-dia')) {
+      await A.unidad('shell');
+      await p.evaluate(() => { const d = document.querySelector('#ven-res details.vr-det[data-general]'); if (d) d.open = true; }); await p.waitForTimeout(1200);
+      await A.recorte('05-resumen-volumenes', '#parte-ope-res', { maxAlto: 900 });
+      await A.recorte('05-resumen-dia', '#parte-ope-dia', { maxAlto: 760 });
+      await p.evaluate(() => { const d = document.querySelector('#ven-res details.vr-det[data-general]'); if (d) d.open = false; });
+      await A.unidad('grupo');
+    }
+
+    /* precios de cartel, tienda y caja histórica */
+    await A.ir('com-precios'); await A.pantalla('05-precios', { alto: 900, marcas: [{ sel: '#precios-vigentes', n: 1, pos: 'w', g: 0 }, { sel: '#form-pre', n: 2, pos: 'w', g: 0 }] });
+    await A.form('form-pre', { fecha_vigencia: hoy, estacion: 'Shell', producto: 'Nafta Súper', precio: 1849, observaciones: 'Aumento de la petrolera' });
+    await A.recorte('05-form-precio', '#form-pre', { maxAlto: 520, marcas: [campo('form-pre', 'Vigente desde', 1), campo('form-pre', 'Estación', 2), campo('form-pre', 'Producto', 3), campo('form-pre', 'Precio de venta', 4), boton('form-pre', 'Guardar', 5, 'ne')] });
+    await A.plegar('form-pre');
+    await A.recorte('05-precios-historial', '#tabla-pre', { maxAlto: 420 });
+    await A.recorte('05-precios-planilla', '#parte-com-costos', { maxAlto: 620 });
+    await A.ir('com-tienda'); await A.pantalla('05-tienda', { alto: 1000 });
+    await A.ir('teso-caja'); await A.pantalla('05-caja-historica', { alto: 900, marcas: [{ sel: '#caja-hist-nota', n: 1, pos: 'nw' }] });
   }
 
   /* ---------- 6 · Administración ---------- */
@@ -375,14 +481,6 @@ const EN_PAGINA = () => {
   }
 
   /* ---------- 7 · Operaciones ---------- */
-  await A.ir('ope-tablero'); await A.pantalla('07-tablero', { alto: 520 });
-  await A.ir('ope-per'); await A.pantalla('07-periodo', { alto: 1000 });
-  await A.recorte('07-turnos', '#ope-turnos', { maxAlto: 640, arriba: 220 });
-  await A.ir('ope-res'); await A.pantalla('07-volumenes', { alto: 1080 });
-  await A.clic({ sel: '#ope-res .r-parte', txt: 'Ventas de un día puntual' }, 900);
-  await A.unidad('shell');
-  await A.recorte('07-dia-puntual', '#parte-ope-dia', { maxAlto: 760, arriba: 190 });
-  await A.unidad('grupo');
   await A.ir('ope-ot'); await A.pantalla('07-ordenes', { alto: 720 });
   await A.form('form-ot', { titulo: 'Reparar la iluminación de la isla 2', tipo: 'Mantenimiento de estación', estacion: 'YPF', responsable: 'Sergio Maldonado', fecha: hoy, vence: dia(5), prioridad: 'Alta', estado: 'Pendiente' });
   await A.recorte('07-form-ot', '#form-ot', { maxAlto: 460 });
@@ -399,11 +497,6 @@ const EN_PAGINA = () => {
   await A.ir('adm-cli');
   await A.recorte('08-antiguedad', { sel: '#adm-cli .sp-card', tiene: 'Antigüedad de la deuda de clientes' }, { maxAlto: 520 });
   await A.ir('com-opor'); await A.pantalla('08-oportunidades', { alto: 760 });
-  await A.ir('com-precios'); await A.pantalla('08-precios', { alto: 900 });
-  await A.clic({ sel: '#com-precios .r-parte', txt: 'Precios de venta por litro' }, 900);
-  await A.recorte('08-precios-litro', ['#parte-com-costos h2', '#precios-planilla'], { maxAlto: 620 });
-  await A.ir('com-tienda'); await A.pantalla('08-tienda', { alto: 1000 });
-  await A.ir('com-ventas'); await A.pantalla('08-ventas', { alto: 1080 });
 
   /* ---------- 9 · Recursos humanos ---------- */
   await A.ir('rrhh-tablero'); await A.pantalla('09-tablero', { alto: 800 });
@@ -459,7 +552,7 @@ const EN_PAGINA = () => {
   await A.cerrar();
 
   /* ================= otros perfiles ================= */
-  for (const [usuario, nombre, sec] of [['martin', '12-perfil-tesoreria', 'teso-caja'], ['sofia', '12-perfil-rrhh', null], ['diego', '12-perfil-consulta', 'adm-fac']]) {
+  for (const [usuario, nombre, sec] of [['martin', '12-perfil-tesoreria', 'caja-ventas'], ['sofia', '12-perfil-rrhh', null], ['diego', '12-perfil-consulta', 'adm-fac']]) {
     if (!quiere(nombre)) continue;
     const T = await sesion(usuario);
     if (sec) await T.ir(sec); else await T.inicio();

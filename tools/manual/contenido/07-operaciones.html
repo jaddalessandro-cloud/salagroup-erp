@@ -1,58 +1,16 @@
 <h1>Operaciones</h1>
-<p class="baj">Lo que pasa en la playa, medido en cantidades: litros y metros cúbicos vendidos, volúmenes por mes, ventas de un día y órdenes de trabajo. En el menú, esta área se llama <strong>Operativo</strong>.</p>
+<p class="baj">Las tareas que hay que hacer en las estaciones: mantenimiento, servicios, reclamos, obras y controles. En el menú, esta área se llama <strong>Operativo</strong> y tiene dos secciones: Órdenes de trabajo y Flota.</p>
 
 <aside class="perfil">
 <p><strong>Quién ve y quién carga en Operaciones</strong></p>
 <ul>
-  <li><strong>Cargan:</strong> Administrador, Gerencia y Operaciones. Las ventas por turno también las carga Tesorería.</li>
+  <li><strong>Cargan:</strong> Administrador, Gerencia y Operaciones.</li>
   <li><strong>Solo ven:</strong> Consulta y Comercial.</li>
   <li>Los demás perfiles no tienen esta área en el menú.</li>
-  <li><samp>Volúmenes y día puntual</samp> se arma con las planillas de ventas del grupo: la ven Administrador, Gerencia y Consulta.</li>
 </ul>
 </aside>
 
-<h2>Tablero de Operaciones</h2>
-<fig src="07-tablero" class="w85">Tablero de Operaciones.</fig>
-<p>Muestra, para la unidad y el período elegidos, los <strong>litros vendidos</strong>, el <strong>GNC vendido</strong> en metros cúbicos y los <strong>lubricantes</strong>. Salen de las cantidades cargadas en <samp>Operación del período</samp>. Si un indicador dice «Sin datos», todavía no se cargaron cantidades de ese producto para esas fechas.</p>
-
-<h2>Registros operativos: cantidades vendidas</h2>
-<p><samp>Operativo › Operación del período</samp> es el registro de las cantidades físicas que se venden cada día, por estación y por producto.</p>
-<fig src="07-periodo" class="w85">Operación del período: evolución diaria y acumulado por estación y producto.</fig>
-<ul>
-  <li><strong>Evolución diaria por producto:</strong> el gráfico de lo vendido día por día.</li>
-  <li><strong>Acumulado del período por estación y producto:</strong> el total de cada producto en las fechas elegidas.</li>
-  <li><strong>Listado:</strong> todos los registros cargados, con buscador y exportación.</li>
-</ul>
-<h3>Cargar las ventas de cada turno</h3>
-<fig src="07-turnos" class="w85">Ventas por turno en Operación del período.</fig>
-<p>Las cantidades se cargan turno por turno, con el mismo formulario de <samp>Caja › Ventas por turno</samp> (capítulo 5): cantidad y precio por litro de cada combustible, y el importe se calcula solo. Arriba de <samp>Operación del período</samp> está la grilla de turnos del día con los botones <kbd>Cargar</kbd> y <kbd>Corregir</kbd>. Es una carga obligatoria: mientras falte un turno cerrado, el perfil Operaciones ve la franja roja y el número en el menú.</p>
-<aside><p><strong>Una sola carga.</strong> Lo que se carga acá y lo que se carga en Caja es el mismo registro: no hace falta cargarlo en los dos lados. Las cargas de días anteriores, sin turno, siguen apareciendo como «Día completo (carga anterior)».</p></aside>
-
-<h2>Volúmenes</h2>
-<p><samp>Operativo › Volúmenes y día puntual</samp> muestra cómo viene el período en la unidad elegida. Lo que se ve cambia según la unidad:</p>
-<fig src="07-volumenes" class="w85">Volúmenes del período.</fig>
-<table>
-  <thead><tr><th style="width:26%">Unidad elegida</th><th>Qué muestra</th></tr></thead>
-  <tbody>
-    <tr><td><strong>Shell</strong></td><td>Ventas netas del período, litros líquidos y GNC vendidos; ventas netas por mes; litros por producto y GNC por mes.</td></tr>
-    <tr><td><strong>YPF</strong></td><td>Ventas netas del período y por mes, y las ventas netas por punto de venta.</td></tr>
-    <tr><td><strong>Alvemem, Tolosa, Olmos</strong></td><td>Ventas netas del período y por mes, qué se vende según las cajas diarias cargadas y los litros vendidos por producto.</td></tr>
-    <tr><td><strong>Grupo</strong></td><td>Las ventas netas por mes de cada empresa, una al lado de la otra.</td></tr>
-  </tbody>
-</table>
-<p>El período se elige con la barra de fechas (capítulo 3). Al pasar el cursor por las barras de un gráfico se ve el valor de cada mes.</p>
-<aside><p>Esta pantalla muestra <strong>solo ventas y cantidades</strong>. Los costos y el estado de resultados de cada estación se ven en GSala Finanzas.</p></aside>
-
-<h3>Ventas de un día puntual</h3>
-<p>La solapa <kbd class="b">Ventas de un día puntual</kbd> muestra el detalle de un día, tomado de las planillas de caja diaria.</p>
-<fig src="07-dia-puntual" class="w85">Ventas de un día puntual en la Shell.</fig>
-<ol class="pasos">
-  <li>Elegí la unidad: <strong>Shell</strong>, <strong>Alvemem</strong>, <strong>Tolosa</strong> u <strong>Olmos</strong>.</li>
-  <li>Elegí el día en el campo <var>Día</var>, o tocá una barra del gráfico de ventas por día.</li>
-  <li>Leé los indicadores del día (venta total, combustibles líquidos, GNC, tienda y lubricantes), cada uno comparado con el promedio del mes.</li>
-  <li>Más abajo, el <strong>Detalle por producto</strong> muestra volumen, precio y venta de cada combustible.</li>
-</ol>
-<aside class="ojo"><p>El detalle diario existe solo para los meses que tienen planilla de caja cargada; la pantalla indica cuáles son. Con YPF o con Grupo elegidos, la pantalla avisa que no hay planillas de caja diaria: no es un error.</p></aside>
+<aside><p><strong>Las ventas ya no están acá.</strong> La carga de cada turno, las cantidades vendidas, los volúmenes por mes y las ventas de un día puntual pasaron al menú <strong>Ventas</strong> (capítulo <a href="#c5">5</a>): los turnos se cargan y se cierran en <samp>Ventas › Ventas por turno</samp> y los litros, los m³ y los pesos se miran en <samp>Ventas › Resumen de ventas</samp>. El perfil Operaciones sigue cargando y cerrando turnos, ahora desde ese menú. La <strong>Flota</strong> se explica en el capítulo <a href="#c10">10</a>.</p></aside>
 
 <h2>Órdenes de trabajo</h2>
 <p><samp>Operativo › Órdenes de trabajo</samp> registra las tareas que hay que hacer en las estaciones: mantenimiento, servicios, reclamos, obras y controles.</p>

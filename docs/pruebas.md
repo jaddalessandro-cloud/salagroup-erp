@@ -6,6 +6,8 @@ Este documento no contiene datos de la empresa: todas las cifras de las pruebas 
 ## Resumen
 
 - **25 puntos, 562 comprobaciones automáticas, todas bien**, sin errores en la página.
+  (Fue el resultado de la etapa 6. La cifra de cada publicación posterior está en «Regresión»; la última, de la fase 3
+  de la reingeniería, es de 617 comprobaciones, todas bien.)
 - La prueba encontró **ocho defectos**; los ocho se corrigieron y la prueba ahora los vigila
   ([modificaciones.md](modificaciones.md)). Cinco eran de doble cómputo o de importes que seguían contando después de anulados.
 - Quedan **cinco observaciones** que no son errores de programa sino decisiones de criterio; se dejan anotadas sin cambiar nada.
@@ -247,6 +249,62 @@ Google Drive dieron iguales en las cuatro vistas (Grupo, Shell, YPF y Alvemem). 
 esperadas: el índice de Drive (no forma parte del respaldo), la lista de usuarios, el historial de la sesión de prueba, la
 fecha de importación de una planilla y las pantallas nuevas. Los archivos de esa prueba tienen datos reales: quedaron
 fuera del repositorio.
+
+**Fase 3 de la reingeniería: Ventas (17/12/2026).** Antes de publicar el menú Ventas, el cierre de turno, las ventas
+especiales y el Resumen de ventas se repitió todo en emuladores limpios: `npm test` 103 de 103 (entran las pruebas de
+las reglas del cierre y de las ventas especiales, las del precio de cartel con vigencia y una del resumen para GSala
+con ventas especiales), reglas 57 de 57 (cinco nuevas: un turno cerrado traba sus filas; una fila de ventas se guarda
+solo con su forma exacta; el cargo de una venta especial no se anula ni se cambia desde la pantalla; las colecciones
+protegidas no las escribe ningún perfil; y los precios de cartel los carga Comercial), reglas al día, perfiles 3.407
+comprobaciones sin problemas con los diez perfiles, punta a punta bien y la integral con 617 comprobaciones bien, sin
+errores en la página.
+
+La integral suma el tramo «6c · cierre de turno, ventas especiales y resumen de ventas», que comprueba con el sistema
+entero, en la pantalla y en la base:
+
+| Criterio de aceptación | Cómo se comprueba |
+|---|---|
+| Un solo formulario para cargar un turno | El formulario de Operativo ya no existe; su dirección vieja abre Resumen de ventas; después de guardar la carga se abre el cierre de ese mismo turno |
+| No se cierra con diferencia sobre la tolerancia sin motivo | Con $ 9.910 de diferencia cierra «Cerrado»; con $ 49.990 el servidor lo rechaza hasta que se elige el tipo de motivo y se escribe la explicación, y queda «Con diferencia» |
+| Los litros de una venta especial por surtidor no superan los del turno, y los litros del día no cambian | Una cantidad mayor se rechaza; guardada la venta, los litros del día son los mismos y el total baja exactamente el descuento |
+| La suma de los turnos es igual al Resumen de ventas, al centavo | Por estación y por estación y producto, con ventas por surtidor, por cantidad y con envío (con flete) cargadas; la tabla de la pantalla muestra el mismo total; no aparece ninguna columna de costos ni de márgenes |
+| Los turnos anteriores se ven igual y suman lo mismo | Foto de antes y después (abajo); además, los turnos anteriores al primer cierre no reciben ningún reclamo |
+
+Además: un turno cerrado no se puede corregir desde la pantalla ni escribiendo directo en la base; un turno sin ventas
+se cierra en cero; no se cierra un turno si el anterior de la estación sigue abierto; una venta «A cuenta» sin cliente
+o con una patente mal escrita se rechaza; la venta «A cuenta» crea su cargo en la cuenta corriente y la anulación lo
+deja «Anulado»; ese cargo no se puede anular ni quitar desde Cuentas corrientes; el resumen para GSala da el mismo
+total de ventas especiales que la base; cargar o anular una venta especial reabre el turno cerrado; «Revisado» y la reapertura con motivo
+quedan en el historial del turno; la caja histórica muestra sus movimientos y su saldo sin ningún botón de carga.
+
+Queda una aceptación que ninguna prueba automática puede dar: **que un encargado real cargue y cierre un turno en menos
+de tres minutos.** Se mide en la estación, con una persona.
+
+**Foto antes y después de la fase 3, con los mismos datos de ejemplo.** 124 cálculos antes y después; 33 secciones
+antes y 31 después, sin errores en la página. Las ventas dan igual al centavo en las cuatro vistas (Grupo, Shell, YPF y
+Alvemem), tanto en el cálculo de siempre (ventas por turno) como en el nuevo Resumen de ventas contra el cuadro que
+reemplaza. Las diferencias son las esperadas: el cuadro viejo de ventas por producto pasa a ser el Resumen de ventas;
+los avisos y los documentos de Drive nombran «Ventas» donde decían «Caja», «Comercial» u «Operativo»; salen cuatro
+secciones (tablero, operación del período y volúmenes de Operativo, y Ventas de Comercial) y entran dos (Ventas
+especiales y Resumen de ventas); y la campana tiene dos avisos más porque la segunda foto se tomó más tarde el mismo
+día, con más turnos vencidos.
+
+**Tope de la base (1.000 comprobaciones de reglas por operación).** La prueba de reglas vigila las operaciones más
+pesadas con las reglas tal cual y con unas 200 comprobaciones de más. En esta fase detectó que la primera versión de
+la regla de ventas por turno superaba el tope al corregir una fila; se acortó antes de publicar. Medido aparte, cada
+operación aguanta estas comparaciones de más antes del tope (versión publicada → fase 3): alta de una factura repartida
+60 → 60; anulación de una factura 65 → 65; alta de un egreso repartido 70 → 70; cobro de una cuenta corriente repartida
+65 → 60 (ahora también mira si es el cargo de una venta especial); alta de una fila de ventas por turno 80 → 100 o más;
+cambio de una fila 80 → 90.
+
+**Revisión independiente.** Una revisión de solo lectura, hecha por separado antes de publicar, buscó cómo saltearse el
+cierre de turno. Sus hallazgos y lo que se hizo con cada uno están en [modificaciones.md](modificaciones.md); todos
+quedaron con prueba (unitaria, de reglas o integral).
+
+Las pruebas encontraron dos defectos antes de publicar, corregidos: la insignia de turnos pendientes no aparecía en el
+botón «Ventas» del menú, y la regla de ventas por turno superaba el tope de la base ([modificaciones.md](modificaciones.md)). En las primeras corridas fallaron además pasos de la
+prueba, no del sistema, que se adaptaron a las pantallas nuevas (el texto de la franja de aviso, celdas que ahora
+tienen dos botones, la caja que ya no se carga desde la pantalla).
 
 ## Verificación en el sitio publicado
 

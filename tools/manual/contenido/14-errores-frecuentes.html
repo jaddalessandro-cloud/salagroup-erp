@@ -26,6 +26,8 @@
     <tr><td>Pagar una orden de compra</td><td><samp>Compras y pagos › Pago a proveedores</samp></td><td>Un egreso: el pago ya cuenta como egreso.</td></tr>
     <tr><td>Pagar la cuota de un plan de pago</td><td>Botón <kbd class="b">Registrar pago</kbd> de la cuota</td><td>Otra vez la misma cuota en otro plan o como vencimiento.</td></tr>
     <tr><td>Cobrar con cheque</td><td>Botón <kbd class="v">Cobrar</kbd>, medio «Cheque»</td><td>Otra vez el cobro: los datos del cheque quedan anotados en la factura.</td></tr>
+    <tr><td>Vender combustible a cuenta de un cliente</td><td><samp>Ventas › Ventas especiales</samp>, forma de cobro «A cuenta»</td><td>Una cuenta corriente a mano: el cargo se crea solo.</td></tr>
+    <tr><td>Rendir el efectivo de un turno</td><td>En el cierre del turno</td><td>Un movimiento de caja: ya no se cargan.</td></tr>
     <tr><td>Cargar una factura que también está en Cuentas corrientes</td><td>Cargala una vez, en Facturación</td><td>La misma deuda en Cuentas corrientes.</td></tr>
   </tbody>
 </table>
@@ -47,7 +49,10 @@
     <tr><td>Un gasto cargado a la estación equivocada, o que era de varias</td><td>Editalo con el lápiz y corregí la <var>Estación</var> o el reparto. El cuadro muestra la estación de antes y la nueva.</td></tr>
     <tr><td>Un estado mal puesto</td><td>Botón <kbd class="b">Estado</kbd> y elegí el correcto.</td></tr>
     <tr><td>Una cuota de plan marcada como paga por error</td><td>En la cuota, <kbd class="b">Volver a pendiente</kbd>.</td></tr>
-    <tr><td>Un turno de ventas mal cargado</td><td>En <samp>Caja › Ventas por turno</samp>, tocá <kbd>Corregir</kbd> en el turno: lo que guardes reemplaza la carga anterior.</td></tr>
+    <tr><td>Un turno de ventas mal cargado, todavía sin cerrar</td><td>En <samp>Ventas › Ventas por turno</samp>, tocá <kbd class="b">Corregir</kbd> en el turno: lo que guardes reemplaza la carga anterior.</td></tr>
+    <tr><td>Un turno ya cerrado con un error en las ventas o en los cobros</td><td>Tocá <kbd class="b">Ver el cierre</kbd> y después <kbd>Reabrir turno</kbd>, con el motivo. Corregilo y cerralo de nuevo. Pasados siete días lo reabre Gerencia o un Administrador.</td></tr>
+    <tr><td>Una venta especial mal cargada</td><td>En <samp>Ventas › Ventas especiales</samp>, modificala con el lápiz o anulala con el tacho, con el motivo. Si el turno estaba cerrado, se reabre y hay que cerrarlo de nuevo.</td></tr>
+    <tr><td>Un precio de cartel mal cargado</td><td>En <samp>Ventas › Precios</samp>, corregilo con el lápiz en el <strong>Historial de precios</strong>. Los turnos que ya se cargaron con el precio equivocado no cambian solos: corregilos uno por uno.</td></tr>
     <tr><td>Un registro descartado por error</td><td>Avisale al Administrador: puede recuperarlo desde la auditoría del servidor.</td></tr>
   </tbody>
 </table>
@@ -74,7 +79,7 @@
 <p>Para que te puedan ayudar rápido, mandá estos datos:</p>
 <ol class="pasos">
   <li><strong>Tu usuario</strong> (nunca tu contraseña).</li>
-  <li><strong>Dónde estabas:</strong> el menú y la sección, por ejemplo <samp>Caja › Ventas por turno</samp>.</li>
+  <li><strong>Dónde estabas:</strong> el menú y la sección, por ejemplo <samp>Ventas › Ventas por turno</samp>.</li>
   <li><strong>Qué quisiste hacer</strong> y qué pasó en cambio.</li>
   <li><strong>El mensaje exacto</strong> que apareció, copiado o en una captura de pantalla.</li>
   <li><strong>El código del registro</strong>, si el problema es con uno en particular (por ejemplo, FAC-… o EGR-…).</li>

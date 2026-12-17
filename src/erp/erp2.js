@@ -14,7 +14,7 @@ const addMeses = (iso, n) => { const [y, m, d] = iso.split('-').map(Number); con
 const NUEVOS = { pagos_prov: 'PAG', egresos: 'EGR', caja: 'CAJ', planes_fin: 'PLF', clientes: 'CLI', proveedores: 'PRV', facturas: 'FAC', contratos: 'CON', societaria: 'SOC', seguros: 'SEG', tramites: 'TRA', ventas_fisicas: 'VF', precios: 'PRE', tienda: 'TIE' };
 /* Las colecciones retiradas (bancarias y Proyectos) quedan congeladas: no tienen ruta de escritura. Sus nombres se conservan abajo solo para que el historial se siga leyendo. */
 Object.entries(NUEVOS).forEach(([ds, p]) => { window.ERP_PATHS[ds] = `data/erp/${ds}`; window.ERP_PREF[ds] = p; });
-Object.assign(window.ERP_ETIQ, { sesion: 'Sesión', pagos_prov: 'Pagos a proveedores', egresos: 'Egresos', caja: 'Caja', cuentas_banco: 'Cuentas bancarias', extractos: 'Extractos', extracto_mov: 'Movimientos de extracto', planes_fin: 'Planes de pago propios', clientes: 'Clientes', proveedores: 'Proveedores', facturas: 'Facturación', contratos: 'Contratos', societaria: 'Documentación societaria', seguros: 'Seguros', tramites: 'Trámites', ventas_fisicas: 'Operación diaria', precios: 'Precios', tienda: 'Tienda', proyectos: 'Proyectos', conciliacion: 'Conciliación' });
+Object.assign(window.ERP_ETIQ, { sesion: 'Sesión', pagos_prov: 'Pagos a proveedores', egresos: 'Egresos', caja: 'Caja histórica', cuentas_banco: 'Cuentas bancarias', extractos: 'Extractos', extracto_mov: 'Movimientos de extracto', planes_fin: 'Planes de pago propios', clientes: 'Clientes', proveedores: 'Proveedores', facturas: 'Facturación', contratos: 'Contratos', societaria: 'Documentación societaria', seguros: 'Seguros', tramites: 'Trámites', ventas_fisicas: 'Ventas por turno', turnos_cierre: 'Cierre de turno', ventas_especiales: 'Ventas especiales', precios: 'Precios', tienda: 'Tienda', proyectos: 'Proyectos', conciliacion: 'Conciliación' });
 Object.assign(window.ERP_OK, { pago: ['Pagado'], factura: ['Pagada', 'Cobrada'], contrato: ['Renovado', 'Finalizado'], poliza: ['Renovada'], doc: ['Presentado'], tramite: ['Finalizado'], plan: ['Cancelado'] });
 window.ERP_ESTADOS.compra = ['Pendiente de pago', 'Pago parcial', 'Pendiente de gestión', 'Pagada', 'Anulada'];
 Object.assign(window.ERP_ESTADOS, {
@@ -71,12 +71,12 @@ dash.calc('drive_docs', {
     const por = Object.fromEntries((carpetas || []).map((c) => [c.id, c]));
     const ruta = (id) => { const p = []; let c = por[id]; let g = 0; while (c && g++ < 12) { p.unshift(c.nombre); c = por[c.carpeta_id]; } return p; };
     const clas = [
-      [/RESUMENES BANCARIOS/, 'Extractos bancarios', 'GSala Finanzas', 'teso'], [/CAJAS/, 'Planillas de caja', 'Caja', 'teso-caja'], [/ACUERDOS CHEQUES/, 'Cheques', 'GSala Finanzas', 'teso'],
+      [/RESUMENES BANCARIOS/, 'Extractos bancarios', 'GSala Finanzas', 'teso'], [/CAJAS/, 'Planillas de caja', 'Ventas', 'teso-caja'], [/ACUERDOS CHEQUES/, 'Cheques', 'GSala Finanzas', 'teso'],
       [/PRESTAMOS/, 'Préstamos', 'GSala Finanzas', 'teso'], [/PLANES AFIP|PLANES DE PAGO/, 'Planes de pago', 'Finanzas', 'fin-planes'], [/BANCO SANTA FE REQUISITOS/, 'Bancos', 'GSala Finanzas', 'teso'],
       [/BALANCES|DDJJ|IVA|ESTATUTO|ESCRITURA|CESION/, 'Documentación societaria e impositiva', 'Administración', 'adm-soc'], [/BMW|MERCEDES/, 'Vehículos', 'Flota', 'flota-unid'],
       [/CARPETAS MEDICAS|DATOS PERSONALES|CUOTA ALIMENTARIA|CARTAS DOCUMENTO/, 'RRHH · confidencial', 'RRHH', 'rrhh-leg'], [/SUELDOS|FRANCOS|VACACIONES|ALTAS Y BAJAS|FONDOS FAL|PEDIDOS DE ROPA|EMPLEADOS/, 'Recursos humanos', 'RRHH', 'rrhh-leg'],
       [/CUENTAS CORRIENTES MAYORISTAS|RECIBOS/, 'Clientes', 'Comercial', 'adm-cli'], [/PROVEEDORES|BELPE|ANDREANI|FACTURAS/, 'Proveedores y facturas', 'Administración', 'adm-prov'], [/GASTOS FIJOS/, 'Egresos', 'Finanzas', 'fin-egresos'],
-      [/SECRETARIA DE ENERGIA|SEGURIDAD Y AMBIENTE/, 'Trámites y habilitaciones', 'Administración', 'adm-tra'], [/TIENDA/, 'Tienda', 'Comercial', 'com-tienda'], [/VENTAS COMB/, 'Ventas', 'Comercial', 'com-ventas'],
+      [/SECRETARIA DE ENERGIA|SEGURIDAD Y AMBIENTE/, 'Trámites y habilitaciones', 'Administración', 'adm-tra'], [/TIENDA/, 'Tienda', 'Ventas', 'com-tienda'], [/VENTAS COMB/, 'Ventas', 'Ventas', 'ven-res'],
       [/YPF EN RUTA|CAMPUS|INCIDENCIAS|NLP|SISTEMA UNICO/, 'Operaciones', 'Operativo', 'ope-ot'],
     ];
     const uni = (t) => (/OLMOS/.test(t) ? 'Olmos' : /TOLOSA/.test(t) ? 'Tolosa' : /ALVEMEM/.test(t) ? 'Alvemem' : /COMB(USTIBLES)?\.? ?MAG|MAGDALENA|\bYPF\b|\bCM\b|TIENDA FULL/.test(t) ? 'YPF' : /\bDSB\b|SHELL/.test(t) ? 'Shell' : 'Grupo');
@@ -301,7 +301,7 @@ const enRangoDia = (iso) => enRango(iso);
 const UNID = { GNC: 'm³', Lubricantes: 'Unidades' };
 dash.calc('vf_resumen', {
   title: 'Cantidades vendidas por producto y estación',
-  description: 'Suma de las cantidades físicas cargadas en Operación del período, por estación y producto, para el período y la unidad elegidos. Sin valores en pesos.',
+  description: 'Suma de las cantidades físicas cargadas en Ventas por turno, por estación y producto, para el período y la unidad elegidos. Sin valores en pesos.',
   inputs: ['ventas_fisicas'],
   fn: (vf) => d3.rollups((vf || []).filter((r) => !r.sin_ventas && window.ERP.enUnidad(r) && enRangoDia(r.fecha)), (a) => ({ cantidad: d3.sum(a, (r) => n2(r.cantidad)), dias: new Set(a.map((r) => r.fecha)).size, unidad: a[0].unidad }), (r) => r.estacion, (r) => r.producto)
     .flatMap(([estacion, ps]) => ps.map(([producto, o]) => ({ estacion, producto, ...o, promedio_diario: o.dias ? o.cantidad / o.dias : 0 }))).sort((a, b) => a.estacion.localeCompare(b.estacion) || b.cantidad - a.cantidad),
@@ -330,20 +330,12 @@ dash.calc('ventas_calc', {
     });
   },
 });
-dash.calc('ventas_calc_res', {
-  title: 'Ventas en pesos por producto y estación',
-  description: 'Importe calculado y participación de cada producto, por estación, en el período y la unidad elegidos.',
-  inputs: ['ventas_calc'],
-  fn: (vc) => { const ok = vc.filter((r) => r.importe != null); const tot = d3.sum(ok, (r) => r.importe); return d3.rollups(ok, (a) => d3.sum(a, (r) => r.importe), (r) => r.estacion, (r) => r.producto).flatMap(([estacion, ps]) => ps.map(([producto, importe]) => ({ estacion, producto, importe, participacion: tot ? importe / tot : 0 }))).sort((a, b) => b.importe - a.importe); },
-});
 dash.calc('tienda_res', {
   title: 'Ventas de tienda',
   description: 'Ventas de tienda cargadas por estación y categoría en el período y la unidad elegidos.',
   inputs: ['tienda'],
   fn: (t) => { const v = (t || []).filter((r) => window.ERP.enUnidad(r) && enRango(r.fecha)); const tot = d3.sum(v, (r) => n2(r.importe)); return d3.rollups(v, (a) => ({ importe: d3.sum(a, (r) => n2(r.importe)), dias: new Set(a.map((r) => r.fecha)).size }), (r) => r.estacion, (r) => r.categoria).flatMap(([estacion, cs]) => cs.map(([categoria, o]) => ({ estacion, categoria, ...o, participacion: tot ? o.importe / tot : 0 }))).sort((a, b) => b.importe - a.importe); },
 });
-dash.draw('tb_vf_res', (tb) => tablaSimple(tb, rows2('vf_resumen'), [['estacion'], ['producto'], ['cantidad', 'n'], ['unidad'], ['dias', 'n'], ['promedio_diario', 'n']]));
-dash.draw('tb_vc_res', (tb) => tablaSimple(tb, rows2('ventas_calc_res'), [['estacion'], ['producto'], ['importe', 'm'], ['participacion', 'p']]));
 dash.draw('tb_tienda_res', (tb) => tablaSimple(tb, rows2('tienda_res'), [['estacion'], ['categoria'], ['importe', 'm'], ['dias', 'n'], ['participacion', 'p']]));
 dash.draw('vc_sinprecio', (el) => { const n = rows2('ventas_calc').filter((r) => r.importe == null).length; el.textContent = n ? `${n} registro(s) de cantidades no tienen precio vigente cargado y no suman: cargá el precio en Precios.` : ''; });
 const chLineas = (el, rows, keys, fmt, aria) => {
@@ -390,20 +382,11 @@ dash.calc('kpis', {
     k('adm', 'Contratos por vencer o vencidos', cV.venc + cV.prox, 'n', cV.color, 'adm-con', `${cV.venc} vencidos`, (con || []).length);
     const vV = venceCol([...(venc || []), ...(seg || []).map((r) => ({ ...r, fecha: r.vigencia_hasta })), ...(soc || []).map((r) => ({ ...r, fecha: r.vence })), ...(tra || []).map((r) => ({ ...r, fecha: r.vence }))].filter((r) => U.enUnidad(r)), 'fecha', ['Cumplido', 'Renovada', 'Presentado', 'Finalizado']);
     k('adm', 'Vencimientos y documentación', vV.venc + vV.prox, 'n', vV.color, 'adm-venc', `${vV.venc} vencidos · ${vV.prox} por vencer`, (venc || []).length + (seg || []).length + (soc || []).length + (tra || []).length);
-    /* Operaciones */
-    const vfL = (vf || []).filter((r) => r.unidad === 'Litros'), vfG = (vf || []).filter((r) => r.producto === 'GNC');
-    k('ope', 'Litros vendidos (período)', d3.sum(vfL, (r) => r.cantidad), 'n', 'azul', 'ope-per', '', vfL.length);
-    k('ope', 'GNC vendido (m³)', d3.sum(vfG, (r) => r.cantidad), 'n', 'azul', 'ope-per', '', vfG.length);
-    k('ope', 'Lubricantes', d3.sum((vf || []).filter((r) => r.producto === 'Lubricantes'), (r) => r.cantidad), 'n', 'azul', 'ope-per', '', (vf || []).filter((r) => r.producto === 'Lubricantes').length);
-    /* Comercial */
-    const vcOk = (vc || []).filter((r) => r.importe != null);
-    const sum = (f) => d3.sum(vcOk.filter(f), (r) => r.importe);
-    k('com', 'Ventas de combustibles líquidos', sum((r) => r.rubro === 'Combustibles líquidos'), 'm', 'verde', 'com-calc', '', vcOk.filter((r) => r.rubro === 'Combustibles líquidos').length);
-    k('com', 'Ventas de GNC', sum((r) => r.rubro === 'GNC'), 'm', 'verde', 'com-calc', '', vcOk.filter((r) => r.rubro === 'GNC').length);
-    k('com', 'Ventas de lubricantes', sum((r) => r.rubro === 'Lubricantes'), 'm', 'verde', 'com-calc', '', vcOk.filter((r) => r.rubro === 'Lubricantes').length);
-    k('com', 'Ventas de tienda', d3.sum(ti || [], (r) => r.importe), 'm', 'verde', 'com-tienda', '', (ti || []).length);
+    /* Ventas (fase 3): litros, m³, unidades y pesos se muestran en Ventas › Resumen de ventas desde el mismo cálculo que sus tablas (src/shell/ventas.js);
+       acá quedan los dos indicadores que salen de otro lado */
+    k('ven', 'Ventas de tienda', d3.sum(ti || [], (r) => r.importe), 'm', 'verde', 'com-tienda', '', (ti || []).length);
     const sinP = (vc || []).filter((r) => r.importe == null).length;
-    k('com', 'Cantidades sin precio cargado', sinP, 'n', sinP ? 'naranja' : 'verde', 'com-precios', '', (vc || []).length);
+    k('ven', 'Cantidades sin precio cargado', sinP, 'n', sinP ? 'naranja' : 'verde', 'com-precios', '', (vc || []).length);
     /* RRHH */
     const lU = (leg || []).filter((r) => U.enUnidad(r) && r.estado !== 'Baja');
     k('rrhh', 'Empleados activos', lU.length, 'n', 'verde', 'rrhh-leg', '', (leg || []).length);

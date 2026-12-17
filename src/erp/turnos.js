@@ -5,8 +5,11 @@
  * cantidades de Operativo (así Operativo y Comercial leen una sola fuente y nada se cuenta dos veces).
  * Cada fila lleva fecha, estación, turno, producto, cantidad, unidad, precio por unidad e importe.
  *
- * Reglas (ver docs/modificaciones.md, «Ventas por turno»):
- *   - importe = cantidad × precio por unidad, redondeado a centavos. El total del turno es la suma de sus filas.
+ * Reglas (ver docs/modificaciones.md, «Ventas por turno» y «Fase 3 · Ventas»):
+ *   - importe = cantidad × precio por unidad, redondeado a centavos. El total del turno es la suma de sus filas
+ *     (menos el descuento de las ventas especiales por surtidor: esa cuenta está en functions/lib/cierre.js).
+ *   - el precio de cada fila es el de cartel vigente en Ventas › Precios para esa estación, producto y fecha. Si se carga
+ *     otro, la fila pide el motivo y queda marcada «precio modificado», con el precio de cartel que regía.
  *   - un turno queda cargado cuando tiene al menos una fila con cantidad mayor que cero, o la marca «sin ventas».
  *   - un turno vence a su hora de cierre (Mañana 14:00, Tarde 22:00, Noche 06:00 del día siguiente, salvo que
  *     la configuración diga otra cosa). Vencido y sin cargar, queda pendiente hasta que se cargue.
@@ -38,6 +41,7 @@
   /** Horarios de cierre de fábrica de cada estación (la YPF cierra una hora antes). */
   const CIERRES_ESTACION = { Shell: CIERRES, YPF: { Mañana: '13:00', Tarde: '21:00', Noche: '05:00' }, Tolosa: CIERRES, Olmos: CIERRES };
   const TOPE_DIAS = 400; // no se revisa más atrás que esto
+  const TOLERANCIA = 10000; // tolerancia de fábrica de la diferencia de cierre, en pesos (igual que functions/lib/cierre.js)
 
   const importe = (cantidad, precio) => r2(N(cantidad) * N(precio));
 
@@ -49,7 +53,12 @@
     ESTACIONES.forEach((e) => { horarios[e] = {}; LISTA.forEach((t) => { const v = ((d.horarios || {})[e] || {})[t], g = (d.cierres || {})[t]; horarios[e][t] = esHora(v) ? v : esHora(g) ? g : (CIERRES_ESTACION[e] || CIERRES)[t]; }); });
     const estaciones = {};
     ESTACIONES.forEach((e) => { const v = (d.estaciones || {})[e]; estaciones[e] = Array.isArray(v) ? LISTA.filter((t) => v.includes(t)) : [...LISTA]; });
-    return { desde: esFecha(d.desde) ? d.desde : '', horarios, estaciones, activa: d.activa !== false };
+    // cierre de turno: tolerancia en pesos para la diferencia (de fábrica $ 10.000) y desde cuándo se exige cerrar
+    const tol = Number(d.tolerancia);
+    // primer turno cerrado de cada estación: { fecha, turno } (lo anota el servidor; desde ahí se exige cerrar si no hay fecha configurada)
+    const primer = {}; ESTACIONES.forEach((e) => { const v = (d.primer_cierre || {})[e]; if (v && esFecha(v.fecha) && LISTA.includes(v.turno)) primer[e] = { fecha: v.fecha, turno: v.turno }; });
+    return { desde: esFecha(d.desde) ? d.desde : '', horarios, estaciones, activa: d.activa !== false,
+      tolerancia: d.tolerancia !== '' && d.tolerancia != null && Number.isFinite(tol) && tol >= 0 ? r2(tol) : TOLERANCIA, cierre_desde: esFecha(d.cierre_desde) ? d.cierre_desde : '', primer_cierre: primer };
   };
 
   /** Momento (hora local, «aaaa-mm-ddThh:mm») desde el que un turno sin cargar cuenta como pendiente. */
@@ -121,24 +130,30 @@
     return [...g.values()];
   };
 
+  /** Precio de cartel vigente en una fecha: el último de Ventas › Precios con vigencia igual o anterior. null si no hay ninguno. */
+  const precioCartel = (precios, estacion, producto, fecha) => {
+    let p = null;
+    (precios || []).forEach((r) => {
+      if (!vale(r) || r.estacion !== estacion || r.producto !== producto || !(N(r.precio) > 0) || !esFecha(String(r.fecha_vigencia || '')) || !(r.fecha_vigencia <= fecha)) return;
+      if (!p || r.fecha_vigencia > p.desde || (r.fecha_vigencia === p.desde && String(r.modificado || r.creado || '') > p.t)) p = { precio: N(r.precio), desde: r.fecha_vigencia, t: String(r.modificado || r.creado || '') };
+    });
+    return p ? { precio: p.precio, desde: p.desde } : null;
+  };
+
   /**
-   * Precio sugerido para un producto: el más reciente entre el último turno cargado de esa estación y el
-   * historial de precios (vigencia igual o anterior a la fecha). A igual fecha manda el turno.
+   * Precio con el que arranca cada fila de la carga: el de cartel vigente (Ventas › Precios). Si la estación todavía no
+   * tiene precio de cartel para ese producto, el del último turno cargado (así se podía cargar antes de la fase 3).
    */
   const precioSugerido = (filas, precios, estacion, producto, fecha) => {
+    const c = precioCartel(precios, estacion, producto, fecha);
+    if (c) return c.precio;
     let t = null;
     (filas || []).forEach((r) => {
       if (!vale(r) || r.estacion !== estacion || r.producto !== producto || !(N(r.precio) > 0) || !(r.fecha <= fecha)) return;
       const orden = `${r.fecha}|${LISTA.indexOf(r.turno)}`;
       if (!t || orden > t.orden) t = { orden, fecha: r.fecha, precio: N(r.precio) };
     });
-    let p = null;
-    (precios || []).forEach((r) => {
-      if (!vale(r) || r.estacion !== estacion || r.producto !== producto || !(N(r.precio) > 0) || !(r.fecha_vigencia <= fecha)) return;
-      if (!p || r.fecha_vigencia > p.fecha) p = { fecha: r.fecha_vigencia, precio: N(r.precio) };
-    });
-    if (t && p) return p.fecha > t.fecha ? p.precio : t.precio;
-    return t ? t.precio : p ? p.precio : null;
+    return t ? t.precio : null;
   };
 
   /** Productos con movimiento o precio en la estación (en el orden de la lista); si no hay ninguno, todos. */
@@ -160,8 +175,12 @@
     return `VF-${String(fecha).replace(/-/g, '')}-${e}-${t}-${pp}`;
   };
 
+  const MOTIVO_PRECIO = 5; // letras mínimas del motivo de un precio distinto del de cartel
+  /** ¿La fila tiene un precio distinto del de cartel? (sin precio de cartel cargado no hay con qué comparar) */
+  const precioModificado = (l) => N(l.cartel) > 0 && N(l.precio) > 0 && Math.abs(N(l.precio) - N(l.cartel)) > 0.004;
+
   /**
-   * Revisa una carga antes de guardarla. `c` = { fecha, estacion, turno, sin_ventas, lineas: [{ producto, cantidad, precio }] }.
+   * Revisa una carga antes de guardarla. `c` = { fecha, estacion, turno, sin_ventas, lineas: [{ producto, cantidad, precio, cartel, precio_motivo }] }.
    * Devuelve el texto del error o ''.
    */
   const validar = (c, hoy) => {
@@ -173,6 +192,8 @@
       if (N(l.cantidad) < 0 || N(l.precio) < 0) return `${l.producto}: la cantidad y el precio no pueden ser negativos.`;
       // una fila con el precio sugerido y sin cantidad es un producto que no se vendió en el turno: no se guarda
       if (N(l.cantidad) > 0 && !(N(l.precio) > 0)) return `${l.producto}: falta el precio por ${porUnidad(l.producto)}.`;
+      // precio distinto del de cartel: pide el motivo
+      if (N(l.cantidad) > 0 && precioModificado(l) && String(l.precio_motivo || '').trim().length < MOTIVO_PRECIO) return `${l.producto}: el precio no es el de cartel (${N(l.cartel)}). Escribí el motivo del cambio.`;
     }
     const vendidas = (c.lineas || []).filter((l) => N(l.cantidad) > 0);
     if (c.sin_ventas && vendidas.length) return 'Marcaste «turno sin ventas» y también cargaste cantidades: dejá una sola de las dos.';
@@ -186,10 +207,12 @@
     if (c.sin_ventas) return [{ id: idFila(c.fecha, c.estacion, c.turno, ''), ...base, producto: 'Sin ventas', cantidad: 0, unidad: '', precio: 0, importe: 0, sin_ventas: true }];
     return (c.lineas || []).filter((l) => N(l.cantidad) > 0).map((l) => ({
       id: idFila(c.fecha, c.estacion, c.turno, l.producto), ...base, producto: l.producto, cantidad: N(l.cantidad), unidad: unidadDe(l.producto), precio: N(l.precio), importe: importe(l.cantidad, l.precio),
+      // el precio de cartel que regía y, si se cargó otro, la marca y el motivo (los campos van siempre, para que una corrección los limpie)
+      precio_cartel: N(l.cartel) > 0 ? N(l.cartel) : 0, precio_modificado: precioModificado(l), precio_motivo: precioModificado(l) ? String(l.precio_motivo || '').trim().slice(0, 200) : '',
     }));
   };
 
-  const TURNOS = { N, r2, LISTA, ESTACIONES, PRODUCTOS, CIERRES, CIERRES_ESTACION, unidadDe, porUnidad, importe, config, vence, clave, cargados, desdeEfectivo, estadoDia, pendientes, porDia, precioSugerido, productosDe, idFila, validar, filasDe, masDias, esFecha, esHora };
+  const TURNOS = { N, r2, LISTA, ESTACIONES, PRODUCTOS, CIERRES, CIERRES_ESTACION, TOLERANCIA, unidadDe, porUnidad, importe, config, vence, clave, cargados, desdeEfectivo, estadoDia, pendientes, porDia, precioCartel, precioSugerido, precioModificado, productosDe, idFila, validar, filasDe, masDias, esFecha, esHora };
   if (typeof module !== 'undefined' && module.exports) module.exports = TURNOS;
   else raiz.TURNOS = TURNOS;
 }(typeof window !== 'undefined' ? window : globalThis));

@@ -103,16 +103,61 @@ test('estado del día: cargado, vencido o abierto', () => {
   assert.equal(e[0].carga.filas.length, 2);
 });
 
-test('precio sugerido: el más reciente entre el último turno y el historial de precios', () => {
+test('precio sugerido: el de cartel vigente; sin precio de cartel, el del último turno', () => {
   const f = [fila('2026-12-10', 'Shell', 'Mañana', 'Nafta Súper', 100, 1500), fila('2026-12-10', 'Shell', 'Tarde', 'Nafta Súper', 100, 1510), fila('2026-12-10', 'YPF', 'Noche', 'Nafta Súper', 100, 1700)];
   const p = [{ estacion: 'Shell', producto: 'Nafta Súper', fecha_vigencia: '2026-12-01', precio: 1450 }, { estacion: 'Shell', producto: 'Nafta Súper', fecha_vigencia: '2026-12-12', precio: 1600 }];
-  assert.equal(T.precioSugerido(f, p, 'Shell', 'Nafta Súper', '2026-12-11'), 1510); // último turno (Tarde del 10), posterior al precio del 1
-  assert.equal(T.precioSugerido(f, p, 'Shell', 'Nafta Súper', '2026-12-12'), 1600); // precio nuevo, posterior al último turno
-  assert.equal(T.precioSugerido(f, p, 'Shell', 'Nafta Súper', '2026-12-10'), 1510);
-  assert.equal(T.precioSugerido(f, p, 'Shell', 'Nafta Súper', '2026-12-05'), 1450); // antes del primer turno: historial
+  // con precio de cartel cargado, manda el de cartel (control de precio de la fase 3): si en el turno se cobró otro, quedó marcado
+  assert.equal(T.precioSugerido(f, p, 'Shell', 'Nafta Súper', '2026-12-11'), 1450);
+  assert.equal(T.precioSugerido(f, p, 'Shell', 'Nafta Súper', '2026-12-12'), 1600); // rige el precio nuevo
+  assert.equal(T.precioSugerido(f, p, 'Shell', 'Nafta Súper', '2026-12-10'), 1450);
+  assert.equal(T.precioSugerido(f, p, 'Shell', 'Nafta Súper', '2026-12-05'), 1450);
+  assert.equal(T.precioSugerido(f, [{ estacion: 'Shell', producto: 'Nafta Súper', fecha_vigencia: '2026-12-10', precio: 1490 }], 'Shell', 'Nafta Súper', '2026-12-10'), 1490);
+  // sin precio de cartel para la estación y el producto: el del último turno cargado (como antes de la fase 3)
+  assert.equal(T.precioSugerido(f, [], 'Shell', 'Nafta Súper', '2026-12-11'), 1510);
+  assert.equal(T.precioSugerido(f, p, 'YPF', 'Nafta Súper', '2026-12-11'), 1700);
   assert.equal(T.precioSugerido(f, [], 'Shell', 'Nafta Súper', '2026-12-09'), null);
   assert.equal(T.precioSugerido(f, p, 'Shell', 'GNC', '2026-12-12'), null);
-  assert.equal(T.precioSugerido(f, [{ estacion: 'Shell', producto: 'Nafta Súper', fecha_vigencia: '2026-12-10', precio: 1490 }], 'Shell', 'Nafta Súper', '2026-12-10'), 1510); // misma fecha: manda el turno
+});
+
+test('precio de cartel: el último con vigencia igual o anterior a la fecha, por estación y producto', () => {
+  const p = [{ estacion: 'Shell', producto: 'Nafta Súper', fecha_vigencia: '2026-12-01', precio: 1450 }, { estacion: 'Shell', producto: 'Nafta Súper', fecha_vigencia: '2026-12-12', precio: 1600 }, { estacion: 'YPF', producto: 'Nafta Súper', fecha_vigencia: '2026-12-05', precio: 1700 }, { estacion: 'Shell', producto: 'GNC', fecha_vigencia: '2026-12-01', precio: 700, estado: 'Anulado' }];
+  assert.deepEqual(T.precioCartel(p, 'Shell', 'Nafta Súper', '2026-12-11'), { precio: 1450, desde: '2026-12-01' });
+  assert.deepEqual(T.precioCartel(p, 'Shell', 'Nafta Súper', '2026-12-12'), { precio: 1600, desde: '2026-12-12' });
+  assert.equal(T.precioCartel(p, 'Shell', 'Nafta Súper', '2026-11-30'), null); // todavía no regía ninguno
+  assert.equal(T.precioCartel(p, 'YPF', 'Nafta Súper', '2026-12-04'), null);
+  assert.equal(T.precioCartel(p, 'Shell', 'GNC', '2026-12-10'), null); // un precio anulado no cuenta
+  assert.equal(T.precioCartel([], 'Shell', 'Nafta Súper', '2026-12-10'), null);
+});
+
+test('precio modificado: distinto del de cartel pide motivo y queda marcado', () => {
+  assert.equal(T.precioModificado({ cartel: 1500, precio: '1500' }), false);
+  assert.equal(T.precioModificado({ cartel: 1500, precio: '1500.004' }), false); // menos de medio centavo no es un cambio
+  assert.equal(T.precioModificado({ cartel: 1500, precio: '1480' }), true);
+  assert.equal(T.precioModificado({ cartel: 0, precio: '1480' }), false); // sin precio de cartel no hay con qué comparar
+  assert.equal(T.precioModificado({ precio: '1480' }), false);
+  const HOY = '2026-12-15';
+  const c = (l) => ({ fecha: '2026-12-15', estacion: 'Shell', turno: 'Tarde', lineas: [{ producto: 'Nafta Súper', cantidad: '100', ...l }] });
+  assert.equal(T.validar(c({ precio: '1500', cartel: 1500 }), HOY), '');
+  assert.match(T.validar(c({ precio: '1480', cartel: 1500 }), HOY), /no es el de cartel.*motivo/);
+  assert.match(T.validar(c({ precio: '1480', cartel: 1500, precio_motivo: 'no' }), HOY), /motivo/);
+  assert.equal(T.validar(c({ precio: '1480', cartel: 1500, precio_motivo: 'Cambio de precio a mitad del turno' }), HOY), '');
+  assert.equal(T.validar({ fecha: '2026-12-15', estacion: 'Shell', turno: 'Tarde', lineas: [{ producto: 'Nafta Súper', cantidad: '100', precio: '1500', cartel: 1500 }, { producto: 'GNC', cantidad: '', precio: '650', cartel: 700 }] }, HOY), ''); // una fila sin cantidad no se guarda: no pide motivo
+  const f = T.filasDe(c({ precio: '1480', cartel: 1500, precio_motivo: '  Cambio de precio a mitad del turno  ' }));
+  assert.equal(f[0].precio_cartel, 1500); assert.equal(f[0].precio_modificado, true); assert.equal(f[0].precio_motivo, 'Cambio de precio a mitad del turno');
+  const g = T.filasDe(c({ precio: '1500', cartel: 1500, precio_motivo: 'sobra' }));
+  assert.equal(g[0].precio_modificado, false); assert.equal(g[0].precio_motivo, ''); // sin cambio no se guarda motivo
+});
+
+test('configuración: tolerancia del cierre y fecha desde la que se exige', () => {
+  const d = T.config(null);
+  assert.equal(d.tolerancia, 10000); assert.equal(T.TOLERANCIA, 10000);
+  assert.equal(d.cierre_desde, ''); assert.deepEqual(d.primer_cierre, {});
+  const c = T.config({ tolerancia: 2500.555, cierre_desde: '2026-12-20', primer_cierre: { Shell: { fecha: '2026-12-18', turno: 'Tarde', otro: 1 }, YPF: { fecha: 'ayer', turno: 'Tarde' }, Tolosa: '2026-12-01', Otra: { fecha: '2026-12-01', turno: 'Noche' } } });
+  assert.equal(c.tolerancia, 2500.56); assert.equal(c.cierre_desde, '2026-12-20'); assert.deepEqual(c.primer_cierre, { Shell: { fecha: '2026-12-18', turno: 'Tarde' } });
+  assert.equal(T.config({ tolerancia: 0 }).tolerancia, 0); // cero es una tolerancia válida: toda diferencia pide motivo
+  assert.equal(T.config({ tolerancia: -5 }).tolerancia, 10000);
+  assert.equal(T.config({ tolerancia: '' }).tolerancia, 10000);
+  assert.equal(T.config({ cierre_desde: '20/12/2026' }).cierre_desde, '');
 });
 
 test('productos de la estación: los que tienen movimiento o precio; si no hay ninguno, todos', () => {
@@ -151,7 +196,7 @@ test('validación de una carga', () => {
 test('filas a guardar: una por producto vendido, con su importe', () => {
   const f = T.filasDe({ fecha: '2026-12-15', estacion: 'Shell', turno: 'Tarde', responsable: 'Carla', observaciones: '', lineas: [{ producto: 'Nafta Súper', cantidad: '1000.5', precio: '1499.9' }, { producto: 'GNC', cantidad: '200', precio: '700.25' }, { producto: 'Gasoil Euro', cantidad: '', precio: '1800' }] });
   assert.equal(f.length, 2);
-  assert.deepEqual(f[0], { id: 'VF-20261215-SHE-T-01', fecha: '2026-12-15', estacion: 'Shell', turno: 'Tarde', responsable: 'Carla', observaciones: '', estado: 'Registrado', producto: 'Nafta Súper', cantidad: 1000.5, unidad: 'Litros', precio: 1499.9, importe: 1500649.95 });
+  assert.deepEqual(f[0], { id: 'VF-20261215-SHE-T-01', fecha: '2026-12-15', estacion: 'Shell', turno: 'Tarde', responsable: 'Carla', observaciones: '', estado: 'Registrado', producto: 'Nafta Súper', cantidad: 1000.5, unidad: 'Litros', precio: 1499.9, importe: 1500649.95, precio_cartel: 0, precio_modificado: false, precio_motivo: '' });
   assert.equal(f[1].importe, 140050); assert.equal(f[1].unidad, 'm³');
   const s = T.filasDe({ fecha: '2026-12-15', estacion: 'Shell', turno: 'Noche', sin_ventas: true, lineas: [] });
   assert.equal(s.length, 1); assert.equal(s[0].id, 'VF-20261215-SHE-N-00'); assert.equal(s[0].sin_ventas, true); assert.equal(s[0].cantidad, 0); assert.equal(s[0].importe, 0);

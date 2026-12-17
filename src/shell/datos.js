@@ -17,6 +17,7 @@ export const COLECCIONES = {
   planes_fin: 'planes_fin', clientes: 'clientes', proveedores: 'proveedores', facturas: 'facturas', contratos: 'contratos',
   societaria: 'societaria', seguros: 'seguros', tramites: 'tramites', ventas_fisicas: 'ventas_fisicas', precios: 'precios',
   tienda: 'tienda', pagos_prov: 'pagos_prov', plan_cuotas: 'plan_cuotas',
+  turnos_cierre: 'turnos_cierre', ventas_especiales: 'ventas_especiales', // los escribe el servidor (cierre de turno y ventas especiales)
 };
 
 import { perfilNombre } from '../../functions/lib/permisos.js';

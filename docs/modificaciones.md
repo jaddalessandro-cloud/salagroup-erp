@@ -20,8 +20,192 @@ El punto de partida está en [auditoria-inicial.md](auditoria-inicial.md); las p
 | Ventas por turno (después de la etapa 7) | Carga de cantidad y precio por litro de cada combustible, turno por turno, en Tesorería › Caja (y en Operativo); el importe se calcula solo; aviso obligatorio en todas las pantallas, en el menú y en la campana. Reemplaza el formulario «Cargar cantidades vendidas» de Operativo (detalle abajo) | Saldo de caja, circuito de cobros y pagos, datos ya cargados |
 | Reingeniería · fases 0 y 1 (preparación y cimientos) | Foto de datos y respaldo verificado; comparación con GSala; maestro de las cuatro estaciones y selector múltiple en la barra; reparto de un importe entre estaciones; cuadro único de confirmación para agregar, modificar y quitar; regla de tres niveles para quitar (descartar, anular, dar de baja); perfil Contador y área Haberes (detalle abajo) | Fórmulas, importes ya cargados y usuarios existentes: no se creó ni se modificó ningún usuario |
 | Reingeniería · fase 2 (retiros) | Se retiran del ERP Tesorería (bancos, préstamos, acuerdos, valores, cheques, extractos y conciliación), el estado de resultados en todas sus apariciones, Metodología y supuestos y Proyectos. Inicio nuevo, sin indicadores de resultados ni de deuda. Cada dirección vieja abre Inicio con un aviso. Resumen de solo lectura para que GSala Finanzas arme el estado de resultados ([resumen-gsala.md](resumen-gsala.md)). Planilla de entrega de Proyectos (detalle abajo) | **Ningún dato**: las diez colecciones retiradas quedan guardadas tal cual, con la misma cantidad de registros. Egresos, planes de pago, cuentas corrientes, caja, ventas por turno y el resto de los módulos. Usuarios: no se creó ni se modificó ninguno |
+| Reingeniería · fase 3 (Ventas) | Menú Ventas en lugar de Caja: Ventas por turno con cierre contra lo cobrado (tolerancia $ 10.000, estados y revisión), Ventas especiales con tres canales, Resumen de ventas único, Precios de cartel con vigencia, Tienda y Caja histórica de solo consulta. Se retira la segunda puerta de carga de Operativo (detalle abajo) | Importes de los turnos ya cargados, saldo de la caja histórica, usuarios existentes |
 
 Cada etapa se publicó por separado, con sus pruebas, y se verificó en el sitio publicado en modo lectura.
+
+## Reingeniería · fase 3: Ventas
+
+Todo lo que es vender queda en un solo menú, **Ventas**, que reemplaza a Caja, y cada turno se cierra contra lo
+cobrado. Un turno se carga en un solo formulario y desde un solo lugar.
+
+No se borró ningún dato ni se cambió el importe de ningún turno ya cargado. Con los mismos datos de ejemplo, la foto
+de antes y la de después dan las mismas ventas al centavo, por grupo y por estación (ver [pruebas.md](pruebas.md)).
+
+### Qué cambió en el menú
+
+| Antes | Ahora |
+|---|---|
+| Caja › Ventas por turno | Ventas › Ventas por turno (carga y cierre) |
+| — | Ventas › Ventas especiales (nueva) |
+| Operativo › Tablero, Operación del período y Volúmenes; Comercial › Ventas | Ventas › Resumen de ventas (una sola pantalla) |
+| Comercial › Precios | Ventas › Precios (precio de cartel con fecha de vigencia) |
+| Comercial › Tienda | Ventas › Tienda |
+| Caja › Movimientos de caja | Ventas › Caja histórica (solo consulta) |
+
+Siguen siendo nueve módulos: Inicio, Finanzas, **Ventas**, Administración, Operativo, Comercial, Recursos humanos,
+Documentación y Configuración. Operativo queda con Órdenes de trabajo y Flota; Comercial, con Tablero, Clientes y
+Oportunidades. Las direcciones viejas (`ope-per`, `ope-res`, `ope-dia`, `ope-tablero`, `com-ventas`, `com-calc`)
+abren Resumen de ventas. La carga de turnos que también estaba en Operativo › Operación del período dejó de existir
+como segunda puerta: se carga solo en Ventas › Ventas por turno.
+
+### Cierre de turno
+
+Cada turno cargado se cierra: quien lo cierra indica el responsable (un legajo activo), lo cobrado en efectivo, con
+tarjetas y con QR (los tres son obligatorios; se escribe 0 si no hubo), otros cobros con su detalle y el efectivo que
+salió de la estación con su destino (retiro de la empresa, depósito en banco, traslado a otra estación u otro). La
+cuenta corriente no se escribe: sale sola de las ventas especiales «A cuenta» de ese turno.
+
+| Cuenta | Fórmula |
+|---|---|
+| Vendido del turno | filas del turno (cantidad × precio) − descuentos de las ventas especiales por surtidor + ventas especiales por cantidad y con envío (con su flete) |
+| Cobrado | efectivo + tarjetas + QR + otros + cuenta corriente |
+| Diferencia | vendido − cobrado (positivo = faltante, negativo = sobrante) |
+
+- **Tolerancia: $ 10.000** (decisión del dueño, 17/12/2026). El Administrador la puede cambiar en Ventas › Ventas por
+  turno › Configurar. Si la diferencia la supera, el turno no se cierra sin elegir el tipo de motivo y escribir la
+  explicación, y queda «Con diferencia».
+- **Estados:** Borrador (cargado, sin cerrar) · Cerrado · Con diferencia · Revisado. «Revisado» lo marcan solo
+  Gerencia y el Administrador.
+- **Un turno cerrado no se modifica.** Ni desde la pantalla ni escribiendo directo en la base: las reglas rechazan
+  agregar, cambiar o quitar sus filas. Para corregir hay que reabrirlo con motivo; pasados 7 días lo reabren solo
+  Gerencia y el Administrador. Cada cierre, reapertura y revisión queda en el historial del turno con quién y cuándo.
+- **Continuidad:** un turno no se cierra si el anterior de esa estación, de los que ya se exigen, sigue sin cerrar.
+- **Desde cuándo se exige cerrar:** desde la fecha que el Administrador ponga en Configurar o, si no hay ninguna, desde
+  el primer turno que se cierre en cada estación. Los turnos anteriores quedan como estaban y nadie los reclama.
+- **Controles al cerrar:** aritmético (las cuentas las hace el servidor, no la pantalla), de precio (un precio distinto
+  del de cartel pide motivo y queda marcado), de continuidad y de cobro (los medios obligatorios y la diferencia).
+
+El cierre, la reapertura y la revisión los hace el servidor (`cerrarTurno`, `reabrirTurno`, `revisarTurno`); las
+reglas del cálculo están en `functions/lib/cierre.js` y la pantalla usa ese mismo archivo, así que no hay dos cuentas.
+
+### Ventas especiales
+
+Ventas a un precio distinto del de cartel, con tres canales (decisión del dueño):
+
+| Canal | Qué es | Cómo entra en las cuentas |
+|---|---|---|
+| Por surtidor | Litros que pasaron por el surtidor de un turno, a un cliente con precio acordado | No suma litros (ya están en el turno): resta el descuento, (precio del turno − precio acordado) × cantidad. No puede superar los litros del producto en ese turno |
+| Por cantidad | Venta por volumen que no pasa por el surtidor | Suma aparte cantidad e importe |
+| Con envío | Igual que por cantidad, con entrega; pide dirección y admite flete | Suma aparte cantidad, importe y flete (el flete en su propio renglón) |
+
+El cobro es «Contado» o «A cuenta». «A cuenta» exige cliente y genera el cargo en su cuenta corriente
+(`CTA-<código de la venta>`). Una venta especial no se borra: se anula con motivo, queda a la vista como «Anulada» y
+su cargo queda «Anulado». Cargar o anular una venta especial sobre un turno ya cerrado lo reabre (cambia su total) y
+lo deja anotado en el historial del turno. Todo lo escribe el servidor (`guardarVentaEspecial`,
+`anularVentaEspecial`).
+
+Quedan para las fases 4 y 5, y por eso hoy no se controlan: el límite de crédito del cliente y la factura de la venta
+(el registro guarda la marca «pendiente de facturar»).
+
+### Resumen de ventas
+
+Una sola pantalla para lo vendido, por estación, producto y día, con el detalle renglón por renglón. Su total es, al
+centavo, la suma de los turnos: mismas filas, mismos descuentos, mismas ventas aparte. No muestra costos ni márgenes
+(regla de la fase 2: el ERP no calcula resultados). Reemplaza a los cuatro lugares que mostraban ventas, que usaban la
+misma fuente pero cada uno con su propio cuadro.
+
+### Caja histórica
+
+Movimientos de caja deja de cargarse: el efectivo se rinde en el cierre de cada turno (cobrado en efectivo y efectivo
+que salió, con su destino). Los movimientos ya cargados quedan en Ventas › Caja histórica, de solo consulta, con su
+saldo calculado como siempre. Desde la pantalla no se agregan, modifican ni anulan.
+
+### Cambios de fórmulas y de criterio
+
+| Qué | Antes | Ahora |
+|---|---|---|
+| Precio con el que arranca cada fila de la carga | El más reciente entre el último turno cargado y el historial de precios | El de cartel vigente (Ventas › Precios, por estación, producto y fecha de vigencia). Solo si no hay precio de cartel, el del último turno |
+| Precio distinto del sugerido | Se aceptaba sin más | Pide motivo; la fila guarda el precio de cartel que regía, la marca «precio modificado» y el motivo |
+| Total de un turno | Suma de sus filas | Suma de sus filas − descuentos de ventas especiales por surtidor + ventas especiales aparte. Sin ventas especiales da lo mismo que antes |
+| Aviso de turnos pendientes (Inicio, menú, campana) | Turnos sin cargar | Turnos sin cargar más turnos cargados sin cerrar (de los que se exigen); el Inicio nombra también los que tienen diferencia sin revisar |
+| Resumen para GSala Finanzas | Ventas por turno, tienda y planilla | Se agrega la fuente `especiales` ([resumen-gsala.md](resumen-gsala.md)): turnos + especiales = Resumen de ventas |
+
+El importe de una fila (cantidad × precio, redondeado a centavos) no cambió. Ningún turno ya cargado cambia de total.
+
+### Permisos
+
+- Área nueva **«Precios de cartel»**. La carga Comercial (y Gerencia y el Administrador). La leen, además, quienes ya
+  leían Comercial y **Tesorería**, que la necesita para cargar los turnos: es el único acceso de lectura que se agrega.
+- **Colecciones protegidas:** los cierres de turno, las ventas especiales y la caja histórica se leen por área, pero
+  ningún perfil las escribe desde la pantalla ni directo en la base. Las escribe el servidor, que hace las cuentas y
+  valida. El Administrador conserva la escritura únicamente para restaurar un respaldo.
+- Tesorería deja de cargar movimientos de caja (ya no se cargan). Sigue cargando turnos, y ahora los cierra.
+- Cierran y reabren turnos y cargan ventas especiales los perfiles que cargan ventas (Tesorería, Operaciones, Gerencia
+  y Administrador). Revisar una diferencia y reabrir un turno de más de 7 días: solo Gerencia y Administrador.
+
+Detalle en [permisos.md](permisos.md). Las reglas de la base se regeneraron desde la tabla.
+
+### Defecto encontrado al hacer este cambio
+
+La insignia con la cantidad de turnos pendientes no aparecía en el botón del menú: buscaba el módulo por el comienzo
+del nombre interno de la sección («caja») y el menú ya se llama Ventas. Ahora pregunta a qué módulo pertenece la
+sección. Lo detectó la prueba integral antes de publicar.
+
+### Revisión independiente antes de publicar
+
+Antes de publicar, otra revisión (solo lectura, sin participar del desarrollo) buscó cómo saltearse el cierre. No encontró
+ningún salto directo de permisos; sí estas vías indirectas, que se cerraron y quedaron con prueba:
+
+| Qué encontró | Qué se hizo |
+|---|---|
+| El cargo en cuenta corriente de una venta especial «A cuenta» se podía anular, descartar o cambiar de importe desde Cuentas corrientes, y el cierre del turno quedaba con una cuenta corriente que ya no existía | Las reglas de la base traban ese cargo: se le registra el cobro, pero no se anula, reactiva ni descarta, ni se le cambia importe, cliente, estación o fecha. Eso se hace anulando la venta especial. La pantalla avisa lo mismo |
+| Una fila de ventas escrita de otra manera («Shell » con espacio, el turno en minúsculas, una lista de estaciones, sin turno) no la veía el candado del turno cerrado, pero los resúmenes sí la sumaban | Las reglas solo aceptan una fila con su forma exacta: fecha, una de las cuatro estaciones, uno de los tres turnos, un producto de la lista y cifras que no sean negativas |
+| Una carga anterior a los turnos (sin turno) se podía mover a un día con turnos cerrados | Queda de consulta: se le corrige una cifra o se anula, pero no cambia de día, de estación ni de producto. Pasarla a un turno exige la forma completa y que ese turno esté abierto |
+| Un nombre de producto preparado a propósito podía alterar las cuentas del servidor | El servidor y las reglas solo aceptan los productos de la lista; la lista del servidor se compara con la de la pantalla en cada prueba |
+| El producto de una venta especial era texto libre y llegaba como rubro al resumen para GSala | Tiene que ser un producto de la lista |
+| El descuento de una venta por surtidor tomaba un solo precio aunque el turno tuviera el mismo producto cargado a dos precios | Con precios mezclados usa el precio promedio del turno (importe ÷ litros). Con un solo precio da lo mismo que antes |
+| Cifras como texto vacío, negativas o desmedidas; fecha de entrega anterior a la venta; cliente con un identificador inválido | El servidor las rechaza antes de leer nada |
+| La tarjeta «Descuento otorgado» mostraba el valor guardado y no el recalculado | Se recalcula igual que el resto del Resumen |
+| Entre que la persona confirma y se guardan las filas, otra podía cerrar el turno | Se vuelve a mirar el cierre después de confirmar; si ya está cerrado, no guarda |
+
+**Tope de la base.** Cada operación admite hasta 1.000 comprobaciones de reglas; si se pasa, la base la rechaza aunque
+esté bien cargada. La primera versión de la regla de ventas por turno lo superaba al corregir una fila: lo detectó la
+prueba de reglas, antes de publicar. Se resolvió dándole a las ventas por turno una comprobación propia y corta, y
+escribiendo las listas de perfiles, áreas y colecciones en una forma que el motor cuenta como una sola comprobación
+(`tools/permisos-reglas.mjs`). Medido con el emulador, las operaciones más pesadas (alta y anulación de una factura
+y alta de un egreso repartidos entre las cuatro estaciones) quedaron con el mismo margen que la versión publicada, y
+las de ventas por turno con más. La prueba de reglas ahora vigila también cuatro operaciones de ventas por turno y el
+cobro de una cuenta corriente repartida.
+
+Al rehacer el manual, la revisión de las pantallas encontró estos detalles, también corregidos antes de publicar:
+
+| Qué se veía | Cómo quedó |
+|---|---|
+| En Resumen de ventas, los indicadores de arriba sumaban solo los surtidores y las tablas incluían las ventas especiales | Los indicadores (ventas del período, litros, GNC y lubricantes) salen de la misma cuenta que las tablas. Del tablero de indicadores general se quitaron los seis que repetían estos datos |
+| En Ventas por turno, la grilla del día mostraba solo los surtidores y la lista de abajo, el vendido completo | La grilla muestra el mismo vendido que la lista y que el cierre, y avisa «Incluye 1 venta especial» |
+| Fechas con formato técnico («2026-12-17 11:46») en el cierre y en la columna «Cargó» | dd/mm/aaaa hh:mm |
+| El responsable aparecía como «Ortiz, Valeria» o «Valeria Ortiz» según cómo se había elegido | Siempre «Nombre Apellido» |
+| La patente se listaba sin espacios | Se muestra «AA 123 BB» |
+| El nombre del combustible se cortaba en la ventana de venta especial | El campo es más ancho |
+| En «Qué puede cada perfil», Caja histórica decía «Carga» para Administrador y Gerencia | Dice «Ve»: no la carga nadie |
+
+### Límites conocidos
+
+- Guardar un turno escribe sus filas una por una. Si se corta la conexión a la mitad, puede quedar a medio guardar:
+  la pantalla lo muestra al volver a abrir el turno y se guarda de nuevo. Cerrar el turno sí es una sola operación.
+- Las cargas anteriores a los turnos no se pueden mover de día ni de estación desde la pantalla (ver la tabla anterior).
+  Para corregir una así, se anula y se carga por turno.
+- Quien lee Ventas lee también los cierres (cobros, diferencias, efectivo que salió, responsable). Hoy eso incluye a
+  Comercial. Si no corresponde, se cambia una línea en la tabla de permisos.
+- La aceptación «un encargado real cargó y cerró un turno en menos de tres minutos» solo se puede medir en la
+  estación, con una persona; no se probó con datos reales.
+- El control de precio compara contra el precio de cartel cargado en Ventas › Precios. Si una estación no tiene
+  precios de cartel cargados, no hay contra qué comparar y la fila arranca con el precio del último turno.
+- El responsable del cierre se elige entre los legajos activos de la estación (o del Grupo). Mientras una estación no
+  tenga legajos cargados en Recursos humanos, el cierre acepta el nombre escrito a mano.
+- La cuenta corriente del cierre sale de las ventas especiales «A cuenta». Otras ventas a cuenta corriente que no se
+  carguen como venta especial van en «Otros cobros», con su detalle.
+- GSala Finanzas tiene que sumar la fuente `especiales` para que sus ventas coincidan con el Resumen de ventas. Hasta
+  que lo haga, ve las ventas por turno sin los descuentos ni las ventas aparte. Hoy no hay ninguna venta especial
+  cargada, así que la diferencia es cero.
+
+### Cómo volver atrás
+
+Es un cambio de programa y de reglas, no de datos existentes: se vuelve a la versión anterior como indica
+[despliegue-y-recuperacion.md](despliegue-y-recuperacion.md). Los turnos, sus filas y la caja histórica quedan como
+estaban. Los cierres y las ventas especiales cargados con la versión nueva quedan guardados pero la versión anterior
+no los muestra, y los cargos en cuenta corriente de las ventas «A cuenta» siguen a la vista como cargos comunes.
 
 ## Reingeniería · fase 2: retiros
 
@@ -501,3 +685,4 @@ reemplazaron por el circuito del ERP.
 | Ventas por turno | `src/erp/turnos.js` (reglas: turnos exigidos, importe, precio sugerido, códigos), `src/erp/erp5.js` (formulario, grilla del día, aviso, configuración), `src/erp/erp.js`, `src/erp/erp2.js`, `src/erp/calc.js` (aviso de la campana), `src/erp/index.html`, `src/shell/sistema.css`, `src/shell/oscuro.css`, `functions/lib/permisos.js`, `firestore.rules`, `functions/test/turnos.test.js`, `tests/integral-bloques.cjs`, `tests/perfiles.cjs`, `tests/e2e.cjs` |
 | Reingeniería · fases 0 y 1 | `functions/lib/estaciones.js`, `functions/lib/quitar.js`, `functions/lib/foto.js`, `functions/lib/permisos.js`, `functions/lib/gsala.js`, `functions/index.js`, `firestore.rules`, `storage.rules`, `tools/permisos-reglas.mjs`, `src/shell/cimientos.js` (cuadro, selector, reparto, anulados, foto de datos), `src/shell/paneles.js`, `src/shell/paneles.html`, `src/shell/circuito.js`, `src/shell/cliente.js`, `src/erp/erp.js` a `erp5.js`, `src/erp/index.html`, `src/shell/rediseno.css`, `src/shell/oscuro.css`, `tests/cuadro.cjs`, `tests/integral*.cjs`, `tests/reglas-firestore.test.mjs` |
 | Reingeniería · fase 2 | Se quitan `src/erp/teso.js`, `erp4.js`, `prestamos.js` y `src/shell/cheques.js`. Cambian `src/erp/index.html`, `calc.js`, `app.js`, `erp.js`, `erp2.js`, `erp3.js`, `erp5.js`, `src/shell/midia.js` (Inicio), `circuito.js`, `control.js`, `vinculos.js`, `datos.js`, `paneles.*`, `cimientos.js`, `functions/lib/permisos.js`, `functions/index.js`, `firestore.rules`. Nuevo: `functions/lib/resumen.js` |
+| Reingeniería · fase 3 | Nuevos: `functions/lib/cierre.js` (reglas del cierre y de las ventas especiales, compartidas por el servidor y la pantalla), `functions/test/cierre.test.js`, `src/shell/ventas.js` (cierre, ventas especiales, Resumen de ventas). Cambian `functions/index.js` (seis funciones nuevas del servidor), `functions/lib/permisos.js`, `quitar.js`, `foto.js`, `resumen.js`, `firestore.rules`, `tools/permisos-reglas.mjs`, `src/erp/index.html`, `turnos.js`, `erp.js`, `erp2.js`, `erp5.js`, `calc.js`, `src/shell/midia.js` (Inicio), `datos.js`, `main.js`, `sistema.css`, `oscuro.css`, `tests/integral-bloques*.cjs`, `tests/perfiles*.{cjs,mjs}`, `tests/reglas-firestore.test.mjs`, `tools/manual/` |

@@ -3,7 +3,7 @@ import assert from 'node:assert/strict';
 import {
   PERFILES, NOMBRES, GENERALES, AREAS, COLECCION_AREA, DE_SISTEMA, PLANILLA_AREAS, LEE, EDITA, SECCION_AREAS,
   puedeLeer, puedeEditar, puedeLeerPlanilla, planillasDe, leeArea, editaArea, edita, veSeccion, tabla, perfilNombre,
-  RESERVADAS, SIN_CONSULTA, esReservada, leenRecibos, CONGELADAS, esCongelada,
+  RESERVADAS, SIN_CONSULTA, esReservada, leenRecibos, CONGELADAS, esCongelada, PROTEGIDAS, esProtegida,
 } from '../lib/permisos.js';
 
 const POR_AREA = PERFILES.filter((p) => !GENERALES.includes(p));
@@ -36,7 +36,7 @@ test('los perfiles generales conservan lo que tenían', () => {
     GENERALES.forEach((p) => assert.equal(puedeLeer(p, c), !(p === 'consulta' && SIN_CONSULTA.includes(COLECCION_AREA[c])), `${p} lee ${c}`));
     assert.equal(puedeEditar('consulta', c), false, `consulta no edita ${c}`);
     assert.equal(puedeEditar('admin', c), true, `admin edita ${c}`);
-    assert.equal(puedeEditar('gerencia', c), c !== 'config', `gerencia y ${c}`);
+    assert.equal(puedeEditar('gerencia', c), c !== 'config' && !PROTEGIDAS.includes(c), `gerencia y ${c}`); // lo protegido lo escribe el servidor
   });
   GENERALES.forEach((p) => {
     assert.equal(puedeLeerPlanilla(p, 'cualquier_planilla_nueva'), true);
@@ -56,10 +56,11 @@ test('un perfil por área no lee ni edita fuera de su área', () => {
   assert.equal(puedeEditar('rrhh', 'vencimientos'), false);
   // nadie fuera de RRHH y los generales lee legajos
   POR_AREA.filter((p) => !['rrhh', 'contador'].includes(p)).forEach((p) => assert.equal(puedeLeer(p, 'legajos'), false, `${p} no lee legajos`));
-  // Tesorería ve la deuda pero no la modifica; Finanzas ve la caja pero no la modifica
+  // Tesorería ve la deuda pero no la modifica; la caja histórica la leen Tesorería y Finanzas y ya no la carga nadie
   assert.equal(puedeLeer('tesoreria', 'planes_fin'), true);
   assert.equal(puedeEditar('tesoreria', 'planes_fin'), false);
-  assert.equal(puedeEditar('tesoreria', 'caja'), true);
+  assert.equal(puedeLeer('tesoreria', 'caja'), true);
+  assert.equal(puedeEditar('tesoreria', 'caja'), false);
   assert.equal(puedeLeer('finanzas', 'caja'), true);
   assert.equal(puedeEditar('finanzas', 'caja'), false);
   assert.equal(puedeEditar('finanzas', 'planes_fin'), true);
@@ -120,10 +121,17 @@ test('secciones: hacen falta todas las áreas que mezcla', () => {
   assert.equal(veSeccion('finanzas', 'caja-ventas'), false); // las ventas por turno son de Tesorería y Operaciones
   assert.equal(veSeccion('tesoreria', 'pry-tablero'), false);
   assert.equal(veSeccion('comercial', 'adm-cli'), true);
-  assert.equal(veSeccion('comercial', 'com-ventas'), true);
+  assert.equal(veSeccion('comercial', 'ven-res'), true);
   assert.equal(veSeccion('comercial', 'fin-ctas'), false);
-  assert.equal(veSeccion('operaciones', 'ope-res'), false); // usa planillas reservadas a los perfiles generales
-  assert.equal(veSeccion('finanzas', 'com-ventas'), false); // usa las ventas físicas de Operaciones
+  assert.equal(veSeccion('finanzas', 'ven-res'), false); // el resumen sale de las ventas por turno, que Finanzas no lee
+  assert.equal(veSeccion('finanzas', 'teso-caja'), true); // la caja histórica sigue a la vista de quien la leía
+  assert.equal(veSeccion('finanzas', 'com-precios'), true);
+  assert.equal(veSeccion('rrhh', 'com-precios'), false);
+  // ventas especiales: hace falta leer las ventas y los clientes
+  ['tesoreria', 'operaciones', 'comercial'].forEach((p) => assert.equal(veSeccion(p, 'ven-esp'), true, p));
+  ['finanzas', 'administracion', 'rrhh', 'contador'].forEach((p) => assert.equal(veSeccion(p, 'ven-esp'), false, p));
+  // lo que se unió en Ventas ya no es una sección propia (las direcciones viejas llevan a la nueva: src/erp/erp.js)
+  ['ope-per', 'ope-res', 'ope-tablero', 'com-ventas'].forEach((s) => assert.equal(s in SECCION_AREAS, false, s));
   POR_AREA.forEach((p) => {
     assert.equal(veSeccion(p, 'adm-notif'), true);
     assert.equal(veSeccion(p, 'adm-config'), false);
@@ -132,21 +140,20 @@ test('secciones: hacen falta todas las áreas que mezcla', () => {
   });
 });
 
-test('ventas por turno: las cargan Tesorería (en Caja) y Operaciones; Comercial las lee', () => {
+test('ventas por turno: las cargan Tesorería y Operaciones; Comercial las lee', () => {
   assert.equal(COLECCION_AREA.ventas_fisicas, 'ventas');
   const lee = PERFILES.filter((p) => puedeLeer(p, 'ventas_fisicas')), carga = PERFILES.filter((p) => puedeEditar(p, 'ventas_fisicas'));
   assert.deepEqual(lee, ['admin', 'gerencia', 'consulta', 'tesoreria', 'operaciones', 'comercial']);
   assert.deepEqual(carga, ['admin', 'gerencia', 'tesoreria', 'operaciones']);
-  // Tesorería gana las cantidades por turno, no el resto de Operaciones ni los precios de Comercial
+  // Tesorería gana las cantidades por turno, no el resto de Operaciones ni lo demás de Comercial
   assert.equal(puedeLeer('tesoreria', 'flota'), false);
   assert.equal(puedeLeer('tesoreria', 'ordenes_trabajo'), false);
-  assert.equal(puedeLeer('tesoreria', 'precios'), false);
-  assert.equal(veSeccion('tesoreria', 'ope-per'), false);
+  assert.equal(puedeLeer('tesoreria', 'oportunidades'), false);
+  assert.equal(puedeLeer('tesoreria', 'tienda'), false);
   assert.equal(veSeccion('tesoreria', 'teso-caja'), true);
-  // Operaciones y Comercial siguen viendo lo que ya veían
-  assert.equal(veSeccion('operaciones', 'ope-per'), true);
-  assert.equal(veSeccion('comercial', 'ope-per'), true);
-  assert.equal(veSeccion('operaciones', 'com-ventas'), true);
+  // Operaciones y Comercial siguen viendo las ventas (ahora en Ventas › Resumen de ventas)
+  assert.equal(veSeccion('operaciones', 'ven-res'), true);
+  assert.equal(veSeccion('comercial', 'caja-ventas'), true);
   assert.equal(veSeccion('operaciones', 'teso-caja'), false);
   assert.equal(puedeEditar('comercial', 'ventas_fisicas'), false);
   // la configuración de la exigencia (config/turnos) es del Administrador
@@ -163,6 +170,9 @@ test('la tabla para mostrar marca lectura y edición', () => {
   assert.equal(t.finanzas.docs, 'lee'); // Drive no se edita desde la pantalla
   assert.equal('resultados' in t.finanzas || 'pry' in t.finanzas, false, 'las áreas retiradas ya no figuran');
   assert.ok(editaArea('gerencia', 'teso') && leeArea('consulta', 'teso'));
+  // la caja histórica la escribe solo el servidor: en la tabla nadie figura como que la «carga»
+  assert.deepEqual([...new Set(PERFILES.map((p) => t[p].teso))].sort(), ['', 'lee']);
+  assert.equal(t.tesoreria.ventas, 'edita');
 });
 
 test('Contador: entra solo a RRHH, lee los legajos y carga los recibos de haberes', () => {
@@ -222,4 +232,27 @@ test('lo retirado queda congelado: solo lo leen los perfiles generales y solo el
   assert.equal('resultados' in AREAS || 'pry' in AREAS, false);
   ['teso-dash', 'teso-bancos', 'teso-prest', 'teso-acu', 'teso-vn', 'teso-cal', 'fin-chcal', 'caja-bancos', 'caja-ext', 'fin-tablero', 'fin-resultados', 'est-comp', 'pry-tablero', 'pry-roi', 'rep-met', 'dash-resultados']
     .forEach((s) => { assert.equal(s in SECCION_AREAS, false, s); POR_AREA.forEach((p) => assert.equal(veSeccion(p, s), false, `${p} no ve ${s}`)); });
+});
+
+test('precios de cartel: los carga Comercial; los lee quien carga los turnos', () => {
+  assert.equal(COLECCION_AREA.precios, 'cartel');
+  assert.deepEqual(PERFILES.filter((p) => puedeEditar(p, 'precios')), ['admin', 'gerencia', 'comercial']);
+  assert.deepEqual(PERFILES.filter((p) => puedeLeer(p, 'precios')), ['admin', 'gerencia', 'consulta', 'administracion', 'finanzas', 'tesoreria', 'operaciones', 'comercial']);
+  // todo el que carga ventas por turno lee el precio de cartel (es el precio que propone el formulario)
+  PERFILES.filter((p) => puedeEditar(p, 'ventas_fisicas')).forEach((p) => assert.equal(puedeLeer(p, 'precios'), true, p));
+});
+
+test('colecciones protegidas: se leen por área y desde la pantalla no se escriben', () => {
+  assert.deepEqual(PROTEGIDAS, ['caja', 'turnos_cierre', 'ventas_especiales']);
+  PROTEGIDAS.forEach((c) => {
+    assert.equal(esProtegida(c), true);
+    assert.ok(COLECCION_AREA[c], `${c} tiene área de lectura`);
+    // solo el Administrador conserva la escritura (para restaurar un respaldo); cierres y ventas especiales los escribe el servidor
+    assert.deepEqual(PERFILES.filter((p) => puedeEditar(p, c)), ['admin'], c);
+    PERFILES.forEach((p) => assert.equal(puedeLeer(p, c), leeArea(p, COLECCION_AREA[c]), `${p} lee ${c}`));
+  });
+  // el cierre y las ventas especiales los ve quien ve las ventas por turno
+  ['turnos_cierre', 'ventas_especiales'].forEach((c) => assert.deepEqual(PERFILES.filter((p) => puedeLeer(p, c)), PERFILES.filter((p) => puedeLeer(p, 'ventas_fisicas')), c));
+  assert.equal(esProtegida('ventas_fisicas'), false);
+  assert.equal(PROTEGIDAS.some(esCongelada), false);
 });

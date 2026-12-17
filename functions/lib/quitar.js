@@ -19,7 +19,8 @@ export const ANULA_A_LA_VISTA = {
   caja: 'Anulado', vencimientos: 'Anulado', ordenes_trabajo: 'Anulada', prestamos: 'Anulado', lineas_credito: 'Anulado',
 };
 /** Colecciones de funcionamiento o de detalle, que no pasan por los tres niveles. */
-export const SIN_NIVELES = ['ventas_fisicas', 'plan_cuotas', 'historial', 'config', 'notif_estado', 'cheques_estado', 'extracto_mov', 'conciliacion', 'black_historial'];
+export const SIN_NIVELES = ['ventas_fisicas', 'plan_cuotas', 'historial', 'config', 'notif_estado', 'cheques_estado', 'extracto_mov', 'conciliacion', 'black_historial',
+  'turnos_cierre', 'ventas_especiales']; // estas dos las escribe solo el servidor (cerrar, reabrir, anular con sus efectos)
 
 export const palabraAnulado = (col) => ANULA_A_LA_VISTA[col] || 'Anulado';
 /**

@@ -57,20 +57,22 @@ async function carga(h) {
 }
 
 /* ============ circuito financiero: cada operación se mide por lo que cambia en el consolidado de egresos, la caja y lo pendiente de cobro y de pago ============ */
-/* ---------- ventas por turno: carga en Caja, importe calculado, aviso obligatorio ---------- */
+/* ---------- ventas por turno: carga en Ventas, importe calculado, aviso obligatorio ---------- */
 async function turnos(h) {
   const { S, ver, cerca, abrir, filas, enBase, espera, FS, dueño } = h; const p = S.p;
   console.log('6b · ventas por turno');
   const D2 = S.mas(-2), ID = (t, n) => `VF-${D2.replace(/-/g, '')}-SHE-${t}-${n}`;
   const dlg = 'dialog.tu-dlg', campo = (prod, c) => `${dlg} input[data-producto="${prod}"][data-campo="${c}"]`;
-  const pend = () => p.evaluate(() => { const b = document.querySelector('.tu-aviso'); const m = b && b.classList.contains('on') ? /faltan? (\d+) turno/.exec(b.textContent) : null; return m ? Number(m[1]) : 0; });
+  const pend = () => p.evaluate(() => { const b = document.querySelector('.tu-aviso'); const m = b && b.classList.contains('on') ? /faltan? cargar (\d+) turno/.exec(b.textContent) : null; return m ? Number(m[1]) : 0; });
   const motor = () => p.evaluate(() => { const d = new Date(); const f = (x) => (window.dash.data(x).data || []); return window.TURNOS.pendientes(f('ventas_fisicas'), f('config').find((r) => r.id === 'turnos'), `${window.SP_HOY()}T${String(d.getHours()).padStart(2, '0')}:${String(d.getMinutes()).padStart(2, '0')}`).length; });
   const guardar = async () => { await p.click(`${dlg} button[type=submit]`); await p.waitForSelector(dlg, { state: 'detached', timeout: 20000 }); await espera(900); };
   const celda = (est, n) => p.locator(`#caja-turnos table.tu-dia tbody tr:has(td.tu-est:text-is("${est}")) td.tu-celda`).nth(n);
   const saldoCaja = async () => JSON.stringify((await filas(p, 'caja_saldos')).map((x) => [x.estacion, x.saldo]).sort());
 
   await abrir(p, 'caja-ventas');
-  ver(15, await p.isVisible('#caja-turnos'), 'Caja muestra el bloque de ventas por turno');
+  // el cierre del turno (que se abre solo después de cargar) tiene su propio bloque: acá se prueba solo la carga
+  await p.evaluate(() => { window.ERP.turnos.abrir.sinCierre = true; });
+  ver(15, await p.isVisible('#caja-turnos') && (await p.evaluate(() => window.ERP.nav.mod)) === 'ventas', 'Ventas muestra el bloque de ventas por turno');
   const caja0 = await saldoCaja();
 
   // configuración (Administrador): exigir desde anteayer
@@ -83,8 +85,8 @@ async function turnos(h) {
   // anteayer cerraron los tres turnos y ayer al menos dos, en las cuatro estaciones
   ver(15, n0 >= 20 && n0 === await motor(), 'la franja avisa todos los turnos cerrados sin cargar', n0);
   const ins = await p.evaluate(() => [...document.querySelectorAll('[data-tu-pend]')].map((x) => `${x.textContent.trim()}:${x.dataset.tuPend}`));
-  ver(15, ins.length >= 2 && ins.every((x) => x.endsWith(`:${n0}`)) && ins.some((x) => x.startsWith('Caja:')) && ins.some((x) => x.startsWith('Ventas por turno')), 'el menú marca Caja y Ventas por turno con la cantidad pendiente', ins.join(' '));
-  ver(4, await p.evaluate(() => document.querySelector('.gs-migas').textContent.includes('Caja') && !/Caja\d/.test(document.querySelector('.gs-migas').textContent)), 'la insignia no altera el nombre de la sección');
+  ver(15, ins.length >= 2 && ins.every((x) => x.endsWith(`:${n0}`)) && ins.some((x) => x.startsWith('Ventas:')) && ins.some((x) => x.startsWith('Ventas por turno')), 'el menú marca Ventas y Ventas por turno con la cantidad pendiente', ins.join(' '));
+  ver(4, await p.evaluate(() => document.querySelector('.gs-migas').textContent.includes('Ventas') && !/Ventas\d/.test(document.querySelector('.gs-migas').textContent)), 'la insignia no altera el nombre de la sección');
   await abrir(p, 'fin-egresos');
   ver(15, await p.isVisible('.tu-aviso.on'), 'la franja sigue a la vista en otras secciones');
 
@@ -123,7 +125,7 @@ async function turnos(h) {
   await p.fill('#caja-turnos .tu-nav input[type=date]', D2); await p.dispatchEvent('#caja-turnos .tu-nav input[type=date]', 'change'); await espera(500);
   ver(15, /Cargado/.test(await celda('Shell', 0).textContent()) && /Falta cargar/.test(await celda('Shell', 1).textContent()) && /Falta cargar/.test(await celda('YPF', 0).textContent()), 'el cuadro del día marca lo cargado y lo que falta');
   ver(15, /1\.000,5 l/.test(await celda('Shell', 0).textContent()) && /1\.640\.700/.test(await celda('Shell', 0).textContent()), 'el cuadro muestra litros e importe del turno', await celda('Shell', 0).textContent());
-  await celda('Shell', 0).locator('button').click(); await p.waitForSelector(`${dlg}[open]`);
+  await celda('Shell', 0).locator('button:has-text("Corregir")').click(); await p.waitForSelector(`${dlg}[open]`);
   ver(7, /Corregir/.test(await p.textContent(`${dlg} h3`)) && await p.inputValue(campo('Nafta Súper', 'cantidad')) === '1000.5' && await p.inputValue(campo('GNC', 'precio')) === '700.25' && await p.inputValue(`${dlg} [name=responsable]`) === 'Carla Méndez', 'al corregir, la ventana trae lo cargado');
   await p.fill(campo('Nafta Súper', 'cantidad'), '900'); await p.fill(campo('GNC', 'cantidad'), '');
   await guardar();
@@ -136,34 +138,226 @@ async function turnos(h) {
   ver(23, hist.some((x) => x.registro === ID('M', '01') && x.accion === 'Alta' && x.usuario === S.uid) && hist.some((x) => x.registro === ID('M', '01') && x.accion === 'Modificación' && /cantidad: 1000.5 → 900/.test(x.detalle)) && hist.some((x) => x.registro === ID('M', '09') && x.accion === 'Baja'), 'historial: alta, corrección y baja del turno');
 
   // turno sin ventas
-  await celda('Shell', 1).locator('button').click(); await p.waitForSelector(`${dlg}[open]`);
+  await celda('Shell', 1).locator('button').first().click(); await p.waitForSelector(`${dlg}[open]`);
   ver(11, await p.inputValue(campo('Nafta Súper', 'precio')) === '1499.9', 'el precio se propone con el del último turno cargado', await p.inputValue(campo('Nafta Súper', 'precio')));
   await p.check(`${dlg} [name=sin_ventas]`); await guardar();
   const sv = await enBase(`data/erp/ventas_fisicas/${ID('T', '00')}`);
   ver(6, sv && sv.sin_ventas === true && sv.cantidad === 0 && sv.importe === 0, 'un turno sin ventas queda registrado como tal', sv);
   ver(15, await pend() === n0 - 2, 'el turno sin ventas también cuenta como cargado', await pend());
 
-  // una sola fuente: Operativo y Comercial leen lo mismo, con el precio del turno
+  // una sola fuente: el Resumen de ventas lee lo cargado por turno, con el precio del turno
   await p.evaluate(({ a, b }) => window.dash.setParams({ fecha_desde: a, fecha_hasta: b }), { a: S.mas(-40), b: S.hoy }); await espera(300);
   // una cantidad sin turno ni precio (carga anterior a esta función) toma el precio vigente de Precios
   await fetch(`${FS}/data/erp/ventas_fisicas?documentId=VF-PREVIA`, { method: 'POST', headers: { ...dueño.headers, 'Content-Type': 'application/json' }, body: JSON.stringify({ fields: { fecha: { stringValue: S.hoy }, estacion: { stringValue: 'Shell' }, producto: { stringValue: 'Nafta Súper' }, cantidad: { integerValue: '1000' }, unidad: { stringValue: 'Litros' }, estado: { stringValue: 'Registrado' } } }) });
   await espera(1500);
   const vc = await filas(p, 'ventas_calc'), res = await filas(p, 'vf_resumen');
   const delT = vc.find((r) => r.id === ID('M', '01')), previa = vc.find((r) => r.id === 'VF-PREVIA');
-  ver(11, delT && delT.precio === 1499.9 && cerca(delT.importe, 1349910), 'Comercial valoriza el turno con su propio precio', delT);
+  ver(11, delT && delT.precio === 1499.9 && cerca(delT.importe, 1349910), 'el resumen valoriza el turno con su propio precio', delT);
   ver(11, previa && previa.precio === 1500 && cerca(previa.importe, 1500000), 'una cantidad sin precio propio sigue tomando el precio vigente', previa);
   ver(10, !vc.some((r) => r.producto === 'Sin ventas') && !res.some((r) => r.producto === 'Sin ventas'), 'el turno sin ventas no aparece como producto');
   const shell = res.find((r) => r.estacion === 'Shell' && r.producto === 'Nafta Súper');
-  ver(10, shell && cerca(shell.cantidad, 1900), 'Operativo suma cada cantidad una sola vez', shell && shell.cantidad);
-  // «Editar» en la tabla de Operativo abre el turno entero (o el día completo, si la carga es anterior)
+  ver(10, shell && cerca(shell.cantidad, 1900), 'el resumen suma cada cantidad una sola vez', shell && shell.cantidad);
+  // «Editar» en el detalle del Resumen de ventas abre el turno entero (o el día completo, si la carga es anterior)
   await abrir(p, 'ope-per');
-  ver(6, !(await p.$('#form-vf')) && await p.isVisible('#ope-turnos'), 'Operativo ya no tiene un segundo formulario de cantidades');
+  ver(6, !(await p.$('#form-vf')) && !(await p.$('#ope-turnos')) && (await p.evaluate(() => window.ERP.nav.sub)) === 'ven-res', 'no queda una segunda puerta de carga: «Operación del período» lleva al Resumen de ventas');
+  await p.evaluate(() => { document.querySelector('#tabla-vf').closest('details').open = true; }); await espera(200);
   await p.locator(`#tabla-vf tr[data-key="VF-PREVIA"] button[title="Editar"]`).click(); await p.waitForSelector(`${dlg}[open]`);
   ver(7, await p.inputValue(`${dlg} [name=turno]`) === '' && await p.inputValue(campo('Nafta Súper', 'cantidad')) === '1000', 'la carga anterior se corrige como «día completo»');
   await p.click(`${dlg} .cf-x`); await p.waitForSelector(dlg, { state: 'detached' });
   // la campana lleva el mismo aviso
   const notif = (await filas(p, 'notificaciones')).filter((n) => n.evento === 'turnos');
   ver(15, notif.length === 4 && notif.every((n) => n.ir === 'caja-ventas' && n.prioridad === 'Crítica' && n.obligatoria), 'la campana avisa los turnos sin cargar de cada estación', notif.map((n) => n.titulo));
+}
+
+/* ---------- cierre de turno, ventas especiales y resumen de ventas (fase 3) ---------- */
+async function cierre(h) {
+  const { S, ver, cerca, abrir, filas, enBase, espera } = h; const p = S.p;
+  console.log('6c · cierre de turno, ventas especiales y resumen de ventas');
+  const D2 = S.mas(-2), D1 = S.mas(-1), cz = 'dialog.cz-dlg', tu = 'dialog.tu-dlg', ve = 'dialog.ve-dlg';
+  const cierreDe = (f, t) => enBase(`data/erp/turnos_cierre/${f}-shell-${t[0]}`);
+  const abrirCierre = async (f, turno) => { await p.evaluate(({ f, t }) => window.ERP.cierre.abrir({ fecha: f, estacion: 'Shell', turno: t }), { f, t: turno }); await p.waitForSelector(`${cz}[open]`); await espera(1300); };
+  const resp = async () => { if (await p.evaluate((d) => document.querySelector(`${d} [name=responsable_id]`).closest('label').hidden, cz)) await p.fill(`${cz} [name=responsable]`, 'Carla Méndez'); else await p.selectOption(`${cz} [name=responsable_id]`, { index: 1 }); };
+  const cobros = async (e, t, q) => { await p.fill(`${cz} [name=efectivo]`, String(e)); await p.fill(`${cz} [name=tarjetas]`, String(t)); await p.fill(`${cz} [name=qr]`, String(q)); await espera(200); };
+  const cerrar = async () => { await p.click(`${cz} button[type=submit]`); await p.waitForSelector(cz, { state: 'detached', timeout: 20000 }); await espera(1200); };
+  const dif = () => p.evaluate((d) => { const x = document.querySelector(`${d} .cz-dif`); return { clase: x.className, texto: x.textContent.replace(/\s+/g, ' ') }; }, cz);
+  const errDe = async (d) => ((await p.textContent(`${d} .ci-err`)) || '').trim();
+  const sinCerrar = () => p.evaluate(() => { const d = new Date(); return window.ERP.cierre.sinCerrar(`${window.SP_HOY()}T${String(d.getHours()).padStart(2, '0')}:${String(d.getMinutes()).padStart(2, '0')}`).map((x) => `${x.fecha}|${x.estacion}|${x.turno}`); });
+  const cargarTurno = async (f, turno, litros) => {
+    await p.evaluate(({ f, t }) => window.ERP.turnos.abrir({ fecha: f, estacion: 'Shell', turno: t }), { f, t: turno }); await p.waitForSelector(`${tu}[open]`);
+    await p.fill(`${tu} input[data-producto="Nafta Súper"][data-campo="cantidad"]`, String(litros));
+    await p.click(`${tu} button[type=submit]`); await p.waitForSelector(tu, { state: 'detached', timeout: 20000 });
+  };
+
+  /* --- primer cierre: dentro de la tolerancia --- */
+  await abrir(p, 'caja-ventas');
+  ver(15, (await sinCerrar()).length === 0, 'antes del primer cierre de una estación no se exige cerrar los turnos anteriores', await sinCerrar());
+  await abrirCierre(D2, 'Mañana');
+  ver(11, (await p.textContent(`${cz} .cz-total td:last-child`)).replace(/\s/g, '') === '$1.349.910,00', 'el cierre muestra el total vendido del turno', await p.textContent(`${cz} .cz-total td:last-child`));
+  await p.click(`${cz} button[type=submit]`); await espera(300);
+  ver(9, (await errDe(cz)).length > 10 && await p.isVisible(cz), 'no cierra sin responsable ni cobros', await errDe(cz));
+  await resp(); await cobros(1000000, 300000, 40000);
+  let d = await dif();
+  ver(11, /cz-bien/.test(d.clase) && /9\.910,00/.test(d.texto) && await p.evaluate((x) => document.querySelector(`${x} .cz-motivo`).hidden, cz), 'diferencia = vendido − cobrado; dentro de la tolerancia no pide motivo', d);
+  await cerrar();
+  let c = await cierreDe(D2, 'Mañana');
+  ver(6, c && c.estado === 'Cerrado' && cerca(c.total_vendido, 1349910) && cerca(c.total_cobrado, 1340000) && cerca(c.diferencia, 9910) && c.tolerancia === 10000 && c.cerrado_por === S.uid && !!c.responsable, 'el cierre queda en la base: «Cerrado», con vendido, cobrado, diferencia y tolerancia', c);
+  const cfg = await enBase('data/erp/config/turnos');
+  ver(15, cfg && cfg.primer_cierre && cfg.primer_cierre.Shell && cfg.primer_cierre.Shell.fecha === D2 && cfg.primer_cierre.Shell.turno === 'Mañana' && cfg.desde === D2, 'el primer cierre de la estación queda anotado sin pisar la configuración', cfg && cfg.primer_cierre);
+  // turno cerrado: la carga queda bloqueada en la pantalla
+  await p.evaluate((f) => window.ERP.turnos.abrir({ fecha: f, estacion: 'Shell', turno: 'Mañana' }), D2); await p.waitForSelector(`${tu}[open]`); await espera(300);
+  ver(7, await p.evaluate((x) => document.querySelector(`${x} .tu-ya`).classList.contains('tu-ya-cerrado') && document.querySelector(`${x} button[type=submit]`).hidden && !document.querySelector(`${x} .tu-reabrir`).hidden, tu), 'un turno cerrado no se corrige: la ventana lo avisa y ofrece reabrirlo');
+  await p.evaluate((x) => document.querySelectorAll(x).forEach((q) => q.close()), tu);
+  // turno sin ventas: cierra en cero
+  await abrirCierre(D2, 'Tarde'); await resp(); await cobros(0, 0, 0); await cerrar();
+  c = await cierreDe(D2, 'Tarde');
+  ver(6, c && c.estado === 'Cerrado' && c.total_vendido === 0 && c.diferencia === 0, 'un turno sin ventas se cierra en cero', c);
+
+  /* --- la carga abre sola el cierre; diferencia sobre la tolerancia pide motivo --- */
+  await p.evaluate(() => { window.ERP.turnos.abrir.sinCierre = false; });
+  await cargarTurno(D2, 'Noche', 100);
+  await p.waitForSelector(`${cz}[open]`, { timeout: 15000 }).catch(() => {});
+  ver(15, await p.isVisible(`${cz}[open]`), 'al guardar la carga de un turno se abre solo su cierre (un solo recorrido)');
+  await espera(1300); await resp(); await cobros(100000, 0, 0);
+  d = await dif();
+  ver(11, /cz-fuera/.test(d.clase) && /49\.990,00 de faltante/.test(d.texto) && !(await p.evaluate((x) => document.querySelector(`${x} .cz-motivo`).hidden, cz)), 'sobre la tolerancia la diferencia se marca y pide motivo', d);
+  await p.click(`${cz} button[type=submit]`); await espera(400);
+  ver(9, /motivo/i.test(await errDe(cz)) && await p.isVisible(cz) && (await cierreDe(D2, 'Noche')) === null, 'no cierra con diferencia sobre la tolerancia sin motivo', await errDe(cz));
+  await p.selectOption(`${cz} [name=motivo_tipo]`, 'Faltante de caja'); await p.fill(`${cz} [name=motivo]`, 'Faltaron billetes al contar la caja');
+  await p.click(`${cz} .cz-bloque button`); await p.fill(`${cz} .cz-salida input[type=number]`, '30000');
+  await cerrar();
+  c = await cierreDe(D2, 'Noche');
+  ver(6, c && c.estado === 'Con diferencia' && cerca(c.diferencia, 49990) && c.motivo_tipo === 'Faltante de caja' && cerca(c.efectivo_salio, 30000), 'queda «Con diferencia», con su motivo y el efectivo que salió', c);
+  ver(15, (await p.evaluate(() => window.ERP.cierre.sinRevisar().length)) === 1, 'el turno con diferencia espera la revisión');
+  await abrir(p, 'dash'); await espera(500);
+  const tile = await p.evaluate(() => [...document.querySelectorAll('.md-tile')].map((t) => t.textContent.replace(/\s+/g, ' ')).find((t) => /Turnos pendientes/.test(t)) || '');
+  ver(19, /1 con diferencia sin revisar/.test(tile), 'Inicio avisa el turno con diferencia sin revisar', tile);
+
+  /* --- continuidad: no se cierra un turno si el anterior exigido sigue abierto --- */
+  await p.evaluate(() => { window.ERP.turnos.abrir.sinCierre = true; });
+  await cargarTurno(D1, 'Tarde', 50); await espera(900);
+  await abrirCierre(D1, 'Tarde'); await resp(); await cobros(74995, 0, 0);
+  await p.click(`${cz} button[type=submit]`); await espera(2500);
+  ver(9, /antes falta cerrar el turno Mañana/.test(await errDe(cz)) && (await cierreDe(D1, 'Tarde')) === null, 'no deja cerrar un turno mientras el anterior siga sin cerrar', await errDe(cz));
+  await p.evaluate((x) => document.querySelectorAll(x).forEach((q) => q.close()), cz);
+  ver(15, (await sinCerrar()).includes(`${D1}|Shell|Tarde`) && /cerrar/.test(await p.textContent('.tu-aviso')), 'la franja avisa los turnos cargados que falta cerrar', await sinCerrar());
+
+  /* --- ventas especiales --- */
+  await abrir(p, 'ven-esp'); await p.evaluate(({ a, b }) => window.dash.setParams({ fecha_desde: a, fecha_hasta: b }), { a: S.mas(-40), b: S.hoy }); await espera(400);
+  const nuevaVE = async (c) => {
+    await p.click('[data-ve-nueva]'); await p.waitForSelector(`${ve}[open]`);
+    await p.fill(`${ve} input[type=date]`, c.fecha);
+    await p.evaluate(({ x, c }) => { const ss = document.querySelectorAll(`${x} select`); const set = (s, v) => { s.value = v; s.dispatchEvent(new Event('change', { bubbles: true })); }; set(ss[0], 'Shell'); set(ss[1], c.turno); set(ss[2], c.canal); set(ss[3], 'Nafta Súper'); set(ss[4], c.cobro); if (c.cliente) { const o = [...ss[5].options].find((o) => o.textContent.includes(c.cliente)); set(ss[5], o ? o.value : ''); } }, { x: ve, c });
+    await p.fill(`${ve} [name=cantidad]`, String(c.cantidad)); await p.fill(`${ve} [name=precio]`, String(c.precio));
+    if (c.patente) await p.fill(`${ve} input[placeholder="AA 123 BB"]`, c.patente);
+    if (c.canal === 'Con envío') { await p.fill(`${ve} label:has-text("Dirección de entrega") input`, c.direccion || ''); await p.fill(`${ve} label:has-text("Fecha de entrega") input`, c.entrega || ''); await p.fill(`${ve} [name=flete]`, String(c.flete || '')); }
+    await espera(200);
+  };
+  const guardarVE = async () => { await p.click(`${ve} button[type=submit]`); await p.waitForSelector(ve, { state: 'detached', timeout: 20000 }); await espera(1500); };
+  const especiales = async () => ((await enBase('data/erp/ventas_especiales')) || []);
+  // por surtidor: no puede superar los litros del turno; a cuenta pide cliente
+  await nuevaVE({ fecha: D2, turno: 'Mañana', canal: 'Por surtidor', cobro: 'Contado', cantidad: 1000, precio: 1400 });
+  await p.click(`${ve} button[type=submit]`); await espera(300);
+  ver(9, /superan los 900 cargados en el turno/.test(await errDe(ve)), 'una venta por surtidor no puede superar los litros del turno', await errDe(ve));
+  await p.fill(`${ve} [name=cantidad]`, '100');
+  await p.evaluate((x) => { const s = document.querySelectorAll(`${x} select`)[4]; s.value = 'A cuenta'; s.dispatchEvent(new Event('change', { bubbles: true })); }, ve);
+  await p.click(`${ve} button[type=submit]`); await espera(300);
+  ver(9, /necesita el cliente/.test(await errDe(ve)), 'una venta a cuenta pide el cliente', await errDe(ve));
+  await p.fill(`${ve} input[placeholder="AA 123 BB"]`, 'patente mala');
+  await p.evaluate(({ x, n }) => { const s = document.querySelectorAll(`${x} select`)[5]; const o = [...s.options].find((o) => o.textContent.includes(n)); s.value = o ? o.value : ''; s.dispatchEvent(new Event('change', { bubbles: true })); }, { x: ve, n: CLI });
+  await p.click(`${ve} button[type=submit]`); await espera(300);
+  ver(9, /patente/i.test(await errDe(ve)), 'la patente tiene que tener forma de dominio', await errDe(ve));
+  await p.fill(`${ve} input[placeholder="AA 123 BB"]`, 'ae 412 kd');
+  const litrosAntes = (await filas(p, 'ven_resumen')).filter((r) => r.estacion === 'Shell' && r.fecha === D2).reduce((t, r) => t + r.cantidad, 0);
+  await guardarVE();
+  let ves = await especiales();
+  const v1 = ves.find((v) => v.canal === 'Por surtidor');
+  ver(6, v1 && /^VE-/.test(v1.id) && cerca(v1.importe, 140000) && cerca(v1.descuento, 9990) && cerca(v1.precio_cartel, 1499.9) && v1.patente === 'AE412KD' && v1.pendiente_facturar === true && v1.creado_por === S.uid, 'la venta especial por surtidor queda guardada con su descuento contra el precio del turno', v1);
+  c = await cierreDe(D2, 'Mañana');
+  ver(7, c && c.estado === 'Borrador' && (c.reaperturas || []).length === 1 && /Venta especial/.test(c.reaperturas[0].motivo), 'cargar una venta especial en un turno cerrado lo reabre, con el motivo anotado', c && [c.estado, c.reaperturas]);
+  const cargo = await enBase(`data/erp/cuentas/CTA-${v1 ? v1.id : 'x'}`);
+  ver(18, cargo && cargo.tipo === 'Cobrar' && cerca(cargo.monto, 140000) && cargo.estado === 'Pendiente' && cargo.origen === 'venta_especial' && cargo.tercero === CLI, 'la venta a cuenta genera sola su cargo en la cuenta corriente del cliente (una vez)', cargo);
+  // el cargo lo maneja el servidor con la venta: desde Cuentas corrientes no se anula ni se quita (si no, el cierre quedaría con una cuenta corriente que no existe)
+  const quitoCargo = await p.evaluate(async (r) => { return await window.ERP.quitar('cuentas', r); }, cargo);
+  const cargoIgual = await enBase(`data/erp/cuentas/CTA-${v1 ? v1.id : 'x'}`);
+  ver(18, quitoCargo === false && cargoIgual && cargoIgual.estado === 'Pendiente' && cerca(cargoIgual.monto, 140000), 'el cargo de una venta especial no se anula ni se quita desde Cuentas corrientes: se hace con la venta', [quitoCargo, cargoIgual && cargoIgual.estado]);
+  const cu = await p.evaluate((f) => window.ERP.cierre.cuentas(f, 'Shell', 'Mañana'), D2);
+  ver(11, cerca(cu.vendido, 1339920) && cerca(cu.cuenta_corriente, 140000) && cerca(cu.descuentos, 9990), 'total del turno = surtidor − descuento de la venta especial; la cuenta corriente se calcula sola', cu);
+  const litrosDespues = (await filas(p, 'ven_resumen')).filter((r) => r.estacion === 'Shell' && r.fecha === D2).reduce((t, r) => t + r.cantidad, 0);
+  ver(18, cerca(litrosAntes, litrosDespues) && cerca(litrosDespues, 1000), 'la venta por surtidor no cambia los litros del día', [litrosAntes, litrosDespues]);
+  // se vuelve a cerrar, ahora con la cuenta corriente adentro
+  await abrirCierre(D2, 'Mañana'); await resp(); await cobros(1000000, 199920, 0);
+  d = await dif();
+  ver(11, /cz-bien/.test(d.clase) && /Sin diferencia/i.test(d.texto), 'cobrado = efectivo + tarjetas + QR + cuenta corriente + otros', d);
+  await cerrar();
+  c = await cierreDe(D2, 'Mañana');
+  ver(6, c && c.estado === 'Cerrado' && cerca(c.total_vendido, 1339920) && cerca(c.cuenta_corriente, 140000) && c.diferencia === 0, 'el turno reabierto se cierra de nuevo con las cuentas nuevas', c && [c.estado, c.total_vendido, c.cuenta_corriente, c.diferencia]);
+  // por cantidad y con envío: suman aparte del surtidor (en un turno todavía abierto)
+  await nuevaVE({ fecha: D1, turno: 'Tarde', canal: 'Por cantidad', cobro: 'Contado', cantidad: 500, precio: 1300, patente: 'AB123CD' }); await guardarVE();
+  await nuevaVE({ fecha: D1, turno: 'Tarde', canal: 'Con envío', cobro: 'Contado', cantidad: 200, precio: 1350, direccion: 'Calle 44 N.º 1234, La Plata', entrega: S.hoy, flete: 15000 });
+  await p.fill(`${ve} label:has-text("Dirección de entrega") input`, ''); await p.click(`${ve} button[type=submit]`); await espera(300);
+  ver(9, /dirección de entrega/.test(await errDe(ve)), 'una venta con envío pide la dirección', await errDe(ve));
+  await p.fill(`${ve} label:has-text("Dirección de entrega") input`, 'Calle 44 N.º 1234, La Plata'); await guardarVE();
+  ves = await especiales();
+  const v2 = ves.find((v) => v.canal === 'Por cantidad'), v3 = ves.find((v) => v.canal === 'Con envío');
+  ver(6, v2 && cerca(v2.importe, 650000) && v2.descuento === 0 && v3 && cerca(v3.importe, 270000) && cerca(v3.total, 285000) && cerca(v3.flete, 15000) && v3.fecha_entrega === S.hoy, 'las ventas por cantidad y con envío quedan guardadas (el envío, con su flete)', [v2, v3]);
+  const cu1 = await p.evaluate((f) => window.ERP.cierre.cuentas(f, 'Shell', 'Tarde'), D1);
+  ver(11, cerca(cu1.surtidor, 74995) && cerca(cu1.aparte, 935000) && cerca(cu1.vendido, 1009995), 'total del turno = surtidor + ventas por cantidad y con envío (con flete)', cu1);
+  ver(4, (await p.locator('#tabla-ve tbody tr').count()) === 3, 'la lista muestra las tres ventas especiales', await p.locator('#tabla-ve tbody tr').count());
+
+  /* --- resumen de ventas: una sola cuenta, igual a la suma de los turnos al centavo --- */
+  await abrir(p, 'ven-res'); await espera(600);
+  const comp = await p.evaluate(() => {
+    const r2 = (v) => Math.round(v * 100) / 100, D = (x) => window.dash.data(x).data || [];
+    const res = D('ven_resumen'), vf = D('ventas_fisicas').filter((r) => !/^anulad/i.test(r.estado || '')), ve = D('ventas_especiales').filter((r) => !/^anulad/i.test(r.estado || ''));
+    // por estación: suma de los turnos (lo que muestra cada cierre) más las filas cargadas sin turno
+    const turnos = new Map(); vf.forEach((r) => { if (r.turno) turnos.set(`${r.fecha}|${r.estacion}|${r.turno}`, r); });
+    const porEst = {}, suma = (o, k, v) => { o[k] = r2((o[k] || 0) + v); };
+    turnos.forEach((r) => suma(porEst, r.estacion, window.ERP.cierre.cuentas(r.fecha, r.estacion, r.turno).vendido));
+    D('ventas_calc').filter((r) => !r.turno && r.importe != null).forEach((r) => suma(porEst, r.estacion, r.importe));
+    const resEst = {}; res.forEach((r) => suma(resEst, r.estacion, r.importe));
+    // por estación y producto, con una cuenta hecha aparte: filas − descuentos por surtidor + ventas aparte
+    const porProd = {}, resProd = {};
+    D('ventas_calc').filter((r) => r.importe != null).forEach((r) => suma(porProd, `${r.estacion}|${r.producto}`, r.importe));
+    ve.forEach((v) => { if (v.canal === 'Por surtidor') suma(porProd, `${v.estacion}|${v.producto}`, -v.descuento); else { suma(porProd, `${v.estacion}|${v.producto}`, v.importe); if (v.flete) suma(porProd, `${v.estacion}|Flete de envíos`, v.flete); } });
+    res.forEach((r) => suma(resProd, `${r.estacion}|${r.producto}`, r.importe));
+    const pantalla = [...document.querySelectorAll('#vr-estaciones tbody tr')].map((tr) => [tr.cells[0].textContent, tr.cells[4].textContent.replace(/\s/g, '')]);
+    return { porEst, resEst, porProd, resProd, pantalla, sinCostos: !/costo|margen/i.test(document.querySelector('#ven-res').textContent.replace(/No muestra costos ni márgenes\./, '')) };
+  });
+  const iguales = (a, b) => Object.keys({ ...a, ...b }).every((k) => Math.abs((a[k] || 0) - (b[k] || 0)) < 0.005);
+  ver(18, Object.keys(comp.resEst).length >= 1 && iguales(comp.porEst, comp.resEst), 'Resumen de ventas = suma de los turnos, al centavo, por estación', [comp.porEst, comp.resEst]);
+  ver(18, iguales(comp.porProd, comp.resProd), 'Resumen de ventas = suma por estación y producto, al centavo', [comp.porProd, comp.resProd]);
+  const shellPant = (comp.pantalla.find((x) => x[0] === 'Shell') || [])[1];
+  ver(19, shellPant === `$${(comp.resEst.Shell || 0).toLocaleString('es-AR', { minimumFractionDigits: 2, maximumFractionDigits: 2 })}`.replace(/\s/g, ''), 'la tabla «Comparación entre estaciones» muestra ese mismo total', [shellPant, comp.resEst.Shell]);
+  ver(19, comp.sinCostos, 'el Resumen de ventas no muestra costos ni márgenes');
+
+  /* --- anular una venta especial: reabre el turno y anula su cargo --- */
+  await abrir(p, 'ven-esp'); await espera(400);
+  await p.click(`#tabla-ve tbody tr:has-text("${v1 ? v1.id : 'x'}") button[aria-label^="Anular"]`); await espera(2500);
+  const v1b = await enBase(`data/erp/ventas_especiales/${v1 ? v1.id : 'x'}`), cargoB = await enBase(`data/erp/cuentas/CTA-${v1 ? v1.id : 'x'}`);
+  c = await cierreDe(D2, 'Mañana');
+  ver(8, v1b && v1b.estado === 'Anulada' && !!v1b.motivo_anulacion && cargoB && cargoB.estado === 'Anulado' && c && c.estado === 'Borrador' && c.reaperturas.length === 2, 'anular la venta especial la deja «Anulada», anula su cargo y reabre el turno', [v1b && v1b.estado, cargoB && cargoB.estado, c && c.estado]);
+  ver(8, (await p.locator(`#tabla-ve tbody tr:has-text("${v1 ? v1.id : 'x'}")`).count()) === 1, 'la venta anulada sigue a la vista en la lista (no se borra)');
+  await abrirCierre(D2, 'Mañana'); await resp(); await cobros(1000000, 349910, 0); await cerrar();
+  c = await cierreDe(D2, 'Mañana');
+  ver(6, c && c.estado === 'Cerrado' && cerca(c.total_vendido, 1349910) && c.cuenta_corriente === 0, 'sin la venta especial el turno vuelve a su total de surtidor', c && [c.estado, c.total_vendido]);
+
+  /* --- revisión del turno con diferencia (Gerencia o Administrador) y reapertura con motivo --- */
+  await abrirCierre(D2, 'Noche');
+  await p.fill(`${cz} .cz-nota`, 'Hablado con la encargada');
+  await p.click(`${cz} .ci-pie button:has-text("Marcar revisado")`); await p.waitForSelector(cz, { state: 'detached', timeout: 20000 }); await espera(1000);
+  c = await cierreDe(D2, 'Noche');
+  ver(7, c && c.estado === 'Revisado' && c.revisado_por === S.uid && c.revision_nota === 'Hablado con la encargada' && cerca(c.diferencia, 49990), 'marcar revisado cambia el estado y no toca los importes', c && [c.estado, c.revision_nota, c.diferencia]);
+  ver(15, (await p.evaluate(() => window.ERP.cierre.sinRevisar().length)) === 0, 'el turno revisado deja de figurar entre los pendientes');
+  await abrirCierre(D2, 'Tarde');
+  await p.click(`${cz} .ci-pie button:has-text("Reabrir turno")`); await p.waitForSelector(cz, { state: 'detached', timeout: 20000 }); await espera(1200);
+  c = await cierreDe(D2, 'Tarde');
+  const cf = await h.CUADRO.ultimo(p);
+  ver(7, c && c.estado === 'Borrador' && c.reaperturas.length === 1 && c.reaperturas[0].motivo === 'Motivo de la prueba integral' && cf && cf.motivo, 'reabrir un turno pide el motivo y lo deja anotado', [c && c.estado, cf && cf.titulo]);
+  await abrirCierre(D2, 'Tarde'); await resp(); await cobros(0, 0, 0); await cerrar();
+
+  const hist = ((await enBase('data/erp/historial')) || []).filter((x) => ['turnos_cierre', 'ventas_especiales'].includes(x.coleccion));
+  const acc = (re, col) => hist.some((x) => re.test(x.accion) && (!col || x.coleccion === col));
+  ver(23, acc(/^Cierre de turno$/) && acc(/después de reabrir/) && acc(/Reapertura/) && acc(/Revisión/) && acc(/^Alta$/, 'ventas_especiales') && acc(/^Anulación$/, 'ventas_especiales') && hist.every((x) => x.usuario === S.uid), 'historial: cierre, reapertura, revisión, y alta y anulación de ventas especiales, con la persona', [...new Set(hist.map((x) => x.accion))]);
 }
 
 async function circuito(h) {
@@ -189,22 +383,27 @@ async function circuito(h) {
     await p.waitForTimeout(500);
   };
 
-  /* caja */
-  for (const [tipo, sentido, importe] of [['Saldo inicial', 'Entrada', 100000], ['Ingreso', 'Entrada', 50000], ['Egreso', 'Salida', 20000]]) {
-    r = await cargar(p, 'teso-caja', 'form-caja', { fecha: hoy, estacion: 'Shell', tipo, sentido, importe, concepto: `${tipo} de prueba` });
-    ver(15, r.ok, `caja: ${tipo}`, r.mensaje || r.invalido); S.ids[`caja_${tipo}`] = r.id;
-  }
+  /* caja histórica: ya no se carga por pantalla (el efectivo se rinde en el cierre de cada turno). Lo que había queda de
+     consulta y sus saldos se siguen calculando igual: los movimientos de prueba entran como los históricos, por fuera de la pantalla. */
+  const cajaHist = async (id, campos) => { await fetch(`${h.FS}/data/erp/caja?documentId=${id}`, { method: 'POST', headers: { ...h.dueño.headers, 'Content-Type': 'application/json' }, body: JSON.stringify({ fields: Object.fromEntries(Object.entries({ fecha: hoy, estacion: 'Shell', estado: 'Registrado', ...campos }).map(([k, v]) => [k, typeof v === 'number' ? { integerValue: String(v) } : { stringValue: v }])) }) }); };
+  await abrir(p, 'teso-caja');
+  ver(15, !(await p.$('#form-caja')) && (await p.locator('#teso-caja form').count()) === 0, 'Caja histórica no tiene formulario de carga');
+  for (const [i, [tipo, sentido, importe]] of [['Saldo inicial', 'Entrada', 100000], ['Ingreso', 'Entrada', 50000], ['Egreso', 'Salida', 20000]].entries()) await cajaHist(`CAJ-HIST-${i + 1}`, { tipo, sentido, importe, concepto: `${tipo} de prueba` });
+  await h.espera(1500);
   const cs = (await filas(p, 'caja_saldos')).find((x) => x.estacion === 'Shell') || {};
   ver(15, cerca(cs.saldo, 130000), 'saldo de caja = saldo inicial + ingresos − egresos', cs.saldo);
   ver(15, cerca(cs.ingresos, 50000) && cerca(cs.egresos, 20000), 'ingresos y egresos de caja por separado', [cs.ingresos, cs.egresos]);
   // los movimientos de caja son de la caja: no entran al consolidado de egresos ni a lo pendiente
   await paso('caja', { efectivo: 130000, consolidado: 0, consolidadoN: 0, pagar: 0, cobrar: 0 }, 15);
-  r = await cargar(p, 'teso-caja', 'form-caja', { fecha: hoy, estacion: 'Shell', tipo: 'Depósito en banco', sentido: 'Salida', importe: 10000, concepto: 'Depósito de prueba' });
+  await cajaHist('CAJ-HIST-4', { tipo: 'Depósito en banco', sentido: 'Salida', importe: 10000, concepto: 'Depósito de prueba' }); await h.espera(1200);
   await paso('depósito de caja en el banco (sale de caja y no es un gasto)', { efectivo: -10000, consolidado: 0 }, 15);
-  r = await cargar(p, 'teso-caja', 'form-caja', { fecha: hoy, estacion: 'Shell', tipo: 'Retiro', sentido: 'Salida', importe: 5000, concepto: 'Retiro que se anula' });
+  await cajaHist('CAJ-HIST-5', { tipo: 'Retiro', sentido: 'Salida', importe: 5000, concepto: 'Retiro que se anula' }); await h.espera(1200);
   await paso('retiro', { efectivo: -5000, consolidado: 0 }, 15);
-  await estado('caja', r.id, 'Anulado', { motivo_anulacion: 'prueba integral' });
+  // un movimiento histórico anulado no cuenta en el saldo
+  await fetch(`${h.FS}/data/erp/caja/CAJ-HIST-5?updateMask.fieldPaths=estado&updateMask.fieldPaths=motivo_anulacion`, { method: 'PATCH', headers: { ...h.dueño.headers, 'Content-Type': 'application/json' }, body: JSON.stringify({ fields: { estado: { stringValue: 'Anulado' }, motivo_anulacion: { stringValue: 'prueba integral' } } }) }); await h.espera(1200);
   await paso('retiro anulado: vuelve el saldo', { efectivo: 5000, consolidado: 0 }, 15);
+  await abrir(p, 'teso-caja'); await p.waitForTimeout(300);
+  ver(15, (await p.locator('#tabla-caja tbody tr').count()) >= 5 && (await p.locator('#tabla-caja tbody button[title="Editar"], #tabla-caja tbody button[data-quitar]').count()) === 0, 'Caja histórica muestra los movimientos y no ofrece editar ni anular', await p.locator('#tabla-caja tbody tr').count());
 
   /* egresos */
   r = await cargar(p, 'fin-egresos', 'form-egr', { fecha: hoy, concepto: 'Servicio de prueba', categoria: 'Servicios', beneficiario: PROV, medio: 'Transferencia', banco: BANCO, estacion: 'Shell', estado: 'Pagado', neto: 100000, iva: 21000 });
@@ -558,6 +757,17 @@ async function retiros(h) {
   ver(17, cerca(s(j.compras.filter((x) => x.fuente === 'facturas'), (x) => x.total), s(facB, (x) => x.total)), 'compras: las facturas recibidas suman lo mismo que en la base', [s(j.compras.filter((x) => x.fuente === 'facturas'), (x) => x.total), s(facB, (x) => x.total)]);
   const vfB = (await enBase('data/erp/ventas_fisicas')).filter((x) => !/^anulad/i.test(x.estado || '') && !x.sin_ventas);
   ver(17, cerca(s(j.ventas.filter((x) => x.fuente === 'turnos'), (x) => x.total), s(vfB, (x) => x.importe)) && j.ventas.filter((x) => x.fuente === 'turnos').length > 0, 'ventas: lo cargado por turno suma lo mismo que en la base', [s(j.ventas.filter((x) => x.fuente === 'turnos'), (x) => x.total), s(vfB, (x) => x.importe)]);
+  // ventas especiales en el resumen: lo de por cantidad y con envío suma aparte (con su flete) y lo de por surtidor solo resta su descuento
+  const veB = (await enBase('data/erp/ventas_especiales')).filter((x) => !/^anulad/i.test(x.estado || ''));
+  const c2 = (v) => Math.round(v * 100) / 100;
+  const espB = s(veB, (v) => {
+    if (v.canal !== 'Por surtidor') return c2(v.cantidad * v.precio) + (v.canal === 'Con envío' ? Number(v.flete) || 0 : 0);
+    const fila = vfB.filter((x) => x.fecha === v.fecha && x.estacion === v.estacion && x.turno === v.turno && x.producto === v.producto && Number(x.precio) > 0).pop();
+    return fila ? -c2((fila.precio - v.precio) * v.cantidad) : 0;
+  });
+  const espR = j.ventas.filter((x) => x.fuente === 'especiales');
+  ver(17, veB.length > 0 && espR.length > 0 && cerca(s(espR, (x) => x.total), espB) && espR.some((x) => x.rubro === 'Flete de envíos') === veB.some((v) => v.canal === 'Con envío' && Number(v.flete) > 0),
+    'ventas especiales: entran en su propia fuente y suman lo mismo que en la base (turnos + especiales = Resumen de ventas)', [s(espR, (x) => x.total), espB, veB.length]);
   ver(17, cerca(s(j.planes_pago.filter((x) => x.fuente === 'planes'), (x) => x.total), 600000) && cerca(s(j.planes_pago.filter((x) => x.fuente === 'planes'), (x) => x.pagado), 100000) && j.planes_pago.some((x) => x.fuente === 'planilla' && cerca(x.total, 10000)), 'planes de pago: las seis cuotas del plan cargado, lo pagado y la cuota de la planilla', j.planes_pago);
   const rep = j.gastos.filter((x) => x.fuente === 'egresos' && x.estacion === 'Tolosa' && x.rubro === 'Mantenimiento');
   ver(17, rep.length === 1 && cerca(rep[0].total, 280000), 'cada total va a su estación, rubro y mes (Tolosa · Mantenimiento: los dos egresos)', rep);
@@ -581,5 +791,5 @@ async function retiros(h) {
   await p.evaluate(() => window.dash.setParams({ emp: 'grupo' }));
 }
 
-module.exports = [carga, turnos, circuito, planes, calendario, empresas, retiros];
+module.exports = [carga, turnos, cierre, circuito, planes, calendario, empresas, retiros];
 

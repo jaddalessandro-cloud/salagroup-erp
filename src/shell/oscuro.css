@@ -93,6 +93,14 @@
 [data-tema="oscuro"] .tu-ya { background: var(--osc-av-s); color: var(--su-tinta); }
 [data-tema="oscuro"] .tu-tabla th, [data-tema="oscuro"] .tu-tabla td { border-color: var(--su-linea); }
 [data-tema="oscuro"] .tu-sin { color: var(--su-tinta) !important; }
+[data-tema="oscuro"] .tu-ya.tu-ya-cerrado { background: var(--osc-sel); color: var(--osc-enlace); }
+[data-tema="oscuro"] .tu-pm { color: var(--osc-av-t); }
+[data-tema="oscuro"] .tu-celda .tu-falta-cierre, [data-tema="oscuro"] .tu-dif-mal { color: var(--osc-mal-t); }
+[data-tema="oscuro"] .cz-salida input, [data-tema="oscuro"] .cz-salida select, [data-tema="oscuro"] .cz-motivo textarea, [data-tema="oscuro"] .cz-nota { background: var(--su-panel, #0F1B2D); color: var(--su-tinta); border-color: var(--su-linea); }
+[data-tema="oscuro"] .cz-cobros input[readonly], [data-tema="oscuro"] .ve-form input[readonly], [data-tema="oscuro"] .cz-dif.cz-espera { background: var(--osc-chip); color: var(--su-suave); }
+[data-tema="oscuro"] .cz-dif.cz-bien { background: var(--osc-ok-s); color: var(--osc-ok-t); border-color: color-mix(in srgb, var(--osc-ok-t) 40%, transparent); }
+[data-tema="oscuro"] .cz-dif.cz-fuera { background: var(--osc-mal-s); color: var(--osc-mal-t); border-color: color-mix(in srgb, var(--osc-mal-t) 40%, transparent); }
+[data-tema="oscuro"] .cz-vendido tfoot tr.cz-total td, [data-tema="oscuro"] tr.vr-total td { border-color: var(--su-linea); }
 /* vista de préstamos */
 [data-tema="oscuro"] .pmv-kpi, [data-tema="oscuro"] .pmv-card, [data-tema="oscuro"] .pmv-q { background: var(--su-tarjeta); border-color: var(--su-linea); color: var(--su-tinta); }
 [data-tema="oscuro"] .pmv-bk { border-color: var(--su-linea); }

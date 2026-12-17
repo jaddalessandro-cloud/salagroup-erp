@@ -1,18 +1,19 @@
 <h1>Comercial</h1>
-<p class="baj">Clientes y cobranzas, oportunidades, ventas en pesos, precios por litro y tienda.</p>
+<p class="baj">Clientes y cobranzas, y las oportunidades comerciales que se están siguiendo.</p>
 
 <aside class="perfil">
 <p><strong>Quién ve y quién carga en Comercial</strong></p>
 <ul>
-  <li><strong>Ventas, precios, tienda y oportunidades:</strong> cargan Administrador, Gerencia y Comercial. Consulta, Administración, Finanzas y Operaciones solo los ven.</li>
   <li><strong>Clientes:</strong> cargan Administrador, Gerencia, Administración, Finanzas, Tesorería y Comercial. Consulta y Operaciones solo los ven.</li>
-  <li><strong>Ventas</strong> usa las cantidades de Operaciones y las ventas por turno: la ven quienes tienen esas áreas además de Comercial.</li>
+  <li><strong>Tablero y oportunidades:</strong> cargan Administrador, Gerencia y Comercial. Consulta, Administración, Finanzas y Operaciones solo los ven.</li>
 </ul>
 </aside>
 
+<aside><p><strong>Las ventas, los precios y la tienda ya no están acá.</strong> Pasaron al menú <strong>Ventas</strong> (capítulo <a href="#c5">5</a>): <samp>Ventas › Resumen de ventas</samp>, <samp>Ventas › Precios</samp> y <samp>Ventas › Tienda</samp>. El perfil Comercial sigue cargando los precios de cartel y las ventas de tienda, ahora desde ese menú.</p></aside>
+
 <h2>Tablero Comercial</h2>
 <fig src="08-tablero" class="w85">Tablero Comercial.</fig>
-<p>Muestra los <strong>clientes registrados</strong>, las ventas del período de <strong>combustibles líquidos</strong>, <strong>GNC</strong> y <strong>tienda</strong>, y un control: <strong>Cantidades sin precio cargado</strong>. Si ese número no es cero, hay ventas cargadas en Operaciones que el sistema no puede pasar a pesos porque falta el precio de esa fecha; se resuelve cargándolo en <samp>Comercial › Precios</samp>.</p>
+<p>Muestra los <strong>clientes registrados</strong>. Al tocar el indicador se abre el listado de clientes. Los indicadores de ventas se ven en <samp>Ventas › Resumen de ventas</samp>.</p>
 
 <h2>Clientes</h2>
 <p><samp>Comercial › Clientes</samp> es el registro único de clientes y el lugar desde donde se sigue la cobranza.</p>
@@ -54,41 +55,3 @@
   <li>Tocá <kbd>Guardar</kbd>. Cuando la oportunidad avanza, editala y cambiale la etapa.</li>
 </ol>
 <p>El <strong>Embudo comercial</strong> muestra cuántas oportunidades hay en cada etapa y cuánto suman.</p>
-
-<h2>Ventas</h2>
-<p><samp>Comercial › Ventas</samp> tiene dos solapas.</p>
-<fig src="08-ventas" class="w85">Ventas netas por estación.</fig>
-<ul>
-  <li><strong>Ventas netas por estación:</strong> la facturación neta de IVA de cada empresa en el período, su participación en el grupo y la evolución mes a mes. Sale de las planillas de facturación.</li>
-  <li><strong>Ventas por estación · combustibles, GNC y lubricantes:</strong> las ventas diarias en pesos y el detalle por producto y estación. Sale de las cantidades cargadas en Operaciones.</li>
-</ul>
-<aside><p><strong>Cómo se calcula la venta en pesos.</strong> Venta = cantidad vendida × precio. Las ventas por turno (cargadas en <samp>Caja › Ventas por turno</samp> o en <samp>Operativo › Operación del período</samp>) usan el precio que se cargó en el turno. Las cargas anteriores, sin precio propio, usan el precio vigente en la fecha de la operación (cargado en <samp>Comercial › Precios</samp>). Si cambia un precio, las ventas anteriores no se modifican.</p></aside>
-
-<h2>Precios</h2>
-<p><samp>Comercial › Precios</samp> tiene dos solapas: <strong>Historial de precios</strong> y <strong>Precios de venta por litro</strong>.</p>
-<fig src="08-precios" class="w85">Historial de precios.</fig>
-<h3>Cargar un cambio de precio</h3>
-<ol class="pasos">
-  <li>Desplegá <kbd class="b">Cargar un precio</kbd>.</li>
-  <li>En <var>Vigente desde</var> poné la fecha en la que empezó a regir el precio.</li>
-  <li>Elegí la <var>Estación</var> y el <var>Producto</var>.</li>
-  <li>Escribí el <var>Precio de venta</var> por litro, por m³ o por unidad.</li>
-  <li>Tocá <kbd>Guardar</kbd>.</li>
-</ol>
-<aside class="ojo"><p>Cargá <strong>cada</strong> cambio de precio como un registro nuevo, con su fecha. No edites el precio anterior: el sistema necesita el historial para valorizar cada venta con el precio de su día.</p></aside>
-<h3>Precios de venta por litro</h3>
-<fig src="08-precios-litro" class="w85">Precios de venta por litro, según la planilla de precios.</fig>
-<p>Esta solapa muestra, producto por producto, el <strong>precio de surtidor de la Shell</strong>, el <strong>precio sugerido</strong> y el <strong>precio de la YPF</strong>. Arriba se elige la fecha de la planilla de precios que se quiere mirar. Son precios con IVA, tal como se cobran en el surtidor. La pantalla no muestra costos ni ganancia por litro.</p>
-
-<h2>Tienda</h2>
-<p><samp>Comercial › Tienda</samp> registra las ventas de las tiendas por categoría.</p>
-<fig src="08-tienda" class="w85">Ventas de tienda por día y por categoría.</fig>
-<ol class="pasos">
-  <li>Desplegá <kbd class="b">Cargar ventas de tienda</kbd>.</li>
-  <li>Completá la <var>Fecha</var> y la <var>Estación</var>.</li>
-  <li>Elegí la <var>Categoría</var>: cafetería, comidas, bebidas, kiosco y golosinas, cigarrillos, almacén u otros.</li>
-  <li>Escribí el <var>Importe</var> vendido y tocá <kbd>Guardar</kbd>.</li>
-</ol>
-<p>El gráfico muestra las ventas diarias y la tabla, el total por estación y categoría con su participación.</p>
-
-<aside><p><strong>Comparar estaciones.</strong> Las ventas de cada estación se comparan en <samp>Comercial › Ventas</samp> y en <samp>Operativo › Volúmenes y día puntual</samp>, eligiendo <kbd class="b">Grupo</kbd> arriba. El estado de resultados de cada estación se ve en GSala Finanzas.</p></aside>

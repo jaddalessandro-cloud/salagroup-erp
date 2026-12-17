@@ -1,5 +1,5 @@
 <h1>Procedimientos habituales</h1>
-<p class="baj">Las once tareas de todos los días, paso a paso, en una ficha cada una. Cada ficha indica dónde se hace y en qué capítulo está el detalle.</p>
+<p class="baj">Las doce tareas de todos los días, paso a paso, en una ficha cada una. Cada ficha indica dónde se hace y en qué capítulo está el detalle.</p>
 
 <aside><p>Antes de cargar cualquier cosa, revisá dos datos arriba de la pantalla: la <strong>unidad</strong> elegida (Grupo, Shell, YPF o Alvemem) y que no estés repitiendo algo que ya existe. Dos segundos en el buscador evitan un duplicado.</p></aside>
 
@@ -54,19 +54,48 @@
 
 <div class="proc">
 <h3><span class="le">D</span>Cargar las ventas de un turno</h3>
-<p class="donde"><samp>Caja › Ventas por turno</samp> · detalle en el capítulo 5</p>
+<p class="donde"><samp>Ventas › Ventas por turno</samp> · detalle en el capítulo 5</p>
 <ol class="pasos">
-  <li>Tocá <kbd>Cargar ahora</kbd> en la franja roja, o <kbd>Cargar</kbd> en el turno de la grilla.</li>
+  <li>Tocá <kbd>Cargar ahora</kbd> en la franja roja, o <kbd class="b">Cargar</kbd> en el turno de la grilla.</li>
   <li>Revisá <var>Fecha</var>, <var>Estación</var> y <var>Turno</var>: vienen elegidos.</li>
-  <li>Escribí la <var>Cantidad</var> vendida de cada producto y revisá el <var>Precio por unidad</var>.</li>
+  <li>Escribí la <var>Cantidad</var> vendida de cada producto. El <var>Precio por unidad</var> es el de cartel: lo pone el sistema.</li>
   <li>Controlá el total del turno, que se calcula solo.</li>
-  <li>Completá el <var>Responsable del turno</var> y tocá <kbd>Guardar turno</kbd>.</li>
+  <li>Completá el <var>Responsable del turno</var>, tocá <kbd>Guardar turno</kbd> y confirmá.</li>
 </ol>
-<p class="nota">Si la estación no despachó en ese turno, marcá <var>Turno sin ventas</var>. El aviso rojo se va cuando no queda ningún turno cerrado sin cargar.</p>
+<p class="nota">Si la estación no despachó en ese turno, marcá <var>Turno sin ventas</var>. Si cambiás un precio a mano, el sistema pide el motivo. Después de cargar, falta cerrar el turno (ficha E).</p>
 </div>
 
 <div class="proc">
-<h3><span class="le">E</span>Crear un plan de pago</h3>
+<h3><span class="le">E</span>Cerrar un turno</h3>
+<p class="donde"><samp>Ventas › Ventas por turno</samp> · detalle en el capítulo 5</p>
+<ol class="pasos">
+  <li>Tocá <kbd class="b">Cerrar turno</kbd> en el turno de la grilla, o <kbd>Cerrar ahora</kbd> en la franja roja.</li>
+  <li>Revisá lo vendido y elegí el <var>Responsable del turno</var>.</li>
+  <li>Escribí lo cobrado en efectivo, con tarjetas y con QR y billeteras (si no hubo, 0).</li>
+  <li>Si salió efectivo de la estación (retiro, depósito, traslado), anotalo en <strong>Efectivo que salió de la estación</strong>.</li>
+  <li>Mirá la <strong>Diferencia de cierre</strong>. Si supera la tolerancia, revisá los números; si es real, elegí el motivo y explicá qué pasó.</li>
+  <li>Tocá <kbd>Cerrar turno</kbd> y confirmá.</li>
+</ol>
+<p class="nota">Los turnos se cierran en orden. Un turno cerrado no se modifica: para corregirlo, <kbd class="b">Ver el cierre</kbd> y <kbd>Reabrir turno</kbd>, con motivo. Un turno «Con diferencia» lo revisa Gerencia o un Administrador.</p>
+</div>
+
+<div class="proc">
+<h3><span class="le">F</span>Cargar una venta especial</h3>
+<p class="donde"><samp>Ventas › Ventas especiales</samp> · detalle en el capítulo 5</p>
+<ol class="pasos">
+  <li>Tocá <kbd>+ Cargar venta especial</kbd>.</li>
+  <li>Completá <var>Fecha</var>, <var>Estación</var> y <var>Turno</var>.</li>
+  <li>Elegí el <var>Canal</var>: por surtidor (cargó en la playa), por cantidad (retira en la estación) o con envío (se le lleva).</li>
+  <li>Elegí el <var>Combustible</var> y escribí los <var>Litros</var> y el <var>Precio por litro</var>.</li>
+  <li>Elegí la <var>Forma de cobro</var> y el <var>Cliente</var> (obligatorio si es a cuenta); si corresponde, la <var>Patente</var>.</li>
+  <li>Con envío, completá la dirección, la fecha de entrega y el flete.</li>
+  <li>Tocá <kbd>Agregar venta especial</kbd> y confirmá.</li>
+</ol>
+<p class="nota">Una venta por surtidor necesita el turno ya cargado. Una venta a cuenta se carga sola en la cuenta corriente del cliente. Si el turno estaba cerrado, la venta lo reabre y hay que cerrarlo de nuevo.</p>
+</div>
+
+<div class="proc">
+<h3><span class="le">G</span>Crear un plan de pago</h3>
 <p class="donde"><samp>Finanzas › Planes de pago</samp> · detalle en el capítulo 4</p>
 <ol class="pasos">
   <li>En <strong>Planes de pago propios</strong>, desplegá <kbd class="b">Crear un plan de pago o financiación</kbd>.</li>
@@ -79,7 +108,7 @@
 </div>
 
 <div class="proc">
-<h3><span class="le">F</span>Registrar una cuota</h3>
+<h3><span class="le">H</span>Registrar una cuota</h3>
 <p class="donde"><samp>Finanzas › Planes de pago</samp> · detalle en el capítulo 4</p>
 <ol class="pasos">
   <li>Tocá la cuota en el calendario y después <kbd class="b">Registrar pago</kbd>.</li>
@@ -90,19 +119,7 @@
 </div>
 
 <div class="proc">
-<h3><span class="le">G</span>Registrar un movimiento de caja</h3>
-<p class="donde"><samp>Caja › Movimientos de caja</samp> · detalle en el capítulo 5</p>
-<ol class="pasos">
-  <li>Desplegá <kbd class="b">Registrar un movimiento de caja</kbd>.</li>
-  <li>Completá <var>Fecha</var> y <var>Estación</var>.</li>
-  <li>Elegí el <var>Tipo</var>: ingreso, egreso, retiro, depósito en banco, depósito recibido, transferencia o ajuste.</li>
-  <li>Cargá el <var>Importe</var> en positivo, el <var>Responsable de caja</var> y el <var>Concepto</var>.</li>
-  <li>Tocá <kbd>Guardar</kbd> y verificá el saldo de la estación en el cuadro de arriba.</li>
-</ol>
-</div>
-
-<div class="proc">
-<h3><span class="le">H</span>Cargar un proveedor</h3>
+<h3><span class="le">I</span>Cargar un proveedor</h3>
 <p class="donde"><samp>Administración › Proveedores</samp> · detalle en el capítulo 6</p>
 <ol class="pasos">
   <li>Buscá el nombre en <var>Buscar</var> para confirmar que no exista.</li>
@@ -114,7 +131,7 @@
 </div>
 
 <div class="proc">
-<h3><span class="le">I</span>Registrar una factura</h3>
+<h3><span class="le">J</span>Registrar una factura</h3>
 <p class="donde"><samp>Administración › Facturación</samp> · detalle en el capítulo 6</p>
 <ol class="pasos">
   <li>Desplegá el formulario <kbd class="b">Comprobante</kbd>. Si tenés la factura, tocá <kbd>Completar desde una foto o PDF</kbd> y revisá lo que completó.</li>
@@ -127,7 +144,7 @@
 </div>
 
 <div class="proc">
-<h3><span class="le">J</span>Revisar vencimientos</h3>
+<h3><span class="le">K</span>Revisar vencimientos</h3>
 <p class="donde">Inicio, campana y <samp>Administración › Vencimientos</samp> · detalle en los capítulos 3 y 6</p>
 <ol class="pasos">
   <li>Al entrar, mirá el Inicio: el titular dice cuántos temas están atrasados, la tarjeta <strong>Vencimientos · 7 días</strong> cuenta lo que vence esta semana y la lista <strong>Para resolver primero</strong> lo ordena.</li>
@@ -140,7 +157,7 @@
 </div>
 
 <div class="proc">
-<h3><span class="le">K</span>Exportar información</h3>
+<h3><span class="le">L</span>Exportar información</h3>
 <p class="donde">Cualquier tabla del sistema · detalle en el capítulo 3</p>
 <ol class="pasos">
   <li>Abrí la sección que tiene la tabla que necesitás.</li>

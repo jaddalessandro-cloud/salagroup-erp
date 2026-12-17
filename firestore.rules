@@ -18,50 +18,53 @@ service cloud.firestore {
     function role()     { return request.auth.token.get('role', ''); }
 
     // >>> permisos (bloque generado por tools/permisos-reglas.mjs desde functions/lib/permisos.js: no editar a mano)
-    function perfilOk() { return role() in ['admin', 'gerencia', 'consulta', 'administracion', 'finanzas', 'tesoreria', 'rrhh', 'operaciones', 'comercial', 'contador']; }
-    function general()  { return role() in ['admin', 'gerencia', 'consulta']; }
+    function perfilOk() { return role().matches('^(admin|gerencia|consulta|administracion|finanzas|tesoreria|rrhh|operaciones|comercial|contador)$'); }
+    function general()  { return role().matches('^(admin|gerencia|consulta)$'); }
     // espacio reservado: colecciones que se leen y se escriben solo con la habilitación individual
-    function reservada(col) { return col in ['black_cheques', 'black_historial']; }
+    function reservada(col) { return col.matches('^(black_cheques|black_historial)$'); }
     // colecciones congeladas (retiradas del ERP): las leen solo los perfiles generales y las escribe solo el Administrador, para restaurar un respaldo
-    function congelada(col) { return col in ['prestamos', 'lineas_credito', 'bancos', 'cuentas_banco', 'extractos', 'extracto_mov', 'conciliacion', 'cheques', 'cheques_estado', 'proyectos']; }
+    function congelada(col) { return col.matches('^(prestamos|lineas_credito|bancos|cuentas_banco|extractos|extracto_mov|conciliacion|cheques|cheques_estado|proyectos)$'); }
+    // colecciones protegidas: se leen por área; desde la pantalla solo las escribe el Administrador (para restaurar un respaldo). Las cargas pasan por el servidor
+    function protegida(col) { return col.matches('^(caja|turnos_cierre|ventas_especiales)$'); }
     // reparto de un importe entre estaciones: estaciones válidas, colecciones que lo admiten y su campo de importe (functions/lib/estaciones.js)
     function estaciones() { return ['shell', 'ypf', 'tolosa', 'olmos']; }
-    function repartible(col) { return col in ['egresos', 'facturas', 'ordenes_compra', 'cuentas', 'contratos', 'vencimientos']; }
-    function campoImporte(col) { return col in ['egresos'] ? 'importe' : col in ['facturas'] ? 'total' : col in ['ordenes_compra', 'cuentas', 'contratos', 'vencimientos'] ? 'monto' : ''; }
+    function repartible(col) { return col.matches('^(egresos|facturas|ordenes_compra|cuentas|contratos|vencimientos)$'); }
+    function campoImporte(col) { return col == 'egresos' ? 'importe' : col == 'facturas' ? 'total' : col.matches('^(ordenes_compra|cuentas|contratos|vencimientos)$') ? 'monto' : ''; }
     // área de cada colección de data/erp
     function areaDe(col) {
-      return col in ['planes_fin', 'plan_cuotas'] ? 'deuda'
-        : col in ['egresos', 'pagos_prov', 'cuentas', 'facturas', 'ordenes_compra'] ? 'pagos'
-        : col in ['caja'] ? 'teso'
-        : col in ['vencimientos', 'contratos', 'societaria', 'seguros', 'tramites'] ? 'adm'
-        : col in ['proveedores', 'clientes'] ? 'terceros'
-        : col in ['oportunidades', 'precios', 'tienda'] ? 'com'
-        : col in ['ventas_fisicas'] ? 'ventas'
-        : col in ['flota', 'ordenes_trabajo', 'mantenimientos'] ? 'ope'
-        : col in ['legajos'] ? 'rrhh'
-        : col in ['recibos'] ? 'haberes'
+      return col.matches('^(planes_fin|plan_cuotas)$') ? 'deuda'
+        : col.matches('^(egresos|pagos_prov|cuentas|facturas|ordenes_compra)$') ? 'pagos'
+        : col == 'caja' ? 'teso'
+        : col.matches('^(vencimientos|contratos|societaria|seguros|tramites)$') ? 'adm'
+        : col.matches('^(proveedores|clientes)$') ? 'terceros'
+        : col.matches('^(oportunidades|tienda)$') ? 'com'
+        : col == 'precios' ? 'cartel'
+        : col.matches('^(ventas_fisicas|turnos_cierre|ventas_especiales)$') ? 'ventas'
+        : col.matches('^(flota|ordenes_trabajo|mantenimientos)$') ? 'ope'
+        : col == 'legajos' ? 'rrhh'
+        : col == 'recibos' ? 'haberes'
         : '';
     }
     // áreas que lee y que edita cada perfil por área (los generales leen todo; Administrador y Gerencia editan todo)
     function leeArea(a) {
-      return (general() && !(role() == 'consulta' && a in ['haberes']))
-        || (role() == 'administracion' && a in ['deuda', 'pagos', 'teso', 'adm', 'terceros', 'com', 'docs'])
-        || (role() == 'finanzas' && a in ['deuda', 'pagos', 'teso', 'adm', 'terceros', 'com', 'docs'])
-        || (role() == 'tesoreria' && a in ['deuda', 'pagos', 'teso', 'ventas', 'adm', 'terceros', 'docs'])
-        || (role() == 'rrhh' && a in ['rrhh', 'haberes', 'adm', 'docs'])
-        || (role() == 'operaciones' && a in ['ope', 'ventas', 'adm', 'terceros', 'com', 'docs'])
-        || (role() == 'comercial' && a in ['com', 'terceros', 'ope', 'ventas', 'docs'])
-        || (role() == 'contador' && a in ['rrhh', 'haberes']);
+      return (general() && !(role() == 'consulta' && a == 'haberes'))
+        || (role() == 'administracion' && a.matches('^(deuda|pagos|teso|adm|terceros|com|cartel|docs)$'))
+        || (role() == 'finanzas' && a.matches('^(deuda|pagos|teso|adm|terceros|com|cartel|docs)$'))
+        || (role() == 'tesoreria' && a.matches('^(deuda|pagos|teso|ventas|cartel|adm|terceros|docs)$'))
+        || (role() == 'rrhh' && a.matches('^(rrhh|haberes|adm|docs)$'))
+        || (role() == 'operaciones' && a.matches('^(ope|ventas|adm|terceros|com|cartel|docs)$'))
+        || (role() == 'comercial' && a.matches('^(com|cartel|terceros|ope|ventas|docs)$'))
+        || (role() == 'contador' && a.matches('^(rrhh|haberes)$'));
     }
     function editaArea(a) {
       let r = role();
-      return r in ['admin', 'gerencia']
+      return r == 'admin' || r == 'gerencia'
         || a in (r == 'administracion' ? ['adm', 'pagos', 'terceros']
           : r == 'finanzas' ? ['deuda', 'pagos', 'terceros']
-          : r == 'tesoreria' ? ['teso', 'ventas', 'pagos', 'terceros']
+          : r == 'tesoreria' ? ['ventas', 'pagos', 'terceros']
           : r == 'rrhh' ? ['rrhh', 'haberes']
           : r == 'operaciones' ? ['ope', 'ventas']
-          : r == 'comercial' ? ['com', 'terceros']
+          : r == 'comercial' ? ['com', 'cartel', 'terceros']
           : r == 'contador' ? ['haberes']
           : []);
     }
@@ -93,7 +96,48 @@ service cloud.firestore {
     function editaCol(col) {
       let a = areaDe(col);
       return activo() && role() != 'consulta' && (reservada(col) ? marca() : (col == 'notif_estado'
-        || (a != '' ? editaArea(a) : (role() == 'admin' || (role() == 'gerencia' && !congelada(col))))));
+        || (protegida(col) ? role() == 'admin' : (a != '' ? editaArea(a) : (role() == 'admin' || (role() == 'gerencia' && !congelada(col)))))));
+    }
+    // Ventas por turno: una fila de un turno cerrado no se toca hasta que el turno se reabra (lo hace el servidor, con motivo).
+    // El cierre vive en turnos_cierre/<fecha>-<estación en minúsculas>-<inicial del turno>; sin cierre, o en «Borrador», el turno está abierto.
+    function cierreDe(d) {
+      return /databases/$(database)/documents/data/erp/turnos_cierre/$(d.fecha + '-' + d.estacion.lower() + '-' + d.turno[0:1]);
+    }
+    function turnoAbierto(d) {
+      return !(d.get('turno', '') in ['Mañana', 'Tarde', 'Noche']) || !(d.get('fecha', '') is string) || !(d.get('estacion', '') is string)
+        || !exists(cierreDe(d)) || get(cierreDe(d)).data.get('estado', 'Borrador') == 'Borrador';
+    }
+    // Una fila de ventas por turno se guarda con su forma exacta (la que arma la pantalla), para que no haya dos maneras de escribir
+    // el mismo turno: estación, turno y producto de las listas, fecha AAAA-MM-DD, y cantidad, precio e importe que no sean negativos.
+    function filaTurno(d) {
+      return d.get('turno', '') in ['Mañana', 'Tarde', 'Noche'] && d.get('estacion', '') in ['Shell', 'YPF', 'Tolosa', 'Olmos']
+        && d.get('fecha', 0) is string && d.fecha.matches('^[0-9]{4}-[0-9]{2}-[0-9]{2}$')
+        && d.get('producto', 0) is string && d.producto.matches('^(Nafta Súper|Nafta V-Power|Nafta Infinia|Nafta [(]bandera blanca[)]|Gasoil Evolux / Diesel 500|Gasoil V-Power / Infinia Diesel|Gasoil Euro|Gas oil [(]bandera blanca[)]|GNC|Lubricantes|Sin ventas)$')
+        && d.get('cantidad', 0) >= 0 && d.get('precio', 0) >= 0 && d.get('importe', 0) >= 0
+        && !d.keys().hasAny(['estaciones', 'imputacion', 'desde', 'hasta']);
+    }
+    // Una carga anterior a los turnos (sin turno) queda de consulta: se le puede corregir una cifra o anularla, pero no moverla ni cargar otra igual.
+    function filaVieja() {
+      return !(resource.data.get('turno', '') in ['Mañana', 'Tarde', 'Noche'])
+        && !request.resource.data.diff(resource.data).affectedKeys().hasAny(['fecha', 'estacion', 'turno', 'producto', 'estaciones', 'imputacion', 'desde', 'hasta'])
+        && request.resource.data.get('cantidad', 0) >= 0 && request.resource.data.get('precio', 0) >= 0 && request.resource.data.get('importe', 0) >= 0;
+    }
+    // Las ventas por turno tienen su propia comprobación, corta (tope de 1000 expresiones por evaluación): la forma exacta de la fila
+    // ya cubre lo que datosOk e impOk miran en el resto de las colecciones (cifras numéricas, fecha, sin reparto).
+    function ventaAlta()   { return sello(request.resource.data) && filaTurno(request.resource.data) && turnoAbierto(request.resource.data); }
+    function ventaCambio() {
+      return selloFijo() && estadoOk() && turnoAbierto(resource.data)
+        && (filaVieja() || (filaTurno(request.resource.data) && turnoAbierto(request.resource.data)));
+    }
+    // El cargo en cuenta corriente de una venta especial «A cuenta» (origen 'venta_especial') lo crea, lo cambia y lo anula el servidor.
+    // Desde la pantalla se registra su cobro, pero no se le cambia el importe, el cliente ni la estación, ni se anula, reactiva o descarta:
+    // es lo que respalda la cuenta corriente del cierre del turno.
+    function cargoVenta(d) { return d.get('origen', '') == 'venta_especial'; }
+    function cargoOk() {
+      return cargoVenta(resource.data)
+        ? !request.resource.data.diff(resource.data).affectedKeys().hasAny(['monto', 'tercero', 'tercero_id', 'tipo', 'estacion', 'imputacion', 'fecha', 'origen', 'origen_id'])
+          && anulado(request.resource.data) == anulado(resource.data)
+        : !cargoVenta(request.resource.data);
     }
     function tamOk()    { return request.resource.data.keys().size() < 200; }
 
@@ -187,12 +231,14 @@ service cloud.firestore {
     // Registros del sistema: data/erp/<colección>/<id>
     match /data/erp/{col}/{id} {
       allow read: if leeCol(col);
-      allow create: if editaCol(col) && tamOk() && !(col in ['historial', 'config', 'black_historial']) && datosOk(request.resource.data) && altaOk(col, request.resource.data)
-        && impOk(col, request.resource.data) && (role() == 'admin' || sello(request.resource.data));
-      allow update: if editaCol(col) && tamOk() && !(col in ['historial', 'config', 'black_historial']) && datosOk(request.resource.data)
-        && impOk(col, request.resource.data) && (role() == 'admin' || (selloFijo() && estadoOk()));
-      allow delete: if editaCol(col) && !(col in ['historial', 'config', 'black_historial'])
-        && (role() == 'admin' || descartable() || col in ['ventas_fisicas', 'plan_cuotas']);
+      allow create: if editaCol(col) && tamOk() && !col.matches('^(historial|config|black_historial)$') && (col == 'ventas_fisicas' && role() != 'admin' ? ventaAlta()
+        : (datosOk(request.resource.data) && altaOk(col, request.resource.data) && impOk(col, request.resource.data)
+          && (role() == 'admin' || (sello(request.resource.data) && (col != 'cuentas' || !cargoVenta(request.resource.data))))));
+      allow update: if editaCol(col) && tamOk() && !col.matches('^(historial|config|black_historial)$') && (col == 'ventas_fisicas' && role() != 'admin' ? ventaCambio()
+        : (datosOk(request.resource.data) && impOk(col, request.resource.data)
+          && (role() == 'admin' || (selloFijo() && estadoOk() && (col != 'cuentas' || cargoOk())))));
+      allow delete: if editaCol(col) && !col.matches('^(historial|config|black_historial)$')
+        && (role() == 'admin' || (col == 'ventas_fisicas' ? turnoAbierto(resource.data) : ((descartable() && !(col == 'cuentas' && cargoVenta(resource.data))) || col == 'plan_cuotas')));
     }
 
     // Historial del espacio reservado: solo se agrega, a nombre propio y con la habilitación; nunca se edita ni se borra.

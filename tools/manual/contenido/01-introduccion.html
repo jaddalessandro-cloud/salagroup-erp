@@ -2,27 +2,27 @@
 <p class="baj">Qué es el ERP Sala Group, qué áreas cubre, cómo está organizado y qué significan las palabras que vas a encontrar en las pantallas.</p>
 
 <h2>Para qué sirve el sistema</h2>
-<p>El ERP Sala Group es el sistema de información y gestión del grupo. Reúne en un solo lugar lo que antes estaba repartido entre planillas y carpetas: las ventas de cada estación, los gastos, la caja, las facturas, los proveedores, los clientes, el personal, la flota y la documentación de Google Drive.</p>
+<p>El ERP Sala Group es el sistema de información y gestión del grupo. Reúne en un solo lugar lo que antes estaba repartido entre planillas y carpetas: las ventas de cada estación y el cierre de cada turno, los gastos, las facturas, los proveedores, los clientes, el personal, la flota y la documentación de Google Drive.</p>
 <p>Se usa desde el navegador, en la computadora o en el celular, entrando a <strong>erp-sala-group.web.app</strong> con un usuario y una contraseña personales. No hay que instalar nada.</p>
 <div class="en">
   <div><b>Ver</b>Tableros con los números de cada área: ventas, gastos, vencimientos, cobranzas, costo laboral.</div>
-  <div><b>Cargar</b>Formularios para registrar ventas por turno, egresos, facturas, pagos, cobros, movimientos de caja y legajos.</div>
+  <div><b>Cargar</b>Formularios para registrar las ventas y el cierre de cada turno, ventas especiales, egresos, facturas, pagos, cobros y legajos.</div>
   <div><b>Controlar</b>Avisos de vencimientos, calendario de planes de pago, control de datos, historial de cambios y respaldos diarios.</div>
 </div>
 <aside class="ojo"><p><strong>Lo que no está en el ERP.</strong> Los bancos, los préstamos, los acuerdos, los valores negociados, los cheques, la conciliación bancaria y el estado de resultados se llevan en <strong>GSala Finanzas</strong> (gsala-finanzas.web.app), que es otro sistema. El ERP muestra ventas y gastos, cada uno con su total, pero no calcula la diferencia entre ambos, y no muestra saldos de bancos ni deudas con bancos.</p></aside>
 <p>Cada persona ve y carga solo lo que corresponde a su perfil. Los permisos se controlan en el servidor y en la base de datos, no solamente en la pantalla: lo que tu perfil no puede ver directamente no llega a tu navegador.</p>
 
 <h2>Las áreas del sistema</h2>
-<p>El menú de la izquierda agrupa las secciones por área. Cada área tiene un <strong>tablero</strong> con los indicadores principales y, debajo, las secciones donde se consulta y se carga el detalle.</p>
+<p>El menú de la izquierda agrupa las secciones por área. Varias áreas empiezan con un <strong>tablero</strong> o un resumen con los indicadores principales y, debajo, tienen las secciones donde se consulta y se carga el detalle.</p>
 <table>
   <thead><tr><th style="width:27%">Área del menú</th><th>Qué encontrás</th><th style="width:15%">Capítulo</th></tr></thead>
   <tbody>
-    <tr><td><strong>Inicio</strong></td><td>El resumen del día: las ventas de hoy, los turnos sin cargar, los gastos del mes, los vencimientos de la semana y lo que hay por cobrar y por pagar en los próximos 14 días.</td><td><a href="#c3">3</a></td></tr>
+    <tr><td><strong>Inicio</strong></td><td>El resumen del día: las ventas de hoy, los turnos sin cargar o sin cerrar, los gastos del mes, los vencimientos de la semana y lo que hay por cobrar y por pagar en los próximos 14 días.</td><td><a href="#c3">3</a></td></tr>
     <tr><td><strong>Finanzas</strong></td><td>Egresos, planes de pago y cuentas corrientes.</td><td><a href="#c4">4</a></td></tr>
-    <tr><td><strong>Caja</strong></td><td>Las cargas diarias: ventas por turno (obligatoria) y movimientos de caja.</td><td><a href="#c5">5</a></td></tr>
+    <tr><td><strong>Ventas</strong></td><td>La carga y el cierre de cada turno (obligatorios), las ventas especiales, el resumen de ventas, los precios de cartel, la tienda y la caja histórica.</td><td><a href="#c5">5</a></td></tr>
     <tr><td><strong>Administración</strong></td><td>Vencimientos, proveedores, facturación, contratos y seguros, societario y trámites, compras y pagos.</td><td><a href="#c6">6</a></td></tr>
-    <tr><td><strong>Operativo</strong></td><td>Ventas por turno, volúmenes, órdenes de trabajo y flota.</td><td><a href="#c7">7</a> y <a href="#c10">10</a></td></tr>
-    <tr><td><strong>Comercial</strong></td><td>Clientes, oportunidades, ventas, precios y tienda.</td><td><a href="#c8">8</a></td></tr>
+    <tr><td><strong>Operativo</strong></td><td>Órdenes de trabajo y flota.</td><td><a href="#c7">7</a> y <a href="#c10">10</a></td></tr>
+    <tr><td><strong>Comercial</strong></td><td>Clientes y oportunidades.</td><td><a href="#c8">8</a></td></tr>
     <tr><td><strong>Recursos humanos</strong></td><td>Costo laboral, legajos del personal y cumpleaños.</td><td><a href="#c9">9</a></td></tr>
     <tr><td><strong>Documentación</strong></td><td>La carpeta ESTACIONES de Google Drive y las fuentes de cada número.</td><td><a href="#c11">11</a></td></tr>
     <tr><td><strong>Configuración</strong></td><td>Usuarios y permisos, avisos, respaldos, control de datos, notificaciones e historial de operaciones.</td><td><a href="#c12">12</a></td></tr>
@@ -46,7 +46,7 @@
 
 <h3>De dónde salen los datos</h3>
 <div class="en">
-  <div><b>Lo que se carga en el sistema</b>Ventas por turno, egresos, facturas, pagos, caja, clientes, proveedores, legajos y el resto de los registros que se cargan con los formularios.</div>
+  <div><b>Lo que se carga en el sistema</b>Ventas y cierres de turno, ventas especiales, egresos, facturas, pagos, clientes, proveedores, legajos y el resto de los registros que se cargan con los formularios.</div>
   <div><b>Planillas vinculadas</b>La planilla de planes de pago de Google Drive, que el sistema lee solo cada dos horas, y las planillas de ventas y gastos ya cargadas.</div>
   <div><b>Carpeta ESTACIONES</b>Los documentos de Google Drive se consultan desde el sistema. Siempre en modo lectura: el sistema nunca mueve, modifica ni borra nada en Drive.</div>
 </div>
@@ -67,7 +67,7 @@
     <tr><td><strong>Reparto</strong></td><td>La división de un importe entre dos o más estaciones, en porcentaje y en pesos. Siempre suma el 100 % del importe.</td></tr>
     <tr><td><strong>Perfil</strong></td><td>El conjunto de permisos de una persona: qué áreas ve y en cuáles puede cargar.</td></tr>
     <tr><td><strong>Aviso</strong></td><td>Notificación que el sistema genera solo cuando algo vence o está atrasado. Se ven en la campana.</td></tr>
-    <tr><td><strong>Turno</strong></td><td>Cada uno de los tres tramos del día (Mañana, Tarde y Noche) en que una estación carga lo que vendió.</td></tr>
+    <tr><td><strong>Turno</strong></td><td>Cada uno de los tres tramos del día (Mañana, Tarde y Noche) en que una estación carga lo que vendió y lo cierra.</td></tr>
     <tr><td><strong>Plan de pago</strong></td><td>Una deuda con un organismo o un proveedor que se paga en cuotas: los planes de ARCA y ARBA y las financiaciones propias.</td></tr>
     <tr><td><strong>Cuenta corriente</strong></td><td>Lo que un cliente debe o lo que se le debe a un proveedor, con su vencimiento.</td></tr>
   </tbody>

@@ -51,6 +51,8 @@ const FORMA = {
   lineas_credito: { banco: 'Banco Uno', estacion: E, tipo: 'ACC', autorizado: 1000000, utilizado: 250000, estado: 'Vigente' },
   planes_fin: { nombre: 'Plan de prueba', acreedor: 'Organismo Prueba', estacion: E, total: 600000, cuotas_n: 6, estado: 'Vigente', cuotas: [] },
   plan_cuotas: { plan: 'Plan de prueba', n: 1, importe: 100000, vence: '2026-12-27', estado: 'Pendiente' },
+  turnos_cierre: { fecha: '2026-11-03', estacion: E, turno: 'Mañana', estado: 'Cerrado', responsable: 'Persona De Prueba', efectivo: 100000, tarjetas: 0, qr: 0, total_vendido: 100000, total_cobrado: 100000, diferencia: 0, tolerancia: 10000 },
+  ventas_especiales: { fecha: '2026-12-05', estacion: E, turno: 'Mañana', producto: 'Nafta Súper', cantidad: 100, precio: 1400, importe: 140000, total: 140000, descuento: 0, canal: 'Por cantidad', cobro: 'Contado', patente: 'AB 123 CD', estado: 'Registrada' },
   caja: { fecha: '2026-12-10', tipo: 'Ingreso', concepto: 'Venta de contado', importe: 45000, estacion: E, estado: 'Registrado' },
   cuentas_banco: { banco: 'Banco Uno', titular: 'Empresa de prueba', estacion: E, moneda: 'ARS', saldo: 500000, fecha_saldo: '2026-12-10', estado: 'Vigente' },
   extractos: { banco: 'Banco Uno', estacion: E, desde: '2026-11-01', hasta: '2026-11-30', estado: 'Cargado' },

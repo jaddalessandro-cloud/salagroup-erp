@@ -4,6 +4,7 @@ import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 import { initializeTestEnvironment, assertSucceeds, assertFails } from '@firebase/rules-unit-testing';
 import { doc, setDoc, updateDoc, deleteDoc, getDoc, collection, getDocs, serverTimestamp, Timestamp } from 'firebase/firestore';
+import { PRODUCTOS } from '../functions/lib/cierre.js';
 
 let env;
 const como = (role, uid = role) => env.authenticatedContext(uid, { role }).firestore();
@@ -161,6 +162,130 @@ test('ventas por turno y cuotas de un plan se reemplazan al guardar: quien las c
   await assertSucceeds(deleteDoc(doc(como('finanzas'), 'data/erp/plan_cuotas/Q1')));
 });
 
+/* ---------- fase 3: cierre de turno, ventas especiales y caja histórica ---------- */
+test('turno cerrado: sus ventas no se cargan, cambian ni borran directo contra la base; reabierto (Borrador), sí', async () => {
+  const fila = { fecha: '2026-12-10', estacion: 'Shell', turno: 'Mañana', producto: 'Nafta Súper', cantidad: 100, precio: 1500, importe: 150000, estado: 'Registrado' };
+  const cierre = 'data/erp/turnos_cierre/2026-12-10-shell-M';
+  await env.withSecurityRulesDisabled(async (c) => {
+    await setDoc(doc(c.firestore(), 'data/erp/ventas_fisicas/VT1'), fila);
+    await setDoc(doc(c.firestore(), 'data/erp/ventas_fisicas/VT-TARDE'), { ...fila, turno: 'Tarde' });
+    await setDoc(doc(c.firestore(), 'data/erp/ventas_fisicas/VT-OLMOS'), { ...fila, estacion: 'Olmos' });
+    await setDoc(doc(c.firestore(), 'data/erp/ventas_fisicas/VT-DIA'), { fecha: '2026-12-10', estacion: 'Shell', producto: 'Nafta Súper', cantidad: 100, estado: 'Registrado' });
+    await setDoc(doc(c.firestore(), cierre), { fecha: '2026-12-10', estacion: 'Shell', turno: 'Mañana', estado: 'Cerrado' });
+  });
+  const t = como('tesoreria');
+  for (const estado of ['Cerrado', 'Con diferencia', 'Revisado']) {
+    await env.withSecurityRulesDisabled((c) => updateDoc(doc(c.firestore(), cierre), { estado }));
+    await assertFails(setDoc(doc(t, 'data/erp/ventas_fisicas/VT2'), { ...fila, producto: 'GNC' }), `alta con el turno «${estado}»`);
+    await assertFails(updateDoc(doc(t, 'data/erp/ventas_fisicas/VT1'), { cantidad: 1 }), `cambio con el turno «${estado}»`);
+    await assertFails(deleteDoc(doc(t, 'data/erp/ventas_fisicas/VT1')), `baja con el turno «${estado}»`);
+    await assertFails(updateDoc(doc(como('gerencia'), 'data/erp/ventas_fisicas/VT1'), { cantidad: 1 }), `Gerencia tampoco, con el turno «${estado}»`);
+  }
+  // no se puede sacar una fila del turno cerrado cambiándole el turno, ni meter una de otro turno
+  await assertFails(updateDoc(doc(t, 'data/erp/ventas_fisicas/VT1'), { turno: 'Noche' }));
+  await assertFails(updateDoc(doc(t, 'data/erp/ventas_fisicas/VT-TARDE'), { turno: 'Mañana' }));
+  // los otros turnos, las otras estaciones y las cargas anteriores (sin turno) no quedan bloqueados
+  await assertSucceeds(updateDoc(doc(t, 'data/erp/ventas_fisicas/VT-TARDE'), { cantidad: 90 }));
+  await assertSucceeds(updateDoc(doc(t, 'data/erp/ventas_fisicas/VT-OLMOS'), { cantidad: 90 }));
+  await assertSucceeds(updateDoc(doc(t, 'data/erp/ventas_fisicas/VT-DIA'), { cantidad: 90 }));
+  // reabierto por el servidor (queda en «Borrador»): se puede corregir
+  await env.withSecurityRulesDisabled((c) => updateDoc(doc(c.firestore(), cierre), { estado: 'Borrador' }));
+  await assertSucceeds(updateDoc(doc(t, 'data/erp/ventas_fisicas/VT1'), { cantidad: 95 }));
+  await assertSucceeds(setDoc(doc(t, 'data/erp/ventas_fisicas/VT2'), { ...fila, producto: 'GNC' }));
+  await assertSucceeds(deleteDoc(doc(t, 'data/erp/ventas_fisicas/VT2')));
+});
+
+test('ventas por turno: una fila se guarda solo con su forma exacta; una carga anterior a los turnos se corrige pero no se mueve ni se repite', async () => {
+  const fila = { fecha: '2026-12-12', estacion: 'YPF', turno: 'Tarde', producto: 'Gasoil Euro', cantidad: 100, precio: 1600, importe: 160000, estado: 'Registrado' };
+  const t = como('tesoreria');
+  await assertSucceeds(setDoc(doc(t, 'data/erp/ventas_fisicas/F1'), fila));
+  await assertSucceeds(setDoc(doc(t, 'data/erp/ventas_fisicas/F0'), { ...fila, producto: 'Sin ventas', cantidad: 0, precio: 0, importe: 0, sin_ventas: true, turno: 'Noche' }));
+  // otra manera de escribir el mismo turno no entra: el cierre no la vería, pero los resúmenes sí la sumarían
+  for (const [que, mal] of [['estación con espacio', { estacion: 'YPF ' }], ['estación en minúsculas', { estacion: 'ypf' }], ['turno en minúsculas', { turno: 'tarde' }], ['sin turno', { turno: '' }],
+    ['fecha con hora', { fecha: '2026-12-12T00' }], ['lista de estaciones', { estaciones: ['ypf'] }], ['reparto', { imputacion: { shell: { p: 50, m: 80000 }, ypf: { p: 50, m: 80000 } } }],
+    ['producto inventado', { producto: '__proto__' }], ['producto libre', { producto: 'Cliente Inventado SRL' }], ['cantidad negativa', { cantidad: -5 }], ['importe negativo', { importe: -160000 }], ['precio negativo', { precio: -1 }], ['cantidad en texto', { cantidad: '100' }]]) {
+    await assertFails(setDoc(doc(t, 'data/erp/ventas_fisicas/F2'), { ...fila, ...mal }), `alta: ${que}`);
+    await assertFails(updateDoc(doc(t, 'data/erp/ventas_fisicas/F1'), mal), `cambio: ${que}`);
+  }
+  const sinTurno = { ...fila }; delete sinTurno.turno;
+  await assertFails(setDoc(doc(t, 'data/erp/ventas_fisicas/F3'), sinTurno), 'alta sin turno');
+  await assertSucceeds(updateDoc(doc(t, 'data/erp/ventas_fisicas/F1'), { cantidad: 90, importe: 144000 }));
+  // todos los productos de la lista del servidor entran (la lista de las reglas está escrita aparte: acá se comprueba que sea la misma)
+  let n = 0;
+  for (const producto of PRODUCTOS) await assertSucceeds(setDoc(doc(t, `data/erp/ventas_fisicas/PROD-${++n}`), { ...fila, turno: 'Mañana', producto }), producto);
+  assert.equal(n, 10);
+  // carga anterior a los turnos (sin turno): se le corrige una cifra o se anula; no se mueve de día ni de estación, ni cambia de producto
+  await env.withSecurityRulesDisabled((c) => setDoc(doc(c.firestore(), 'data/erp/ventas_fisicas/VIEJA'), { fecha: '2026-10-05', estacion: 'Shell', producto: 'Nafta súper', cantidad: 12000, unidad: 'Litros', estado: 'Registrado' }));
+  await assertSucceeds(updateDoc(doc(t, 'data/erp/ventas_fisicas/VIEJA'), { cantidad: 11000 }));
+  await env.withSecurityRulesDisabled((c) => setDoc(doc(c.firestore(), 'data/erp/ventas_fisicas/VIEJA2'), { fecha: '2026-10-06', estacion: 'Shell', producto: 'Nafta súper', cantidad: 9000, unidad: 'Litros', estado: 'Registrado' }));
+  await assertSucceeds(updateDoc(doc(t, 'data/erp/ventas_fisicas/VIEJA2'), { estado: 'Anulado', motivo_anulacion: 'Carga duplicada de prueba' }));
+  await assertFails(updateDoc(doc(t, 'data/erp/ventas_fisicas/VIEJA2'), { estado: 'Registrado' }), 'reactivar sigue siendo de Gerencia y Administrador');
+  await assertFails(updateDoc(doc(t, 'data/erp/ventas_fisicas/VIEJA'), { fecha: '2026-12-12' }));
+  await assertFails(updateDoc(doc(t, 'data/erp/ventas_fisicas/VIEJA'), { estacion: 'YPF' }));
+  await assertFails(updateDoc(doc(t, 'data/erp/ventas_fisicas/VIEJA'), { producto: 'GNC' }));
+  await assertFails(updateDoc(doc(t, 'data/erp/ventas_fisicas/VIEJA'), { cantidad: -1 }));
+  // pasarla a un turno (con su forma completa) sí se puede, mientras ese turno esté abierto
+  await assertSucceeds(updateDoc(doc(t, 'data/erp/ventas_fisicas/VIEJA'), { turno: 'Mañana', producto: 'Nafta Súper', precio: 1500, importe: 16500000 }));
+  // el Administrador conserva la escritura libre, para restaurar un respaldo tal cual estaba
+  await assertSucceeds(setDoc(doc(como('admin'), 'data/erp/ventas_fisicas/F4'), { ...sinTurno, producto: 'Nafta súper' }));
+});
+
+test('cargo en cuenta corriente de una venta especial: se cobra, pero no se anula, descarta, reactiva ni cambia de importe o de cliente', async () => {
+  const cargo = { tipo: 'Cobrar', tercero: 'Cliente Inventado SRL', tercero_id: 'CLI-PRUEBA-01', comprobante: 'Venta especial VE-PRUEBA1', estacion: 'Shell', fecha: '2026-12-10', vencimiento: '2026-12-10', monto: 140000, origen: 'venta_especial', origen_id: 'VE-PRUEBA1', estado: 'Pendiente' };
+  await env.withSecurityRulesDisabled(async (c) => {
+    await setDoc(doc(c.firestore(), 'data/erp/cuentas/CTA-VE-PRUEBA1'), { ...cargo, creado_por: 'u-tesoreria', creado_ts: new Date() }); // recién creado por el servidor a nombre de quien cargó la venta
+    await setDoc(doc(c.firestore(), 'data/erp/cuentas/CTA-VE-ANULADO'), { ...cargo, estado: 'Anulado', motivo_anulacion: 'Se anuló la venta especial' });
+    await setDoc(doc(c.firestore(), 'data/erp/cuentas/CTA-COMUN'), { tipo: 'Cobrar', tercero: 'Cliente Inventado SRL', monto: 500, estado: 'Pendiente' });
+  });
+  for (const perfil of ['tesoreria', 'finanzas', 'administracion', 'gerencia']) {
+    const db = como(perfil, `u-${perfil}`), ref = doc(db, 'data/erp/cuentas/CTA-VE-PRUEBA1');
+    await assertFails(deleteDoc(ref), `${perfil} lo descarta`);
+    await assertFails(updateDoc(ref, { estado: 'Anulado', motivo_anulacion: 'Motivo de prueba largo' }), `${perfil} lo anula`);
+    await assertFails(updateDoc(ref, { monto: 1 }), `${perfil} cambia el importe`);
+    await assertFails(updateDoc(ref, { tercero: 'Otro Cliente', tercero_id: 'CLI-OTRO-02' }), `${perfil} cambia el cliente`);
+    await assertFails(updateDoc(ref, { estacion: 'YPF' }), `${perfil} cambia la estación`);
+    await assertFails(updateDoc(ref, { origen: '' }), `${perfil} le quita el origen`);
+    await assertFails(updateDoc(doc(db, 'data/erp/cuentas/CTA-VE-ANULADO'), { estado: 'Pendiente' }), `${perfil} lo reactiva`);
+    // nadie arma desde la pantalla un cargo «de venta especial», ni convierte uno común
+    await assertFails(setDoc(doc(db, `data/erp/cuentas/CTA-VE-FALSO-${perfil}`), cargo), `${perfil} inventa un cargo de venta`);
+    await assertFails(updateDoc(doc(db, 'data/erp/cuentas/CTA-COMUN'), { origen: 'venta_especial' }), `${perfil} convierte un cargo común`);
+    // el cobro sí: es el circuito de siempre
+    await assertSucceeds(updateDoc(ref, { observaciones: `gestión de cobro de ${perfil}`, vencimiento: '2026-12-20' }));
+  }
+  await assertSucceeds(updateDoc(doc(como('tesoreria', 'u-tesoreria'), 'data/erp/cuentas/CTA-VE-PRUEBA1'), { estado: 'Saldado', fecha_cobro: '2026-12-15' }));
+  // un cargo común sigue con la regla de siempre: se anula con motivo
+  await assertSucceeds(updateDoc(doc(como('tesoreria'), 'data/erp/cuentas/CTA-COMUN'), { estado: 'Anulado', motivo_anulacion: 'Motivo de prueba largo' }));
+});
+
+test('caja histórica, cierres de turno y ventas especiales: se leen por área y los escribe solo el servidor (o el Administrador al restaurar)', async () => {
+  await env.withSecurityRulesDisabled(async (c) => {
+    await setDoc(doc(c.firestore(), 'data/erp/caja/C1'), { fecha: '2026-12-01', importe: 100, estado: 'Registrado' });
+    await setDoc(doc(c.firestore(), 'data/erp/turnos_cierre/2026-12-11-shell-M'), { fecha: '2026-12-11', estacion: 'Shell', turno: 'Mañana', estado: 'Con diferencia', diferencia: 50000 });
+    await setDoc(doc(c.firestore(), 'data/erp/ventas_especiales/VE-AAAA'), { fecha: '2026-12-11', estacion: 'Shell', importe: 100, estado: 'Registrada' });
+  });
+  for (const perfil of ['tesoreria', 'gerencia']) {
+    const db = como(perfil);
+    for (const ruta of ['data/erp/caja/C1', 'data/erp/turnos_cierre/2026-12-11-shell-M', 'data/erp/ventas_especiales/VE-AAAA']) {
+      await assertSucceeds(getDoc(doc(db, ruta)));
+      await assertFails(updateDoc(doc(db, ruta), { estado: 'Revisado' }), `${perfil} cambia ${ruta}`);
+      await assertFails(deleteDoc(doc(db, ruta)), `${perfil} borra ${ruta}`);
+    }
+    await assertFails(setDoc(doc(db, `data/erp/caja/C-${perfil}`), { fecha: '2026-12-01', importe: 100, estado: 'Registrado' }));
+    await assertFails(setDoc(doc(db, `data/erp/turnos_cierre/2026-12-12-shell-M-${perfil}`), { estado: 'Cerrado' }));
+    await assertFails(setDoc(doc(db, `data/erp/ventas_especiales/VE-${perfil}`), { importe: 1, estado: 'Registrada' }));
+  }
+  await assertSucceeds(updateDoc(doc(como('admin'), 'data/erp/turnos_cierre/2026-12-11-shell-M'), { observaciones: 'restaurado' }));
+  for (const ruta of ['data/erp/caja/C1', 'data/erp/turnos_cierre/2026-12-11-shell-M', 'data/erp/ventas_especiales/VE-AAAA']) await assertFails(getDoc(doc(como('rrhh'), ruta)), `RRHH lee ${ruta}`);
+});
+
+test('precios de cartel: los cambia Comercial; Tesorería los lee para cargar el turno y no los cambia', async () => {
+  await env.withSecurityRulesDisabled((c) => setDoc(doc(c.firestore(), 'data/erp/precios/P1'), { producto: 'Nafta Súper', estacion: 'Shell', precio: 1500, fecha_vigencia: '2026-12-01', estado: 'Vigente' }));
+  await assertSucceeds(getDoc(doc(como('tesoreria'), 'data/erp/precios/P1')));
+  await assertFails(updateDoc(doc(como('tesoreria'), 'data/erp/precios/P1'), { precio: 1 }));
+  await assertSucceeds(updateDoc(doc(como('comercial'), 'data/erp/precios/P1'), { precio: 1550 }));
+  await assertFails(getDoc(doc(como('rrhh'), 'data/erp/precios/P1')));
+});
+
 /* ---------- fase 1: reparto de un importe entre estaciones ---------- */
 test('reparto entre estaciones: tiene que sumar 100 % y el importe del registro, también directo contra la base', async () => {
   const g = como('gerencia');
@@ -253,6 +378,7 @@ const ALTA = {
   cheques: { beneficiario: 'X', importe: 500, fecha_pago: '2026-12-20', direccion: 'Emitido' },
   pagos_prov: { importe: 100 }, egresos: { importe: 100 },
   cuentas: { tercero: 'X', monto: 100 },
+  ventas_fisicas: { fecha: '2026-11-02', estacion: 'Olmos', turno: 'Noche', producto: 'GNC', cantidad: 10, precio: 700, importe: 7000, estado: 'Registrado' },
   prestamos: { banco: 'Banco Uno', capital: 1000 },
   lineas_credito: { banco: 'Banco Uno', tipo: 'VN', autorizado: 1000 },
 };
@@ -364,6 +490,7 @@ const leyenda4 = 'Shell 25 % · YPF 25 % · Tolosa 25 % · Olmos 25 %';
 const plata = { neto: 100000, iva: 21000, perc_iibb: 0, otros_imp: 0, impuestos: 21000, intereses: 0 };
 const facturaPesada = () => ({ tipo: 'Recibida', comprobante: 'Factura A', numero: '0001-1', tercero: 'Proveedor', tercero_id: 'PRV-1', fecha: '2026-12-01', vence: '2026-12-20', categoria: 'Servicios', estado: 'Pendiente', ...plata, total: 121000, estacion: leyenda4, imputacion: cuatro(121000), imputacion_modo: 'iguales', creado: 'x', creado_por: 'tesoreria', creado_ts: serverTimestamp(), modificado: 'x', modificado_por: 'tesoreria' });
 const hace1h = () => new Date(Date.now() - 3600e3);
+const filaPesada = () => ({ fecha: '2026-12-13', estacion: 'Tolosa', turno: 'Mañana', producto: 'Gasoil V-Power / Infinia Diesel', cantidad: 1000.5, unidad: 'Litros', precio: 1499.9, cartel: 1499.9, precio_modificado: false, importe: 1500649.95, estado: 'Registrado', responsable: 'Nombre Inventado', observaciones: '', sin_ventas: false, creado: 'x', modificado: 'x', modificado_por: 'tesoreria' });
 const de = (e, role) => e.authenticatedContext(role, { role }).firestore();
 const PESADOS = [
   ['alta de una factura', (e, id) => setDoc(doc(de(e, 'tesoreria'), `data/erp/facturas/${id}`), facturaPesada())],
@@ -376,6 +503,24 @@ const PESADOS = [
     return updateDoc(doc(de(e, 'gerencia'), `data/erp/facturas/${id}`), { estado: 'Pendiente', motivo_reactivacion: 'Estaba bien cargada', modificado: 'y' });
   }],
   ['alta de un vencimiento', (e, id) => setDoc(doc(de(e, 'administracion'), `data/erp/vencimientos/${id}`), { titulo: 'Seguro', tipo: 'Seguro', fecha: '2026-12-22', vence: '2026-12-22', vencimiento: '2026-12-22', estado: 'Pendiente', prioridad: 'Media', monto: 1000, estacion: leyenda4, imputacion: cuatro(1000), imputacion_modo: 'iguales', creado_ts: serverTimestamp(), creado_por: 'administracion' })],
+  // ventas por turno: cada operación consulta además el cierre del turno (y, al pasar una carga vieja a un turno, dos veces)
+  ['alta de una fila de ventas por turno', (e, id) => setDoc(doc(de(e, 'tesoreria'), `data/erp/ventas_fisicas/${id}`), { ...filaPesada(), creado_ts: serverTimestamp(), creado_por: 'tesoreria' })],
+  ['cambio de una fila de ventas por turno a otro turno abierto', async (e, id) => {
+    await e.withSecurityRulesDisabled((c) => setDoc(doc(c.firestore(), `data/erp/ventas_fisicas/${id}`), { ...filaPesada(), creado_ts: hace1h() }));
+    return updateDoc(doc(de(e, 'operaciones'), `data/erp/ventas_fisicas/${id}`), { turno: 'Tarde', cantidad: 990.5, importe: 1485650.55, modificado: 'y', modificado_por: 'operaciones', observaciones: 'Corrección de la planilla del turno' });
+  }],
+  ['anulación de una fila de ventas por turno', async (e, id) => {
+    await e.withSecurityRulesDisabled((c) => setDoc(doc(c.firestore(), `data/erp/ventas_fisicas/${id}`), { ...filaPesada(), creado_ts: hace1h() }));
+    return updateDoc(doc(de(e, 'tesoreria'), `data/erp/ventas_fisicas/${id}`), { estado: 'Anulado', motivo_anulacion: 'Cargada dos veces por error', modificado: 'y' });
+  }],
+  ['paso de una carga anterior a los turnos a un turno', async (e, id) => {
+    await e.withSecurityRulesDisabled((c) => setDoc(doc(c.firestore(), `data/erp/ventas_fisicas/${id}`), { fecha: '2026-12-13', estacion: 'Tolosa', producto: 'Nafta súper', cantidad: 12000, unidad: 'Litros', estado: 'Registrado', creado_ts: hace1h() }));
+    return updateDoc(doc(de(e, 'tesoreria'), `data/erp/ventas_fisicas/${id}`), { turno: 'Noche', producto: 'Gasoil V-Power / Infinia Diesel', precio: 1890.5, importe: 22686000, modificado: 'y' });
+  }],
+  ['cobro de una cuenta corriente repartida entre las cuatro estaciones', async (e, id) => {
+    await e.withSecurityRulesDisabled((c) => setDoc(doc(c.firestore(), `data/erp/cuentas/${id}`), { tipo: 'Cobrar', tercero: 'Cliente Inventado SRL', tercero_id: 'CLI-1', fecha: '2026-12-10', vencimiento: '2026-12-10', monto: 140000, estado: 'Pendiente', estacion: leyenda4, imputacion: cuatro(140000), imputacion_modo: 'iguales', creado_ts: hace1h() }));
+    return updateDoc(doc(de(e, 'tesoreria'), `data/erp/cuentas/${id}`), { estado: 'Saldado', fecha_cobro: '2026-12-15', modificado: 'y' });
+  }],
   ['alta de un egreso', (e, id) => setDoc(doc(de(e, 'tesoreria'), `data/erp/egresos/${id}`), { fecha: '2026-12-01', vence: '2026-12-20', fecha_pago: '2026-12-20', concepto: 'x', categoria: 'Servicios', estado: 'Pendiente', ...plata, importe: 121000, total: 121000, estacion: leyenda4, imputacion: cuatro(121000), imputacion_modo: 'iguales', creado_ts: serverTimestamp(), creado_por: 'tesoreria' })],
 ];
 test('los registros más pesados (repartidos entre las cuatro estaciones) entran en el tope de las reglas', async () => {

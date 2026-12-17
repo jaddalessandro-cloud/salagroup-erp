@@ -1,6 +1,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { resumir, partes } from '../lib/resumen.js';
+import { cuentasTurno } from '../lib/cierre.js';
 
 const base = () => ({
   ventas_fisicas: [
@@ -39,6 +40,34 @@ test('ventas: suma por estación, producto y mes; lo anulado y los turnos sin ve
   assert.equal(fila(r.ventas, { fuente: 'tienda' }).rubro, 'Tienda · Cafetería');
   assert.equal(fila(r.ventas, { fuente: 'planilla', estacion: 'Shell' }).total, 5000000);
   assert.equal(r.ventas.some((x) => x.rubro === 'Sin ventas'), false);
+});
+
+test('ventas especiales: por cantidad y con envío suman aparte; por surtidor solo resta el descuento; turnos + especiales = Resumen de ventas', () => {
+  const d = base();
+  d.ventas_fisicas.push({ fecha: '2026-11-05', estacion: 'YPF', turno: 'Mañana', producto: 'Gasoil', unidad: 'Litros', cantidad: 1000, precio: 1500, importe: 1500000, estado: 'Registrado' });
+  d.ventas_especiales = [
+    { id: 'VE-1', fecha: '2026-11-05', estacion: 'YPF', turno: 'Mañana', canal: 'Por surtidor', producto: 'Gasoil', cantidad: 100, precio: 1400, cobro: 'A cuenta', cliente: 'Cliente Inventado SRL', estado: 'Registrada' },
+    { id: 'VE-2', fecha: '2026-11-05', estacion: 'YPF', turno: 'Mañana', canal: 'Por cantidad', producto: 'Gasoil', cantidad: 2000, precio: 1300, cobro: 'Contado', cliente: 'Cliente Inventado SRL', estado: 'Registrada' },
+    { id: 'VE-3', fecha: '2026-11-06', estacion: 'YPF', turno: 'Tarde', canal: 'Con envío', producto: 'Gasoil', cantidad: 500, precio: 1300, flete: 15000, direccion: 'Calle Inventada 123', cobro: 'Contado', estado: 'Registrada' },
+    { id: 'VE-4', fecha: '2026-11-06', estacion: 'YPF', turno: 'Tarde', canal: 'Por cantidad', producto: 'Gasoil', cantidad: 9, precio: 9, cobro: 'Contado', estado: 'Anulada' },
+    { id: 'VE-5', fecha: '2026-12-02', estacion: 'YPF', turno: 'Tarde', canal: 'Por cantidad', producto: 'Gasoil', cantidad: 10, precio: 1000, cobro: 'Contado', estado: 'Registrada' },
+  ];
+  const r = resumir(d, '2026-11', '2026-11');
+  // el turno no cambia: los litros de la venta por surtidor ya están adentro
+  assert.deepEqual(fila(r.ventas, { estacion: 'YPF', rubro: 'Gasoil', fuente: 'turnos' }), { estacion: 'YPF', rubro: 'Gasoil', mes: '2026-11', fuente: 'turnos', total: 1500000, registros: 1, cantidad: 1000 });
+  // especiales: 2.000 × 1.300 + 500 × 1.300 − descuento (1.500 − 1.400) × 100
+  assert.deepEqual(fila(r.ventas, { estacion: 'YPF', rubro: 'Gasoil', fuente: 'especiales' }), { estacion: 'YPF', rubro: 'Gasoil', mes: '2026-11', fuente: 'especiales', total: 3240000, registros: 3, cantidad: 2500 });
+  assert.deepEqual(fila(r.ventas, { rubro: 'Flete de envíos' }), { estacion: 'YPF', rubro: 'Flete de envíos', mes: '2026-11', fuente: 'especiales', total: 15000, registros: 1 });
+  // la misma cuenta que el cierre de los turnos: surtidor − descuentos + aparte
+  const total = r.ventas.filter((x) => x.estacion === 'YPF' && ['turnos', 'especiales'].includes(x.fuente)).reduce((s, x) => s + x.total, 0);
+  const t1 = cuentasTurno(d.ventas_fisicas, d.ventas_especiales, '2026-11-05', 'YPF', 'Mañana'), t2 = cuentasTurno(d.ventas_fisicas, d.ventas_especiales, '2026-11-06', 'YPF', 'Tarde');
+  assert.equal(total, t1.vendido + t2.vendido);
+  assert.equal(total, 4755000);
+  // fuera del período no entra, y nada del detalle (cliente, dirección) sale
+  assert.equal(resumir(d, '2026-12', '2026-12').ventas.filter((x) => x.fuente === 'especiales').length, 1);
+  assert.equal(/Inventad/.test(JSON.stringify(resumir(d))), false);
+  // sin ventas especiales el resumen es el de siempre
+  assert.equal(resumir(base()).ventas.some((x) => x.fuente === 'especiales'), false);
 });
 
 test('gastos: egresos por rubro, con el reparto entre estaciones, y planillas de gastos fijos con el mismo nombre de rubro', () => {

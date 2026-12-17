@@ -1,6 +1,8 @@
 /**
- * Carga los registros de ejemplo del manual por los formularios de la pantalla, como una persona:
- * cada registro queda con su código, su historial y sus vínculos tal como los deja el sistema.
+ * Carga los registros de ejemplo del manual por los formularios y las ventanas de la pantalla, como una persona:
+ * cada registro queda con su código, su historial y sus vínculos tal como los deja el sistema. Incluye las ventas por turno
+ * con su cierre y las ventas especiales. Lo único que va directo a la base son los movimientos de la Caja histórica,
+ * que ya no tienen formulario (quedaron de consulta).
  * Antes: emuladores levantados con el sitio armado y `node tools/manual/sembrar.mjs`.
  *
  *   NODE_PATH=$(npm root -g) node tools/manual/cargar.cjs
@@ -9,6 +11,8 @@ const { chromium } = require('playwright');
 const CUADRO = require('../../tests/cuadro.cjs');
 
 const SITIO = process.env.SITIO || 'http://127.0.0.1:5000/';
+// la base del emulador, para lo único que no se carga por pantalla: los movimientos de la Caja histórica (ya no tienen formulario)
+const BASE = `http://${process.env.FIRESTORE_EMULATOR_HOST || '127.0.0.1:8080'}/v1/projects/${process.env.GCLOUD_PROJECT || 'demo-salagroup'}/databases/(default)/documents`;
 const CLAVE = 'Ejemplo2026manual';
 const hoy = new Date(Date.now() - 3 * 36e5).toISOString().slice(0, 10);
 const dia = (n) => { const d = new Date(`${hoy}T12:00:00Z`); d.setUTCDate(d.getUTCDate() + n); return d.toISOString().slice(0, 10); };
@@ -138,12 +142,23 @@ const cumple = (n, anio) => `${anio}${dia(n).slice(4)}`;
     await cargar('fin-egresos', 'form-egr', { fecha: dia(f), concepto, categoria, beneficiario, medio, banco, estacion, estado, neto, iva, ...(estado === 'Pagado' ? {} : { vence: dia(f) }) });
   }
 
-  /* caja y cuentas corrientes */
-  for (const [f, estacion, tipo, sentido, importe, concepto] of [[-6, 'Shell', 'Saldo inicial', 'Entrada', 1850000, 'Saldo de caja al inicio de la semana'], [-5, 'Shell', 'Ingreso', 'Entrada', 6420000, 'Ventas de contado del turno mañana'], [-5, 'Shell', 'Depósito en banco', 'Salida', 5500000, 'Depósito de la recaudación'],
-    [-4, 'Shell', 'Egreso', 'Salida', 185000, 'Artículos de limpieza'], [-3, 'Shell', 'Ingreso', 'Entrada', 5980000, 'Ventas de contado del turno tarde'], [-2, 'Shell', 'Retiro', 'Salida', 400000, 'Retiro para cambio'], [-1, 'Shell', 'Ingreso', 'Entrada', 6105000, 'Ventas de contado'],
-    [-6, 'Tolosa', 'Saldo inicial', 'Entrada', 920000, 'Saldo de caja al inicio de la semana'], [-4, 'Tolosa', 'Ingreso', 'Entrada', 2760000, 'Ventas de contado'], [-3, 'Tolosa', 'Depósito en banco', 'Salida', 2400000, 'Depósito de la recaudación'], [-1, 'Tolosa', 'Egreso', 'Salida', 96000, 'Flete de garrafas']]) {
-    await cargar('teso-caja', 'form-caja', { fecha: dia(f), estacion, tipo, sentido, importe, concepto, responsable: estacion === 'Shell' ? 'Julieta Fernández' : 'Diego Luna' });
+  /* caja histórica: los movimientos de caja ya no se cargan (el efectivo se rinde en el cierre de cada turno). Los de ejemplo
+     van directo a la base del emulador, como quedaron los que se cargaron antes del cambio: en la pantalla son solo de consulta. */
+  let nCaja = 0;
+  {
+    const uid = await p.evaluate(() => window.ERP.uid || '');
+    for (const [f, estacion, tipo, sentido, importe, concepto] of [[-6, 'Shell', 'Saldo inicial', 'Entrada', 1850000, 'Saldo de caja al inicio de la semana'], [-5, 'Shell', 'Ingreso', 'Entrada', 6420000, 'Ventas de contado del turno mañana'], [-5, 'Shell', 'Depósito en banco', 'Salida', 5500000, 'Depósito de la recaudación'],
+      [-4, 'Shell', 'Egreso', 'Salida', 185000, 'Artículos de limpieza'], [-3, 'Shell', 'Ingreso', 'Entrada', 5980000, 'Ventas de contado del turno tarde'], [-2, 'Shell', 'Retiro', 'Salida', 400000, 'Retiro para cambio'], [-1, 'Shell', 'Ingreso', 'Entrada', 6105000, 'Ventas de contado'],
+      [-6, 'Tolosa', 'Saldo inicial', 'Entrada', 920000, 'Saldo de caja al inicio de la semana'], [-4, 'Tolosa', 'Ingreso', 'Entrada', 2760000, 'Ventas de contado'], [-3, 'Tolosa', 'Depósito en banco', 'Salida', 2400000, 'Depósito de la recaudación'], [-1, 'Tolosa', 'Egreso', 'Salida', 96000, 'Flete de garrafas']]) {
+      nCaja += 1;
+      const ts = `${dia(f)}T${String(11 + (nCaja % 8)).padStart(2, '0')}:${String(7 * nCaja % 60).padStart(2, '0')}:00.000Z`;
+      const id = `CAJ-${Date.parse(ts).toString(36).toUpperCase()}${'KDRMTBQXNLH'[nCaja - 1]}${nCaja % 10}`;
+      const campos = { fecha: dia(f), estacion, tipo, sentido, importe, concepto, responsable: estacion === 'Shell' ? 'Julieta Fernández' : 'Diego Luna', estado: 'Registrado', creado: ts, creado_por: uid, modificado: ts, modificado_por: uid };
+      const r = await fetch(`${BASE}/data/erp/caja?documentId=${id}`, { method: 'POST', headers: { Authorization: 'Bearer owner', 'Content-Type': 'application/json' }, body: JSON.stringify({ fields: Object.fromEntries(Object.entries(campos).map(([k, v]) => [k, typeof v === 'number' ? { integerValue: String(v) } : { stringValue: v }])) }) });
+      if (!r.ok) throw new Error(`caja histórica ${id} → ${r.status} ${(await r.text()).slice(0, 160)}`);
+    }
   }
+  /* cuentas corrientes */
   for (const [tipo, tercero, comprobante, estacion, f, v, neto] of [['Cobrar', 'Remises Centro SRL', 'Vales de GNC noviembre', 'Olmos', -18, -3, 1240000], ['Cobrar', 'Cooperativa La Esperanza Ltda.', 'Remitos de gasoil 2211 a 2230', 'YPF', -9, 6, 5310000],
     ['Cobrar', 'Viveros del Parque SA', 'Remitos de nafta noviembre', 'Tolosa', -30, -15, 860000],
     ...[[3, 58], [10, 61], [17, 55], [24, 60], [31, 57], [38, 62]].map(([v, m], i) => ['Cobrar', 'Tarjetas Unidas SA', `Liquidación de cupones, semana ${i + 1}`, 'Grupo', v - 7, v, m * 1e6]), ['Cobrar', 'Fletes Don Pedro', 'Saldo de octubre', 'Shell', -50, -35, 415000], ['Pagar', 'Transportes La Unión SRL', 'Fletes de noviembre', 'Shell', -7, 8, 3320000]]) {
@@ -189,9 +204,10 @@ const cumple = (n, anio) => `${anio}${dia(n).slice(4)}`;
   for (const [estacion, producto, precio] of [['Shell', 'Nafta Súper', 1805], ['Shell', 'Nafta V-Power', 2222], ['Shell', 'Gasoil Evolux / Diesel 500', 1869], ['Shell', 'Gasoil V-Power / Infinia Diesel', 2286], ['YPF', 'Nafta Súper', 1793], ['YPF', 'Nafta Infinia', 2210], ['Tolosa', 'GNC', 640], ['Olmos', 'GNC', 640]]) {
     await cargar('com-precios', 'form-pre', { fecha_vigencia: dia(-9), estacion, producto, precio });
   }
-  /* ventas por turno (Caja › Ventas por turno), con el mismo formulario que usa la gente; el precio lo propone la lista de arriba.
-     Falta a propósito la Tarde de ayer en Olmos, para que el manual muestre el aviso de carga pendiente (ese turno cerró
-     ayer a las 22: está pendiente a cualquier hora en que se corra esto; la Noche de ayer recién cierra hoy a las 6). */
+  /* ventas por turno (Ventas › Ventas por turno), con la misma ventana que usa la gente; el precio lo propone la lista de arriba
+     (Ventas › Precios). Falta a propósito la Tarde de ayer en Olmos, para que el manual muestre el aviso de carga pendiente (ese
+     turno cerró ayer a las 22: está pendiente a cualquier hora en que se corra esto; la Noche de ayer recién cierra hoy a las 6).
+     Al guardar, la pantalla abre sola el cierre del turno: en esta carga en tanda se deja para el final (ver «cierres»). */
   const cargarTurno = async (fecha, estacion, turno, cantidades, responsable) => {
     const r = await p.evaluate(async ({ fecha, estacion, turno, cantidades, responsable }) => {
       const espera = (ms) => new Promise((ok) => setTimeout(ok, ms));
@@ -219,6 +235,7 @@ const cumple = (n, anio) => `${anio}${dia(n).slice(4)}`;
     n += 1;
   };
   await abrir('caja-ventas');
+  await p.evaluate(() => { window.ERP.turnos.abrir.sinCierre = true; });
   const DIARIO = { Shell: { 'Nafta Súper': 7800, 'Gasoil Evolux / Diesel 500': 3200 }, YPF: { 'Nafta Súper': 5200, 'Nafta Infinia': 1400 }, Tolosa: { GNC: 2600 }, Olmos: { GNC: 1900 } };
   const RESP = { Shell: 'Carlos Benítez', YPF: 'Paola Ríos', Tolosa: 'Diego Luna', Olmos: 'Valeria Ortiz' };
   for (let d = -7; d <= -1; d++) for (const [estacion, prods] of Object.entries(DIARIO)) for (const [turno, parte] of [['Mañana', 0.4], ['Tarde', 0.35], ['Noche', 0.25]]) {
@@ -234,8 +251,141 @@ const cumple = (n, anio) => `${anio}${dia(n).slice(4)}`;
   for (const [nombre, apellido, sector, puesto, estacion, c, anio, ingreso] of LEGAJOS) {
     await cargar('rrhh-leg', 'form-legajo', { nombre, apellido, dni: String(20000000 + (anio - 1970) * 400000 + n * 137), fecha_nac: cumple(c, anio), fecha_ingreso: ingreso, puesto, sector, estacion, contratacion: 'Tiempo indeterminado', remuneracion: 1150000 + (2026 - Number(ingreso.slice(0, 4))) * 42000, estado: nombre === 'Noelia' ? 'Vacaciones' : 'Activo', telefono: `221 555 0${300 + n}` });
   }
+  /* ventas especiales (Ventas › Ventas especiales), por la misma ventana que usa la gente. Van antes de cerrar los turnos:
+     una venta especial sobre un turno cerrado lo reabre. La última se anula, para que la lista muestre una «Anulada». */
+  let nVE = 0;
+  const ventaEspecial = async (v) => {
+    const r = await p.evaluate(async (v) => {
+      const espera = (ms) => new Promise((ok) => setTimeout(ok, ms));
+      const pon = (x, valor) => { x.value = valor; x.dispatchEvent(new Event('input', { bubbles: true })); x.dispatchEvent(new Event('change', { bubbles: true })); };
+      const cuantas = () => (window.dash.data('ventas_especiales').data || []).length;
+      const antes = cuantas();
+      window.ERP.ventasEspeciales.abrir(); await espera(80);
+      const d = document.querySelector('dialog.ve-dlg[open]'); if (!d) return { ok: false, mensaje: 'no se abrió la ventana' };
+      const rot = (t) => [...d.querySelectorAll('label')].find((l) => l.firstChild && String(l.firstChild.textContent).trim().startsWith(t));
+      const en = (t, sel = 'select, input') => { const l = rot(t); return l ? l.querySelector(sel) : null; };
+      const elegir = (t, valor) => { const x = en(t, 'select'); if (!x || ![...x.options].some((o) => o.value === valor)) return `${t}: «${valor}» no es una opción`; pon(x, valor); return ''; };
+      pon(en('Fecha'), v.fecha);
+      for (const [t, valor] of [['Estación', v.estacion], ['Turno', v.turno], ['Canal', v.canal], ['Combustible', v.producto], ['Forma de cobro', v.cobro]]) { const mal = elegir(t, valor); if (mal) return { ok: false, mensaje: mal }; await espera(20); }
+      pon(d.querySelector('[name=cantidad]'), v.cantidad); pon(d.querySelector('[name=precio]'), v.precio);
+      if (v.cliente) { const x = en('Cliente', 'select'); const o = [...x.options].find((q) => q.textContent.includes(v.cliente)); if (!o) return { ok: false, mensaje: `cliente ${v.cliente}: no está en la lista` }; pon(x, o.value); }
+      if (v.patente) pon(en('Patente'), v.patente);
+      if (v.canal === 'Con envío') { pon(en('Dirección de entrega'), v.direccion); pon(en('Fecha de entrega'), v.entrega); pon(d.querySelector('[name=flete]'), v.flete || ''); }
+      if (v.observacion) pon(en('Observación'), v.observacion);
+      await espera(40);
+      d.querySelector('form').requestSubmit();
+      for (let i = 0; i < 200 && d.isConnected; i++) { await espera(100); const e = d.querySelector('.ci-err'); if (e && !e.hidden && e.textContent.trim()) return { ok: false, mensaje: e.textContent }; }
+      if (d.isConnected) return { ok: false, mensaje: 'la ventana no respondió' };
+      for (let i = 0; i < 100 && cuantas() === antes; i++) await espera(100);
+      return cuantas() > antes ? { ok: true } : { ok: false, mensaje: 'la venta no llegó a la lista' };
+    }, v);
+    await p.waitForTimeout(200);
+    if (!r.ok) throw new Error(`venta especial ${v.fecha} ${v.estacion} ${v.turno} → ${r.mensaje}`);
+    nVE += 1;
+  };
+  await abrir('ven-esp');
+  const GASOIL = 'Gasoil Evolux / Diesel 500';
+  await ventaEspecial({ fecha: dia(-4), estacion: 'YPF', turno: 'Noche', canal: 'Por surtidor', producto: 'Nafta Infinia', cantidad: 150, precio: 2150, cobro: 'Contado', cliente: 'Agropecuaria Los Álamos SRL', patente: 'AE 733 HG', observacion: 'Precio acordado por la campaña' });
+  await ventaEspecial({ fecha: dia(-3), estacion: 'Shell', turno: 'Mañana', canal: 'Por surtidor', producto: GASOIL, cantidad: 400, precio: 1790, cobro: 'A cuenta', cliente: 'Transportes El Cóndor SA', patente: 'AC 512 TR', observacion: 'Precio de convenio de flota' });
+  await ventaEspecial({ fecha: dia(-2), estacion: 'Shell', turno: 'Tarde', canal: 'Por cantidad', producto: GASOIL, cantidad: 1000, precio: 1800, cobro: 'Contado', cliente: 'Fletes Don Pedro', patente: 'AB 345 CD', observacion: 'Retira en tambores' });
+  await ventaEspecial({ fecha: dia(-1), estacion: 'Shell', turno: 'Mañana', canal: 'Con envío', producto: GASOIL, cantidad: 5000, precio: 1820, cobro: 'A cuenta', cliente: 'Constructora Río Grande SA', direccion: 'Obrador de la Ruta 36, km 44', entrega: dia(0), flete: 180000, observacion: 'Gasoil a granel para la obra' });
+  await ventaEspecial({ fecha: dia(-2), estacion: 'Tolosa', turno: 'Mañana', canal: 'Por surtidor', producto: 'GNC', cantidad: 300, precio: 610, cobro: 'Contado', cliente: 'Logística Ruta 2 SA', patente: 'AA 190 MN' });
+  {
+    // la de Tolosa se anula (queda en la lista como «Anulada»: no se borra)
+    await p.evaluate(() => { window.__cf.motivo = 'Se cargó en la estación equivocada'; });
+    const r = await p.evaluate(async () => {
+      const espera = (ms) => new Promise((ok) => setTimeout(ok, ms));
+      const lista = () => [...(window.dash.data('ventas_especiales').data || []), ...(((window.dash.data('ventas_especiales_anulados') || {}).data) || [])];
+      const v = lista().find((x) => x.estacion === 'Tolosa' && !/^anulad/i.test(x.estado || '')); if (!v) return 'no se encontró la venta especial de Tolosa';
+      await window.ERP.ventasEspeciales.anular(v);
+      for (let i = 0; i < 100; i++) { await espera(100); const w = lista().find((x) => x.id === v.id); if (!w || /^anulad/i.test(w.estado || '')) return ''; }
+      return 'la venta especial de Tolosa no quedó anulada';
+    });
+    if (r) throw new Error(r);
+    await p.evaluate(() => { window.__cf.motivo = 'Cargada por error en la carga de ejemplo'; });
+  }
+
+  /* cierres (Ventas › Ventas por turno › Cerrar turno), con la ventana de cierre real y en orden: desde el primer turno cerrado de
+     una estación, cada turno se cierra después del anterior. Lo cobrado se reparte entre efectivo, tarjetas y QR; la mayoría cierra
+     sin diferencia o con una chica (dentro de la tolerancia: «Cerrado»). Para que el manual muestre todos los estados:
+       · Shell, Tarde de ayer: faltante por encima de la tolerancia, con su motivo → «Con diferencia» (espera la revisión);
+       · YPF, Mañana de ayer: sobrante por encima de la tolerancia → «Con diferencia», y después se marca «Revisado»;
+       · Tolosa, Tarde y Noche de ayer: cargados y sin cerrar (los avisa la franja);
+       · Olmos, Noche de ayer: cargada y sin cerrar, porque antes falta la Tarde, que no se cargó. */
+  let nCierres = 0;
+  const cerrarTurno = async (fecha, estacion, turno, o = {}) => {
+    const r = await p.evaluate(async ({ fecha, estacion, turno, o }) => {
+      const espera = (ms) => new Promise((ok) => setTimeout(ok, ms));
+      const pon = (x, valor) => { x.value = valor; x.dispatchEvent(new Event('input', { bubbles: true })); x.dispatchEvent(new Event('change', { bubbles: true })); };
+      const Z = window.ERP.cierre;
+      if (Z.cerrado(Z.de(fecha, estacion, turno))) return { ok: false, mensaje: 'ya estaba cerrado' };
+      Z.abrir({ fecha, estacion, turno }); await espera(60);
+      const d = document.querySelector('dialog.cz-dlg[open]'); if (!d) return { ok: false, mensaje: 'no se abrió el cierre' };
+      // el responsable: la lista trae los legajos activos de la estación y deja elegido al que figura en la carga del turno
+      const sel = d.querySelector('[name=responsable_id]');
+      for (let i = 0; i < 120 && !sel.closest('label').hidden && sel.options.length < 2; i++) await espera(50);
+      if (sel.closest('label').hidden) pon(d.querySelector('[name=responsable]'), o.responsable);
+      else if (!sel.value) { const op = [...sel.options].find((x) => x.value && o.responsable.split(' ').every((t) => x.textContent.includes(t))) || sel.options[1]; pon(sel, op.value); }
+      const cu = Z.cuentas(fecha, estacion, turno); const c2 = (x) => Math.round(x * 100) / 100;
+      const otros = o.otros ? o.otros[0] : 0;
+      const aCobrar = c2(cu.vendido - cu.cuenta_corriente - (o.dif || 0) - otros);
+      const efectivo = Math.round((aCobrar * 0.44) / 100) * 100, tarjetas = Math.round((aCobrar * 0.37) / 100) * 100, qr = c2(aCobrar - efectivo - tarjetas);
+      pon(d.querySelector('[name=efectivo]'), efectivo); pon(d.querySelector('[name=tarjetas]'), tarjetas); pon(d.querySelector('[name=qr]'), qr);
+      if (otros) { pon(d.querySelector('[name=otros]'), otros); pon(d.querySelector('[name=otros_detalle]'), o.otros[1]); }
+      for (const [parte, destino, detalle] of o.salidas || []) {
+        [...d.querySelectorAll('.cz-bloque > button')].find((x) => /Agregar una salida/.test(x.textContent)).click();
+        const fila = [...d.querySelectorAll('.cz-salida')].pop();
+        pon(fila.querySelector('input[type=number]'), Math.round((efectivo * parte) / 1000) * 1000); pon(fila.querySelector('select'), destino); pon(fila.querySelector('input:not([type=number])'), detalle || '');
+      }
+      if (o.motivo) { pon(d.querySelector('[name=motivo_tipo]'), o.motivo[0]); pon(d.querySelector('[name=motivo]'), o.motivo[1]); }
+      if (o.observaciones) pon(d.querySelector('[name=observaciones]'), o.observaciones);
+      await espera(30);
+      d.querySelector('form').requestSubmit();
+      for (let i = 0; i < 300 && d.isConnected; i++) { await espera(100); const e = d.querySelector('.ci-err'); if (e && !e.hidden && e.textContent.trim()) return { ok: false, mensaje: e.textContent }; }
+      if (d.isConnected) return { ok: false, mensaje: 'el cierre no respondió' };
+      for (let i = 0; i < 100; i++) { const c = Z.de(fecha, estacion, turno); if (Z.cerrado(c)) return { ok: true, estado: c.estado }; await espera(100); }
+      return { ok: false, mensaje: 'el cierre no llegó a la pantalla' };
+    }, { fecha, estacion, turno, o });
+    if (!r.ok) throw new Error(`cierre ${fecha} ${estacion} ${turno} → ${r.mensaje}`);
+    if (o.estado && r.estado !== o.estado) throw new Error(`cierre ${fecha} ${estacion} ${turno}: quedó «${r.estado}» y se esperaba «${o.estado}»`);
+    nCierres += 1;
+  };
+  const revisarTurno = async (fecha, estacion, turno, nota) => {
+    const r = await p.evaluate(async ({ fecha, estacion, turno, nota }) => {
+      const espera = (ms) => new Promise((ok) => setTimeout(ok, ms));
+      const Z = window.ERP.cierre;
+      Z.abrir({ fecha, estacion, turno }); await espera(80);
+      const d = document.querySelector('dialog.cz-dlg[open]'); if (!d) return 'no se abrió el cierre';
+      const b = [...d.querySelectorAll('.ci-pie button')].find((x) => x.textContent === 'Marcar revisado' && !x.hidden); if (!b) return 'no está el botón «Marcar revisado»';
+      const i = d.querySelector('.cz-nota'); i.value = nota; i.dispatchEvent(new Event('input', { bubbles: true }));
+      b.click();
+      for (let k = 0; k < 200; k++) { await espera(100); const c = Z.de(fecha, estacion, turno); if (c && c.estado === 'Revisado') return ''; }
+      return 'no quedó «Revisado»';
+    }, { fecha, estacion, turno, nota });
+    if (r) throw new Error(`revisión ${fecha} ${estacion} ${turno} → ${r}`);
+  };
+  await abrir('caja-ventas');
+  const CHICAS = [0, 0, 1200, 0, -850, 0, 0, 3500, 0, -2400, 0, 600]; // diferencias dentro de la tolerancia: cierran igual
+  const ESPECIAL = {
+    'Shell|-6|Tarde': { otros: [85000, 'Vales de consumo interno'] },
+    'Shell|-1|Tarde': { dif: 38500, motivo: ['Faltante de caja', 'Faltaron billetes al contar la caja del turno: se revisa con el encargado'], estado: 'Con diferencia' },
+    'YPF|-1|Mañana': { dif: -15200, motivo: ['Sobrante de caja', 'Un cliente pagó dos veces la misma carga: se le devuelve cuando vuelva'], estado: 'Con diferencia' },
+  };
+  for (const estacion of Object.keys(DIARIO)) {
+    let k = 0;
+    for (let d = -7; d <= -1; d++) for (const turno of ['Mañana', 'Tarde', 'Noche']) {
+      if ((estacion === 'Tolosa' || estacion === 'Olmos') && d === -1 && turno !== 'Mañana') continue; // quedan sin cerrar
+      const propio = ESPECIAL[`${estacion}|${d}|${turno}`] || {};
+      const salidas = turno === 'Mañana' && (estacion === 'Shell' || estacion === 'YPF') ? [[0.8, 'Depósito en banco', 'Recaudación del turno']] : turno === 'Noche' && estacion === 'Tolosa' ? [[0.5, 'Retiro de la empresa', '']] : [];
+      await cerrarTurno(dia(d), estacion, turno, { responsable: RESP[estacion], dif: CHICAS[k % CHICAS.length], salidas, estado: 'Cerrado', ...propio });
+      k += 1;
+    }
+  }
+  await revisarTurno(dia(-1), 'YPF', 'Mañana', 'Hablado con la encargada: se le devolvió al cliente');
+
   await p.waitForTimeout(1500);
-  console.log(`${n} registros cargados por formulario. Errores de página: ${errores.length ? [...new Set(errores)].slice(0, 4).join(' | ') : 'ninguno'}`);
+  const estados = await p.evaluate(() => { const o = {}; (window.dash.data('turnos_cierre').data || []).forEach((c) => { o[c.estado] = (o[c.estado] || 0) + 1; }); return Object.entries(o).map(([k, v]) => `${v} «${k}»`).join(', '); });
+  console.log(`${n} registros cargados por formulario, ${nVE} ventas especiales (una anulada), ${nCierres} turnos cerrados (${estados}) y ${nCaja} movimientos de caja histórica. Errores de página: ${errores.length ? [...new Set(errores)].slice(0, 4).join(' | ') : 'ninguno'}`);
   await b.close();
   process.exit(errores.length ? 1 : 0);
 })().catch((e) => { console.error('FALLÓ:', e.message); process.exit(1); });

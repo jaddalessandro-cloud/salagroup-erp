@@ -10,37 +10,46 @@
 import { readFileSync, writeFileSync } from 'node:fs';
 import { fileURLToPath } from 'node:url';
 import { IDS as ESTACIONES, CAMPO_IMPORTE } from '../functions/lib/estaciones.js';
-import { PERFILES, GENERALES, AREAS, COLECCION_AREA, PLANILLA_AREAS, LEE, EDITA, SIN_CONSULTA, RESERVADAS, CONGELADAS, leenRecibos, editaArea } from '../functions/lib/permisos.js';
+import { PERFILES, GENERALES, AREAS, COLECCION_AREA, PLANILLA_AREAS, LEE, EDITA, SIN_CONSULTA, RESERVADAS, CONGELADAS, PROTEGIDAS, leenRecibos, editaArea } from '../functions/lib/permisos.js';
 
 const lista = (a) => `[${a.map((x) => `'${x}'`).join(', ')}]`;
+/* «v está en la lista», en la forma más corta para el motor de reglas: cada evaluación tiene un tope de 1000 expresiones y una lista
+   cuenta una por cada elemento. Con un solo valor se compara; con varios se usa una expresión regular (los nombres de perfiles,
+   áreas y colecciones solo tienen letras minúsculas y guion bajo: se comprueba acá para que no se cuele un carácter especial). */
+const en = (v, a) => {
+  if (a.some((x) => !/^[a-z_]+$/.test(x))) throw new Error(`nombre con caracteres no previstos: ${a.join(', ')}`);
+  return a.length === 1 ? `${v} == '${a[0]}'` : `${v}.matches('^(${a.join('|')})$')`;
+};
 const porArea = (mapa) => Object.keys(AREAS).map((a) => [a, Object.keys(mapa).filter((k) => [].concat(mapa[k]).includes(a))]).filter(([, ks]) => ks.length);
 const INI = '// >>> permisos', FIN = '// <<< permisos';
 
 export function bloqueFirestore(sangria = '    ') {
   const l = [
     `${INI} (bloque generado por tools/permisos-reglas.mjs desde functions/lib/permisos.js: no editar a mano)`,
-    `function perfilOk() { return role() in ${lista(PERFILES)}; }`,
-    `function general()  { return role() in ${lista(GENERALES)}; }`,
+    `function perfilOk() { return ${en('role()', PERFILES)}; }`,
+    `function general()  { return ${en('role()', GENERALES)}; }`,
     '// espacio reservado: colecciones que se leen y se escriben solo con la habilitación individual',
-    `function reservada(col) { return col in ${lista(RESERVADAS)}; }`,
+    `function reservada(col) { return ${en('col', RESERVADAS)}; }`,
     '// colecciones congeladas (retiradas del ERP): las leen solo los perfiles generales y las escribe solo el Administrador, para restaurar un respaldo',
-    `function congelada(col) { return col in ${lista(CONGELADAS)}; }`,
+    `function congelada(col) { return ${en('col', CONGELADAS)}; }`,
+    '// colecciones protegidas: se leen por área; desde la pantalla solo las escribe el Administrador (para restaurar un respaldo). Las cargas pasan por el servidor',
+    `function protegida(col) { return ${en('col', PROTEGIDAS)}; }`,
     '// reparto de un importe entre estaciones: estaciones válidas, colecciones que lo admiten y su campo de importe (functions/lib/estaciones.js)',
     `function estaciones() { return ${lista(ESTACIONES)}; }`,
-    `function repartible(col) { return col in ${lista(Object.keys(CAMPO_IMPORTE))}; }`,
-    `function campoImporte(col) { return ${[...new Set(Object.values(CAMPO_IMPORTE))].map((c) => `col in ${lista(Object.keys(CAMPO_IMPORTE).filter((k) => CAMPO_IMPORTE[k] === c))} ? '${c}'`).join(' : ')} : ''; }`,
+    `function repartible(col) { return ${en('col', Object.keys(CAMPO_IMPORTE))}; }`,
+    `function campoImporte(col) { return ${[...new Set(Object.values(CAMPO_IMPORTE))].map((c) => `${en('col', Object.keys(CAMPO_IMPORTE).filter((k) => CAMPO_IMPORTE[k] === c))} ? '${c}'`).join(' : ')} : ''; }`,
     '// área de cada colección de data/erp',
     'function areaDe(col) {',
-    `  return ${porArea(COLECCION_AREA).map(([a, cs]) => `col in ${lista(cs)} ? '${a}'`).join('\n    : ')}\n    : '';`,
+    `  return ${porArea(COLECCION_AREA).map(([a, cs]) => `${en('col', cs)} ? '${a}'`).join('\n    : ')}\n    : '';`,
     '}',
     '// áreas que lee y que edita cada perfil por área (los generales leen todo; Administrador y Gerencia editan todo)',
     'function leeArea(a) {',
-    `  return (general() && !(role() == 'consulta' && a in ${lista(SIN_CONSULTA)}))\n    || ${Object.entries(LEE).map(([p, as]) => `(role() == '${p}' && a in ${lista(as)})`).join('\n    || ')};`,
+    `  return (general() && !(role() == 'consulta' && ${en('a', SIN_CONSULTA)}))\n    || ${Object.entries(LEE).map(([p, as]) => `(role() == '${p}' && ${en('a', as)})`).join('\n    || ')};`,
     '}',
     'function editaArea(a) {',
     // el perfil se lee una sola vez y solo se arma la lista de su renglón: cada evaluación de reglas tiene un tope de 1000 expresiones
     '  let r = role();',
-    `  return r in ['admin', 'gerencia']\n    || a in (${Object.entries(EDITA).map(([p, as]) => `r == '${p}' ? ${lista(as)}`).join('\n      : ')}\n      : []);`,
+    `  return r == 'admin' || r == 'gerencia'\n    || a in (${Object.entries(EDITA).map(([p, as]) => `r == '${p}' ? ${lista(as)}`).join('\n      : ')}\n      : []);`,
     '}',
     '// planillas importadas: alcanza con leer una de las áreas que las usan; las que no figuran, solo los perfiles generales',
     'function leePlanilla(base) {',

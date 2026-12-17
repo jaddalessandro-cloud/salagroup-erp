@@ -29,6 +29,8 @@ const ALTA = {
   cheques: { beneficiario: 'X', importe: 500, fecha_pago: '2026-12-20', direccion: 'Emitido' },
   pagos_prov: { importe: 100 }, egresos: { importe: 100 }, cuentas: { tercero: 'X', monto: 100 },
   prestamos: { banco: 'Banco Uno', capital: 1000 }, lineas_credito: { banco: 'Banco Uno', tipo: 'VN', autorizado: 1000 },
+  // una fila de ventas por turno se guarda solo con su forma exacta (docs/permisos.md); el turno de la prueba no tiene cierre
+  ventas_fisicas: { fecha: '2026-11-02', estacion: 'Olmos', turno: 'Noche', producto: 'GNC', cantidad: 10, precio: 700, importe: 7000, estado: 'Registrado' },
 };
 
 (async () => {
@@ -178,21 +180,36 @@ const ALTA = {
       if (nav.sub === s || (nav.sub && !ve(nav.sub))) coladas.push(s);
     }
     ver(!coladas.length, 'las secciones que no le corresponden no se abren', coladas.join(' '));
-    // ventas por turno: el bloque (en Caja o en Operativo), la ventana de carga, la configuración y la franja, según perfil
+    // ventas por turno: el bloque, la ventana de carga, el cierre, las ventas especiales, la configuración y la franja, según perfil
     const tu = await p.evaluate(async () => {
       const P2 = window.ERP_PERMISOS; const out = { lee: P2.lee('ventas_fisicas'), edita: P2.edita('ventas_fisicas') };
-      out.sec = window.ERP.ve('caja-ventas') ? 'caja-ventas' : window.ERP.ve('ope-per') ? 'ope-per' : '';
+      out.sec = window.ERP.ve('caja-ventas') ? 'caja-ventas' : '';
       if (out.sec) {
         window.ERP.abrir(null, out.sec, true); await new Promise((ok) => setTimeout(ok, 600));
-        const b = document.querySelector(out.sec === 'caja-ventas' ? '#caja-turnos' : '#ope-turnos');
+        const b = document.querySelector('#caja-turnos');
         out.bloque = !!b && b.getClientRects().length > 0;
-        out.botones = out.bloque ? b.querySelectorAll('.tu-cargar, .tu-celda button').length : 0;
+        out.botones = out.bloque ? [...b.querySelectorAll('.tu-cargar, .tu-celda button')].filter((x) => !/Ver el cierre/.test(x.textContent)).length : 0;
         const c = document.querySelector('#caja-turnos details.tu-det-cfg');
-        out.cfg = out.sec === 'caja-ventas' && !!c && c.getClientRects().length > 0;
+        out.cfg = !!c && c.getClientRects().length > 0;
       }
       window.ERP.turnos.abrir({}); await new Promise((ok) => setTimeout(ok, 250));
       out.ventana = !!document.querySelector('dialog.tu-dlg'); document.querySelectorAll('dialog.tu-dlg').forEach((d) => d.close());
       out.franjaFuera = document.querySelector('.tu-aviso').hasAttribute('data-sin-permiso');
+      // cierre de turno y ventas especiales: los abre quien carga ventas; revisar es de Gerencia y Administrador
+      out.cierra = window.ERP.cierre.puede(); out.revisa = window.ERP.cierre.puedeRevisar();
+      window.ERP.cierre.abrir({ fecha: '2026-12-02', estacion: 'Shell', turno: 'Mañana' }); await new Promise((ok) => setTimeout(ok, 400));
+      out.ventanaCierre = !!document.querySelector('dialog.cz-dlg'); document.querySelectorAll('dialog.cz-dlg').forEach((d) => d.close());
+      if (window.ERP.ve('ven-esp')) {
+        window.ERP.abrir(null, 'ven-esp', true); await new Promise((ok) => setTimeout(ok, 500));
+        const n = document.querySelector('[data-ve-nueva]'); out.nuevaVE = !!n && !n.hidden && n.getClientRects().length > 0;
+        out.accionesVE = document.querySelectorAll('#tabla-ve tbody button').length;
+      }
+      window.ERP.ventasEspeciales.abrir(); await new Promise((ok) => setTimeout(ok, 300));
+      out.ventanaVE = !!document.querySelector('dialog.ve-dlg'); document.querySelectorAll('dialog.ve-dlg').forEach((d) => d.close());
+      const llamar = async (fn, datos) => { try { await window.__sg.llamar(fn)(datos); return 'ok'; } catch (e) { return e.code || e.message; } };
+      out.srvCierre = await llamar('cerrarTurno', { fecha: '2026-12-02', estacion: 'Shell', turno: 'Mañana' });
+      out.srvRevisa = await llamar('revisarTurno', { fecha: '2026-12-02', estacion: 'Shell', turno: 'Mañana' });
+      out.srvVE = await llamar('guardarVentaEspecial', {});
       return out;
     });
     const leeT = P.puedeLeer(perfil, 'ventas_fisicas'), cargaT = P.puedeEditar(perfil, 'ventas_fisicas');
@@ -202,6 +219,12 @@ const ALTA = {
     ver(tu.ventana === cargaT, 'ventas por turno: la ventana de carga abre solo a quien carga');
     ver(tu.franjaFuera === !leeT, 'ventas por turno: la franja de aviso no existe para quien no las lee');
     ver(!!tu.cfg === (perfil === 'admin'), 'ventas por turno: la configuración de la exigencia es del Administrador', JSON.stringify(tu));
+    const denegado = (x) => /permission-denied/.test(x);
+    ver(tu.cierra === cargaT && !tu.ventanaCierre, 'cierre de turno: cerrar es de quien carga ventas (y no abre sobre un turno sin cargar)', JSON.stringify(tu));
+    ver(denegado(tu.srvCierre) === !cargaT, `cierre de turno: el servidor ${cargaT ? 'atiende' : 'rechaza'} el pedido de cerrar`, tu.srvCierre);
+    ver(tu.revisa === ['admin', 'gerencia'].includes(perfil) && denegado(tu.srvRevisa) === !['admin', 'gerencia'].includes(perfil), 'cierre de turno: marcar «Revisado» es de Gerencia y Administrador, también en el servidor', `${tu.revisa} ${tu.srvRevisa}`);
+    ver(!!tu.nuevaVE === (cargaT && P.veSeccion(perfil, 'ven-esp')) && tu.ventanaVE === cargaT && denegado(tu.srvVE) === !cargaT, 'ventas especiales: cargar es de quien carga ventas, en la pantalla y en el servidor', JSON.stringify(tu));
+    if (!cargaT) ver(!tu.accionesVE, 'ventas especiales: quien solo lee no tiene botones de modificar ni anular', String(tu.accionesVE));
     // inicio
     await p.evaluate(() => window.ERP.abrir('dash', null, true)); await p.waitForTimeout(500);
     const inicio = await p.evaluate(() => ({

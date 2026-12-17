@@ -23,7 +23,7 @@
 <fig src="03-inicio">El Inicio de un perfil que ve todas las áreas.</fig>
 <ul>
   <li><n>1</n> <strong>Titular del día.</strong> La fecha y la cantidad de temas atrasados que quedan por resolver. Si no hay nada vencido, dice <em>Todo al día</em>.</li>
-  <li><n>2</n> <strong>Cuatro tarjetas.</strong> <em>Ventas del día</em> (lo cargado hoy en ventas por turno), <em>Turnos pendientes</em> (los turnos cerrados que todavía no se cargaron), <em>Gastos del mes</em> (los egresos del mes en curso) y <em>Vencimientos · 7 días</em>. La etiqueta <em>Urgente</em> o <em>Atención</em> avisa cuando hay algo atrasado. El enlace al pie de cada una (<kbd class="b">Ver ventas por turno →</kbd>, <kbd class="b">Cargar turnos →</kbd>, <kbd class="b">Ver egresos →</kbd>, <kbd class="b">Ver vencimientos →</kbd>) lleva a la sección con el detalle.</li>
+  <li><n>2</n> <strong>Cuatro tarjetas.</strong> <em>Ventas del día</em> (lo cargado hoy en ventas por turno), <em>Turnos pendientes</em> (los turnos que ya terminaron y falta cargar o cerrar; avisa también si hay turnos con diferencia sin revisar), <em>Gastos del mes</em> (los egresos del mes en curso) y <em>Vencimientos · 7 días</em>. La etiqueta <em>Urgente</em> o <em>Atención</em> avisa cuando hay algo atrasado. El enlace al pie de cada una (<kbd class="b">Ver ventas por turno →</kbd>, <kbd class="b">Cargar turnos →</kbd> —que pasa a decir <em>Cerrar turnos</em> o <em>Revisar diferencias</em> según lo que falte—, <kbd class="b">Ver egresos →</kbd>, <kbd class="b">Ver vencimientos →</kbd>) lleva a la sección con el detalle.</li>
   <li><n>3</n> <strong>Cobros y pagos pendientes · próximos 14 días.</strong> Las facturas y cuentas corrientes pendientes, por fecha de vencimiento. Arriba a la derecha figuran los dos totales, <em>A cobrar</em> y <em>A pagar</em>, cada uno por separado. Las barras hacia arriba son cobros, las de abajo pagos, y la primera columna reúne lo atrasado. Tocá un día para ver su detalle, o <kbd class="b">Ver como tabla</kbd> para leer los importes.</li>
   <li><n>4</n> <strong>Para resolver primero.</strong> Los avisos más importantes. El botón <kbd class="b">Ir</kbd> de cada renglón abre la sección que originó el aviso, y <kbd class="b">Ver todos los avisos →</kbd> abre el centro de notificaciones.</li>
 </ul>
@@ -32,19 +32,20 @@
 <h3>Si abrís una dirección que ya no existe</h3>
 <p>Tesorería, los saldos bancarios, los extractos, la conciliación y el estado de resultados ya no forman parte del ERP. Si entrás con un enlace viejo guardado en el navegador (un favorito, un mensaje), el sistema abre el Inicio y muestra un aviso de una línea que dice dónde está ahora esa información.</p>
 <fig src="03-retiro" class="w85">El aviso <n>1</n> al abrir una dirección vieja de Tesorería, con el enlace a GSala Finanzas.</fig>
+<p>Las pantallas que solo cambiaron de lugar dentro del ERP (las de la antigua Caja, <em>Operativo › Operación del período</em>, <em>Comercial › Ventas</em>, <em>Precios</em> y <em>Tienda</em>) no muestran aviso: el enlace viejo abre directamente la sección nueva, dentro de <strong>Ventas</strong> (capítulo <a href="#c5">5</a>).</p>
 
 <h2>Menús y submenús</h2>
 <div class="dos b">
-<fig src="03-menu" class="bajo">El menú con el área Caja desplegada.</fig>
+<fig src="03-menu" class="bajo">El menú con el área Ventas desplegada.</fig>
 <div>
 <ol class="pasos">
-  <li>Tocá un área del menú, por ejemplo <kbd class="b">Caja</kbd> <n>1</n>. Se despliegan sus secciones y se abre la primera.</li>
-  <li>Tocá la sección que necesitás, por ejemplo <kbd class="b">Movimientos de caja</kbd> <n>2</n>. La sección activa queda resaltada.</li>
+  <li>Tocá un área del menú, por ejemplo <kbd class="b">Ventas</kbd> <n>1</n>. Se despliegan sus secciones y se abre la primera.</li>
+  <li>Tocá la sección que necesitás, por ejemplo <kbd class="b">Resumen de ventas</kbd> <n>2</n>. La sección activa queda resaltada.</li>
   <li>Para volver al resumen general, tocá <kbd class="b">Inicio</kbd>.</li>
 </ol>
 <p>La flecha <n>3</n> achica el menú y deja más lugar para el contenido; tocándola de nuevo vuelve a su tamaño.</p>
-<p>En Administración, Operativo, Comercial y Recursos humanos la primera sección se llama <strong>Tablero</strong>: es el resumen del área, con sus indicadores principales. Muchos indicadores del tablero son botones: al tocarlos llevan a la sección donde está el detalle.</p>
-<p>El menú tiene nueve áreas: Inicio, Finanzas, Caja, Administración, Operativo, Comercial, Recursos humanos, Documentación y Configuración.</p>
+<p>En Administración, Comercial y Recursos humanos la primera sección se llama <strong>Tablero</strong>: es el resumen del área, con sus indicadores principales. Muchos indicadores del tablero son botones: al tocarlos llevan a la sección donde está el detalle.</p>
+<p>El menú tiene nueve áreas: Inicio, Finanzas, Ventas, Administración, Operativo, Comercial, Recursos humanos, Documentación y Configuración.</p>
 <aside class="perfil"><p>El menú muestra solo las áreas y secciones que tu perfil puede ver. Es normal que dos personas con perfiles distintos tengan menús diferentes.</p></aside>
 </div>
 </div>
@@ -112,7 +113,7 @@
 <aside class="ojo"><p>Antes de leer o informar una cifra, mirá qué botón está resaltado. Es la causa más común de «el número no me coincide»: una persona está mirando el Grupo y otra una estación.</p></aside>
 
 <h2>Filtros de fechas</h2>
-<p>Las secciones que trabajan con un período (egresos, ventas, tienda, costo laboral, operación) muestran arriba una barra de fechas.</p>
+<p>Las secciones que trabajan con un período (egresos, ventas especiales, resumen de ventas, tienda, costo laboral) muestran arriba una barra de fechas.</p>
 <fig src="03-fechas">Barra de fechas.</fig>
 <ul>
   <li><n>1</n> y <n>2</n> <strong>Desde</strong> y <strong>Hasta:</strong> escribí o elegí en el calendario el primer y el último día del período.</li>

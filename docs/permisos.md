@@ -26,11 +26,12 @@ Qué puede ver y cargar cada perfil, dónde está definido y cómo se cambia.
 |---|---|---|---|---|---|---|---|
 | Planes de pago | Ve | Carga | Ve | — | — | — | — |
 | Pagos y cobros | Carga | Carga | Carga | — | — | — | — |
-| Movimientos de caja | Ve | Ve | Carga | — | — | — | — |
+| Caja histórica | Ve | Ve | Ve | — | — | — | — |
 | Vencimientos, contratos y trámites | Carga | Ve | Ve | Ve | Ve | — | — |
 | Clientes y proveedores | Carga | Carga | Carga | — | Ve | Carga | — |
 | Comercial | Ve | Ve | — | — | Ve | Carga | — |
-| Ventas por turno y cantidades | — | — | Carga | — | Carga | Ve | — |
+| Precios de cartel | Ve | Ve | Ve | — | Ve | Carga | — |
+| Ventas por turno, cierres y ventas especiales | — | — | Carga | — | Carga | Ve | — |
 | Operaciones y flota | — | — | — | — | Carga | Ve | — |
 | Recursos humanos | — | — | — | Carga | — | — | Ve |
 | Recibos de haberes | — | — | — | Carga | — | — | Carga |
@@ -41,7 +42,12 @@ La misma tabla se ve dentro del sistema, en Configuración → Usuarios y sistem
 Desde la fase 2 de la reingeniería ya no existen las áreas «Resultados y balance» ni «Proyectos», y tres cambiaron de
 nombre porque perdieron una parte: «Deudas y planes de pago» es «Planes de pago», «Pagos, cobros y cheques» es «Pagos y
 cobros» y «Caja y bancos» es «Movimientos de caja». Ningún perfil ganó acceso a nada con el cambio. La redefinición de
-los perfiles Finanzas y Tesorería, ahora que bancos y deuda se llevan en GSala Finanzas, queda para decidir.
+los perfiles Finanzas y Tesorería quedó decidida (17/12/2026): los dos se mantienen y pasan a cargar Gastos y Compras
+cuando llegue ese módulo.
+
+Desde la fase 3 (Ventas) hay un área nueva, **«Precios de cartel»**, separada de Comercial: la carga Comercial y la leen
+también quienes cargan los turnos. Es el único acceso de lectura que se agregó (Tesorería, que antes no veía los
+precios). «Movimientos de caja» pasa a llamarse «Caja histórica» y ya no la carga nadie (ver «Colecciones protegidas»).
 
 El **Contador** es un perfil externo: entra solo a Recursos Humanos, lee los legajos y carga los recibos de
 haberes (la pantalla de recibos llega en una fase posterior; el permiso ya está definido y probado). Recursos Humanos
@@ -67,6 +73,48 @@ quien las carga puede borrarlas. El historial y la auditoría no se editan ni se
 
 Un reparto entre estaciones que no suma 100 % y el importe del registro se rechaza a cualquier perfil, incluido
 Administrador.
+
+## Colecciones protegidas: las escribe solo el servidor
+
+Desde la fase 3, tres colecciones se leen por área pero **ningún perfil las escribe**, ni desde la pantalla ni directo
+en la base. Están en `PROTEGIDAS`, en `functions/lib/permisos.js`.
+
+| Colección | Quién la lee | Quién la escribe |
+|---|---|---|
+| `turnos_cierre` (cierre de cada turno) | Quien lee Ventas | El servidor: `cerrarTurno`, `reabrirTurno`, `revisarTurno` |
+| `ventas_especiales` | Quien lee Ventas | El servidor: `guardarVentaEspecial`, `anularVentaEspecial` |
+| `caja` (caja histórica) | Quien lee Caja histórica | Nadie: quedó de consulta |
+
+El Administrador conserva la escritura únicamente para restaurar un respaldo. El servidor hace las cuentas (vendido,
+cobrado, diferencia), aplica la tolerancia y valida los litros de una venta especial contra el turno: por eso no se
+acepta que la pantalla escriba el resultado.
+
+| Acción | Quién |
+|---|---|
+| Cargar un turno, cerrarlo, cargar o anular una venta especial | Quien carga Ventas: Tesorería, Operaciones, Gerencia y Administrador |
+| Reabrir un turno cerrado (con motivo) | Los mismos, hasta 7 días después de la fecha del turno; después, solo Gerencia y Administrador |
+| Marcar «Revisado» un turno con diferencia | Solo Gerencia y Administrador |
+| Cambiar la tolerancia y la fecha desde la que se exige cerrar | Solo Administrador (configuración) |
+
+**Un turno cerrado traba sus filas.** Mientras el cierre esté en «Cerrado», «Con diferencia» o «Revisado», las reglas
+rechazan agregar, modificar o quitar las ventas de ese turno, y también mover una fila hacia o desde ese turno
+cambiándole la fecha, la estación o el turno. Vale para todos los perfiles salvo el Administrador (restauración). Los
+turnos sin cierre, o reabiertos («Borrador»), se cargan y corrigen como siempre.
+
+**Una fila de ventas se guarda solo con su forma exacta.** Fecha (`AAAA-MM-DD`), una de las cuatro estaciones, uno de
+los tres turnos, un producto de la lista y cantidad, precio e importe que no sean negativos; sin lista de estaciones ni
+reparto. Así no hay otra manera de escribir «el mismo turno» que el candado no vea. Una carga anterior a los turnos (sin
+turno) queda de consulta: se le corrige una cifra o se anula, pero no cambia de día, de estación ni de producto.
+
+**El cargo de una venta especial «A cuenta» lo maneja el servidor.** En Cuentas corrientes se le registra el cobro
+(estado, fecha de cobro, vencimiento, observaciones). Las reglas rechazan, a todos los perfiles salvo el Administrador,
+anularlo, reactivarlo, descartarlo o cambiarle el importe, el cliente, la estación, la fecha o el origen; tampoco se
+puede crear a mano un cargo «de venta especial» ni convertir uno común. Para sacarlo se anula la venta especial.
+
+**Tope de 1.000 comprobaciones por operación.** La base rechaza una operación si sus reglas pasan de ese tope. Por eso
+las ventas por turno tienen una comprobación propia y corta, y el bloque generado escribe cada lista (perfiles, áreas,
+colecciones) como una expresión regular, que cuenta como una sola comprobación. `npm run test:reglas` prueba las
+operaciones más pesadas con las reglas tal cual y con unas 200 comprobaciones de más.
 
 ## Colecciones guardadas sin pantalla (congeladas)
 
@@ -106,10 +154,13 @@ marca no cambia nada de lo que ven hoy.
   perfiles que ven todas las áreas.
 - Consecuencias de la tabla actual:
   - Recursos Humanos ve legajos, cumpleaños y vencimientos, pero no «Costo laboral».
-  - Administración y Finanzas no ven Comercial › Ventas ni la carga por turno (usan las ventas por turno).
-  - Comercial ve Operaciones (órdenes de trabajo, flota) y las ventas por turno porque Ventas se arma con ellas.
-  - Las ventas por turno (cantidad y precio por litro de cada combustible) las cargan Tesorería, en Caja › Ventas por turno, y
-    Operaciones, en Operación del período. Tesorería no ve el resto de Operaciones ni la flota.
+  - Administración y Finanzas no ven la carga por turno, los cierres, las ventas especiales ni el Resumen de ventas; del
+    menú Ventas ven Precios, Tienda y Caja histórica.
+  - Comercial ve Operaciones (órdenes de trabajo, flota) y, de solo consulta, los turnos, sus cierres, las ventas
+    especiales y el Resumen de ventas. Carga Precios y Tienda.
+  - Las ventas por turno (cantidad y precio por litro de cada combustible) las cargan y cierran Tesorería y
+    Operaciones, en Ventas › Ventas por turno, que es el único lugar de carga. Tesorería no ve el resto de Operaciones
+    ni la flota, ni Tienda.
   - Comercial y Operaciones ven la ficha de clientes y proveedores **sin saldos, comprobantes ni antigüedad de deuda**
     (son del área de pagos y cobros). La pantalla lo dice en la ficha en vez de mostrar ceros.
   - Tesorería ve la ficha del cliente sin sus oportunidades comerciales.
@@ -156,7 +207,7 @@ registros inventados. Para cada uno comprueba, contra la tabla:
 - qué registros y planillas llegan al navegador;
 - qué responde el servidor si se le pide el resto con la credencial de esa persona (lectura de cada colección y
   planilla, historial, auditoría, accesos, claves privadas);
-- alta, modificación y baja en las 34 colecciones (las 24 con pantalla y las 10 guardadas sin pantalla), más configuración, planillas y su propio usuario; borrar un
+- alta, modificación y baja en todas las colecciones (las que tienen pantalla, las tres protegidas y las 10 guardadas sin pantalla), más configuración, planillas y su propio usuario; borrar un
   registro que no es recién cargado (solo Administrador) y descartar lo recién cargado por uno mismo;
 - las colecciones reservadas (nadie las lee sin la habilitación individual) y las fotos de datos;
 - las colecciones guardadas sin pantalla: el navegador no las pide, las leen solo los perfiles generales y las escribe
@@ -168,6 +219,8 @@ registros inventados. Para cada uno comprueba, contra la tabla:
 
 Resultado de la etapa 4 (nueve perfiles): 2.643 comprobaciones, todas correctas. Con el perfil Contador, los recibos de
 haberes y la regla de tres niveles para quitar (fase 1 de la reingeniería): 3.474 comprobaciones, todas correctas.
+Con el menú Ventas, el cierre de turno y las ventas especiales (fase 3): 3.407 comprobaciones, todas correctas; para
+cada perfil se prueba además quién puede cerrar, revisar y cargar ventas especiales, pidiéndoselo al servidor.
 
 ## Asignar un perfil
 

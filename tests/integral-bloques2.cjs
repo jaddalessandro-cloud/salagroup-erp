@@ -383,7 +383,7 @@ async function drive(h) {
 
 /* ============ 3 · permisos por perfil (usuarios creados desde la pantalla) ============ */
 async function permisos(h) {
-  const { S, ver, abrir, enBase, token, pedir, sesion, entrar, adentro, cargar } = h; const p = S.p; const { escribir, borrar } = util(h);
+  const { S, ver, abrir, enBase, token, pedir, sesion, entrar, adentro, cargar, cerca } = h; const p = S.p; const { escribir, borrar } = util(h);
   console.log('3 · permisos por perfil');
   const hoy = S.hoy;
   const crear = async (usuario, nombre, perfil) => {
@@ -444,25 +444,40 @@ async function permisos(h) {
   ver(21, stSubida.status === 403, 'Consulta: el depósito rechaza que suba un adjunto', stSubida.status);
   await q.context().close();
 
-  /* Tesorería: carga caja y pagos; no ve recursos humanos ni lo retirado (bancos, cheques, préstamos, proyectos) */
+  /* Tesorería: carga ventas por turno y pagos; no ve recursos humanos ni lo retirado (bancos, cheques, préstamos, proyectos) */
   q = await abrirComo('tesoreria'); tk = await token(q); m = await mira(q);
-  ver(3, m.perfil === 'Tesorería' && !m.menu.includes('rrhh') && m.menu.includes('caja') && !m.usuarios, 'Tesorería: su menú no tiene Recursos Humanos ni usuarios', m.menu);
+  ver(3, m.perfil === 'Tesorería' && !m.menu.includes('rrhh') && m.menu.includes('ventas') && !m.usuarios, 'Tesorería: su menú no tiene Recursos Humanos ni usuarios', m.menu);
   ver(3, (await pedir('data/erp/caja', tk)) === 200 && (await pedir('data/erp/legajos', tk)) === 403 && (await pedir('data/erp/historial', tk)) === 403, 'Tesorería: el servidor le entrega caja y le niega legajos e historial');
-  const c = await cargar(q, 'teso-caja', 'form-caja', { fecha: hoy, estacion: 'YPF', tipo: 'Ingreso', sentido: 'Entrada', importe: 1000, concepto: 'Ingreso cargado por Tesorería' });
-  ver(3, c.ok && c.id, 'Tesorería: carga un movimiento de caja por su formulario', c.mensaje || c.invalido);
-  const mov = c.id ? await enBase(`data/erp/caja/${c.id}`) : null;
-  ver(23, mov && mov.creado_por === (await q.evaluate(() => window.ERP.uid)) && mov.creado_por !== S.uid, 'el movimiento queda a nombre de quien lo cargó');
+  // la caja histórica es de solo lectura; el cierre de turno y las ventas especiales los escribe solo el servidor
+  const D2 = S.mas(-2), uidTes = await q.evaluate(() => window.ERP.uid);
+  ver(3, (await escribir('data/erp/caja/CAJ-TES-1', { fecha: hoy, estacion: 'YPF', tipo: 'Ingreso', sentido: 'Entrada', importe: 1000, estado: 'Registrado' }, tk)) === 403
+    && (await escribir(`data/erp/turnos_cierre/${D2}-ypf-M`, { fecha: D2, estacion: 'YPF', turno: 'Mañana', estado: 'Cerrado' }, tk)) === 403
+    && (await escribir('data/erp/ventas_especiales/VE-TES1', { fecha: hoy, estacion: 'YPF', importe: 1 }, tk)) === 403, 'Tesorería: el servidor rechaza que escriba directo en caja, cierres de turno o ventas especiales');
+  ver(3, (await escribir(`data/erp/ventas_fisicas/VF-${D2.replace(/-/g, '')}-SHE-M-01?updateMask.fieldPaths=cantidad`, { cantidad: 1 }, tk)) === 403 && (await borrar(`data/erp/ventas_fisicas/VF-${D2.replace(/-/g, '')}-SHE-M-01`, tk)) === 403, 'Tesorería: no puede tocar las ventas de un turno cerrado escribiendo directo en la base');
+  await abrir(q, 'teso-caja'); await q.waitForTimeout(300);
+  ver(3, (await q.locator('#teso-caja form').count()) === 0 && (await q.locator('#tabla-caja tbody button[title="Editar"], #tabla-caja tbody button[data-quitar]').count()) === 0, 'Tesorería: ve la caja histórica sin formulario ni botones de cambio');
+  // carga un turno por la pantalla y queda a su nombre
+  await abrir(q, 'caja-ventas');
+  await q.evaluate((f) => { window.ERP.turnos.abrir.sinCierre = true; window.ERP.turnos.abrir({ fecha: f, estacion: 'YPF', turno: 'Mañana' }); }, D2); await q.waitForSelector('dialog.tu-dlg[open]');
+  if (!await q.$('dialog.tu-dlg input[data-producto="Nafta Súper"][data-campo="cantidad"]')) await q.selectOption('dialog.tu-dlg select.tu-mas', 'Nafta Súper');
+  await q.fill('dialog.tu-dlg input[data-producto="Nafta Súper"][data-campo="cantidad"]', '10'); await q.fill('dialog.tu-dlg input[data-producto="Nafta Súper"][data-campo="precio"]', '1500');
+  await q.click('dialog.tu-dlg button[type=submit]'); await q.waitForSelector('dialog.tu-dlg', { state: 'detached', timeout: 20000 }).catch(() => {}); await q.waitForTimeout(900);
+  const mov = await enBase(`data/erp/ventas_fisicas/VF-${D2.replace(/-/g, '')}-YPF-M-01`);
+  ver(3, mov && mov.cantidad === 10 && cerca(mov.importe, 15000), 'Tesorería: carga un turno de ventas por su ventana', mov);
+  ver(23, mov && mov.creado_por === uidTes && mov.creado_por !== S.uid, 'el turno queda a nombre de quien lo cargó');
+  ver(3, !(await q.evaluate(() => window.ERP.cierre.puedeRevisar())), 'Tesorería: no puede marcar «Revisado» un turno con diferencia');
+  ver(3, (await escribir('data/erp/cuentas/CTA-TES-1', { tipo: 'Pagar', tercero: 'Proveedor de la prueba', monto: 1000, estado: 'Pendiente', fecha: hoy, vencimiento: hoy, estacion: 'YPF' }, tk)) === 200, 'Tesorería: el servidor acepta su carga en pagos y cobros');
   ver(3, (await escribir('data/erp/prestamos/PMO-TES-1', { banco: BANCO, capital: 1000 }, tk)) === 403 && (await escribir('data/erp/legajos/LEG-TES-1', { nombre: 'x' }, tk)) === 403, 'Tesorería: el servidor rechaza que cargue un préstamo o un legajo');
   ver(3, (await Promise.all(['prestamos', 'lineas_credito', 'bancos', 'cuentas_banco', 'extractos', 'extracto_mov', 'conciliacion', 'cheques', 'cheques_estado', 'proyectos'].map((c) => pedir(`data/erp/${c}`, tk)))).every((x) => x === 403), 'Tesorería (perfil por área): el servidor no le entrega ninguna de las diez colecciones retiradas');
   ver(8, (await borrar(`data/erp/egresos/${S.ids.egr1}`, tk)) === 403, 'Tesorería: no puede borrar un comprobante (solo anularlo)');
-  ver(8, (await escribir(`data/erp/caja/${c.id}?updateMask.fieldPaths=estado&updateMask.fieldPaths=motivo_anulacion`, { estado: 'Anulado', motivo_anulacion: 'prueba de permisos' }, tk)) === 200, 'Tesorería: sí puede anular un movimiento de su área');
+  ver(8, (await escribir('data/erp/cuentas/CTA-TES-1?updateMask.fieldPaths=estado&updateMask.fieldPaths=motivo_anulacion', { estado: 'Anulado', motivo_anulacion: 'prueba de permisos' }, tk)) === 200, 'Tesorería: sí puede anular un movimiento de su área');
   await abrir(q, 'fin-egresos'); await q.waitForTimeout(400);
   ver(8, (await q.locator('[data-subpanel="fin-egresos"] button[data-quitar="descartar"]').count()) === 0 && (await q.locator('[data-subpanel="fin-egresos"] button[data-quitar="anular"]').count()) > 0, 'Tesorería: en los comprobantes que cargó otra persona ve Anular y no ve Descartar');
   await q.context().close();
 
   /* Gerencia: carga y da de baja; no administra usuarios ni borra comprobantes */
   q = await abrirComo('gerencia'); tk = await token(q); m = await mira(q);
-  ver(3, m.perfil === 'Gerencia' && m.formularios > 20 && m.menu.length === 9 && !m.usuarios, 'Gerencia: ve todo y tiene los formularios de carga, sin administración de usuarios', [m.formularios, m.menu.length]);
+  ver(3, m.perfil === 'Gerencia' && m.formularios >= 20 && m.menu.length === 9 && !m.usuarios, 'Gerencia: ve todo y tiene los formularios de carga, sin administración de usuarios', [m.formularios, m.menu.length]);
   ver(3, (await escribir('data/erp/tramites/TRA-GER-1', { titulo: 'Trámite de Gerencia', estado: 'Iniciado' }, tk)) === 200, 'Gerencia: el servidor acepta su carga');
   ver(3, (await pedir('data/erp/proyectos', tk)) === 200 && (await escribir('data/erp/proyectos/PRY-GER-1', { nombre: 'Proyecto nuevo' }, tk)) === 403 && (await escribir('data/erp/cheques/CHQ-GER-1', { beneficiario: 'X', importe: 500, fecha_pago: hoy, direccion: 'Emitido' }, tk)) === 403, 'Gerencia: lee lo retirado y guardado, pero el servidor ya no le acepta cargas ahí (proyectos, cheques)');
   ver(8, (await borrar('data/erp/tramites/TRA-GER-1', tk)) === 403, 'Gerencia: directo contra la base no puede borrar un registro (se descarta el propio y reciente, o se anula)');
@@ -481,7 +496,7 @@ async function permisos(h) {
   await abrir(p, 'adm-config'); await p.waitForTimeout(300);
   await p.locator('#us-filas tr:has-text("integral.tesoreria") select').selectOption('consulta'); await p.waitForTimeout(1500);
   q = await sesion(); await entrar(q, U.tesoreria.usuario, U.tesoreria.clave); await adentro(q); tk = await token(q);
-  ver(3, (await q.evaluate(() => window.ERP.perfil)) === 'Consulta' && (await escribir('data/erp/caja/CAJ-TES-2', { importe: 1, estado: 'Registrado', fecha: hoy }, tk)) === 403, 'al cambiarle el perfil a Consulta, en el próximo ingreso ya no puede cargar');
+  ver(3, (await q.evaluate(() => window.ERP.perfil)) === 'Consulta' && (await escribir('data/erp/cuentas/CTA-TES-2', { tipo: 'Pagar', monto: 1, estado: 'Pendiente', fecha: hoy }, tk)) === 403, 'al cambiarle el perfil a Consulta, en el próximo ingreso ya no puede cargar');
   await q.context().close();
   await p.locator('#us-filas tr:has-text("integral.gerencia") button:has-text("Desactivar")').click(); await p.waitForTimeout(1500);
   q = await sesion(); await entrar(q, U.gerencia.usuario, U.gerencia.clave);

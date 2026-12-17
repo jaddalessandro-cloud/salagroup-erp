@@ -7,6 +7,7 @@
  * - Respaldo diario de la base de datos.
  * - Sincronización de solo lectura de la carpeta ESTACIONES de Google Drive.
  * - Resumen de solo lectura para GSala Finanzas (ventas, gastos, compras y planes de pago en totales).
+ * - Ventas: cierre de turno (cobros, diferencia y tolerancia), reapertura, revisión y ventas especiales.
  */
 import { initializeApp } from 'firebase-admin/app';
 import { getAuth } from 'firebase-admin/auth';
@@ -25,6 +26,7 @@ import { leerComprobante, TIPOS_ADMITIDOS, MODELO } from './lib/lectura.js';
 import { COLECCIONES_GSALA, DESTINOS as DESTINOS_GSALA, documentosRest, convertir as convertirGsala, comparar as compararGsala } from './lib/gsala.js';
 import { resumir } from './lib/resumen.js';
 import { tomarFoto, compararFotos } from './lib/foto.js';
+import * as CI from './lib/cierre.js';
 
 initializeApp();
 setGlobalOptions({ region: 'southamerica-east1', maxInstances: 5 });
@@ -552,6 +554,239 @@ export const migrarGsala = onCall({ timeoutSeconds: 180, memory: '512MiB' }, asy
   return r;
 });
 
+/* ---------- ventas: cierre de turno y ventas especiales ----------
+ * Las cuentas y las reglas están en lib/cierre.js. Estas funciones son la única vía de escritura de turnos_cierre y
+ * ventas_especiales (las reglas de la base no dejan escribirlas desde la pantalla): el servidor vuelve a sumar las
+ * filas del turno, aplica la tolerancia configurada, exige el motivo y controla la continuidad y los plazos.
+ */
+const exigirVentas = (req) => {
+  const a = exigirSesion(req);
+  if (a.token.temp === true || !PERFILES.includes(a.token.role) || !editaArea(a.token.role, 'ventas')) throw new HttpsError('permission-denied', 'Tu perfil no carga ventas por turno.');
+  return a;
+};
+const hoyLocal = () => new Intl.DateTimeFormat('en-CA', { timeZone: ZONA, year: 'numeric', month: '2-digit', day: '2-digit' }).format(new Date());
+const invalido = (t) => new HttpsError('failed-precondition', t);
+const texto = (v, n) => String(v == null ? '' : v).trim().slice(0, n);
+const anotar = (tx, uid, coleccion, registro, accion, detalle) => tx.set(db.collection('data/erp/historial').doc(), { fecha: new Date().toISOString(), usuario: uid, coleccion, registro, accion, detalle: String(detalle || '').slice(0, 900) });
+const plata = (v) => `$ ${new Intl.NumberFormat('es-AR', { minimumFractionDigits: 2, maximumFractionDigits: 2 }).format(CI.N(v))}`;
+const delTurno = (col, fecha, estacion) => db.collection(`data/erp/${col}`).where('fecha', '==', fecha).where('estacion', '==', estacion);
+const filasDe = (snap) => snap.docs.map((d) => ({ ...d.data(), id: d.id }));
+const FECHA_MIN = '2020-01-01';
+/** Un valor escrito en un campo de importe o cantidad: número o texto; cualquier otra cosa (verdadero/falso, listas, objetos) no es un importe. */
+const escrito = (x) => typeof x === 'number' || typeof x === 'string';
+const turnoPedido = (d) => {
+  const fecha = String(d.fecha || ''), estacion = String(d.estacion || ''), turno = String(d.turno || '');
+  if (!CI.esFecha(fecha) || !CI.ESTACIONES.includes(estacion) || !CI.TURNOS.includes(turno)) throw new HttpsError('invalid-argument', 'Falta la fecha, la estación o el turno.');
+  if (fecha > hoyLocal()) throw invalido('La fecha del turno no puede ser futura.');
+  if (fecha < FECHA_MIN) throw invalido('La fecha del turno es demasiado antigua.');
+  return { fecha, estacion, turno };
+};
+const nombreLegajo = (l) => [l.apellido, l.nombre].map((x) => String(x || '').trim()).filter(Boolean).join(', ');
+const legajosActivos = async () => (await db.collection('data/erp/legajos').get()).docs.map((d) => ({ ...d.data(), id: d.id })).filter((l) => l.estado !== 'Baja' && CI.vale(l) && nombreLegajo(l));
+/** Foto de un cierre para dejarla en su historial de reaperturas. */
+const fotoCierre = (c) => Object.fromEntries(['estado', 'responsable', 'efectivo', 'tarjetas', 'qr', 'otros', 'otros_detalle', 'cuenta_corriente', 'total_vendido', 'total_cobrado', 'diferencia', 'motivo_tipo', 'motivo', 'cerrado', 'cerrado_por', 'revisado', 'revisado_por'].filter((k) => c[k] != null && c[k] !== '').map((k) => [k, c[k]]));
+/** Reabre un cierre dentro de una transacción (el turno vuelve a «Borrador» y lo anterior queda en su historial). */
+const reabrirEnTx = (tx, ref, c, uid, motivo) => {
+  const ts = new Date().toISOString();
+  tx.update(ref, { estado: 'Borrador', reaperturas: [...(Array.isArray(c.reaperturas) ? c.reaperturas : []), { fecha: ts, usuario: uid, motivo, antes: fotoCierre(c) }].slice(-30), revisado: FieldValue.delete(), revisado_por: FieldValue.delete(), revision_nota: FieldValue.delete(), modificado: ts, modificado_por: uid });
+  anotar(tx, uid, 'turnos_cierre', ref.id, 'Reapertura de turno', `Motivo: ${motivo} · Estaba «${c.estado}» · vendido ${plata(c.total_vendido)} · cobrado ${plata(c.total_cobrado)} · diferencia ${plata(c.diferencia)}`);
+};
+
+/** Personal que puede figurar como responsable de un turno: nombre y estación de los legajos activos (sin ningún otro dato). */
+export const personalTurnos = onCall(async (req) => {
+  exigirVentas(req);
+  const porEstacion = Object.fromEntries(CI.ESTACIONES.map((e) => [e, []]));
+  (await legajosActivos()).forEach((l) => {
+    const dest = CI.ESTACIONES.includes(l.estacion) ? [l.estacion] : CI.ESTACIONES; // un legajo del Grupo puede cerrar en cualquiera
+    dest.forEach((e) => porEstacion[e].push({ id: l.id, nombre: nombreLegajo(l) }));
+  });
+  Object.values(porEstacion).forEach((a) => a.sort((x, y) => x.nombre.localeCompare(y.nombre, 'es')));
+  return { personal: porEstacion };
+});
+
+export const cerrarTurno = onCall(async (req) => {
+  const a = exigirVentas(req);
+  const d = req.data || {};
+  const { fecha, estacion, turno } = turnoPedido(d);
+  const id = CI.idCierre(fecha, estacion, turno);
+  const ref = db.doc(`data/erp/turnos_cierre/${id}`);
+  // responsable: un legajo activo de la estación. Si la estación todavía no tiene legajos cargados, se acepta el nombre escrito.
+  const personal = (await legajosActivos()).filter((l) => !CI.ESTACIONES.includes(l.estacion) || l.estacion === estacion);
+  let responsable = texto(d.responsable, 80), responsableId = texto(d.responsable_id, 60);
+  if (responsableId) {
+    const l = personal.find((x) => x.id === responsableId);
+    if (!l) throw invalido('El responsable elegido no es un legajo activo de esa estación.');
+    responsable = nombreLegajo(l);
+  } else if (personal.length) throw invalido('Elegí el responsable del turno de la lista del personal de la estación.');
+  const salidas = (Array.isArray(d.salidas) ? d.salidas : []).filter((s) => s && (s.importe !== '' && s.importe != null)).map((s) => ({ importe: escrito(s.importe) ? CI.r2(s.importe) : 0, destino: String(s.destino || ''), detalle: texto(s.detalle, 120) }));
+  const c = { responsable, efectivo: d.efectivo, tarjetas: d.tarjetas, qr: d.qr, otros: d.otros, otros_detalle: texto(d.otros_detalle, 160), salidas, motivo_tipo: String(d.motivo_tipo || ''), motivo: texto(d.motivo, 400) };
+  return db.runTransaction(async (tx) => {
+    const [sFilas, sEsp, sCierre, sCfg] = await Promise.all([tx.get(delTurno('ventas_fisicas', fecha, estacion)), tx.get(delTurno('ventas_especiales', fecha, estacion)), tx.get(ref), tx.get(db.doc('data/erp/config/turnos'))]);
+    const previo = sCierre.exists ? sCierre.data() : null;
+    if (CI.cerrado(previo)) throw invalido('El turno ya está cerrado. Para cambiarlo hay que reabrirlo, con motivo.');
+    const cfgDoc = sCfg.exists ? sCfg.data() : {};
+    const cfg = CI.configCierre(cfgDoc);
+    const cuentas = CI.cuentasTurno(filasDe(sFilas), filasDe(sEsp), fecha, estacion, turno);
+    const mal = CI.validarCierre(c, cuentas, cfg.tolerancia);
+    if (mal) throw invalido(mal);
+    // continuidad: se exige desde la fecha configurada o, si no hay, desde el primer turno que se cerró en la estación
+    const primero = (cfgDoc.primer_cierre || {})[estacion];
+    const desde = cfg.cierre_desde || (primero && CI.esFecha(primero.fecha) ? primero : null);
+    const ant = desde ? CI.turnoAnterior(cfg, fecha, estacion, turno, desde) : null;
+    if (ant) {
+      const sAnt = await tx.get(db.doc(`data/erp/turnos_cierre/${CI.idCierre(ant.fecha, ant.estacion, ant.turno)}`));
+      const falta = CI.continuidad(sAnt.exists ? [{ ...sAnt.data(), id: sAnt.id }] : [], cfg, fecha, estacion, turno, desde);
+      if (falta) throw invalido(falta);
+    }
+    const cobrado = CI.totalCobrado(c, cuentas.cuenta_corriente), dif = CI.diferencia(cuentas.vendido, cobrado), estado = CI.estadoPorDiferencia(dif, cfg.tolerancia);
+    const ts = new Date().toISOString();
+    const doc = {
+      fecha, estacion, turno, estado, responsable, responsable_id: responsableId,
+      efectivo: CI.r2(c.efectivo), tarjetas: CI.r2(c.tarjetas), qr: CI.r2(c.qr), otros: CI.r2(c.otros), otros_detalle: c.otros_detalle,
+      salidas, efectivo_salio: CI.r2(salidas.reduce((t, s) => t + s.importe, 0)),
+      surtidor: cuentas.surtidor, descuentos: cuentas.descuentos, aparte: cuentas.aparte, total_vendido: cuentas.vendido,
+      cuenta_corriente: cuentas.cuenta_corriente, total_cobrado: cobrado, diferencia: dif, tolerancia: cfg.tolerancia,
+      litros: cuentas.litros, m3: cuentas.m3, sin_ventas: cuentas.sin_ventas,
+      motivo_tipo: estado === 'Con diferencia' ? c.motivo_tipo : '', motivo: estado === 'Con diferencia' ? c.motivo : '',
+      observaciones: texto(d.observaciones, 300), cerrado: ts, cerrado_por: a.uid, modificado: ts, modificado_por: a.uid,
+    };
+    if (previo) tx.update(ref, { ...doc, revisado: FieldValue.delete(), revisado_por: FieldValue.delete(), revision_nota: FieldValue.delete() });
+    else tx.set(ref, { ...doc, creado: ts, creado_por: a.uid, creado_ts: FieldValue.serverTimestamp() });
+    // el primer turno que se cierra en la estación marca desde dónde se exige cerrar (si no hay una fecha configurada)
+    if (!cfg.cierre_desde && CI.antesQue({ fecha, turno }, desde)) tx.set(db.doc('data/erp/config/turnos'), { primer_cierre: { [estacion]: { fecha, turno } } }, { merge: true });
+    anotar(tx, a.uid, 'turnos_cierre', id, previo ? 'Cierre de turno (después de reabrir)' : 'Cierre de turno', `${estacion} · ${turno} del ${fecha} · ${responsable} · vendido ${plata(cuentas.vendido)} · cobrado ${plata(cobrado)} · diferencia ${plata(dif)} (${CI.textoDiferencia(dif)}) · ${estado}${doc.motivo ? ` · ${doc.motivo_tipo}: ${doc.motivo}` : ''}`);
+    return { id, estado, total_vendido: cuentas.vendido, total_cobrado: cobrado, diferencia: dif, tolerancia: cfg.tolerancia };
+  });
+});
+
+export const reabrirTurno = onCall(async (req) => {
+  const a = exigirVentas(req);
+  const d = req.data || {};
+  const { fecha, estacion, turno } = turnoPedido(d);
+  const motivo = texto(d.motivo, 400);
+  if (motivo.length < CI.MOTIVO_MIN) throw invalido(`Reabrir un turno pide el motivo (al menos ${CI.MOTIVO_MIN} letras).`);
+  if (!CI.puedeReabrir(a.token.role, fecha, hoyLocal())) throw new HttpsError('permission-denied', `Pasaron más de ${CI.DIAS_REABRIR} días desde el turno: lo reabre Gerencia o un Administrador.`);
+  const ref = db.doc(`data/erp/turnos_cierre/${CI.idCierre(fecha, estacion, turno)}`);
+  return db.runTransaction(async (tx) => {
+    const s = await tx.get(ref);
+    if (!s.exists || !CI.cerrado(s.data())) throw invalido('El turno no está cerrado.');
+    reabrirEnTx(tx, ref, s.data(), a.uid, motivo);
+    return { id: ref.id, estado: 'Borrador' };
+  });
+});
+
+export const revisarTurno = onCall(async (req) => {
+  const a = exigirSesion(req);
+  if (a.token.temp === true || !CI.puedeRevisar(a.token.role)) throw new HttpsError('permission-denied', 'Revisar un turno con diferencia es de Gerencia o de un Administrador.');
+  const d = req.data || {};
+  const { fecha, estacion, turno } = turnoPedido(d);
+  const nota = texto(d.nota, 400);
+  const ref = db.doc(`data/erp/turnos_cierre/${CI.idCierre(fecha, estacion, turno)}`);
+  return db.runTransaction(async (tx) => {
+    const s = await tx.get(ref);
+    if (!s.exists || s.data().estado !== 'Con diferencia') throw invalido('Solo se revisa un turno que quedó «Con diferencia».');
+    const ts = new Date().toISOString(), c = s.data();
+    tx.update(ref, { estado: 'Revisado', revisado: ts, revisado_por: a.uid, revision_nota: nota, modificado: ts, modificado_por: a.uid });
+    anotar(tx, a.uid, 'turnos_cierre', ref.id, 'Revisión de turno con diferencia', `${estacion} · ${turno} del ${fecha} · diferencia ${plata(c.diferencia)} (${CI.textoDiferencia(c.diferencia)}) · ${c.motivo_tipo}: ${c.motivo}${nota ? ` · Nota de la revisión: ${nota}` : ''}`);
+    return { id: ref.id, estado: 'Revisado' };
+  });
+});
+
+const codigoVE = () => `VE-${[...randomBytes(6)].map((b) => 'ABCDEFGHJKMNPQRSTUVWXYZ23456789'[b % 31]).join('')}`;
+/** Alta o modificación de una venta especial (con `id`, modifica). */
+export const guardarVentaEspecial = onCall(async (req) => {
+  const a = exigirVentas(req);
+  const d = req.data || {};
+  // lo que llega se revisa antes de leer nada: tipos, listas cerradas y la forma del código del cliente
+  if (!CI.esFecha(String(d.fecha || '')) || !CI.ESTACIONES.includes(d.estacion) || !CI.TURNOS.includes(d.turno) || !CI.PRODUCTOS.includes(d.producto)) throw new HttpsError('invalid-argument', 'Falta la fecha, la estación, el turno o el combustible.');
+  if (String(d.fecha) < FECHA_MIN) throw invalido('La fecha de la venta es demasiado antigua.');
+  if (!escrito(d.cantidad) || !escrito(d.precio) || !(d.flete == null || escrito(d.flete))) throw new HttpsError('invalid-argument', 'La cantidad, el precio y el flete tienen que ser números.');
+  if (d.cliente != null && d.cliente !== '' && !/^[A-Za-z0-9_-]{1,60}$/.test(String(d.cliente))) throw new HttpsError('invalid-argument', 'El cliente elegido no es válido.');
+  const v = {
+    fecha: String(d.fecha || ''), estacion: String(d.estacion || ''), turno: String(d.turno || ''), producto: texto(d.producto, 60),
+    cantidad: CI.r2(d.cantidad), precio: CI.r2(d.precio), canal: String(d.canal || ''), cobro: String(d.cobro || ''),
+    cliente: texto(d.cliente, 60), patente: CI.patente(d.patente) || texto(d.patente, 12), observacion: texto(d.observacion, 300),
+    direccion: texto(d.direccion, 200), fecha_entrega: String(d.fecha_entrega || ''), flete: d.flete === '' || d.flete == null ? 0 : CI.r2(d.flete),
+  };
+  if (v.canal !== 'Con envío') { v.direccion = ''; v.fecha_entrega = ''; v.flete = 0; }
+  const hoy = hoyLocal();
+  const esAlta = !d.id;
+  const id = esAlta ? codigoVE() : String(d.id);
+  if (!/^VE-[A-Z0-9]{4,12}$/.test(id)) throw new HttpsError('invalid-argument', 'Código de venta especial inválido.');
+  const ref = db.doc(`data/erp/ventas_especiales/${id}`);
+  const refCta = db.doc(`data/erp/cuentas/CTA-${id}`);
+  return db.runTransaction(async (tx) => {
+    const sPrev = await tx.get(ref);
+    if (esAlta && sPrev.exists) throw new HttpsError('aborted', 'Volvé a intentar.');
+    if (!esAlta && (!sPrev.exists || !CI.vale(sPrev.data()))) throw invalido('La venta especial no existe o está anulada.');
+    const prev = sPrev.exists ? { ...sPrev.data(), id } : null;
+    const [sFilas, sEsp, sCta, sCli, sPrecios] = await Promise.all([
+      tx.get(delTurno('ventas_fisicas', v.fecha, v.estacion)), tx.get(delTurno('ventas_especiales', v.fecha, v.estacion)), tx.get(refCta),
+      v.cliente ? tx.get(db.doc(`data/erp/clientes/${v.cliente}`)) : null,
+      tx.get(db.collection('data/erp/precios').where('estacion', '==', v.estacion).where('producto', '==', v.producto)),
+    ]);
+    const cuentas = CI.cuentasTurno(filasDe(sFilas), filasDe(sEsp).filter((x) => x.id !== id), v.fecha, v.estacion, v.turno);
+    const mal = CI.validarEspecial(v, cuentas, hoy);
+    if (mal) throw invalido(mal);
+    if (v.cliente && (!sCli.exists || !CI.vale(sCli.data()))) throw invalido('El cliente elegido no está en el maestro de clientes.');
+    const clienteNombre = v.cliente ? texto(sCli.data().razon_social || sCli.data().nombre, 140) : '';
+    // precio de cartel: el del turno si la venta pasó por el surtidor; si no, el vigente en Precios ese día
+    const enTurno = cuentas.productos[v.producto];
+    const vig = CI.precioVigente(filasDe(sPrecios), v.estacion, v.producto, v.fecha);
+    const cartel = v.canal === 'Por surtidor' ? enTurno.precio : (enTurno && enTurno.precio) || (vig ? vig.precio : 0);
+    if (cartel > 0 && v.precio > cartel + 0.004 && d.confirma_precio !== true) throw new HttpsError('failed-precondition', `El precio (${plata(v.precio)}) es mayor que el de cartel (${plata(cartel)}): hay que confirmarlo.`, { pedir: 'confirma_precio', cartel });
+    // el cargo en la cuenta corriente del cliente: no se toca si ya tiene una gestión de cobro
+    const cta = sCta.exists ? sCta.data() : null;
+    const total = CI.totalEspecial(v);
+    if (cta && CI.vale(cta) && cta.estado !== 'Pendiente' && (v.cobro !== 'A cuenta' || CI.r2(cta.monto) !== total || cta.tercero_id !== v.cliente)) throw invalido(`El cargo de esta venta en la cuenta corriente ya está «${cta.estado}»: no se puede cambiar el importe, el cliente ni la forma de cobro.`);
+    // los turnos cerrados que toca la venta se reabren (el de antes y el de ahora)
+    const tocados = new Map();
+    [prev, v].filter(Boolean).forEach((x) => tocados.set(CI.idCierre(x.fecha, x.estacion, x.turno), x));
+    const reabiertos = [];
+    for (const [idC, x] of tocados) {
+      const rc = db.doc(`data/erp/turnos_cierre/${idC}`); const sc = await tx.get(rc);
+      if (!sc.exists || !CI.cerrado(sc.data())) continue;
+      if (!CI.puedeReabrir(a.token.role, x.fecha, hoy)) throw new HttpsError('permission-denied', `El turno ${x.turno} del ${x.fecha} está cerrado hace más de ${CI.DIAS_REABRIR} días: esta venta lo reabre, y eso lo hace Gerencia o un Administrador.`);
+      reabiertos.push([rc, sc.data(), x]);
+    }
+    const ts = new Date().toISOString();
+    const doc = { ...v, importe: CI.importeEspecial(v), total, unidad: v.producto === 'GNC' ? 'm³' : 'Litros', cliente_nombre: clienteNombre, precio_cartel: cartel, descuento: v.canal === 'Por surtidor' ? CI.r2((cartel - v.precio) * v.cantidad) : 0, estado: 'Registrada', pendiente_facturar: v.cobro === 'A cuenta', modificado: ts, modificado_por: a.uid };
+    if (esAlta) tx.set(ref, { ...doc, creado: ts, creado_por: a.uid, creado_ts: FieldValue.serverTimestamp() }); else tx.update(ref, doc);
+    reabiertos.forEach(([rc, c]) => reabrirEnTx(tx, rc, c, a.uid, `Venta especial ${id} ${esAlta ? 'cargada' : 'modificada'} con el turno cerrado`));
+    if (v.cobro === 'A cuenta') {
+      const cargo = { tipo: 'Cobrar', tercero: clienteNombre, tercero_id: v.cliente, comprobante: `Venta especial ${id}`, estacion: v.estacion, fecha: v.fecha, vencimiento: v.fecha, monto: total, origen: 'venta_especial', origen_id: id, pendiente_facturar: true, modificado: ts, modificado_por: a.uid };
+      if (cta && CI.vale(cta)) tx.update(refCta, cargo);
+      else tx.set(refCta, { ...cargo, estado: 'Pendiente', creado: ts, creado_por: a.uid, creado_ts: FieldValue.serverTimestamp() });
+    } else if (cta && CI.vale(cta)) tx.update(refCta, { estado: 'Anulado', motivo_anulacion: `La venta especial ${id} pasó a cobrarse de contado`, anulado: ts, anulado_por: a.uid, modificado: ts, modificado_por: a.uid });
+    anotar(tx, a.uid, 'ventas_especiales', id, esAlta ? 'Alta' : 'Modificación', `${v.producto} · ${v.cantidad} × ${plata(v.precio)} = ${plata(doc.importe)} · ${v.canal} · ${v.cobro}${clienteNombre ? ` · ${clienteNombre}` : ''}${v.patente ? ` · ${v.patente}` : ''} · ${v.estacion} · ${v.turno} del ${v.fecha}${reabiertos.length ? ` · reabre ${reabiertos.length === 1 ? 'el turno' : 'los turnos'}` : ''}`);
+    return { id, importe: doc.importe, total, descuento: doc.descuento, precio_cartel: cartel, reabrio: reabiertos.map(([rc]) => rc.id), cargo: v.cobro === 'A cuenta' ? refCta.id : '' };
+  });
+});
+
+export const anularVentaEspecial = onCall(async (req) => {
+  const a = exigirVentas(req);
+  const d = req.data || {};
+  const id = String(d.id || ''), motivo = texto(d.motivo, 400);
+  if (!/^VE-[A-Z0-9]{4,12}$/.test(id)) throw new HttpsError('invalid-argument', 'Código de venta especial inválido.');
+  if (motivo.length < CI.MOTIVO_MIN) throw invalido(`Anular pide el motivo (al menos ${CI.MOTIVO_MIN} letras).`);
+  const ref = db.doc(`data/erp/ventas_especiales/${id}`), refCta = db.doc(`data/erp/cuentas/CTA-${id}`);
+  return db.runTransaction(async (tx) => {
+    const [s, sCta] = await Promise.all([tx.get(ref), tx.get(refCta)]);
+    if (!s.exists || !CI.vale(s.data())) throw invalido('La venta especial no existe o ya está anulada.');
+    const v = s.data(), cta = sCta.exists ? sCta.data() : null;
+    if (cta && CI.vale(cta) && cta.estado !== 'Pendiente') throw invalido(`El cargo de esta venta en la cuenta corriente ya está «${cta.estado}»: primero hay que resolver ese cobro.`);
+    const rc = db.doc(`data/erp/turnos_cierre/${CI.idCierre(v.fecha, v.estacion, v.turno)}`); const sc = await tx.get(rc);
+    const reabre = sc.exists && CI.cerrado(sc.data());
+    if (reabre && !CI.puedeReabrir(a.token.role, v.fecha, hoyLocal())) throw new HttpsError('permission-denied', `El turno está cerrado hace más de ${CI.DIAS_REABRIR} días: anular esta venta lo reabre, y eso lo hace Gerencia o un Administrador.`);
+    const ts = new Date().toISOString();
+    tx.update(ref, { estado: 'Anulada', motivo_anulacion: motivo, anulado: ts, anulado_por: a.uid, pendiente_facturar: false, modificado: ts, modificado_por: a.uid });
+    if (cta && CI.vale(cta)) tx.update(refCta, { estado: 'Anulado', motivo_anulacion: `Se anuló la venta especial ${id}: ${motivo}`.slice(0, 400), anulado: ts, anulado_por: a.uid, modificado: ts, modificado_por: a.uid });
+    if (reabre) reabrirEnTx(tx, rc, sc.data(), a.uid, `Venta especial ${id} anulada con el turno cerrado`);
+    anotar(tx, a.uid, 'ventas_especiales', id, 'Anulación', `Motivo: ${motivo} · ${v.producto} · ${v.cantidad} × ${plata(v.precio)} · ${v.canal} · ${v.estacion} · ${v.turno} del ${v.fecha}`);
+    return { id, estado: 'Anulada', reabrio: reabre ? rc.id : '' };
+  });
+});
+
 /* ---------- resumen de solo lectura para GSala Finanzas ----------
  * El ERP no calcula resultados: GSala arma el estado de resultados y para eso le pide al ERP este resumen
  * (ventas, gastos, compras y planes de pago, en totales por estación, rubro y mes; sin detalle ni nombres).
@@ -588,11 +823,11 @@ const leerParaResumen = async () => {
     for (;;) { const d = await db.doc(`datasets/${i === 1 ? id : `${id}__${i}`}`).get(); if (!d.exists) break; filas.push(...(d.get('rows') || [])); i += 1; if (i > 40) break; }
     return filas;
   };
-  const [ventas_fisicas, tienda, egresos, ordenes_compra, facturas, planes_fin, ventas_netas, gastos_fijos, gastos_empresas, planes_pago] = await Promise.all([
-    col('ventas_fisicas'), col('tienda'), col('egresos'), col('ordenes_compra'), col('facturas'), col('planes_fin'),
+  const [ventas_fisicas, ventas_especiales, tienda, egresos, ordenes_compra, facturas, planes_fin, ventas_netas, gastos_fijos, gastos_empresas, planes_pago] = await Promise.all([
+    col('ventas_fisicas'), col('ventas_especiales'), col('tienda'), col('egresos'), col('ordenes_compra'), col('facturas'), col('planes_fin'),
     planilla('ventas_netas'), planilla('gastos_fijos'), planilla('gastos_empresas'), planilla('planes_pago'),
   ]);
-  return { ventas_fisicas, tienda, egresos, ordenes_compra, facturas, planes_fin, planillas: { ventas_netas, gastos_fijos, gastos_empresas, planes_pago } };
+  return { ventas_fisicas, ventas_especiales, tienda, egresos, ordenes_compra, facturas, planes_fin, planillas: { ventas_netas, gastos_fijos, gastos_empresas, planes_pago } };
 };
 // lo leído se reutiliza unos minutos: el resumen se consulta al abrir un tablero, no hace falta releer la base en cada pedido
 let datosResumen = { t: 0, d: null, leyendo: null };

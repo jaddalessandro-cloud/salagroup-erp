@@ -10,6 +10,7 @@
  * Función pura: recibe los registros y devuelve el resumen. La lectura de la base y la clave de acceso están en index.js.
  */
 import { alcanceDe, tieneReparto, NOMBRE, r2 } from './estaciones.js';
+import { cuentasTurno, importeEspecial, idCierre } from './cierre.js';
 
 const N = (v) => { const n = Number(v); return Number.isFinite(n) ? n : 0; };
 const anulado = (r) => /^anulad/i.test(String((r && r.estado) || ''));
@@ -53,7 +54,7 @@ export const RUBRO_PLANILLA = {
 };
 
 /**
- * @param d { ventas_fisicas, tienda, egresos, ordenes_compra, facturas, planes_fin, planillas: { ventas_netas, gastos_fijos, gastos_empresas, planes_pago } }
+ * @param d { ventas_fisicas, ventas_especiales, tienda, egresos, ordenes_compra, facturas, planes_fin, planillas: { ventas_netas, gastos_fijos, gastos_empresas, planes_pago } }
  * @param desde, hasta  meses AAAA-MM (inclusive); vacío = sin límite
  */
 export function resumir(d, desde = '', hasta = '') {
@@ -62,8 +63,22 @@ export function resumir(d, desde = '', hasta = '') {
   const pl = d.planillas || {};
   const ventas = acumulador(), gastos = acumulador(), compras = acumulador(), planes = acumulador();
 
-  /* ventas: lo cargado por turno (importe y cantidad por producto), la tienda y la planilla mensual de ventas netas */
+  /* ventas: lo cargado por turno (importe y cantidad por producto), las ventas especiales, la tienda y la planilla mensual de ventas netas */
   lista(d.ventas_fisicas).filter((r) => !anulado(r) && !r.sin_ventas).forEach((r) => { const m = mesDe(r.fecha); if (en(m)) partes(r, r.importe).forEach(([e, v]) => ventas.sumar(e, r.producto || 'Sin producto', m, 'turnos', v, { cantidad: r.cantidad })); });
+  /* ventas especiales (fase 3), con la misma cuenta que el Resumen de ventas: las de «Por cantidad» y «Con envío» suman aparte
+   * (cantidad e importe, y el flete en su rubro); las de «Por surtidor» ya están en el turno, así que solo restan su descuento. */
+  const esp = lista(d.ventas_especiales).filter((v) => !anulado(v) && en(mesDe(v.fecha)));
+  const conSurtidor = new Map();
+  esp.forEach((v) => {
+    const m = mesDe(v.fecha);
+    if (v.canal === 'Por surtidor') { conSurtidor.set(idCierre(v.fecha, v.estacion, v.turno), v); return; }
+    partes(v, importeEspecial(v)).forEach(([e, x]) => ventas.sumar(e, v.producto || 'Sin producto', m, 'especiales', x, { cantidad: v.cantidad }));
+    if (v.canal === 'Con envío' && N(v.flete) > 0) partes(v, r2(v.flete)).forEach(([e, x]) => ventas.sumar(e, 'Flete de envíos', m, 'especiales', x));
+  });
+  conSurtidor.forEach((v) => {
+    const cu = cuentasTurno(lista(d.ventas_fisicas), esp, v.fecha, v.estacion, v.turno);
+    Object.entries(cu.productos).forEach(([producto, p]) => { if (p.descuento) partes(v, -p.descuento).forEach(([e, x]) => ventas.sumar(e, producto, mesDe(v.fecha), 'especiales', x, { cantidad: 0 })); });
+  });
   lista(d.tienda).filter((r) => !anulado(r)).forEach((r) => { const m = mesDe(r.fecha); if (en(m)) partes(r, r.importe).forEach(([e, v]) => ventas.sumar(e, `Tienda · ${r.categoria || 'Sin rubro'}`, m, 'tienda', v)); });
   lista(pl.ventas_netas).forEach((r) => { const m = mesDe(r.mes); if (en(m)) ventas.sumar(r.estacion || 'Grupo', 'Ventas netas (planilla mensual)', m, 'planilla', r.ventas_netas); });
 

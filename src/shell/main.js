@@ -30,6 +30,7 @@ import { montarControl } from './control.js';
 import { montarMiDia } from './midia.js';
 import { montarCircuito } from './circuito.js';
 import { instalarCimientos, montarCimientos } from './cimientos.js';
+import { montarVentas } from './ventas.js';
 
 export const DOMINIO = 'usuarios.salagroup-erp.web.app';
 const INACTIVIDAD_MIN = 30;
@@ -228,6 +229,7 @@ async function iniciarERP(ctx, user, role) {
   montarMiDia(role);
   montarCircuito();
   montarCimientos(ctx, datos, user, role);
+  montarVentas(ctx, role);
   ver('#erp', true);
   mostrarPantalla(null);
   dash.correr();

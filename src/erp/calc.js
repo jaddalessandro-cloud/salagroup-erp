@@ -545,7 +545,7 @@ dash.calc('notificaciones', {
       TU.ESTACIONES.forEach((e) => {
         const mios = pend.filter((p) => p.estacion === e); if (!mios.length) return;
         const dias = TU.porDia(mios), viejo = mios[0].fecha, ultimo = mios[mios.length - 1];
-        push('turnos', { titulo: `Falta cargar ventas por turno: ${e}`, descripcion: `${mios.length} turno(s) sin cargar${viejo < hoy ? ` desde el ${f(viejo)}` : ' de hoy'} · ${dias.slice(-3).map((x) => `${f(x.fecha).slice(0, 5)}: ${x.turnos.join(', ')}`).join(' · ')}`, modulo: PT.ve('caja-ventas') ? 'Caja' : 'Operativo', ir: PT.ve('caja-ventas') ? 'caja-ventas' : 'ope-per', fecha: viejo, limite: viejo, prioridad: viejo < hoy ? 'Crítica' : 'Alta', clave: `${e}|${ultimo.fecha}|${ultimo.turno}` });
+        push('turnos', { titulo: `Falta cargar ventas por turno: ${e}`, descripcion: `${mios.length} turno(s) sin cargar${viejo < hoy ? ` desde el ${f(viejo)}` : ' de hoy'} · ${dias.slice(-3).map((x) => `${f(x.fecha).slice(0, 5)}: ${x.turnos.join(', ')}`).join(' · ')}`, modulo: 'Ventas', ir: 'caja-ventas', fecha: viejo, limite: viejo, prioridad: viejo < hoy ? 'Crítica' : 'Alta', clave: `${e}|${ultimo.fecha}|${ultimo.turno}` });
       });
     }
     const pr = { 'Crítica': 0, Alta: 1, Media: 2, Baja: 3, Informativa: 4 };

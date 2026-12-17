@@ -1,0 +1,311 @@
+<h1>Ventas</h1>
+<p class="baj">Todo lo que se vende en las estaciones, en un solo menú: la carga y el cierre de cada turno, las ventas a precio especial, el resumen, los precios de cartel, la tienda y la caja de antes, que queda de consulta.</p>
+
+<aside class="perfil">
+<p><strong>Quién ve y quién carga en Ventas</strong></p>
+<ul>
+  <li><strong>Ventas por turno, cierres y ventas especiales:</strong> cargan y cierran Administrador, Gerencia, Tesorería y Operaciones. Comercial y Consulta solo ven.</li>
+  <li><strong>Revisar un turno con diferencia</strong> (marcarlo «Revisado»): solo Gerencia y Administrador.</li>
+  <li><strong>Precios:</strong> cargan Administrador, Gerencia y Comercial. Consulta, Administración, Finanzas, Tesorería y Operaciones solo los ven.</li>
+  <li><strong>Tienda:</strong> cargan Administrador, Gerencia y Comercial. Consulta, Administración, Finanzas y Operaciones solo la ven.</li>
+  <li><strong>Caja histórica:</strong> la consultan Administrador, Gerencia, Consulta, Administración, Finanzas y Tesorería. No la carga nadie.</li>
+  <li><strong>Configurar</strong> la carga obligatoria y el cierre (fechas, horarios y tolerancia): solo el Administrador.</li>
+</ul>
+</aside>
+
+<h2>Qué hay en Ventas</h2>
+<div class="dos b">
+<fig src="05-menu" class="bajo">El menú Ventas con sus seis secciones.</fig>
+<div>
+<table>
+  <thead><tr><th style="width:36%">Sección</th><th>Para qué sirve</th></tr></thead>
+  <tbody>
+    <tr><td><strong>Ventas por turno</strong></td><td>Cargar lo que vendió cada turno y cerrarlo: cuánto se cobró por cada medio y qué diferencia quedó.</td></tr>
+    <tr><td><strong>Ventas especiales</strong></td><td>Combustible vendido a un precio distinto del de cartel, por cliente o por patente.</td></tr>
+    <tr><td><strong>Resumen de ventas</strong></td><td>Litros, m³ y pesos vendidos, por estación, producto, día y turno.</td></tr>
+    <tr><td><strong>Precios</strong></td><td>El precio de cartel de cada producto en cada estación.</td></tr>
+    <tr><td><strong>Tienda</strong></td><td>Las ventas de las tiendas, por categoría.</td></tr>
+    <tr><td><strong>Caja histórica</strong></td><td>Los movimientos de caja cargados hasta ahora. Solo de consulta.</td></tr>
+  </tbody>
+</table>
+</div>
+</div>
+<aside><p><strong>Qué cambió.</strong> Ventas reúne lo que antes estaba repartido en <em>Caja</em>, <em>Operativo › Operación del período</em>, <em>Operativo › Volúmenes y día puntual</em>, <em>Comercial › Ventas</em>, <em>Comercial › Precios</em> y <em>Comercial › Tienda</em>. Los movimientos de caja no se cargan más: el efectivo se rinde en el cierre de cada turno. Si abrís una dirección vieja de esas pantallas, el sistema te lleva a la sección nueva.</p></aside>
+<aside class="ojo"><p><strong>Los bancos no están en el ERP.</strong> Las cuentas bancarias, los saldos, los extractos, los préstamos, los cheques y el estado de resultados se llevan en <strong>GSala Finanzas</strong> (gsala-finanzas.web.app).</p></aside>
+
+<h2>Ventas por turno: cargar y cerrar</h2>
+<p>Cada turno de cada estación lleva <strong>dos pasos</strong>. Primero se <strong>carga</strong>: los litros (o m³) vendidos de cada combustible; el precio lo pone el sistema y el importe se calcula solo. Después se <strong>cierra</strong>: quién fue el responsable y cuánto se cobró por cada medio. El sistema compara lo vendido con lo cobrado y muestra la diferencia.</p>
+<fig src="05-turnos" class="w85">Ventas por turno: los turnos de un día en cada estación.</fig>
+<p>La grilla muestra, para el día elegido <n>1</n>, los turnos <strong>Mañana</strong>, <strong>Tarde</strong> y <strong>Noche</strong> de Shell, YPF, Tolosa y Olmos. Con las flechas se cambia de día y <kbd class="b">Hoy</kbd> vuelve al día actual. Cada turno muestra en qué estado está:</p>
+<table>
+  <thead><tr><th style="width:8%"></th><th style="width:24%">Estado</th><th>Qué significa</th><th style="width:24%">Qué se puede hacer</th></tr></thead>
+  <tbody>
+    <tr><td></td><td>Abierto</td><td>El turno todavía no terminó su horario.</td><td><kbd class="b">Cargar</kbd></td></tr>
+    <tr><td><n>6</n></td><td>Falta cargar</td><td>El turno ya terminó y nadie cargó las ventas.</td><td><kbd class="b">Cargar</kbd></td></tr>
+    <tr><td><n>5</n></td><td>Cargado · «Falta cerrar el turno»</td><td>Las ventas están cargadas, pero falta el cierre.</td><td><kbd class="b">Corregir</kbd> · <kbd class="b">Cerrar turno</kbd></td></tr>
+    <tr><td><n>2</n></td><td>Cerrado</td><td>Se cerró sin diferencia, o con una diferencia chica (dentro de la tolerancia).</td><td><kbd class="b">Ver el cierre</kbd></td></tr>
+    <tr><td><n>3</n></td><td>Con diferencia</td><td>Se cerró con una diferencia mayor que la tolerancia. Espera la revisión de Gerencia o de un Administrador.</td><td><kbd class="b">Ver el cierre</kbd></td></tr>
+    <tr><td><n>4</n></td><td>Revisado</td><td>Tenía diferencia y Gerencia o un Administrador ya la revisó.</td><td><kbd class="b">Ver el cierre</kbd></td></tr>
+    <tr><td></td><td>No se exige</td><td>La estación no trabaja ese turno, o es anterior a la fecha desde la que se exige.</td><td>—</td></tr>
+  </tbody>
+</table>
+<p>El botón <kbd>+ Cargar ventas del turno</kbd> <n>7</n> abre la carga eligiendo a mano la fecha, la estación y el turno.</p>
+
+<h3>Es obligatorio: el aviso no se va hasta que se carga y se cierra</h3>
+<fig src="05-aviso" class="w85">Aviso de turnos pendientes: franja roja <n>1</n> y número en el menú <n>2</n>.</fig>
+<p>Cuando un turno termina, hay que cargarlo y cerrarlo. En Shell, Tolosa y Olmos los turnos terminan a las 14, a las 22 y a las 6 de la mañana siguiente; en la YPF, a las 13, a las 21 y a las 5. Mientras quede alguno sin cargar o sin cerrar, a quien carga ventas le aparece:</p>
+<ul>
+  <li>una <strong>franja roja</strong> <n>1</n> arriba de todas las pantallas, que no se puede cerrar. Dice cuántos turnos falta cargar y cuántos falta cerrar, y cuáles son. El botón <kbd>Cargar ahora</kbd> abre el turno más atrasado (si ya está todo cargado, dice <kbd>Cerrar ahora</kbd>) y <kbd class="b">Ver el detalle</kbd> lleva a la grilla de ese día;</li>
+  <li>un <strong>número rojo</strong> <n>2</n> en el menú, en Ventas y en Ventas por turno;</li>
+  <li>un aviso por estación en la campana, mientras esa estación tenga turnos sin cargar;</li>
+  <li>la tarjeta <strong>Turnos pendientes</strong> del Inicio, que cuenta los turnos que falta cargar y los que falta cerrar, y avisa si hay alguno con diferencia sin revisar (capítulo <a href="#c3">3</a>).</li>
+</ul>
+<p>El aviso desaparece solo cuando no queda ningún turno pendiente.</p>
+
+<h3>Paso 1 · Cargar las ventas de un turno</h3>
+<fig src="05-form-turno">Ventana «Cargar ventas del turno».</fig>
+<ol class="pasos">
+  <li>Tocá <kbd>Cargar ahora</kbd> en la franja roja, o <kbd class="b">Cargar</kbd> en el turno de la grilla.</li>
+  <li>Revisá la <var>Fecha</var> <n>1</n>, la <var>Estación</var> y el <var>Turno</var> <n>2</n>: vienen elegidos.</li>
+  <li>Escribí la <var>Cantidad</var> <n>3</n> vendida de cada producto: litros para los combustibles líquidos, m³ para el GNC.</li>
+  <li>No toques el <var>Precio por unidad</var> <n>4</n>: el sistema pone el <strong>precio de cartel</strong> vigente ese día, tomado de <samp>Ventas › Precios</samp>.</li>
+  <li>El importe de cada producto y el <strong>total del turno</strong> <n>5</n> se calculan solos.</li>
+  <li>Completá el <var>Responsable del turno</var> y, si tenés la planilla del turno, adjuntala.</li>
+  <li>Tocá <kbd>Guardar turno</kbd> <n>6</n>, revisá el resumen y confirmá.</li>
+</ol>
+<aside class="ej"><p>Shell, Mañana: 3.120 litros de Nafta Súper y 1.280 de Gasoil Evolux, a los precios de cartel. El total del turno aparece al pie antes de guardar.</p></aside>
+<ul>
+  <li>Si un producto no aparece en la lista, agregalo con <kbd class="b">+ Agregar otro producto…</kbd>.</li>
+  <li>Si la estación no despachó en ese turno, marcá <var>Turno sin ventas</var>: el turno queda cargado sin cantidades y también hay que cerrarlo.</li>
+  <li>Mientras el turno no esté cerrado, <kbd class="b">Corregir</kbd> lo vuelve a abrir con lo cargado; lo que guardes reemplaza la carga anterior y queda en el historial. No se puede cargar dos veces el mismo turno.</li>
+</ul>
+<h3>Si el precio del turno no fue el de cartel</h3>
+<fig src="05-precio-modificado" class="w70">Un precio cambiado a mano: queda marcado <n>1</n> y pide el motivo <n>2</n>.</fig>
+<p>Si durante el turno se vendió a otro precio (por ejemplo, porque el precio cambió a mitad del turno), se puede escribir ese precio en lugar del propuesto. El renglón queda marcado <strong>«Precio modificado»</strong> <n>1</n>, con el precio de cartel al lado, y el sistema pide el <var>Motivo del precio distinto del de cartel</var> <n>2</n>, que es obligatorio.</p>
+<aside class="ojo"><p>Si el precio de cartel que propone el sistema está mal, no lo corrijas turno por turno: avisale a quien carga los precios para que cargue el cambio en <samp>Ventas › Precios</samp>. Y si lo que hubo fue una venta con descuento a un cliente, no cambies el precio del turno: cargá una <strong>venta especial</strong> (más abajo).</p></aside>
+
+<h3>Paso 2 · Cerrar el turno</h3>
+<p>Con las ventas cargadas, el turno muestra «Falta cerrar el turno». El cierre deja dicho quién estuvo a cargo y cómo se cobró lo vendido.</p>
+<fig src="05-cierre" class="w85">Ventana «Cerrar turno».</fig>
+<ol class="pasos">
+  <li>Tocá <kbd class="b">Cerrar turno</kbd> en el turno de la grilla (o <kbd>Cerrar ahora</kbd> en la franja roja).</li>
+  <li>Revisá <strong>Lo vendido</strong> <n>1</n>: los productos, las cantidades y el total que se cargaron. Si hay un error, tocá <kbd class="b">Corregir las ventas</kbd>, arreglalo y volvé al cierre.</li>
+  <li>Elegí el <var>Responsable del turno</var> <n>2</n> en la lista, que trae al personal activo de esa estación cargado en Recursos humanos.</li>
+  <li>Escribí lo <var>Cobrado en efectivo</var> <n>3</n>, lo <var>Cobrado con tarjetas</var> <n>4</n> y lo <var>Cobrado con QR y billeteras</var> <n>5</n>. Los tres son obligatorios: si por un medio no se cobró nada, escribí 0.</li>
+  <li><var>Vendido en cuenta corriente</var> <n>6</n> no se escribe: el sistema suma las ventas especiales «a cuenta» del turno.</li>
+  <li>Si se cobró algo por otro medio (vales, por ejemplo), cargalo en <var>Otros medios</var> <n>7</n> y explicá de qué se trata en <var>Detalle de otros medios</var>.</li>
+  <li>Si salió efectivo de la estación, anotalo en <strong>Efectivo que salió de la estación</strong> <n>8</n> con <kbd class="b">+ Agregar una salida de efectivo</kbd>: importe, destino (retiro de la empresa, depósito en banco, traslado a otra estación u otro) y un detalle. Es opcional y no cambia la diferencia: deja dicho adónde fue la plata.</li>
+  <li>Mirá la <strong>Diferencia de cierre</strong> <n>9</n>, que se va calculando mientras escribís.</li>
+  <li>Tocá <kbd>Cerrar turno</kbd> <n>10</n>, revisá el resumen y confirmá.</li>
+</ol>
+<aside><p><strong>Cómo se calcula la diferencia.</strong> Diferencia de cierre = total vendido − total cobrado. El total cobrado es efectivo + tarjetas + QR y billeteras + cuenta corriente + otros medios. Si se cobró menos de lo vendido es un <strong>faltante</strong>; si se cobró más, un <strong>sobrante</strong>.</p></aside>
+<aside class="ej"><p>Tolosa, Tarde: se vendieron $ 552.960. Se cobraron $ 276.500 en efectivo, $ 165.900 con tarjetas y $ 108.060 con QR. La diferencia es de $ 2.500 de faltante: está dentro de la tolerancia y el turno queda «Cerrado».</p></aside>
+<ul>
+  <li><strong>Los turnos se cierran en orden.</strong> No se puede cerrar un turno si el anterior de esa estación está sin cerrar: el sistema dice cuál falta.</li>
+  <li><strong>Un turno cerrado no se modifica.</strong> Para corregirlo hay que reabrirlo (más abajo).</li>
+</ul>
+
+<h3>Qué hacer si hay una diferencia</h3>
+<p>Una diferencia chica es normal (redondeos, vueltos). Por eso hay una <strong>tolerancia</strong>, que fija el Administrador: mientras la diferencia no la supere, el turno queda «Cerrado» y no hay que hacer nada más.</p>
+<fig src="05-cierre-diferencia" class="w85">Una diferencia mayor que la tolerancia <n>1</n> pide el motivo <n>2</n> y una explicación <n>3</n>.</fig>
+<p>Si la diferencia supera la tolerancia, el cuadro se pone rojo <n>1</n> y aparecen dos campos obligatorios:</p>
+<ol class="pasos">
+  <li>Antes de seguir, revisá lo que escribiste: que no falte un medio de cobro ni haya un número mal tipeado. Si el error está en los litros, tocá <kbd class="b">Corregir las ventas</kbd>.</li>
+  <li>Si la diferencia es real, elegí el <var>Motivo de la diferencia</var> <n>2</n>: faltante de caja, sobrante de caja, error en litros o precio, cobro registrado en otro turno, vale o consumo interno, u otro.</li>
+  <li>Escribí en <var>Explicación</var> <n>3</n> qué pasó, con tus palabras (al menos diez letras).</li>
+  <li>Tocá <kbd>Cerrar turno</kbd> y confirmá. El turno queda <strong>«Con diferencia»</strong>.</li>
+</ol>
+<p>Un turno «Con diferencia» queda a la espera de que <strong>Gerencia o un Administrador</strong> lo revise. Mientras tanto cuenta en la tarjeta <em>Turnos pendientes</em> del Inicio y en la columna «Con diferencia sin revisar» del Resumen de ventas.</p>
+<fig src="05-cierre-ver" class="w85">Un turno cerrado «Con diferencia», visto por quien lo revisa.</fig>
+<p>Para revisarlo, Gerencia o el Administrador tocan <kbd class="b">Ver el cierre</kbd> en la grilla. La ventana muestra el estado <n>1</n>, la diferencia <n>2</n>, el motivo y la explicación que dio quien cerró <n>3</n>, y quién lo cerró y cuándo <n>4</n>. Hay dos caminos:</p>
+<ul>
+  <li>Si la explicación alcanza, se puede escribir una <var>Nota de la revisión</var> y tocar <kbd>Marcar revisado</kbd> <n>6</n>. El turno pasa a <strong>«Revisado»</strong>. No cambia ningún importe: la diferencia y su motivo quedan como están, y queda anotado quién lo revisó.</li>
+  <li>Si en realidad hubo un error de carga, se reabre el turno <n>5</n> para corregirlo.</li>
+</ul>
+
+<h3>Reabrir un turno cerrado</h3>
+<fig src="05-reabrir" class="w70">Cuadro para reabrir un turno: pide el motivo y avisa qué va a pasar.</fig>
+<ol class="pasos">
+  <li>En la grilla, tocá <kbd class="b">Ver el cierre</kbd> en el turno.</li>
+  <li>Tocá <kbd>Reabrir turno</kbd>.</li>
+  <li>Escribí el motivo (es obligatorio) y confirmá.</li>
+  <li>El turno vuelve a quedar sin cerrar: corregí las ventas con <kbd class="b">Corregir</kbd> si hace falta y <strong>cerralo de nuevo</strong>.</li>
+</ol>
+<ul>
+  <li>Hasta <strong>siete días</strong> después del turno lo puede reabrir cualquiera de los perfiles que cierran turnos. Pasado ese plazo, solo Gerencia o un Administrador.</li>
+  <li>Lo que tenía el cierre anterior no se pierde: queda en el historial, junto con el motivo.</li>
+  <li>Mientras el turno esté reabierto, no se puede cerrar el turno siguiente de esa estación.</li>
+</ul>
+
+<h3>La lista de turnos cargados</h3>
+<fig src="05-turnos-lista">Turnos cargados: vendido <n>1</n>, cobrado <n>2</n>, diferencia <n>3</n> y estado <n>4</n>.</fig>
+<p>Debajo de la grilla, el desplegable <kbd class="b">Turnos cargados: vendido, cobrado y diferencia</kbd> lista todos los turnos del período, del más nuevo al más viejo, con lo vendido <n>1</n>, lo cobrado <n>2</n>, la diferencia <n>3</n>, el estado <n>4</n>, el responsable y quién lo cargó. Desde la lista también se puede corregir, cerrar o ver cada turno. Las cargas de días anteriores, hechas sin turno, figuran como «Día completo (carga anterior)».</p>
+
+<h3>Configurar la carga obligatoria y el cierre</h3>
+<p>Al pie de la sección, el <strong>Administrador</strong> tiene el desplegable <kbd class="b">Configurar la carga obligatoria y el cierre</kbd>.</p>
+<fig src="05-config" class="w85">Configuración de la carga obligatoria y del cierre (solo el Administrador).</fig>
+<table>
+  <thead><tr><th style="width:8%"></th><th style="width:34%">Dato</th><th>Para qué sirve</th></tr></thead>
+  <tbody>
+    <tr><td><n>1</n></td><td><var>Exigir la carga diaria y mostrar el aviso</var></td><td>Prende o apaga la franja roja y los avisos.</td></tr>
+    <tr><td><n>2</n></td><td><var>Exigir desde</var></td><td>Desde qué fecha se exige cargar los turnos. Vacío: desde el primer turno cargado.</td></tr>
+    <tr><td><n>3</n></td><td><var>Tolerancia de la diferencia de cierre</var></td><td>Hasta cuántos pesos de diferencia el turno queda «Cerrado» sin pedir motivo.</td></tr>
+    <tr><td><n>4</n></td><td><var>Exigir el cierre de turno desde</var></td><td>Desde qué fecha se exige cerrar los turnos. Vacío: en cada estación, desde su primer turno cerrado.</td></tr>
+    <tr><td><n>5</n></td><td>Turnos y horarios</td><td>Qué turnos trabaja cada estación (solo esos se exigen) y a qué hora termina cada uno.</td></tr>
+  </tbody>
+</table>
+
+<h2>Ventas especiales</h2>
+<p><samp>Ventas › Ventas especiales</samp> registra el combustible que se vendió a un <strong>precio distinto del de cartel</strong>: convenios con flotas, descuentos a clientes, ventas a granel. Cada venta queda identificada por el cliente o por la patente.</p>
+<fig src="05-especiales" class="w85">Ventas especiales: el botón de carga <n>1</n> y los indicadores del período <n>2</n>.</fig>
+<p>Lo primero es elegir el <strong>canal</strong>, que dice cómo se entregó el combustible y, por lo tanto, cómo se cuentan los litros:</p>
+<table>
+  <thead><tr><th style="width:20%">Canal</th><th style="width:36%">Cuándo se usa</th><th>Cómo cuenta</th></tr></thead>
+  <tbody>
+    <tr><td><strong>Por surtidor</strong></td><td>El cliente cargó en la playa, como cualquiera, pero paga otro precio.</td><td>Esos litros <strong>ya están</strong> en la carga del turno. La venta especial no suma litros: solo descuenta la diferencia de precio del total del turno.</td></tr>
+    <tr><td><strong>Por cantidad</strong></td><td>El cliente retira una cantidad grande en la estación, fuera de los surtidores.</td><td>Los litros y los pesos se <strong>suman aparte</strong> al día de la estación.</td></tr>
+    <tr><td><strong>Con envío</strong></td><td>El combustible se entrega en el domicilio del cliente.</td><td>Igual que por cantidad, y además se puede cobrar un flete.</td></tr>
+  </tbody>
+</table>
+<p>Los indicadores <n>2</n> muestran, para el período elegido, cuántas ventas especiales hay, el <strong>descuento otorgado</strong> en las ventas por surtidor, lo vendido <strong>por cantidad y con envío</strong>, y lo vendido <strong>a cuenta que todavía no se facturó</strong>.</p>
+
+<h3>Cargar una venta especial por surtidor</h3>
+<fig src="05-form-especial" class="w85">Ventana «Cargar venta especial»: una venta por surtidor, a cuenta de un cliente.</fig>
+<ol class="pasos">
+  <li>Primero tiene que estar <strong>cargado el turno</strong> en el que se despachó. Si no, el sistema avisa y no deja guardar.</li>
+  <li>Tocá <kbd>+ Cargar venta especial</kbd>.</li>
+  <li>Completá la <var>Fecha</var>, la <var>Estación</var> y el <var>Turno</var> <n>1</n> en el que se cargó el combustible.</li>
+  <li>En <var>Canal</var> <n>2</n> elegí <strong>Por surtidor</strong>.</li>
+  <li>Elegí el <var>Combustible</var> <n>3</n>, y escribí los <var>Litros</var> <n>4</n> y el <var>Precio por litro</var> <n>5</n> que se le cobró. El importe se calcula solo.</li>
+  <li>Elegí la <var>Forma de cobro</var> <n>6</n>: <strong>Contado</strong> si pagó en el momento, <strong>A cuenta</strong> si va a su cuenta corriente.</li>
+  <li>Buscá y elegí el <var>Cliente</var> <n>7</n> (obligatorio si es a cuenta) y escribí la <var>Patente</var> <n>8</n> del vehículo, con forma AA 123 BB o AAA 123.</li>
+  <li>Leé el recuadro <n>9</n>: dice cuántos litros de ese combustible hay en el turno y cuánto baja el total del turno por el descuento.</li>
+  <li>Tocá <kbd>Agregar venta especial</kbd> <n>10</n>, revisá el resumen y confirmá.</li>
+</ol>
+<aside class="ej"><p>Transportes El Cóndor SA cargó 300 litros de gasoil en la Shell, en el turno Noche, a $ 1.790 el litro en lugar de los $ 1.869 de cartel, a cuenta. Los litros del turno no cambian; el total del turno baja $ 23.700 y en la cuenta corriente del cliente quedan cargados $ 537.000.</p></aside>
+
+<h3>Cargar una venta por cantidad</h3>
+<ol class="pasos">
+  <li>Tocá <kbd>+ Cargar venta especial</kbd> y completá la <var>Fecha</var>, la <var>Estación</var> y el <var>Turno</var> en el que se entregó.</li>
+  <li>En <var>Canal</var> elegí <strong>Por cantidad</strong>.</li>
+  <li>Elegí el <var>Combustible</var> y escribí los <var>Litros</var> y el <var>Precio por litro</var>.</li>
+  <li>Elegí la <var>Forma de cobro</var> y, si corresponde, el <var>Cliente</var> y la <var>Patente</var>.</li>
+  <li>Tocá <kbd>Agregar venta especial</kbd> y confirmá. Los litros y el importe se suman al día de la estación, aparte de los surtidores.</li>
+</ol>
+<aside class="ej"><p>Fletes Don Pedro retiró 1.000 litros de gasoil en la Shell a $ 1.800 el litro y pagó de contado: el día de la Shell suma 1.000 litros y $ 1.800.000.</p></aside>
+
+<h3>Cargar una venta con envío</h3>
+<fig src="05-form-especial-envio" class="w85">La misma ventana con el canal «Con envío» <n>1</n>: aparecen la dirección <n>2</n>, la fecha de entrega <n>3</n> y el flete <n>4</n>.</fig>
+<ol class="pasos">
+  <li>Tocá <kbd>+ Cargar venta especial</kbd> y completá la <var>Fecha</var>, la <var>Estación</var> y el <var>Turno</var>.</li>
+  <li>En <var>Canal</var> <n>1</n> elegí <strong>Con envío</strong>.</li>
+  <li>Elegí el <var>Combustible</var>, los <var>Litros</var>, el <var>Precio por litro</var>, la <var>Forma de cobro</var> y el <var>Cliente</var>.</li>
+  <li>Escribí la <var>Dirección de entrega</var> <n>2</n> y la <var>Fecha de entrega</var> <n>3</n>: las dos son obligatorias.</li>
+  <li>Si se cobra el traslado, escribí el <var>Flete</var> <n>4</n>: se suma al total de la venta.</li>
+  <li>Tocá <kbd>Agregar venta especial</kbd> y confirmá.</li>
+</ol>
+<aside class="ej"><p>Constructora Río Grande SA pidió 5.000 litros de gasoil para una obra, a $ 1.820 el litro, con un flete de $ 180.000, a cuenta: la venta suma $ 9.280.000 y queda cargada en la cuenta corriente del cliente.</p></aside>
+
+<h3>Qué pasa después de guardar</h3>
+<fig src="05-especiales-lista">La lista de ventas especiales: canal <n>1</n>, forma de cobro <n>2</n> y estado <n>3</n>. Una venta anulada <n>4</n> queda tachada.</fig>
+<ul>
+  <li><strong>Una venta «a cuenta»</strong> carga sola el importe en la cuenta corriente del cliente (<samp>Finanzas › Cuentas corrientes</samp>) y queda con el estado <strong>«Sin facturar»</strong> <n>3</n> hasta que se le haga la factura. No hace falta cargar nada más.</li>
+  <li><strong>Una venta de contado</strong> queda «Registrada».</li>
+  <li><strong>Si el turno ya estaba cerrado</strong>, la venta lo reabre, porque cambia lo vendido: el sistema lo avisa antes de guardar y después hay que cerrarlo de nuevo.</li>
+  <li><strong>Si el precio es mayor que el de cartel</strong>, el sistema pide que lo confirmes.</li>
+  <li><strong>Los lubricantes</strong> no llevan venta especial: solo combustibles.</li>
+  <li>Con el lápiz se <strong>modifica</strong> una venta. Con el tacho se <strong>anula</strong>: pide el motivo, no se borra y queda en la lista como «Anulada» <n>4</n>. Si era a cuenta, se anula también el cargo en la cuenta corriente del cliente.</li>
+</ul>
+
+<h2>Resumen de ventas</h2>
+<p><samp>Ventas › Resumen de ventas</samp> muestra cuánto se vendió, en cantidades y en pesos, en la unidad y el período elegidos arriba (capítulo <a href="#c3">3</a>). Todo sale de lo cargado en <em>Ventas por turno</em> y en <em>Ventas especiales</em>: no hay nada que cargar acá. No muestra costos ni márgenes.</p>
+<fig src="05-resumen" class="w85">Resumen de ventas: indicadores y comparación entre estaciones.</fig>
+<h3>Cómo leerlo</h3>
+<ul>
+  <li><strong>Los indicadores de arriba:</strong> las <strong>ventas del período</strong> en pesos (con el detalle de cuánto corresponde a ventas especiales), los litros vendidos, el GNC en m³ y los lubricantes. Salen de la misma cuenta que las tablas de abajo, así que siempre coinciden con ellas. Debajo quedan las ventas de tienda y un control, <strong>Cantidades sin precio cargado</strong>: si no está en cero, hay cantidades cargadas que el sistema no puede pasar a pesos porque les falta el precio; se resuelve cargándolo en <samp>Ventas › Precios</samp>.</li>
+  <li><strong>Comparación entre estaciones:</strong> una fila por estación, con los litros, el GNC, las ventas en pesos, su participación en el total, cuántos turnos tiene cargados y cuántos están <strong>con diferencia sin revisar</strong>.</li>
+</ul>
+<fig src="05-resumen-productos" class="w85">Por estación y producto.</fig>
+<ul>
+  <li><strong>Por estación y producto:</strong> la cantidad y las ventas de cada producto, en cuántos días hubo carga, el promedio por día y la participación. El flete de los envíos figura como un renglón aparte.</li>
+</ul>
+<fig src="05-resumen-dias" class="w85">Por día y turno. Un turno con diferencia o revisado lleva su etiqueta.</fig>
+<ul>
+  <li><strong>Por día y turno:</strong> lo vendido en cada turno de cada día y el total del día. Los turnos «Con diferencia» o «Revisado» llevan la etiqueta al lado del importe.</li>
+</ul>
+<fig src="05-resumen-graficos" class="w85">Evolución diaria por producto y ventas diarias en pesos.</fig>
+<ul>
+  <li><strong>Los gráficos:</strong> la evolución diaria de las cantidades por producto y las ventas diarias en pesos. Al pasar el cursor por un punto se ve el valor de ese día.</li>
+</ul>
+<aside><p><strong>Cómo se calcula la venta en pesos.</strong> Ventas = cantidad × precio de cada turno, menos el descuento de las ventas especiales por surtidor, más las ventas por cantidad y con envío (con su flete). Si después cambia un precio de cartel, las ventas ya cargadas no se modifican.</p></aside>
+
+<h3>Los tres desplegables del final</h3>
+<fig src="05-resumen-desplegables" class="w85">Los desplegables al pie del Resumen de ventas.</fig>
+<table>
+  <thead><tr><th style="width:36%">Desplegable</th><th>Qué tiene</th></tr></thead>
+  <tbody>
+    <tr><td><strong>Detalle renglón por renglón</strong></td><td>La lista completa de lo cargado, con buscador y exportación a Excel y PDF.</td></tr>
+    <tr><td><strong>Facturación mensual según las planillas</strong></td><td>Las ventas netas de IVA de cada empresa, mes a mes, tomadas de las planillas de facturación del grupo.</td></tr>
+    <tr><td><strong>Volúmenes mensuales y día puntual según las planillas</strong></td><td>Los volúmenes por mes y el detalle de un día, tomados de las planillas de ventas y de caja diaria. Cambia según la unidad elegida arriba.</td></tr>
+  </tbody>
+</table>
+<p>Los dos últimos no salen de los turnos sino de las planillas guardadas en Google Drive: sirven para mirar los meses anteriores a la carga por turno. La facturación mensual la ven Administrador, Gerencia, Consulta, Operaciones y Comercial; los volúmenes y el día puntual, solo Administrador, Gerencia y Consulta.</p>
+<fig src="05-resumen-planillas" class="w85">Facturación mensual según las planillas: ventas netas por estación.</fig>
+<fig src="05-resumen-volumenes" class="w85">Volúmenes mensuales, con la Shell elegida arriba.</fig>
+<table>
+  <thead><tr><th style="width:26%">Unidad elegida</th><th>Qué muestran los volúmenes</th></tr></thead>
+  <tbody>
+    <tr><td><strong>Shell</strong></td><td>Ventas netas del período, litros líquidos y GNC vendidos; ventas netas por mes; litros por producto y GNC por mes.</td></tr>
+    <tr><td><strong>YPF</strong></td><td>Ventas netas del período y por mes, y las ventas netas por punto de venta.</td></tr>
+    <tr><td><strong>Alvemem, Tolosa, Olmos</strong></td><td>Ventas netas del período y por mes, qué se vende según las cajas diarias cargadas y los litros vendidos por producto.</td></tr>
+    <tr><td><strong>Grupo</strong></td><td>Las ventas netas por mes de cada empresa, una al lado de la otra.</td></tr>
+  </tbody>
+</table>
+<fig src="05-resumen-dia" class="w85">Ventas de un día puntual en la Shell.</fig>
+<p><strong>Ventas de un día puntual</strong> muestra el detalle de un día tomado de las planillas de caja diaria: elegí el día en el campo <var>Día</var>, o tocá una barra del gráfico. Los indicadores comparan ese día con el promedio del mes y el <strong>Detalle por producto</strong> muestra volumen, precio y venta de cada combustible.</p>
+<aside class="ojo"><p>El detalle diario existe solo para los meses que tienen planilla de caja cargada; la pantalla dice cuáles son. Con YPF o con Grupo elegidos, la pantalla avisa que no hay planillas de caja diaria: no es un error.</p></aside>
+
+<h2>Precios</h2>
+<p><samp>Ventas › Precios</samp> guarda el <strong>precio de cartel</strong> de cada producto en cada estación. Es el precio que el sistema pone solo al cargar un turno, y contra el que compara las ventas especiales.</p>
+<fig src="05-precios" class="w85">Precios: los precios vigentes hoy <n>1</n> y el formulario para cargar un cambio <n>2</n>.</fig>
+<p><strong>Precios vigentes hoy</strong> <n>1</n> muestra el precio de cada producto en cada estación y desde cuándo rige. Un guion quiere decir que esa estación no tiene precio cargado para ese producto. Más abajo, el <strong>Historial de precios</strong> lista todos los cambios cargados.</p>
+<h3>Cargar un cambio de precio</h3>
+<fig src="05-form-precio" class="w85">Formulario «Cargar un cambio de precio».</fig>
+<ol class="pasos">
+  <li>Desplegá <kbd class="b">Cargar un cambio de precio</kbd> <n>2</n>.</li>
+  <li>En <var>Vigente desde</var> <n>1</n> poné la fecha en la que empieza a regir el precio.</li>
+  <li>Elegí la <var>Estación</var> <n>2</n> y el <var>Producto</var> <n>3</n>.</li>
+  <li>Escribí el <var>Precio de venta</var> <n>4</n> por litro, por m³ o por unidad.</li>
+  <li>Tocá <kbd>Guardar</kbd> <n>5</n>.</li>
+</ol>
+<aside class="ej"><p>La nafta súper de la Shell pasa a $ 1.849 desde hoy: <var>Vigente desde</var> hoy, <var>Estación</var> Shell, <var>Producto</var> Nafta Súper, <var>Precio de venta</var> 1849. Los turnos que se carguen desde hoy toman ese precio.</p></aside>
+<aside class="ojo"><p>Cargá <strong>cada</strong> cambio de precio como un registro nuevo, con su fecha. No edites el precio anterior: el sistema usa el precio vigente en la fecha de cada venta, no el actual, y necesita el historial.</p></aside>
+<fig src="05-precios-historial" class="w85">Historial de precios.</fig>
+<h3>Planilla de precios (referencia)</h3>
+<fig src="05-precios-planilla" class="w85">Planilla de precios, tomada de la planilla de precios del grupo.</fig>
+<p>La solapa <kbd class="b">Planilla de precios (referencia)</kbd> muestra, producto por producto, el <strong>precio de surtidor de la Shell</strong>, el <strong>precio sugerido</strong> y el <strong>precio de la YPF</strong> según la planilla de precios guardada en Google Drive. Arriba se elige la fecha de la planilla. Es solo para consultar: los turnos no usan estos precios, usan los de cartel. No muestra costos ni ganancia por litro.</p>
+
+<h2>Tienda</h2>
+<p><samp>Ventas › Tienda</samp> registra las ventas de las tiendas por categoría.</p>
+<fig src="05-tienda" class="w85">Ventas de tienda por día y por categoría.</fig>
+<ol class="pasos">
+  <li>Desplegá <kbd class="b">Cargar ventas de tienda</kbd>.</li>
+  <li>Completá la <var>Fecha</var> y la <var>Estación</var>.</li>
+  <li>Elegí la <var>Categoría</var>: cafetería, comidas, bebidas, kiosco y golosinas, cigarrillos, almacén u otros.</li>
+  <li>Escribí el <var>Importe</var> vendido y tocá <kbd>Guardar</kbd>.</li>
+</ol>
+<p>El gráfico muestra las ventas diarias y la tabla, el total por estación y categoría con su participación.</p>
+
+<h2>Caja histórica</h2>
+<p><samp>Ventas › Caja histórica</samp> guarda los movimientos de caja que se cargaron hasta que empezó el cierre de turno. Quedan <strong>solo de consulta</strong>: no se cargan ni se modifican más.</p>
+<fig src="05-caja-historica" class="w85">Caja histórica: la nota <n>1</n> explica dónde se carga ahora cada cosa.</fig>
+<p>Arriba, <strong>Saldo por estación</strong> muestra los ingresos, los egresos y el saldo que tenía cada caja según esos movimientos. Debajo está la lista, con buscador y exportación, y al pie las planillas de caja guardadas en Google Drive.</p>
+<table>
+  <thead><tr><th style="width:42%">Lo que antes se cargaba como movimiento de caja</th><th>Dónde se carga ahora</th></tr></thead>
+  <tbody>
+    <tr><td>Lo cobrado en efectivo en el turno</td><td>En el cierre del turno, en <var>Cobrado en efectivo</var>.</td></tr>
+    <tr><td>Retiros, depósitos en el banco y traslados de efectivo</td><td>En el cierre del turno, en <strong>Efectivo que salió de la estación</strong>.</td></tr>
+    <tr><td>Gastos pagados en efectivo</td><td>En <samp>Finanzas › Egresos</samp> (capítulo <a href="#c4">4</a>).</td></tr>
+    <tr><td>Lo que paga un cliente</td><td>En <samp>Finanzas › Cuentas corrientes</samp> (capítulo <a href="#c4">4</a>).</td></tr>
+  </tbody>
+</table>

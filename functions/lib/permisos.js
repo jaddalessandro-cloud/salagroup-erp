@@ -30,11 +30,12 @@ export const GENERALES = ['admin', 'gerencia', 'consulta'];
 export const AREAS = {
   deuda: 'Planes de pago',
   pagos: 'Pagos y cobros',
-  teso: 'Movimientos de caja',
+  teso: 'Caja histórica',
   adm: 'Vencimientos, contratos y trámites',
   terceros: 'Clientes y proveedores',
   com: 'Comercial',
-  ventas: 'Ventas por turno y cantidades',
+  cartel: 'Precios de cartel',
+  ventas: 'Ventas por turno, cierres y ventas especiales',
   ope: 'Operaciones y flota',
   rrhh: 'Recursos humanos',
   haberes: 'Recibos de haberes',
@@ -48,9 +49,12 @@ export const COLECCION_AREA = {
   proveedores: 'terceros', clientes: 'terceros',
   planes_fin: 'deuda', plan_cuotas: 'deuda',
   caja: 'teso',
-  oportunidades: 'com', precios: 'com', tienda: 'com',
+  oportunidades: 'com', tienda: 'com',
+  precios: 'cartel', // precio de cartel por estación y producto: lo carga Comercial; lo leen también quienes cargan los turnos
   flota: 'ope', ordenes_trabajo: 'ope', mantenimientos: 'ope',
-  ventas_fisicas: 'ventas', // cantidades vendidas y carga por turno: la cargan Tesorería (en Caja) y Operaciones
+  ventas_fisicas: 'ventas', // cantidades vendidas y carga por turno: la cargan Tesorería y Operaciones
+  turnos_cierre: 'ventas', // cierre de cada turno (cobros por medio, diferencia y estado): lo escribe el servidor
+  ventas_especiales: 'ventas', // ventas a precio distinto del de cartel: las escribe el servidor
   legajos: 'rrhh',
   recibos: 'haberes', // recibos de haberes: los cargan el Contador y Recursos Humanos (el módulo llega en una fase posterior; el permiso ya queda definido)
 };
@@ -60,6 +64,15 @@ export const COLECCION_AREA = {
  */
 export const CONGELADAS = ['prestamos', 'lineas_credito', 'bancos', 'cuentas_banco', 'extractos', 'extracto_mov', 'conciliacion', 'cheques', 'cheques_estado', 'proyectos'];
 export const esCongelada = (col) => CONGELADAS.includes(col);
+/**
+ * Colecciones protegidas (fase 3 de la reingeniería): se leen por área, pero desde la pantalla no se escriben.
+ *   caja               movimientos de caja ya cargados: quedan de consulta (Ventas › Caja histórica); el efectivo se rinde en el cierre del turno
+ *   turnos_cierre      lo escribe el servidor (cerrarTurno, reabrirTurno, revisarTurno), que hace las cuentas y aplica la tolerancia
+ *   ventas_especiales  las escribe el servidor (guardarVentaEspecial, anularVentaEspecial), que valida los litros contra el turno
+ * El Administrador conserva la escritura únicamente para restaurar un respaldo.
+ */
+export const PROTEGIDAS = ['caja', 'turnos_cierre', 'ventas_especiales'];
+export const esProtegida = (col) => PROTEGIDAS.includes(col);
 /** Colecciones de funcionamiento del sistema, con reglas propias (ver puedeLeer y puedeEditar). */
 export const DE_SISTEMA = ['config', 'notif_estado', 'historial'];
 /** Áreas con datos personales que el perfil Consulta no lee, aunque sea general. */
@@ -81,22 +94,22 @@ export const PLANILLA_AREAS = {
 
 /** Qué áreas lee cada perfil por área. */
 export const LEE = {
-  administracion: ['deuda', 'pagos', 'teso', 'adm', 'terceros', 'com', 'docs'],
-  finanzas: ['deuda', 'pagos', 'teso', 'adm', 'terceros', 'com', 'docs'],
-  tesoreria: ['deuda', 'pagos', 'teso', 'ventas', 'adm', 'terceros', 'docs'],
+  administracion: ['deuda', 'pagos', 'teso', 'adm', 'terceros', 'com', 'cartel', 'docs'],
+  finanzas: ['deuda', 'pagos', 'teso', 'adm', 'terceros', 'com', 'cartel', 'docs'],
+  tesoreria: ['deuda', 'pagos', 'teso', 'ventas', 'cartel', 'adm', 'terceros', 'docs'], // lee el precio de cartel para cargar los turnos
   rrhh: ['rrhh', 'haberes', 'adm', 'docs'],
-  operaciones: ['ope', 'ventas', 'adm', 'terceros', 'com', 'docs'],
-  comercial: ['com', 'terceros', 'ope', 'ventas', 'docs'],
+  operaciones: ['ope', 'ventas', 'adm', 'terceros', 'com', 'cartel', 'docs'],
+  comercial: ['com', 'cartel', 'terceros', 'ope', 'ventas', 'docs'],
   contador: ['rrhh', 'haberes'],
 };
 /** Qué áreas edita cada perfil por área (siempre dentro de lo que lee). */
 export const EDITA = {
   administracion: ['adm', 'pagos', 'terceros'],
   finanzas: ['deuda', 'pagos', 'terceros'],
-  tesoreria: ['teso', 'ventas', 'pagos', 'terceros'],
+  tesoreria: ['ventas', 'pagos', 'terceros'], // la caja histórica no se carga más: el efectivo se rinde en el cierre del turno
   rrhh: ['rrhh', 'haberes'],
   operaciones: ['ope', 'ventas'],
-  comercial: ['com', 'terceros'],
+  comercial: ['com', 'cartel', 'terceros'],
   contador: ['haberes'],
 };
 
@@ -123,7 +136,7 @@ export function puedeLeer(perfil, col, reservado = false) {
 export function puedeEditar(perfil, col, reservado = false) {
   if (!edita(perfil)) return false;
   if (esReservada(col)) return reservado === true; // el historial reservado solo admite altas (lo exigen las reglas)
-  if (col === 'config' || esCongelada(col)) return perfil === 'admin'; // lo congelado solo se escribe para restaurar un respaldo
+  if (col === 'config' || esCongelada(col) || esProtegida(col)) return perfil === 'admin'; // lo congelado y lo protegido solo se escriben para restaurar un respaldo
   if (col === 'historial' || col === 'notif_estado') return true; // historial: solo agregar, a nombre propio (lo exigen las reglas)
   const area = COLECCION_AREA[col];
   return area ? editaArea(perfil, area) : (perfil === 'admin' || perfil === 'gerencia');
@@ -141,16 +154,16 @@ export const planillasDe = (perfil) => Object.keys(PLANILLA_AREAS).filter((id) =
 /**
  * Qué áreas hay que leer para ver cada sección de la pantalla (hacen falta todas: una sección que mezcla
  * datos de varias áreas mostraría totales incompletos si faltara alguna). Las secciones que no figuran
- * acá las ven solo los perfiles generales (Operativo › Ventas del período y RRHH › Costo laboral, que leen planillas
- * reservadas a esos perfiles).
+ * acá las ven solo los perfiles generales (RRHH › Costo laboral, que lee planillas reservadas a esos perfiles).
+ * Ventas reúne lo que antes estaba en Caja, Operativo › Operación del período, Comercial › Ventas, Precios y Tienda.
  */
 export const SECCION_AREAS = {
   'fin-egresos': ['pagos'], 'fin-planes': ['deuda'], 'fin-ctas': ['pagos'],
-  'caja-ventas': ['ventas'], 'teso-caja': ['teso'],
+  'caja-ventas': ['ventas'], 'ven-esp': ['ventas', 'terceros'], 'ven-res': ['ventas'], 'com-precios': ['cartel'], 'com-tienda': ['com'], 'teso-caja': ['teso'],
   'adm-tablero': ['adm'], 'adm-prov': ['terceros'], 'adm-fac': ['pagos', 'terceros'], 'adm-con': ['adm'], 'adm-soc': ['adm'], 'adm-venc': ['adm'],
   'compras-oc': ['pagos'],
-  'ope-tablero': ['ope'], 'ope-per': ['ope', 'ventas'], 'ope-ot': ['ope'], 'flota-unid': ['ope'],
-  'com-tablero': ['com'], 'adm-cli': ['terceros'], 'com-opor': ['com'], 'com-precios': ['com'], 'com-tienda': ['com'], 'com-ventas': ['com', 'ope', 'ventas'],
+  'ope-ot': ['ope'], 'flota-unid': ['ope'],
+  'com-tablero': ['com'], 'adm-cli': ['terceros'], 'com-opor': ['com'],
   'rrhh-tablero': ['rrhh'], 'rrhh-leg': ['rrhh'], 'rrhh-cumple': ['rrhh'],
   'docs-drive': ['docs'],
   'adm-notif': [],
@@ -163,8 +176,10 @@ export function veSeccion(perfil, sub) {
   return !!areas && areas.every((a) => leeArea(perfil, a));
 }
 
+/** Un área cuyas colecciones escribe solo el servidor (la caja histórica) no la carga nadie: en la tabla figura como «Ve». */
+const soloServidor = (a) => { const cols = Object.keys(COLECCION_AREA).filter((c) => COLECCION_AREA[c] === a); return cols.length > 0 && cols.every(esProtegida); };
 /** Tabla perfil × área para mostrar y documentar: 'edita', 'lee' o ''. */
 export const tabla = () => PERFILES.map((p) => ({
   perfil: p, nombre: NOMBRES[p],
-  areas: Object.fromEntries(Object.keys(AREAS).map((a) => [a, editaArea(p, a) && a !== 'docs' ? 'edita' : leeArea(p, a) ? 'lee' : ''])),
+  areas: Object.fromEntries(Object.keys(AREAS).map((a) => [a, editaArea(p, a) && a !== 'docs' && !soloServidor(a) ? 'edita' : leeArea(p, a) ? 'lee' : ''])),
 }));

@@ -23,6 +23,8 @@ const ESTADOS = window.ERP_ESTADOS = {
 const hoy = () => window.SP_HOY();
 const fmtF = (iso) => (typeof iso === 'string' && /^\d{4}-\d{2}-\d{2}/.test(iso) ? `${iso.slice(8, 10)}/${iso.slice(5, 7)}/${iso.slice(0, 4)}` : iso || '');
 const fmtFH = (iso) => { if (!iso) return ''; const l = window.SP_FH(iso); return `${fmtF(l.slice(0, 10))} ${l.slice(11, 16)}`.trim(); };
+/** fecha y hora como se leen acá: dd/mm/aaaa hh:mm, en la hora local */
+ERP.fechaHora = fmtFH;
 const el = (tag, cls, txt) => { const e = document.createElement(tag); if (cls) e.className = cls; if (txt != null) e.textContent = txt; return e; };
 const cfg = () => window.ERP_CFG(dash.data('config').status === 'ok' ? dash.data('config').data : []);
 const sumaDias = (iso, n) => { const [y, m, d] = iso.split('-').map(Number); return new Date(Date.UTC(y, m - 1, d + n)).toISOString().slice(0, 10); };
@@ -47,6 +49,8 @@ const ICONOS = {
   borrar: 'M5 7h14M10 11v6M14 11v6M7 7l1 13h8l1-13M9 7V4h6v3',
   estado: 'M7 7h11l-3-3M17 17H6l3 3',
   anular: 'M12 3a9 9 0 1 0 0 18a9 9 0 1 0 0-18zM5.6 5.6l12.8 12.8',
+  ver: 'M2 12s4-7 10-7 10 7 10 7-4 7-10 7S2 12 2 12zM12 9a3 3 0 1 0 0 6a3 3 0 1 0 0-6z',
+  ok: 'M5 12l4 4 10-10',
 };
 // comprobantes que no se borran: se anulan con motivo (solo Administrador puede borrarlos)
 const ANULABLES = window.ERP_ANULABLES = { facturas: 'Anulada', pagos_prov: 'Anulado', egresos: 'Anulado', cuentas: 'Anulado', ordenes_compra: 'Anulada', caja: 'Anulado' };
@@ -114,11 +118,16 @@ ERP.gerencia = () => ['Administrador', 'Gerencia'].includes(ERP.perfil);
 /** ¿otro registro nombra a este? (un pago a su factura, un mantenimiento a su vehículo…) */
 ERP.vinculado = (r) => Object.keys(PATH_DS).some((ds) => { const d = dash.data(ds); return d && d.status === 'ok' && d.data.some((x) => x.id !== r.id && Object.entries(x).some(([k, v]) => k !== 'id' && v === r.id)); });
 const colDe = (ds) => String(PATH_DS[ds] || '').split('/').pop() || ds;
+/* El cargo en cuenta corriente de una venta especial «A cuenta» lo maneja el servidor junto con la venta (las reglas de la base lo exigen):
+   acá se registra su cobro, pero no se anula, se reactiva ni se le cambia el importe, el cliente o la estación. */
+const deVenta = (ds, r) => colDe(ds) === 'cuentas' && !!r && r.origen === 'venta_especial';
+const AVISO_CARGO = (r) => `Es el cargo de la venta especial ${r.origen_id || ''}: se anula o se corrige desde Ventas › Ventas especiales, con la venta.`;
 /**
  * Quitar un registro, con el nivel que corresponde (functions/lib/quitar.js) y siempre con el cuadro de confirmación.
  * Devuelve true si se quitó.
  */
 ERP.quitar = async (ds, r) => {
+  if (deVenta(ds, r)) { if (window.ERP_AVISAR) window.ERP_AVISAR(AVISO_CARGO(r), true); return false; }
   const real = ds; const col = colDe(ds); const e = ERP.entidad(real); const Q = QUITAR();
   const nivel = Q.nivelQuitar(col, r, { uid: ERP.uid, vinculado: ERP.vinculado(r) });
   const imp = ERP.importeDe(r); const est = ERP.estacionDe(r);
@@ -151,6 +160,7 @@ ERP.quitar = async (ds, r) => {
 };
 /** Reactivar un registro anulado o dado de baja (Gerencia o Administrador). */
 ERP.reactivar = async (ds, r) => {
+  if (deVenta(ds, r)) { if (window.ERP_AVISAR) window.ERP_AVISAR(AVISO_CARGO(r), true); return false; }
   const real = ds; const e = ERP.entidad(real); const imp = ERP.importeDe(r);
   const hist = Array.isArray(r.estados_hist) ? r.estados_hist : [];
   const previo = r.estado_previo || (hist.length ? hist[hist.length - 1].anterior : '') || 'Pendiente';
@@ -452,7 +462,8 @@ dash.draw('tb_store', (tb) => {
   const orden = tb.dataset.orden;
   const rows = ERP.filtrar(ds, ERP.prep(ds, [...d.data]), kind, stfecha).sort((p, q) => String(p[orden] || '9').localeCompare(String(q[orden] || '9')));
   ERP.pedirNombres(rows.map((r) => r.modificado_por).filter(Boolean), 'tb_store');
-  ERP.tabla(tb, rows, { cols, kind, ds, stfecha, path: tb.dataset.path, anchas: ['titulo', 'tercero', 'cliente', 'servicio', 'descripcion', 'concepto', 'observaciones', 'proveedor'] });
+  // data-lectura: tabla de consulta (no se edita ni se quita nada desde acá, tampoco los adjuntos)
+  ERP.tabla(tb, rows, { cols, kind, ds, stfecha, path: tb.dataset.lectura != null ? '' : tb.dataset.path, editable: tb.dataset.lectura != null ? false : undefined, anchas: ['titulo', 'tercero', 'cliente', 'servicio', 'descripcion', 'concepto', 'observaciones', 'proveedor'] });
 });
 
 
@@ -743,7 +754,9 @@ dash.draw('migas', (nav) => {
   // secciones que se unieron a otra: se abre la sección que las contiene y se va directo a esa parte
   const seccionesDe = (mod) => [...document.querySelectorAll(`[data-panel="${mod}"] [data-subpanel]`)].map((x) => x.dataset.subpanel).filter((x) => ERP.ve(x));
   ERP.seccionesDe = seccionesDe;
-  const ALIAS = window.ERP_ALIAS = { 'compras-pagos': 'compras-oc', 'adm-seg': 'adm-con', 'adm-tra': 'adm-soc', 'ope-dia': 'ope-res', 'flota-mant': 'flota-unid', 'com-calc': 'com-ventas', 'com-costos': 'com-precios' };
+  // (fase 3: Operación del período, Volúmenes y día puntual, el tablero operativo y Comercial › Ventas se unieron en Ventas › Resumen de ventas)
+  const ALIAS = window.ERP_ALIAS = { 'compras-pagos': 'compras-oc', 'adm-seg': 'adm-con', 'adm-tra': 'adm-soc', 'flota-mant': 'flota-unid', 'com-costos': 'com-precios',
+    'ope-per': 'ven-res', 'ope-res': 'ven-res', 'ope-dia': 'ven-res', 'ope-tablero': 'ven-res', 'com-ventas': 'ven-res', 'com-calc': 'ven-res' };
   /* Lo que se retiró del ERP (fase 2 de la reingeniería): cada dirección vieja abre Inicio con un aviso de una línea que dice dónde ir.
      Ningún enlace guardado termina en una pantalla en blanco. */
   const RETIRO = {
@@ -797,14 +810,14 @@ dash.draw('migas', (nav) => {
   document.querySelectorAll('.gs-subnav-btn[data-go]').forEach((b) => b.addEventListener('click', () => ERP.abrir(modDe(b.dataset.go), b.dataset.go, true)));
   document.querySelectorAll('.gs-subtab[data-sub]').forEach((t) => t.addEventListener('click', () => ERP.abrir(modDe(t.dataset.sub), t.dataset.sub, true)));
   document.querySelectorAll('.gs-go[data-go]').forEach((b) => b.addEventListener('click', () => { document.querySelectorAll('#panel-notif').forEach((p) => { p.hidden = true; }); const m = modDe(b.dataset.go); if (m) ERP.abrir(m, b.dataset.go, true); else ERP.abrir(b.dataset.go, null, true); }));
-  const viejos = { 'flota-tablero': 'flota-unid', 'grupo-res': 'dash', resumen: 'ope-res', dia: 'ope-dia', grupo: 'com', flota: 'flota-unid', rrhh: 'rrhh-costo', compras: 'compras-oc', com: 'com-ventas' };
+  const viejos = { 'flota-tablero': 'flota-unid', 'grupo-res': 'dash', resumen: 'ope-res', dia: 'ope-dia', grupo: 'com', flota: 'flota-unid', rrhh: 'rrhh-costo', compras: 'compras-oc', com: 'com-ventas', caja: 'caja-ventas' };
   let h = decodeURIComponent((location.hash || '').slice(1));
   h = viejos[h] || h;
   if (RETIRADAS[h]) ERP.abrir(null, h, false);
   else if (modDe(h)) ERP.abrir(modDe(h), h, false);
   else if (tabs.some((t) => t.dataset.tab === h)) ERP.abrir(h, null, false);
   else ERP.abrir('dash', null, false);
-  window.addEventListener('popstate', () => { const x = decodeURIComponent((location.hash || '').slice(1)); if (RETIRADAS[x]) ERP.abrir(null, x, false); else if (modDe(x)) ERP.abrir(modDe(x), x, false); else if (tabs.some((t) => t.dataset.tab === x)) ERP.abrir(x, null, false); });
+  window.addEventListener('popstate', () => { const x = viejos[decodeURIComponent((location.hash || '').slice(1))] || decodeURIComponent((location.hash || '').slice(1)); if (RETIRADAS[x]) ERP.abrir(null, x, false); else if (modDe(x)) ERP.abrir(modDe(x), x, false); else if (tabs.some((t) => t.dataset.tab === x)) ERP.abrir(x, null, false); });
 
   document.querySelectorAll('#btn-menu').forEach((b) => b.addEventListener('click', () => { const min = !app.classList.contains('gs-min'); app.classList.toggle('gs-min', min); b.setAttribute('aria-expanded', String(!min)); }));
   document.querySelectorAll('#buscar').forEach((inp) => {
@@ -868,6 +881,9 @@ dash.draw('migas', (nav) => {
         const ahora = new Date().toISOString();
         const prev = rid ? ((dash.data(ds).data || []).find((r) => r.id === rid) || {}) : {};
         if (ERP.antes && ERP.antes[ds]) ERP.antes[ds](fila, prev, !!rid);
+        if (rid && deVenta(ds, prev) && (['monto', 'tercero', 'tipo', 'estacion', 'fecha'].some((k) => k in fila && String(fila[k] ?? '') !== String(prev[k] ?? '')) || (/^anulad/i.test(fila.estado || '') !== /^anulad/i.test(prev.estado || '')))) {
+          const ex = new Error(`${AVISO_CARGO(prev)} Acá solo se registra su cobro.`); ex.code = 'validacion'; throw ex;
+        }
         /* cuadro de confirmación: qué se va a guardar y qué cambia */
         const e = ERP.entidad(ds); const real = colDe(ds); const Q = QUITAR();
         let conf;
@@ -984,6 +1000,7 @@ dash.draw('migas', (nav) => {
       document.querySelectorAll('.gs-navgrp').forEach((g) => { const t = g.querySelector('.sp-tab'); fuera(g, !!t && t.dataset.tab !== 'dash' && !seccionesDe(t.dataset.tab).length); });
       document.querySelectorAll('[data-ve]').forEach((x) => fuera(x, !P.ve(x.dataset.ve)));
       document.querySelectorAll('[data-lee]').forEach((x) => fuera(x, !P.lee(x.dataset.lee)));
+      document.querySelectorAll('[data-general]').forEach((x) => fuera(x, !P.general)); // partes que leen planillas reservadas a los perfiles generales
       // si la sección abierta no corresponde al perfil (por ejemplo, un enlace guardado), se va a una permitida
       if (ERP.nav.mod !== 'dash' && !(ERP.nav.sub && P.ve(ERP.nav.sub))) ERP.abrir(ERP.nav.mod, null, true);
     }
