@@ -172,7 +172,7 @@ ventas por turno) y los préstamos y acuerdos en Tesorería, y comprueban que to
 nueva. La insignia de turnos sin cargar queda en Caja y en Ventas por turno. En la primera corrida la prueba de perfiles no
 vio la pantalla del ERP a tiempo en el primer ingreso después de levantar los emuladores; repetida pasó sin problemas.
 
-**Fases 0 y 1 de la reingeniería (17/12/2026).** Antes de publicar el selector de estaciones, el reparto entre
+**Fases 0 y 1 de la reingeniería (16/12/2026).** Antes de publicar el selector de estaciones, el reparto entre
 estaciones, el cuadro único de confirmación, la regla de tres niveles para quitar, el perfil Contador, la foto de datos
 y la comparación con GSala se repitió todo en emuladores limpios: `npm test` 93 de 93 (maestro de estaciones y reparto,
 regla para quitar, foto de datos, comparación con GSala y permisos nuevos), reglas 52 de 52 (incluye que un reparto que
@@ -226,7 +226,7 @@ el resumen de ventas físicas, la campana y los saldos de caja calculan sin erro
 tabla de ventas estaba vacía, así que la carga se exige desde el día de la publicación: a la mañana los turnos figuraban
 «Abierto» y el primer aviso aparece cuando cierra el turno Mañana. No se cargó ningún dato.
 
-**Fases 0 y 1 de la reingeniería (17/12/2026).** Versión publicada: `7b88616`. Solo lectura, con el perfil Administrador.
+**Fases 0 y 1 de la reingeniería (16/12/2026).** Versión publicada: `7b88616`. Solo lectura, con el perfil Administrador.
 
 | Control | Resultado |
 |---|---|
