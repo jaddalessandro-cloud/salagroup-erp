@@ -31,6 +31,7 @@ import { montarMiDia } from './midia.js';
 import { montarCircuito } from './circuito.js';
 import { instalarCimientos, montarCimientos } from './cimientos.js';
 import { montarVentas } from './ventas.js';
+import { instalarTerceros, montarTerceros } from './terceros.js';
 
 export const DOMINIO = 'usuarios.salagroup-erp.web.app';
 const INACTIVIDAD_MIN = 30;
@@ -217,6 +218,7 @@ async function iniciarERP(ctx, user, role) {
   document.body.dataset.rol = role;
   await adelantar(); // si la descarga anticipada falló, cada archivo se pide de nuevo acá abajo
   instalarCimientos(); // estaciones, regla para quitar y cuadro de confirmación: el código del ERP los usa al cargar
+  instalarTerceros(); // las cuentas de Clientes y Proveedores (CUIT, estaciones): las tablas del ERP las usan al cargar
   for (const u of ERP_ARCHIVOS) await cargarScript(u);
   montarPaneles(ctx, datos, user, role, { abrirCambioClave: () => abrirCambioClave(ctx, false) });
   montarLectura(ctx, role);
@@ -225,6 +227,7 @@ async function iniciarERP(ctx, user, role) {
   montarCliente(datos, role);
   montarCRM(datos);
   montarVinculos(role);
+  montarTerceros(ctx, datos, role);
   montarControl(role);
   montarMiDia(role);
   montarCircuito();

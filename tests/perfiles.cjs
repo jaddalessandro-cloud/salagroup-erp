@@ -35,6 +35,7 @@ const ALTA = {
 
 (async () => {
   const P = await import('../functions/lib/permisos.js');
+  const TE = await import('../functions/lib/terceros.js');
   const perfiles = (process.env.PERFILES ? process.env.PERFILES.split(',') : P.PERFILES);
   const vivas = Object.keys(P.COLECCION_AREA);
   const colecciones = [...vivas, ...P.CONGELADAS]; // las guardadas sin pantalla se prueban igual contra el servidor
@@ -129,11 +130,12 @@ const ALTA = {
     // regla de tres niveles: un registro sin sello de carga reciente no se borra (se anula); solo el Administrador, o las colecciones que se regeneran
     const SE_REGENERAN = ['ventas_fisicas', 'plan_cuotas'];
     for (const c of colecciones) {
-      const ed = P.puedeEditar(perfil, c), e = escrituras[c];
-      ver(e.alta === ed, `alta en ${c} ${ed ? 'aceptada' : 'rechazada'}`);
+      // las fichas de Clientes y Proveedores se dan de alta por el servidor (CUIT único): desde la sesión solo las crea el Administrador
+      const ed = P.puedeEditar(perfil, c), crea = P.puedeCrear(perfil, c), e = escrituras[c];
+      ver(e.alta === crea, `alta en ${c} ${crea ? 'aceptada' : 'rechazada'}`);
       ver(e.cambio === ed, `cambio en ${c} ${ed ? 'aceptado' : 'rechazado'}`);
       ver(e.baja === (ed && (perfil === 'admin' || SE_REGENERAN.includes(c))), `borrar en ${c} un registro que no es recién cargado: solo el Administrador`);
-      ver(e.sellada === ed && e.descarte === ed, `descartar en ${c} lo recién cargado por uno mismo ${ed ? 'aceptado' : 'rechazado'}`, JSON.stringify(e));
+      ver(e.sellada === crea && e.descarte === crea, `descartar en ${c} lo recién cargado por uno mismo ${crea ? 'aceptado' : 'rechazado'}`, JSON.stringify(e));
     }
     ver(escrituras.config.alta === (perfil === 'admin'), 'configuración: solo Administrador');
     ver(escrituras.planilla.alta === (perfil === 'admin'), 'planillas: solo Administrador');
@@ -154,7 +156,10 @@ const ALTA = {
     ver(igual([...mapa.modulos].sort(), [...modulosEsperados].sort()), 'módulos del menú', `${mapa.modulos.join(' ')} · esperados: ${modulosEsperados.join(' ')}`);
     ver(mapa.botones.every(ve), 'el menú no ofrece secciones que el perfil no ve', mapa.botones.filter((b) => !ve(b)).join(' '));
     const todas = Object.values(mapa.secciones).flat();
-    ver(todas.filter(ve).every((s) => mapa.botones.some((b) => (mapa.alias[b] || b) === s)), 'el menú ofrece todas las secciones que el perfil ve', todas.filter(ve).filter((s) => !mapa.botones.some((b) => (mapa.alias[b] || b) === s)).join(' '));
+    // un menú de una sola sección (Clientes) no tiene submenú: se entra por el botón del menú mismo
+    const sola = Object.entries(mapa.secciones).filter(([m, ss]) => ss.length === 1 && mapa.modulos.includes(m)).map(([, ss]) => ss[0]);
+    const ofrecida = (s) => sola.includes(s) || mapa.botones.some((b) => (mapa.alias[b] || b) === s);
+    ver(todas.filter(ve).every(ofrecida), 'el menú ofrece todas las secciones que el perfil ve', todas.filter(ve).filter((s) => !ofrecida(s)).join(' '));
 
     // recorrer cada sección permitida
     await p.evaluate(() => window.dash.limpiarParciales());
@@ -210,8 +215,27 @@ const ALTA = {
       out.srvCierre = await llamar('cerrarTurno', { fecha: '2026-12-02', estacion: 'Shell', turno: 'Mañana' });
       out.srvRevisa = await llamar('revisarTurno', { fecha: '2026-12-02', estacion: 'Shell', turno: 'Mañana' });
       out.srvVE = await llamar('guardarVentaEspecial', {});
+      // fichas de Clientes y Proveedores: el alta pasa por el servidor; los datos para transferir son de tres perfiles
+      const cuitDe = (base) => { const k = [5, 4, 3, 2, 7, 6, 5, 4, 3, 2]; let v = 11 - (k.reduce((a, x, i) => a + x * Number(base[i]), 0) % 11); if (v === 11) v = 0; if (v === 10) v = 9; return `${base}${v}`; };
+      const ficha = async (extra, n) => { try { const r = await window.__sg.llamar('guardarTercero')({ maestro: 'proveedores', datos: { razon_social: `Proveedor de prueba ${n} de ${window.ERP.uid.slice(0, 6)}`, condicion_iva: 'Monotributo', cuit: cuitDe(`30${String(71000000 + [...window.ERP.uid].reduce((a, c) => (a * 31 + c.charCodeAt(0)) % 900000, n))}`), rubros: ['Otro'], estaciones: ['ypf'], contacto: 'Prueba', ...extra } }); return { r: 'ok', id: (r || {}).id || '' }; } catch (e) { return { r: e.code || e.message, id: '' }; } };
+      out.srvFicha = await ficha({}, 1);
+      out.srvBanco = await ficha({ alias: 'PRUEBA.DE.PERFIL', titular: 'Titular de prueba' }, 2);
+      const fp = document.getElementById('form-prv');
+      out.bancoForm = fp && !fp.closest('[data-sin-permiso]') ? ['cbu', 'alias', 'titular'].map((k) => !!fp.elements[k] && !fp.elements[k].disabled) : null;
       return out;
     });
+    // las fichas que el perfil llegó a crear se quitan con la credencial del emulador: el perfil siguiente arranca igual
+    for (const x of [tu.srvFicha, tu.srvBanco]) if (x && x.id) await fetch(`${FS}/data/erp/proveedores/${x.id}`, { method: 'DELETE', headers: { Authorization: 'Bearer owner' } });
+    const cargaF = P.puedeEditar(perfil, 'proveedores'), banco = TE.puedeBanco(perfil);
+    // una ficha que ya tiene datos para transferir no cambia de razón social (ni de CUIT) con un perfil que no los carga
+    const CUIT_ID = '30-71234567-1'; const str = (v) => ({ stringValue: v }); const arr = (l) => ({ arrayValue: { values: l.map(str) } });
+    await fetch(`${FS}/data/erp/proveedores/PRV-CON-CBU`, { method: 'PATCH', headers: { Authorization: 'Bearer owner', 'Content-Type': 'application/json' }, body: JSON.stringify({ fields: { razon_social: str('Proveedor Con Cbu SA'), cuit: str(CUIT_ID), cuit_n: str(TE.soloDig(CUIT_ID)), condicion_iva: str('Monotributo'), rubros: arr(['Otro']), estaciones: arr(['ypf']), estacion: str('YPF'), contacto: str('Prueba'), alias: str('PROVEEDOR.CON.CBU'), titular: str('Proveedor Con Cbu SA'), estado: str('Activo') } }) });
+    const identidad = await p.evaluate(async (c) => { try { await window.__sg.llamar('guardarTercero')({ maestro: 'proveedores', id: 'PRV-CON-CBU', datos: { razon_social: 'Otro Nombre Para El Mismo Cbu SRL', condicion_iva: 'Monotributo', cuit: c, rubros: ['Otro'], estaciones: ['ypf'], contacto: 'Prueba' } }); return 'ok'; } catch (e) { return e.code || e.message; } }, CUIT_ID);
+    await fetch(`${FS}/data/erp/proveedores/PRV-CON-CBU`, { method: 'DELETE', headers: { Authorization: 'Bearer owner' } });
+    ver(identidad === (banco ? 'ok' : 'functions/permission-denied'), 'fichas: la razón social de un proveedor que ya tiene datos para transferir la cambia solo quien los carga', identidad);
+    ver(tu.srvFicha.r === (cargaF ? 'ok' : 'functions/permission-denied'), 'fichas: el servidor da de alta un proveedor solo a quien carga Clientes y proveedores', JSON.stringify(tu.srvFicha));
+    ver(tu.srvBanco.r === (banco ? 'ok' : 'functions/permission-denied'), 'fichas: los datos para transferir los carga solo Administrador, Gerencia y Administración', JSON.stringify(tu.srvBanco));
+    if (tu.bancoForm && cargaF) ver(tu.bancoForm.every((x) => x === banco), 'fichas: el formulario apaga los datos para transferir a quien no los carga', JSON.stringify(tu.bancoForm));
     const leeT = P.puedeLeer(perfil, 'ventas_fisicas'), cargaT = P.puedeEditar(perfil, 'ventas_fisicas');
     // Inicio: «Turnos pendientes» es de quien ve la pantalla de carga y cierre; quien solo ve las ventas (Comercial) va al Resumen
     const ini = await p.evaluate(async () => {

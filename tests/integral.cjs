@@ -69,6 +69,10 @@ const espera = (ms) => new Promise((ok) => setTimeout(ok, ms));
       await new Promise((ok) => setTimeout(ok, 60));
       const faltan = [];
       for (const [k, v] of Object.entries(campos)) {
+        if (Array.isArray(v)) { // casillas (estaciones, rubros): la lista de las que quedan marcadas
+          const cs = [...form.querySelectorAll(`input[type="checkbox"][name="${k}"]`)]; if (!cs.length) { faltan.push(k); continue; }
+          cs.forEach((c) => { c.checked = v.includes(c.value); c.dispatchEvent(new Event('change', { bubbles: true })); }); continue;
+        }
         const x = form.elements[k]; if (!x) { faltan.push(k); continue; }
         if (x.tagName === 'SELECT' && ![...x.options].some((o) => o.value === String(v))) { faltan.push(`${k}=${v} (opciones: ${[...x.options].map((o) => o.value).slice(0, 6).join('|')})`); continue; }
         x.value = v; x.dispatchEvent(new Event('input', { bubbles: true })); x.dispatchEvent(new Event('change', { bubbles: true }));
@@ -172,9 +176,12 @@ const espera = (ms) => new Promise((ok) => setTimeout(ok, ms));
   const mapa = await p.evaluate(() => ({
     secciones: Object.fromEntries([...document.querySelectorAll('[data-panel]')].map((m) => [m.dataset.panel, [...m.querySelectorAll('[data-subpanel]')].map((s) => s.dataset.subpanel)])),
     botones: [...document.querySelectorAll('.gs-subnav-btn[data-go]')].map((b) => b.dataset.go), alias: window.ERP_ALIAS,
+    pestanas: [...document.querySelectorAll('.gs-navgrp .sp-tab[data-tab]')].map((b) => b.dataset.tab),
   }));
+  const enMenu = (m) => mapa.pestanas.includes(m);
   const todas = Object.values(mapa.secciones).flat();
-  ver(4, Object.keys(mapa.secciones).length === 9, 'nueve módulos (sin Tesorería ni Proyectos)', Object.keys(mapa.secciones));
+  const igualMenu = (ms) => ['dash', 'fin', 'ventas', 'adm', 'ope', 'cli', 'prov', 'rrhh', 'docs', 'cfg'].join() === ms.join();
+  ver(4, igualMenu(Object.keys(mapa.secciones)), 'diez módulos: Clientes y Proveedores con menú propio; sin Comercial, Tesorería ni Proyectos', Object.keys(mapa.secciones));
   let abiertas = 0; const vacias = [];
   for (const s of todas) {
     await abrir(p, s);
@@ -183,7 +190,9 @@ const espera = (ms) => new Promise((ok) => setTimeout(ok, ms));
   }
   S.secciones = todas;
   ver(4, abiertas === todas.length, `las ${todas.length} secciones abren y muestran contenido`, vacias.slice(0, 4));
-  ver(4, todas.every((s) => mapa.botones.some((b) => (mapa.alias[b] || b) === s)), 'el menú lateral llega a todas las secciones');
+  // un menú de una sola sección (Clientes) no tiene submenú: se entra por el botón del menú mismo
+  const solas = Object.entries(mapa.secciones).filter(([m, ss]) => ss.length === 1 && enMenu(m)).map(([, ss]) => ss[0]);
+  ver(4, todas.every((s) => solas.includes(s) || mapa.botones.some((b) => (mapa.alias[b] || b) === s)), 'el menú lateral llega a todas las secciones', todas.filter((s) => !solas.includes(s) && !mapa.botones.some((b) => (mapa.alias[b] || b) === s)));
   ver(4, new Set(mapa.botones.map((b) => mapa.alias[b] || b)).size === mapa.botones.length, 'ninguna sección aparece dos veces en el menú', mapa.botones.length);
   for (const [de, a] of Object.entries(mapa.alias)) { await abrir(p, de); ver(4, (await p.evaluate(() => window.ERP.nav.sub)) === a, `la dirección anterior ${de} lleva a ${a}`); }
   await p.evaluate(() => document.querySelector('.gs-subnav-btn[data-go="fin-egresos"]').click()); await p.waitForTimeout(250);
@@ -211,7 +220,7 @@ const espera = (ms) => new Promise((ok) => setTimeout(ok, ms));
   /** hace pasar el tiempo para un registro: corre su sello de carga 20 minutos atrás (ya no se puede descartar; se anula) */
   const envejecer = async (ruta) => { await fetch(`${FS}/${ruta}?updateMask.fieldPaths=creado_ts`, { method: 'PATCH', headers: { ...dueño.headers, 'Content-Type': 'application/json' }, body: JSON.stringify({ fields: { creado_ts: { timestampValue: new Date(Date.now() - 20 * 60000).toISOString() } } }) }); await espera(500); };
   const solo = (process.env.BLOQUES || '').split(',').filter(Boolean);
-  const bloques = [...require('./integral-bloques.cjs'), ...require('./integral-bloques2.cjs')].filter((b) => !solo.length || solo.includes(b.name));
+  const bloques = [...require('./integral-bloques.cjs'), ...require('./integral-bloques2.cjs'), ...require('./integral-bloques3.cjs')].filter((b) => !solo.length || solo.includes(b.name));
   for (const b of bloques) await b({ S, ver, cerca, cargar, abrir, filas, foto, delta, token, pedir, enBase, espera, sesion, entrar, adentro, FS, dueño, docDe, ADMIN, errores, envejecer, CUADRO });
   await S.fin();
 })().catch((e) => { console.error('FALLÓ:', e); process.exit(1); });

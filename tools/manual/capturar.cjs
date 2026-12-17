@@ -69,6 +69,10 @@ const EN_PAGINA = () => {
       form.reset(); form.querySelectorAll('input[name="_rid"]').forEach((i) => { i.value = ''; });
       const mal = [];
       for (const [k, v] of Object.entries(campos || {})) {
+        if (Array.isArray(v)) { // casillas (estaciones, rubros)
+          const cs = [...form.querySelectorAll(`input[type="checkbox"][name="${k}"]`)]; if (!cs.length) { mal.push(k); continue; }
+          cs.forEach((c) => { c.checked = v.includes(c.value); c.dispatchEvent(new Event('change', { bubbles: true })); }); continue;
+        }
         const x = form.elements[k]; if (!x) { mal.push(k); continue; }
         x.value = v; x.dispatchEvent(new Event('input', { bubbles: true })); x.dispatchEvent(new Event('change', { bubbles: true }));
       }
@@ -440,10 +444,6 @@ const EN_PAGINA = () => {
 
   /* ---------- 6 · Administración ---------- */
   await A.ir('adm-tablero'); await A.pantalla('06-tablero', { alto: 560 });
-  await A.ir('adm-prov'); await A.pantalla('06-proveedores', { alto: 900 });
-  await A.form('form-prv', { razon_social: 'Neumáticos del Oeste SRL', cuit: '30-71512345-2', rubro: 'Mantenimiento', contacto: 'Gabriel Ibáñez', telefono: '221 555 0199', email: 'ventas@neumaticosdeloeste.example', estacion: 'Grupo', condiciones: '30 días fecha de factura' });
-  await A.recorte('06-form-proveedor', '#form-prv', { maxAlto: 520, marcas: [campo('form-prv', 'Razón social', 1), campo('form-prv', 'CUIT', 2), campo('form-prv', 'Rubro', 3), campo('form-prv', 'Condiciones de pago', 4), boton('form-prv', 'Guardar', 5, 'ne')] });
-  await A.plegar('form-prv');
   await A.ir('adm-fac'); await A.pantalla('06-facturacion', { alto: 900 });
   await A.form('form-fac', { tipo: 'Recibida', comprobante: 'Factura A', numero: '0003-00001866', tercero: 'Distribuidora del Sur SA', fecha: hoy, vence: dia(15), categoria: 'Compras', estacion: 'Shell', neto: 19850000, iva: 4168500 });
   await A.recorte('06-form-factura', '#form-fac', { maxAlto: 700, marcas: [boton('form-fac', 'Completar desde', 1, 'ne'), campo('form-fac', 'Tipo', 2), campo('form-fac', 'Número', 3), campo('form-fac', 'Proveedor o cliente', 4), campo('form-fac', 'Vencimiento', 5), campo('form-fac', 'Subtotal', 6), campo('form-fac', 'IVA $', 7)] });
@@ -486,9 +486,12 @@ const EN_PAGINA = () => {
   await A.recorte('07-form-ot', '#form-ot', { maxAlto: 460 });
   await A.plegar('form-ot');
 
-  /* ---------- 8 · Comercial ---------- */
-  await A.ir('com-tablero'); await A.pantalla('08-tablero', { alto: 560 });
-  await A.ir('adm-cli'); await A.pantalla('08-clientes', { alto: 1080 });
+  /* ---------- 8 · Clientes y Proveedores ---------- */
+  const leyenda = (form, txt, n, pos) => ({ sel: `#${form} fieldset`, tiene: txt, n, pos: pos || 'ne' });
+  await A.ir('adm-cli'); await A.pantalla('08-clientes', { alto: 1080, marcas: [{ sel: '#adm-cli .crm-segs', n: 1, pos: 'nw' }] });
+  await A.form('form-cli', { razon_social: 'Áridos del Sur SRL', condicion_iva: 'Responsable inscripto', cuit: '30-71633445-0', estaciones: ['shell', 'tolosa'], contacto: 'Mariana Luque', telefono: '221 555 0298', email: 'compras@aridosdelsur.example', cta_cte: 'Sí', limite_credito: 8000000, plazo_pago: 15, patentes: 'AE733KP, AG051MB' });
+  await A.recorte('08-form-cliente', '#form-cli', { maxAlto: 640, marcas: [campo('form-cli', 'Razón social', 1), campo('form-cli', 'Condición de IVA', 2), campo('form-cli', 'CUIT', 3), leyenda('form-cli', 'Estaciones en las que opera', 4), campo('form-cli', 'Cuenta corriente habilitada', 5)] });
+  await A.plegar('form-cli');
   if (quiere('08-ficha-cliente')) {
     await A.clic({ sel: '#adm-cli tbody[data-ds] tr td:first-child', i: 1 }, 800);
     await A.pantalla('08-ficha-cliente', { marcas: [{ sel: '.cf-panel button', txt: 'Nueva factura', n: 1, pos: 'n' }, { sel: '.cf-panel button', txt: 'Registrar gestión', n: 2, pos: 'n' }, { sel: '.cf-panel button', txt: 'Recordar deuda', n: 3, pos: 's' }, { sel: '.cf-panel button', txt: 'Estado de cuenta', n: 4, pos: 's' }, { sel: '.cf-panel button', txt: 'Cobrar', n: 5, pos: 'e' }] });
@@ -496,7 +499,24 @@ const EN_PAGINA = () => {
   }
   await A.ir('adm-cli');
   await A.recorte('08-antiguedad', { sel: '#adm-cli .sp-card', tiene: 'Antigüedad de la deuda de clientes' }, { maxAlto: 520 });
-  await A.ir('com-opor'); await A.pantalla('08-oportunidades', { alto: 760 });
+  await A.ir('adm-prov'); await A.pantalla('08-proveedores', { alto: 900 });
+  await A.form('form-prv', { razon_social: 'Neumáticos del Oeste SRL', condicion_iva: 'Responsable inscripto', cuit: '30-71512345-2', rubros: ['Mantenimiento'], estaciones: ['shell', 'ypf', 'tolosa', 'olmos'], contacto: 'Gabriel Ibáñez', telefono: '221 555 0199', email: 'ventas@neumaticosdeloeste.example', plazo_pago: 30, medio_pago: 'Transferencia' });
+  await A.recorte('08-form-proveedor', '#form-prv', { maxAlto: 760, marcas: [campo('form-prv', 'Razón social', 1), campo('form-prv', 'CUIT', 2), leyenda('form-prv', 'Rubros que provee', 3), leyenda('form-prv', 'Estaciones que abastece', 4), leyenda('form-prv', 'Datos para transferir', 5)] });
+  await A.plegar('form-prv');
+  if (quiere('08-cbu')) {
+    // la confirmación reforzada: se edita un proveedor que ya tiene alias, se le cambia y se cancela (no se guarda nada)
+    const id = await p.evaluate(() => { const r = [...document.querySelectorAll('#tabla-prv tbody tr[data-key]')].find((t) => /Distribuidora del Sur SA/.test(t.textContent)); return r ? decodeURIComponent(r.dataset.key) : ''; });
+    if (!id) fallas.push('08-cbu: no se encontró el proveedor con alias');
+    else {
+      await p.evaluate((i) => window.ERP.editores.proveedores({ id: i }), id); await p.waitForTimeout(400);
+      await p.evaluate(() => { const x = document.getElementById('form-prv').elements.alias; x.value = 'DISTRI.SUR.NUEVA'; x.dispatchEvent(new Event('input', { bubbles: true })); x.dispatchEvent(new Event('change', { bubbles: true })); document.getElementById('form-prv').requestSubmit(); });
+      await p.waitForSelector('dialog.cf-dlg[open] .cf-tilde', { timeout: 8000 }).catch(() => fallas.push('08-cbu: no se abrió la confirmación reforzada'));
+      await A.recorte('08-cbu', 'dialog.cf-dlg', { pad: 26, marcas: [{ sel: 'dialog.cf-dlg .cf-cambios', n: 1, pos: 'w' }, { sel: 'dialog.cf-dlg .cf-tilde', n: 2, pos: 'w' }] });
+      await p.click('dialog.cf-dlg .cf-no').catch(() => {}); await p.waitForTimeout(300);
+      await A.plegar('form-prv');
+    }
+  }
+  await A.ir('prov-pend'); await A.pantalla('08-sin-vincular', { alto: 900 });
 
   /* ---------- 9 · Recursos humanos ---------- */
   await A.ir('rrhh-tablero'); await A.pantalla('09-tablero', { alto: 800 });

@@ -2,21 +2,15 @@
  * Control de datos (inconsistencias que conviene corregir) y tablas legibles en el celular.
  */
 import { clave, buscarTercero, vincularExistentes, DONDE } from './vinculos.js';
+import { cuitValido } from '../../functions/lib/terceros.js';
 
 const el = (tag, cls, txt) => { const e = document.createElement(tag); if (cls) e.className = cls; if (txt != null) e.textContent = txt; return e; };
 const filas = (id) => { const d = window.dash.data(id); return d && d.status === 'ok' && Array.isArray(d.data) ? d.data : []; };
 const fecha = (s) => { const t = String(s || '').slice(0, 10); return /^\d{4}-\d{2}-\d{2}$/.test(t) ? `${t.slice(8, 10)}/${t.slice(5, 7)}/${t.slice(0, 4)}` : ''; };
 const masDias = (iso, n) => { const d = new Date(`${iso}T12:00:00`); d.setDate(d.getDate() + n); return d.toISOString().slice(0, 10); };
 
-/** CUIT/CUIL argentino: 11 dígitos con dígito verificador. */
-export const cuitValido = (s) => {
-  const d = String(s || '').replace(/\D/g, '');
-  if (d.length !== 11) return false;
-  const p = [5, 4, 3, 2, 7, 6, 5, 4, 3, 2];
-  const suma = p.reduce((a, x, i) => a + x * Number(d[i]), 0);
-  let v = 11 - (suma % 11); if (v === 11) v = 0; if (v === 10) v = 9;
-  return v === Number(d[10]);
-};
+/** CUIT/CUIL argentino: la cuenta es la misma que usa el servidor al guardar una ficha (functions/lib/terceros.js). */
+export { cuitValido };
 
 /** Lista de problemas: [{ grupo, texto, abrir? }] */
 export const revisar = () => {

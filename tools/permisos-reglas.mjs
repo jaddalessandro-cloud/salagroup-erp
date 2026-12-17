@@ -10,7 +10,7 @@
 import { readFileSync, writeFileSync } from 'node:fs';
 import { fileURLToPath } from 'node:url';
 import { IDS as ESTACIONES, CAMPO_IMPORTE } from '../functions/lib/estaciones.js';
-import { PERFILES, GENERALES, AREAS, COLECCION_AREA, PLANILLA_AREAS, LEE, EDITA, SIN_CONSULTA, RESERVADAS, CONGELADAS, PROTEGIDAS, leenRecibos, editaArea } from '../functions/lib/permisos.js';
+import { PERFILES, GENERALES, AREAS, COLECCION_AREA, PLANILLA_AREAS, LEE, EDITA, SIN_CONSULTA, RESERVADAS, CONGELADAS, PROTEGIDAS, MAESTROS_SERVIDOR, FICHA_SERVIDOR, leenRecibos, editaArea } from '../functions/lib/permisos.js';
 
 const lista = (a) => `[${a.map((x) => `'${x}'`).join(', ')}]`;
 /* «v está en la lista», en la forma más corta para el motor de reglas: cada evaluación tiene un tope de 1000 expresiones y una lista
@@ -34,6 +34,9 @@ export function bloqueFirestore(sangria = '    ') {
     `function congelada(col) { return ${en('col', CONGELADAS)}; }`,
     '// colecciones protegidas: se leen por área; desde la pantalla solo las escribe el Administrador (para restaurar un respaldo). Las cargas pasan por el servidor',
     `function protegida(col) { return ${en('col', PROTEGIDAS)}; }`,
+    '// maestros de clientes y de proveedores: el alta y estos campos de la ficha los escribe el servidor (guardarTercero), que revisa el CUIT y que no se repita',
+    `function maestro(col) { return ${en('col', MAESTROS_SERVIDOR)}; }`,
+    `function camposFicha() { return ${lista(FICHA_SERVIDOR)}; }`,
     '// reparto de un importe entre estaciones: estaciones válidas, colecciones que lo admiten y su campo de importe (functions/lib/estaciones.js)',
     `function estaciones() { return ${lista(ESTACIONES)}; }`,
     `function repartible(col) { return ${en('col', Object.keys(CAMPO_IMPORTE))}; }`,

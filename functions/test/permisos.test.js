@@ -4,6 +4,7 @@ import {
   PERFILES, NOMBRES, GENERALES, AREAS, COLECCION_AREA, DE_SISTEMA, PLANILLA_AREAS, LEE, EDITA, SECCION_AREAS,
   puedeLeer, puedeEditar, puedeLeerPlanilla, planillasDe, leeArea, editaArea, edita, veSeccion, tabla, perfilNombre,
   RESERVADAS, SIN_CONSULTA, esReservada, leenRecibos, CONGELADAS, esCongelada, PROTEGIDAS, esProtegida,
+  MAESTROS_SERVIDOR, FICHA_SERVIDOR, esMaestroServidor, puedeCrear,
 } from '../lib/permisos.js';
 
 const POR_AREA = PERFILES.filter((p) => !GENERALES.includes(p));
@@ -232,7 +233,7 @@ test('espacio reservado: se entra con la habilitación individual, no por perfil
 });
 
 test('lo retirado queda congelado: solo lo leen los perfiles generales y solo el Administrador lo escribe (para restaurar un respaldo)', () => {
-  assert.deepEqual([...CONGELADAS].sort(), ['bancos', 'cheques', 'cheques_estado', 'conciliacion', 'cuentas_banco', 'extracto_mov', 'extractos', 'lineas_credito', 'prestamos', 'proyectos']);
+  assert.deepEqual([...CONGELADAS].sort(), ['bancos', 'cheques', 'cheques_estado', 'conciliacion', 'cuentas_banco', 'extracto_mov', 'extractos', 'lineas_credito', 'oportunidades', 'prestamos', 'proyectos']);
   CONGELADAS.forEach((c) => {
     assert.equal(esCongelada(c), true);
     assert.equal(c in COLECCION_AREA, false, `${c} ya no pertenece a ningún área`);
@@ -243,8 +244,30 @@ test('lo retirado queda congelado: solo lo leen los perfiles generales y solo el
   });
   // ya no existen las áreas ni las secciones de lo retirado
   assert.equal('resultados' in AREAS || 'pry' in AREAS, false);
-  ['teso-dash', 'teso-bancos', 'teso-prest', 'teso-acu', 'teso-vn', 'teso-cal', 'fin-chcal', 'caja-bancos', 'caja-ext', 'fin-tablero', 'fin-resultados', 'est-comp', 'pry-tablero', 'pry-roi', 'rep-met', 'dash-resultados']
+  ['teso-dash', 'teso-bancos', 'teso-prest', 'teso-acu', 'teso-vn', 'teso-cal', 'fin-chcal', 'caja-bancos', 'caja-ext', 'fin-tablero', 'fin-resultados', 'est-comp', 'pry-tablero', 'pry-roi', 'rep-met', 'dash-resultados', 'com-opor', 'com-tablero']
     .forEach((s) => { assert.equal(s in SECCION_AREAS, false, s); POR_AREA.forEach((p) => assert.equal(veSeccion(p, s), false, `${p} no ve ${s}`)); });
+});
+
+test('Clientes y Proveedores: la ficha se da de alta por el servidor; el resto de la colección se sigue editando', () => {
+  assert.deepEqual(MAESTROS_SERVIDOR, ['clientes', 'proveedores']);
+  ['razon_social', 'cuit', 'cuit_n', 'condicion_iva', 'cbu', 'alias', 'titular', 'cbu_historial', 'datos_bancarios'].forEach((c) => assert.equal(FICHA_SERVIDOR.includes(c), true, c));
+  MAESTROS_SERVIDOR.forEach((c) => {
+    assert.equal(esMaestroServidor(c), true);
+    PERFILES.forEach((p) => {
+      assert.equal(puedeCrear(p, c), p === 'admin', `${p} y el alta directa de ${c}`); // el Administrador, para restaurar un respaldo
+      assert.equal(puedeEditar(p, c), editaArea(p, 'terceros'), `${p} y la edición de ${c}`);
+    });
+  });
+  // en las demás colecciones crear y editar siguen siendo lo mismo
+  ['egresos', 'ordenes_compra', 'seguros', 'legajos'].forEach((c) => PERFILES.forEach((p) => assert.equal(puedeCrear(p, c), puedeEditar(p, c), `${p} y ${c}`)));
+  assert.equal(esMaestroServidor('egresos'), false);
+  // menús propios: Clientes y Proveedores los ve quien lee el área; «Sin vincular» pide además pagos y administración
+  assert.equal(veSeccion('comercial', 'adm-cli'), true);
+  assert.equal(veSeccion('comercial', 'adm-prov'), true);
+  assert.equal(veSeccion('comercial', 'prov-pend'), false);
+  assert.equal(veSeccion('administracion', 'prov-pend'), true);
+  assert.equal(veSeccion('tesoreria', 'prov-pend'), true);
+  assert.equal(veSeccion('rrhh', 'adm-cli'), false);
 });
 
 test('precios de cartel: los carga Comercial; los lee quien carga los turnos', () => {

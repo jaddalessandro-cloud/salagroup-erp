@@ -430,26 +430,6 @@ const SP_ALERTA_EN = (a) => {
 };
 
 const spFecha = (iso) => (typeof iso === 'string' && /^\d{4}-\d{2}-\d{2}/.test(iso)) ? `${iso.slice(8, 10)}/${iso.slice(5, 7)}/${iso.slice(0, 4)}` : (iso || '');
-dash.draw('ch_embudo', (el) => {
-  const d = dash.data('oportunidades');
-  if (d.status !== 'ok') { el.replaceChildren(); if (d.status === 'error') el.textContent = 'No se pudieron leer las oportunidades.'; return; }
-  const etapas = ['Prospecto', 'Cotizada', 'En negociación', 'Ganada', 'Perdida'];
-  const rows = etapas.map((e) => { const v = d.data.filter((r) => r.etapa === e); return { etapa: e, n: v.length, monto: d3.sum(v, (r) => Number(r.monto) || 0) }; });
-  el.replaceChildren();
-  if (!d.data.length) { const p = document.createElement('p'); p.className = 'sp-note'; p.textContent = 'Sin oportunidades cargadas todavía.'; el.appendChild(p); return; }
-  const width = el.clientWidth || 400, height = 220;
-  const m = { t: 6, r: 90, b: 6, l: 110 }, W = Math.max(40, width - m.l - m.r), H = height - m.t - m.b;
-  const y = d3.scaleBand().domain(etapas).range([0, H]).padding(0.22);
-  const x = d3.scaleLinear().domain([0, d3.max(rows, (r) => r.n) || 1]).range([0, W]);
-  const svg = d3.select(el).append('svg').attr('width', '100%').attr('height', height).attr('viewBox', `0 0 ${width} ${height}`).attr('role', 'img').attr('aria-label', 'Cantidad de oportunidades comerciales por etapa');
-  const g = svg.append('g').attr('transform', `translate(${m.l},${m.t})`);
-  const tip = SP.tip(el);
-  g.selectAll('rect').data(rows).join('rect').attr('x', (r) => (W - x(r.n)) / 2).attr('y', (r) => y(r.etapa)).attr('width', (r) => Math.max(2, x(r.n))).attr('height', y.bandwidth()).attr('rx', 4)
-    .style('fill', (r) => r.etapa === 'Perdida' ? 'var(--cds-chart-muted)' : r.etapa === 'Ganada' ? 'var(--sp-c4)' : 'var(--sp-c0)')
-    .on('mousemove', (ev, r) => tip.show(ev, [r.etapa, `${r.n} oportunidades`, `${SP.$(r.monto)} por mes`])).on('mouseleave', tip.hide);
-  g.selectAll('text.l').data(rows).join('text').attr('class', 'l').attr('x', -8).attr('y', (r) => y(r.etapa) + y.bandwidth() / 2).attr('dy', '0.35em').attr('text-anchor', 'end').text((r) => r.etapa);
-  g.selectAll('text.v').data(rows).join('text').attr('class', 'v').attr('x', W + 8).attr('y', (r) => y(r.etapa) + y.bandwidth() / 2).attr('dy', '0.35em').text((r) => `${r.n} · ${SP.m(r.monto)}`);
-});
 
 const spGastosShell = () => {
   const [a, b] = SP.rango();

@@ -51,7 +51,7 @@
 <p>Cada perfil define qué áreas ve una persona y en cuáles puede cargar. La misma pantalla lo muestra en <strong>Qué puede cada perfil</strong>.</p>
 <fig src="12-permisos">Qué puede cada perfil, tal como se ve en el sistema. El cuadro de abajo reproduce su contenido.</fig>
 <table class="perm">
-  <thead><tr><th>Perfil</th><th>Planes de pago</th><th>Pagos y cobros</th><th>Caja histór.</th><th>Vencim. y trámites</th><th>Clientes y proveed.</th><th>Comercial</th><th>Precios de cartel</th><th>Ventas por turno y espec.</th><th>Cierres de turno</th><th>Operac. y flota</th><th>RR. HH.</th><th>Recibos de haberes</th><th>Drive</th></tr></thead>
+  <thead><tr><th>Perfil</th><th>Planes de pago</th><th>Pagos y cobros</th><th>Caja histór.</th><th>Vencim. y trámites</th><th>Clientes y proveed.</th><th>Tienda y planillas</th><th>Precios de cartel</th><th>Ventas por turno y espec.</th><th>Cierres de turno</th><th>Operac. y flota</th><th>RR. HH.</th><th>Recibos de haberes</th><th>Drive</th></tr></thead>
   <tbody>
     <tr><td>Administrador</td><td class="si">Carga</td><td class="si">Carga</td><td class="ve">Ve</td><td class="si">Carga</td><td class="si">Carga</td><td class="si">Carga</td><td class="si">Carga</td><td class="si">Carga</td><td class="si">Carga</td><td class="si">Carga</td><td class="si">Carga</td><td class="si">Carga</td><td class="ve">Ve</td></tr>
     <tr><td>Gerencia</td><td class="si">Carga</td><td class="si">Carga</td><td class="ve">Ve</td><td class="si">Carga</td><td class="si">Carga</td><td class="si">Carga</td><td class="si">Carga</td><td class="si">Carga</td><td class="si">Carga</td><td class="si">Carga</td><td class="si">Carga</td><td class="si">Carga</td><td class="ve">Ve</td></tr>
@@ -70,7 +70,7 @@
   <li><strong>Ve:</strong> solo consulta.</li>
   <li><strong>—:</strong> el servidor no le entrega esos datos. No aparecen en sus menús, sus indicadores ni sus avisos.</li>
 </ul>
-<p>Los títulos del cuadro están abreviados: «Vencim. y trámites» es Vencimientos, contratos y trámites; «Ventas por turno y espec.» es Ventas por turno y ventas especiales; «RR. HH.» es Recursos humanos.</p>
+<p>Los títulos del cuadro están abreviados: «Vencim. y trámites» es Vencimientos, contratos y trámites; «Ventas por turno y espec.» es Ventas por turno y ventas especiales; «RR. HH.» es Recursos humanos; «Tienda y planillas» es Tienda y planillas de ventas. Dentro de «Clientes y proveed.», los datos para transferir de un proveedor (CBU, alias y titular) solo los cargan y los cambian Administrador, Gerencia y Administración (capítulo <a href="#c8">8</a>).</p>
 <p>Tres aclaraciones sobre las ventas:</p>
 <ul>
   <li><strong>Ventas por turno, ventas especiales y cierres de turno:</strong> «Carga» quiere decir cargar los turnos, cerrarlos, reabrirlos y cargar ventas especiales. Los cierres van en columna aparte porque Comercial ve las ventas pero no los cierres (responsable, cobros, efectivo y diferencias). Marcar «Revisado» un turno con diferencia es solo de Gerencia y del Administrador, y pasados siete días solo ellos reabren un turno (capítulo <a href="#c5">5</a>).</li>
@@ -81,7 +81,7 @@
 <p>Las ventas históricas y los documentos de Drive llegan de planillas y carpetas: se consultan, no se cargan desde las pantallas. Una sección que combina varias áreas (por ejemplo, los volúmenes mensuales y el día puntual del Resumen de ventas) solo se muestra a quien ve todas. Los perfiles <strong>Finanzas</strong> y <strong>Tesorería</strong> conservan su nombre: definen qué carga cada persona dentro del ERP (planes de pago, pagos, ventas y cierres de turno), aunque los bancos y el estado de resultados se lleven en GSala Finanzas. Borrar un registro ajeno o de más de 15 minutos, administrar usuarios, la configuración (incluida la de la carga obligatoria y la tolerancia del cierre de turno) y la importación de datos son exclusivos del Administrador.</p>
 <aside><p><strong>Los permisos son reales.</strong> Se controlan en el servidor y en la base de datos, no solo ocultando botones. Aunque alguien intente llegar a un dato por fuera de las pantallas, el servidor no se lo entrega.</p></aside>
 <h3>Cómo ve el sistema cada perfil</h3>
-<fig src="12-perfil-tesoreria" class="w70">Perfil Tesorería: menú con Finanzas, Ventas, Administración, Comercial y Documentación. En Ventas no tiene la Tienda.</fig>
+<fig src="12-perfil-tesoreria" class="w70">Perfil Tesorería: menú con Finanzas, Ventas, Administración, Clientes, Proveedores y Documentación. En Ventas no tiene la Tienda.</fig>
 <fig src="12-perfil-rrhh" class="w70">Perfil Recursos Humanos: su Inicio, vencimientos, Recursos humanos y Documentación.</fig>
 <fig src="12-perfil-consulta" class="w70">Perfil Consulta: ve todo, sin formularios ni botones de carga.</fig>
 

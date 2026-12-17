@@ -21,8 +21,159 @@ El punto de partida está en [auditoria-inicial.md](auditoria-inicial.md); las p
 | Reingeniería · fases 0 y 1 (preparación y cimientos) | Foto de datos y respaldo verificado; comparación con GSala; maestro de las cuatro estaciones y selector múltiple en la barra; reparto de un importe entre estaciones; cuadro único de confirmación para agregar, modificar y quitar; regla de tres niveles para quitar (descartar, anular, dar de baja); perfil Contador y área Haberes (detalle abajo) | Fórmulas, importes ya cargados y usuarios existentes: no se creó ni se modificó ningún usuario |
 | Reingeniería · fase 2 (retiros) | Se retiran del ERP Tesorería (bancos, préstamos, acuerdos, valores, cheques, extractos y conciliación), el estado de resultados en todas sus apariciones, Metodología y supuestos y Proyectos. Inicio nuevo, sin indicadores de resultados ni de deuda. Cada dirección vieja abre Inicio con un aviso. Resumen de solo lectura para que GSala Finanzas arme el estado de resultados ([resumen-gsala.md](resumen-gsala.md)). Planilla de entrega de Proyectos (detalle abajo) | **Ningún dato**: las diez colecciones retiradas quedan guardadas tal cual, con la misma cantidad de registros. Egresos, planes de pago, cuentas corrientes, caja, ventas por turno y el resto de los módulos. Usuarios: no se creó ni se modificó ninguno |
 | Reingeniería · fase 3 (Ventas) | Menú Ventas en lugar de Caja: Ventas por turno con cierre contra lo cobrado (tolerancia $ 10.000, estados y revisión), Ventas especiales con tres canales, Resumen de ventas único, Precios de cartel con vigencia, Tienda y Caja histórica de solo consulta. Se retira la segunda puerta de carga de Operativo (detalle abajo) | Importes de los turnos ya cargados, saldo de la caja histórica, usuarios existentes |
+| Reingeniería · fase 4 (Proveedores y Clientes) | Menús propios Clientes y Proveedores en lugar de Comercial; fichas con condición de IVA, estaciones (una a cuatro), rubros, contacto, cuenta corriente con límite y plazo, patentes autorizadas y datos para transferir; CUIT único validado en el servidor; cambio de CBU con confirmación reforzada; cruce de órdenes de compra, egresos y pólizas contra el maestro, con lista de pendientes; se retira la pantalla Oportunidades (detalle abajo) | **Ningún dato**: las fichas existentes conservan todo lo que tenían, ningún registro perdió el texto de proveedor o cliente, y lo cargado en Oportunidades queda guardado. Ninguna fórmula ni importe |
 
 Cada etapa se publicó por separado, con sus pruebas, y se verificó en el sitio publicado en modo lectura.
+
+## Reingeniería · fase 4: Proveedores y Clientes
+
+Clientes y Proveedores pasan a ser los dos maestros del sistema, cada uno con su menú, y nada se puede cargar dos
+veces. El menú Comercial deja de existir.
+
+No se borró ni se modificó ningún dato. Con los mismos datos de ejemplo, la foto de antes y la de después dan los
+mismos resultados en los 124 cálculos comparados; las únicas dos diferencias son de presentación (se quitó el indicador
+«Clientes registrados» del tablero que se retiró y cambió el nombre del módulo en la lista de documentos de Drive).
+
+### Qué cambió en el menú
+
+| Antes | Ahora |
+|---|---|
+| Comercial › Tablero | Se retira. El tablero comercial (los segmentos de la cartera) queda arriba de la lista de Clientes |
+| Comercial › Clientes | **Clientes** (menú propio, una sola pantalla) |
+| Administración › Proveedores | **Proveedores** › Proveedores |
+| — | **Proveedores** › Sin vincular (nueva) |
+| Comercial › Oportunidades | Se retira la pantalla (decisión de la dueña del 17/12/2026). Lo cargado se conserva |
+
+Son diez módulos: Inicio, Finanzas, Ventas, Administración, Operativo, **Clientes**, **Proveedores**, Recursos humanos,
+Documentación y Configuración. La dirección vieja `com-tablero` abre Clientes; `com-opor` y `oportunidades` abren el
+Inicio con el aviso «La pantalla Oportunidades se retiró…». Las direcciones `adm-cli` y `adm-prov` se conservan.
+
+### La ficha
+
+| Dato | Cliente | Proveedor |
+|---|---|---|
+| Razón social | Obligatoria | Obligatoria |
+| CUIT (11 números, con dígito verificador) | Obligatorio y único entre clientes; opcional solo si es «Consumidor final» | Obligatorio y único entre proveedores |
+| Condición de IVA | Responsable inscripto · Monotributo · Exento · Consumidor final | Responsable inscripto · Monotributo · Exento |
+| Estaciones | Una a cuatro | Una a cuatro |
+| Rubros | — | Uno o más |
+| Contacto | Obligatorio (teléfono, correo y domicilio opcionales) | Igual |
+| Cuenta corriente | Sí / No; con «Sí», límite de crédito y plazo de pago obligatorios | — |
+| Patentes autorizadas | Opcional | — |
+| Plazo y medio de pago habitual | — | Opcionales |
+| Datos para transferir (CBU de 22 números con verificador, o alias; y titular) | — | Opcionales |
+| Estado | Activo · Inactivo | Activo · Inactivo |
+
+- **Un CUIT, una ficha.** El alta y los cambios de identidad pasan por el servidor (`guardarTercero`), que comprueba el
+  CUIT dentro de una operación única con un candado por maestro. Si el CUIT ya existe, la pantalla lo dice y abre la
+  ficha existente. Un cliente sin CUIT con una razón social parecida a otra se guarda con una advertencia en el cuadro
+  de confirmación. Un cliente que también es proveedor tiene dos fichas, una en cada maestro; cada ficha muestra el
+  código de la otra cuando coincide el CUIT.
+- **Estaciones.** Se guarda la lista (`estaciones`) y, para no romper nada de lo anterior, también el texto
+  (`estacion`: «Shell», «Shell · YPF» o «Grupo» si son las cuatro). El selector de estación de arriba muestra las
+  fichas que operan en la estación elegida: una ficha con dos estaciones aparece en las dos.
+- **Fichas anteriores.** Conservan todos sus datos, incluido el texto libre de datos bancarios y de condiciones. Las
+  que no tienen los datos nuevos se marcan «Ficha incompleta» y un aviso arriba de la lista dice cuántas son, con un
+  botón que deja solo esas. No se completó ningún dato de forma automática: lo carga una persona.
+- **Inactivo.** Una ficha inactiva deja de ofrecerse en las listas para elegir (facturas, ventas especiales, órdenes,
+  pólizas); sus operaciones anteriores no cambian. Antes, la lista de proveedores de una orden de compra incluía
+  también los nombres escritos en órdenes viejas: ahora ofrece solo fichas activas del maestro.
+
+### Datos para transferir y confirmación reforzada
+
+Los cargan y los cambian solo Administrador, Gerencia y Administración; los demás perfiles ven el campo apagado y el
+servidor rechaza el cambio. Cambiar un CBU, un alias o un titular **que ya estaba cargado** abre un cuadro de
+confirmación aparte, con el dato anterior y el nuevo, la advertencia «un cambio de CBU es la forma más común de desviar
+un pago» y una tilde obligatoria («Lo confirmé con el proveedor por un teléfono que ya conocía»). Sin la tilde no se
+puede confirmar, y el servidor tampoco acepta el cambio si no llega esa confirmación. El dato anterior se guarda en la
+ficha (`cbu_historial`); en el historial de operaciones el CBU figura solo con sus últimos cuatro números.
+
+### Cruce contra el maestro y lista de pendientes
+
+Las órdenes de compra, los egresos y las pólizas se unen a su proveedor con el código de la ficha (`tercero_id`). El
+texto que cada registro tenía escrito **no se modifica nunca**.
+
+| Situación | Qué pasa |
+|---|---|
+| El CUIT escrito en el registro es el de un proveedor | Se puede vincular sin mirar: un botón vincula todos los de este tipo de una vez |
+| La razón social, normalizada, es igual a la de un solo proveedor | El sistema lo propone y una persona lo acepta |
+| No coincide con ninguno | Queda con su texto y la marca «Proveedor sin vincular» |
+
+Proveedores › Sin vincular muestra los pendientes agrupados por el nombre que tienen escrito (una decisión por nombre,
+no por registro) y permite descargarlos en una planilla, un registro por renglón. No se vinculó nada de forma
+automática al publicar: el cruce lo dispara una persona desde esa pantalla. Un egreso puede nombrar a alguien que no es
+proveedor (un banco, un organismo, el personal); ese queda sin vincular y no hace falta cargarlo.
+
+De acá en adelante, una **orden de compra** y una **póliza** nuevas (o a las que se les cambia el nombre) exigen un
+proveedor activo del maestro y guardan su código; «Agregar proveedor», debajo del campo, abre el alta y vuelve al
+formulario con el proveedor ya elegido. En Facturación, «Agregar cliente» y «Agregar proveedor» hacen lo mismo y
+reemplazan el alta rápida anterior, que creaba la ficha sin pasar por el control de CUIT. Los **egresos** siguen con el
+beneficiario en texto libre. La ficha del proveedor muestra ahora también sus pólizas.
+
+La carga desde Excel nunca crea una segunda ficha con un CUIT que ya existe: completa la que está.
+
+### Ventas especiales a cuenta
+
+Al cargar una venta especial «A cuenta», el cuadro de confirmación advierte —sin impedir guardar— si lo que el cliente
+ya debe más esa venta supera su límite de crédito (con los tres números: saldo, venta y límite) y si la patente no está
+entre las autorizadas de la ficha. Las sugerencias de patente empiezan por las autorizadas del cliente. El aviso de
+crédito aparece solo a quien lee pagos y cobros. No cambia ningún importe ni ninguna fórmula.
+
+### Oportunidades
+
+La colección `oportunidades` queda guardada sin pantalla (congelada), igual que las de la fase 2: el navegador no la
+pide, la leen los perfiles generales pidiéndola al servidor, la escribe solo el Administrador y entra en el respaldo
+diario, en la foto de datos y en «Exportar / Importar datos». Se quitó el gráfico del embudo y la sección de
+oportunidades de la ficha del cliente.
+
+### Permisos
+
+Detalle en [permisos.md](permisos.md). En resumen: el área «Comercial» pasa a llamarse «Tienda y planillas de ventas»;
+la ficha de Clientes y Proveedores se da de alta por el servidor (las reglas rechazan el alta directa y el cambio
+directo de razón social, CUIT, condición de IVA y datos bancarios, salvo al Administrador para restaurar un respaldo);
+los datos para transferir son de tres perfiles. Ningún perfil ganó acceso a datos que antes no veía.
+
+### Revisión independiente antes de publicar
+
+Una revisión de solo lectura, hecha por separado antes de publicar, buscó cómo saltearse las reglas de esta fase con
+un usuario que no es Administrador. No encontró forma de dar de alta una ficha sin pasar por el servidor, de repetir un
+CUIT, de cambiar un CBU escribiendo directo en la base ni de leer Oportunidades; y las reglas de la base no quedaron
+más flojas que antes en ningún punto. Sí encontró cuatro cosas, que se corrigieron antes de publicar y quedaron con
+prueba:
+
+| Hallazgo | Qué se hizo |
+|---|---|
+| Un perfil que no carga datos para transferir (Finanzas, Tesorería, Comercial) podía cambiarle la razón social y el CUIT a un proveedor que ya tenía CBU: el CBU quedaba a nombre de otro proveedor sin pasar por la confirmación | En una ficha de proveedor con datos para transferir, la razón social y el CUIT los cambian solo Administración, Gerencia o un Administrador; a los demás el servidor los rechaza y el formulario les muestra esos dos campos fijos |
+| En el historial, la línea del cambio de CBU iba al final del detalle, que se corta a 900 letras: un cambio con textos largos la podía dejar afuera | El cambio de los datos para transferir y el motivo van primero |
+| Al descartar una ficha recién cargada, el historial guardaba una copia del registro con el CBU completo | Esa copia lleva solo los últimos cuatro números y no incluye los datos anteriores para transferir |
+| Al editar una orden de compra o una póliza ya vinculada, aunque no se tocara el proveedor, el texto original se reemplazaba por el nombre del maestro | Si el proveedor no se cambia, el texto, el CUIT y el vínculo quedan tal como estaban |
+
+Quedaron anotadas, sin cambios, cosas que ya eran así antes de esta fase o que son decisión de criterio: volver a
+poner «Activo» un proveedor dado de baja lo puede hacer cualquier perfil que carga fichas; el límite de crédito, el
+plazo, las patentes y las estaciones de una ficha no son campos protegidos (se guardan por el servidor desde el
+formulario, pero la base no impide cambiarlos a quien carga fichas); una ficha que solo tenía el texto viejo de «datos
+bancarios» recibe su primer CBU sin la casilla de confirmación, porque no había un CBU anterior que cambiar; y la ficha
+guarda los últimos veinte datos anteriores para transferir.
+
+### Fuera de esta fase
+
+- **Precios pactados por cliente**: el documento de reingeniería los da como opcionales; no se hicieron.
+- **Cuenta corriente calculada, cobros y Facturación nueva**: son la fase 5.
+- **Pagos a proveedores**: siguen unidos a su orden de compra; no llevan código de proveedor propio.
+
+### Límites conocidos
+
+- La coincidencia por razón social compara el nombre sin mayúsculas, acentos, puntuación ni la forma societaria final
+  (SA, SRL…). Dos proveedores distintos con el mismo nombre no se proponen: quedan «sin vincular» para resolver a mano.
+- El control de crédito mira el saldo que el navegador tiene cargado en ese momento: es un aviso, no un bloqueo.
+- Un consumidor final sin CUIT no tiene control de unicidad estricto: solo el aviso por nombre parecido.
+
+### Cómo volver atrás
+
+Volver a la versión anterior del código (ver [despliegue-y-recuperacion.md](despliegue-y-recuperacion.md)) restituye el
+menú Comercial y la pantalla Oportunidades con sus datos intactos. Los datos nuevos de las fichas (`estaciones`,
+`rubros`, `condicion_iva`, `cta_cte`, `cbu`…) y los códigos `tercero_id` son campos agregados: la versión anterior los
+ignora y no hay que deshacer nada en la base.
 
 ## Reingeniería · fase 3: Ventas
 
@@ -698,3 +849,4 @@ reemplazaron por el circuito del ERP.
 | Reingeniería · fases 0 y 1 | `functions/lib/estaciones.js`, `functions/lib/quitar.js`, `functions/lib/foto.js`, `functions/lib/permisos.js`, `functions/lib/gsala.js`, `functions/index.js`, `firestore.rules`, `storage.rules`, `tools/permisos-reglas.mjs`, `src/shell/cimientos.js` (cuadro, selector, reparto, anulados, foto de datos), `src/shell/paneles.js`, `src/shell/paneles.html`, `src/shell/circuito.js`, `src/shell/cliente.js`, `src/erp/erp.js` a `erp5.js`, `src/erp/index.html`, `src/shell/rediseno.css`, `src/shell/oscuro.css`, `tests/cuadro.cjs`, `tests/integral*.cjs`, `tests/reglas-firestore.test.mjs` |
 | Reingeniería · fase 2 | Se quitan `src/erp/teso.js`, `erp4.js`, `prestamos.js` y `src/shell/cheques.js`. Cambian `src/erp/index.html`, `calc.js`, `app.js`, `erp.js`, `erp2.js`, `erp3.js`, `erp5.js`, `src/shell/midia.js` (Inicio), `circuito.js`, `control.js`, `vinculos.js`, `datos.js`, `paneles.*`, `cimientos.js`, `functions/lib/permisos.js`, `functions/index.js`, `firestore.rules`. Nuevo: `functions/lib/resumen.js` |
 | Reingeniería · fase 3 | Nuevos: `functions/lib/cierre.js` (reglas del cierre y de las ventas especiales, compartidas por el servidor y la pantalla), `functions/test/cierre.test.js`, `src/shell/ventas.js` (cierre, ventas especiales, Resumen de ventas). Cambian `functions/index.js` (seis funciones nuevas del servidor), `functions/lib/permisos.js`, `quitar.js`, `foto.js`, `resumen.js`, `firestore.rules`, `tools/permisos-reglas.mjs`, `src/erp/index.html`, `turnos.js`, `erp.js`, `erp2.js`, `erp5.js`, `calc.js`, `src/shell/midia.js` (Inicio), `datos.js`, `main.js`, `sistema.css`, `oscuro.css`, `tests/integral-bloques*.cjs`, `tests/perfiles*.{cjs,mjs}`, `tests/reglas-firestore.test.mjs`, `tools/manual/` |
+| Reingeniería · fase 4 | Nuevos: `functions/lib/terceros.js` (reglas de las fichas, CUIT, CBU, cruce y lista de pendientes, compartidas por el servidor y la pantalla), `functions/test/terceros.test.js`, `src/shell/terceros.js` (formularios de Clientes y Proveedores, confirmación reforzada, «Agregar proveedor», Sin vincular). Cambian `functions/index.js` (`guardarTercero`, importación desde Excel), `functions/lib/permisos.js`, `functions/lib/planillas.js`, `tools/permisos-reglas.mjs`, `firestore.rules`, `src/erp/index.html`, `app.js`, `erp.js`, `erp2.js`, `src/shell/main.js`, `cimientos.js` (tilde obligatoria en el cuadro), `cliente.js`, `crm.js`, `vinculos.js`, `lectura.js`, `ventas.js`, `control.js`, `datos.js`, `paneles.js`, `rediseno.css`, `oscuro.css`, las pruebas (`tests/`) y el manual (`tools/manual/`, `docs/manual/`) |

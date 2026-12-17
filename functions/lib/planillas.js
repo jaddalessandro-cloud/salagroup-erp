@@ -217,16 +217,26 @@ export const repartirTerceros = (existentes, lista, estacion) => {
     if (!porNombre.has(k)) porNombre.set(k, []);
     porNombre.get(k).push(r);
   });
+  // el CUIT no se repite dentro de un maestro (fase 4): una fila cuyo CUIT ya está cargado nunca es un alta, se llame como se llame
+  // y sea de la estación que sea; y a una ficha no se le completa un CUIT que ya tiene otra
+  const dig = (x) => String(x == null ? '' : x).replace(/\D/g, '');
+  const porCuit = new Map();
+  existentes.forEach((r) => { const c = dig(r.cuit_n || r.cuit); if (c.length === 11 && !porCuit.has(c)) porCuit.set(c, r); });
   const nuevos = []; const cambios = []; let distintos = 0;
   lista.forEach((fila) => {
-    const ya = porNombre.get(claveNombre(fila.razon_social));
-    if (!ya) { nuevos.push(fila); return; }
+    const c = dig(fila.cuit);
+    let ya = porNombre.get(claveNombre(fila.razon_social));
+    const deCuit = c.length === 11 ? porCuit.get(c) : null;
+    if (deCuit && !(ya && ya.includes(deCuit))) { if (!deCuit.id) { distintos += 1; return; } ya = [deCuit]; } // repetido dentro del mismo Excel: no se carga dos veces
+    if (!ya) { nuevos.push(fila); if (c.length === 11) porCuit.set(c, fila); return; }
     ya.forEach((r) => {
       const datos = {}; let difiere = false;
       CAMPOS_CONTACTO.forEach((k) => {
         if (vacio(fila[k])) return;
-        if (vacio(r[k])) datos[k] = fila[k];
-        else if (!igualDato(k, r[k], fila[k])) difiere = true;
+        if (vacio(r[k])) {
+          if (k === 'cuit' && c.length === 11) { if (porCuit.has(c) && porCuit.get(c) !== r) { difiere = true; return; } porCuit.set(c, r); }
+          datos[k] = fila[k];
+        } else if (!igualDato(k, r[k], fila[k])) difiere = true;
       });
       if (Object.keys(datos).length) cambios.push({ id: r.id, datos });
       if (difiere) distintos += 1;

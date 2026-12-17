@@ -21,8 +21,7 @@ const numWa = (tel) => (tel.startsWith('+') ? tel.slice(1) : tel.startsWith('54'
 
 /* datos del tercero: comprobantes y movimientos que llevan su nombre */
 /* Cada parte se arma solo si el perfil lee el área de donde sale: sin «pagos» no hay comprobantes ni saldos
- * (conPagos = false, y quien dibuja los oculta en vez de mostrar ceros); las oportunidades son de Comercial y
- * los contratos de Administración. */
+ * (conPagos = false, y quien dibuja los oculta en vez de mostrar ceros); los contratos son de Administración. */
 export const reunir = (ds, t) => {
   const c = CONF[ds]; const k = clave(t.razon_social);
   const P = window.ERP_PERMISOS; const lee = (a) => !P || P.leeArea(a);
@@ -37,12 +36,13 @@ export const reunir = (ds, t) => {
     ...cuentas.map((r) => ({ ds: 'cuentas', r, fecha: r.fecha, vence: r.vencimiento, importe: num(r.monto), texto: r.comprobante || 'Cuenta corriente', saldado: r.estado === c.okCta })),
   ].filter((x) => !ANULADO.test(x.r.estado || ''));
   const otros = [];
-  if (ds === 'clientes' && lee('com')) filas('oportunidades').filter((r) => mio(r.cliente)).forEach((r) => otros.push({ tipo: `Oportunidad${r.servicio ? ` · ${r.servicio}` : ''}`, fecha: r.fecha, importe: num(r.monto), estado: r.etapa, id: r.id }));
   if (ds === 'proveedores' && conPagos) {
     filas('egresos').filter((r) => mio(r.beneficiario, r)).forEach((r) => otros.push({ tipo: 'Egreso', fecha: r.fecha, importe: num(r.importe), estado: r.estado, id: r.id }));
-    filas('ordenes_compra').filter((r) => mio(r.proveedor)).forEach((r) => otros.push({ tipo: 'Orden de compra', fecha: r.fecha, importe: num(r.monto), estado: r.estado, id: r.id }));
+    filas('ordenes_compra').filter((r) => mio(r.proveedor, r)).forEach((r) => otros.push({ tipo: 'Orden de compra', fecha: r.fecha, importe: num(r.monto), estado: r.estado, id: r.id }));
     filas('pagos_prov').filter((r) => mio(r.proveedor)).forEach((r) => otros.push({ tipo: 'Pago', fecha: r.fecha, importe: num(r.importe), estado: r.estado, id: r.id }));
   }
+  // la compañía de una póliza es un proveedor del maestro: sus pólizas se ven en su ficha
+  if (ds === 'proveedores' && lee('adm')) filas('seguros').filter((r) => mio(r.compania, r)).forEach((r) => otros.push({ tipo: 'Póliza', fecha: r.vigencia_desde, importe: num(r.prima), estado: r.estado, id: r.id }));
   if (lee('adm')) filas('contratos').filter((r) => mio(r.contraparte)).forEach((r) => otros.push({ tipo: 'Contrato', fecha: r.inicio, importe: num(r.monto), estado: r.estado, id: r.id }));
   const h = hoy();
   const total = comp.reduce((a, x) => a + x.importe, 0);
@@ -127,7 +127,8 @@ export function montarCliente(datos, role) {
     const tit = el('div', 'cf-tit');
     tit.append(el('span', 'cf-eyebrow', `${c.titulo} · ${t.id}`), el('h2', null, t.razon_social || t.id));
     const chips = el('div', 'cf-chips');
-    if (t.estacion) chips.append(el('span', 'cf-chip', t.estacion));
+    if (t.estacion || Array.isArray(t.estaciones)) chips.append(el('span', 'cf-chip', window.ERP_TERCEROS ? window.ERP_TERCEROS.textoEstaciones(window.ERP_TERCEROS.estacionesDe(t)) : t.estacion));
+    if (window.ERP_TERCEROS && activo && !window.ERP_TERCEROS.completa(ds, t)) chips.append(el('span', 'cf-chip pend', 'Ficha incompleta'));
     chips.append(el('span', `cf-chip ${activo ? 'ok' : 'off'}`, activo ? 'Activo' : 'Inactivo'));
     if (d.vencido > 0) chips.append(el('span', 'cf-chip mal', `Vencido ${plata(d.vencido)}`));
     tit.append(chips);
@@ -143,7 +144,17 @@ export function montarCliente(datos, role) {
       cont.append(enlace('WhatsApp', `https://wa.me/${wa}`, true));
     }
     if (t.email) cont.append(enlace(`Correo`, `mailto:${t.email}`));
-    const datosL = [['CUIT', t.cuit], ['Contacto', t.contacto], ['Domicilio', t.domicilio], ['Condiciones', t.condiciones], ['Rubro', t.rubro], ['Datos bancarios', t.datos_bancarios], ['Observaciones', t.observaciones]].filter(([, v]) => v);
+    const TE = window.ERP_TERCEROS;
+    const otroDs = ds === 'clientes' ? 'proveedores' : 'clientes';
+    const gemela = TE && (t.cuit_n || t.cuit) ? TE.conCuit(filas(otroDs), t.cuit_n || t.cuit) : null; // el mismo CUIT en el otro maestro: dos fichas vinculadas
+    const ultCbu = Array.isArray(t.cbu_historial) && t.cbu_historial.length ? t.cbu_historial[t.cbu_historial.length - 1] : null;
+    const datosL = [['CUIT', t.cuit], ['Condición de IVA', t.condicion_iva], ['Estaciones', TE ? TE.textoEstaciones(TE.estacionesDe(t)) : t.estacion], ['Contacto', t.contacto], ['Domicilio', t.domicilio],
+      ...(ds === 'clientes' ? [['Cuenta corriente', t.cta_cte], ['Plazo de pago', Number(t.plazo_pago) > 0 ? `${t.plazo_pago} días` : ''], ['Patentes autorizadas', Array.isArray(t.patentes) ? t.patentes.join(' · ') : '']]
+        : [['Rubros', Array.isArray(t.rubros) && t.rubros.length ? t.rubros.join(' · ') : t.rubro], ['Plazo de pago', Number(t.plazo_pago) > 0 ? `${t.plazo_pago} días` : ''], ['Medio de pago habitual', t.medio_pago],
+          ['CBU', t.cbu], ['Alias', t.alias], ['Titular de la cuenta', t.titular], ['Dato anterior para transferir', ultCbu ? `${ultCbu.cbu ? `CBU ${TE ? TE.cbuCorto(ultCbu.cbu) : ''}` : ultCbu.alias ? `alias ${ultCbu.alias}` : ''} · hasta el ${fecha(ultCbu.hasta)}` : ''],
+          [t.cbu || t.alias ? 'Datos bancarios (texto anterior)' : 'Datos bancarios (texto anterior, sin revisar)', t.datos_bancarios]]),
+      ['Condiciones', t.condiciones], ['Observaciones', t.observaciones],
+      [ds === 'clientes' ? 'También es proveedor' : 'También es cliente', gemela ? `${gemela.razon_social} (${gemela.id}) · mismo CUIT; las cuentas no se compensan solas` : '']].filter(([, v]) => v);
     const dl = el('dl', 'cf-datos');
     datosL.forEach(([k, v]) => dl.append(el('dt', null, k), el('dd', null, String(v))));
     if (!tel && !t.email) cont.append(el('span', 'cf-nota-s', 'Sin teléfono ni correo cargados: tocá «Editar datos» para agregarlos.'));
@@ -216,7 +227,7 @@ export function montarCliente(datos, role) {
         try { avisar(`Subiendo «${f.name}»…`); const a = await window.ERP.subirAdjunto(f); await actualizar(ds, t, { adjuntos: [...(Array.isArray(t.adjuntos) ? t.adjuntos : []), a] }, 'Adjunto agregado', f.name); avisar('Documento agregado.'); } catch (er) { avisar(motivo(er), true); }
       };
       accion('Adjuntar documento', () => adj.click(), 'gs-btn gs-btn-sec'); acc.append(adj);
-      accion('Editar datos', () => { cerrar(); window.ERP.abrir('adm', c.sub); setTimeout(() => window.ERP.editar(ds, t), 80); }, 'gs-btn gs-btn-sec');
+      accion('Editar datos', () => { cerrar(); window.ERP.abrir(null, c.sub); setTimeout(() => ((window.ERP.editores && window.ERP.editores[ds]) || ((f) => window.ERP.editar(ds, f)))(t), 80); }, 'gs-btn gs-btn-sec');
       if (activo) accion('Dar de baja', () => window.ERP.quitar(ds, t), 'gs-act');
       else if (window.ERP.gerencia()) accion('Reactivar', () => window.ERP.reactivar(ds, t), 'gs-act');
     }

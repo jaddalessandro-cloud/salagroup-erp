@@ -1,11 +1,10 @@
 <h1>Administración</h1>
-<p class="baj">El día a día administrativo: proveedores, facturas, vencimientos, contratos y seguros, documentación societaria, trámites, órdenes de compra y pagos.</p>
+<p class="baj">El día a día administrativo: facturas, vencimientos, contratos y seguros, documentación societaria, trámites, órdenes de compra y pagos.</p>
 
 <aside class="perfil">
 <p><strong>Quién ve y quién carga en Administración</strong></p>
 <ul>
   <li><strong>Facturas, órdenes de compra y pagos:</strong> cargan Administrador, Gerencia, Administración, Finanzas y Tesorería. Consulta solo los ve.</li>
-  <li><strong>Proveedores:</strong> cargan esos mismos perfiles y también Comercial. Consulta y Operaciones solo los ven.</li>
   <li><strong>Vencimientos, contratos, seguros, societario y trámites:</strong> cargan Administrador, Gerencia y Administración. Consulta, Finanzas, Tesorería, Recursos Humanos y Operaciones solo los ven.</li>
 </ul>
 </aside>
@@ -14,24 +13,7 @@
 <fig src="06-tablero" class="w85">Tablero de Administración.</fig>
 <p>Tres indicadores resumen lo pendiente: <strong>Facturas pendientes</strong> (con cuántas están vencidas y cuántas por vencer), <strong>Proveedores registrados</strong> y <strong>Contratos por vencer o vencidos</strong>. Cada uno abre su sección.</p>
 
-<h2>Proveedores</h2>
-<p><samp>Administración › Proveedores</samp> es el registro único de proveedores. Todo lo que se le compra o se le paga a un proveedor se vincula con su ficha, así que conviene cargarlo una sola vez y bien.</p>
-<fig src="06-proveedores" class="w85">Listado de proveedores.</fig>
-<h3>Cargar un proveedor</h3>
-<fig src="06-form-proveedor">Formulario «Proveedor».</fig>
-<ol class="pasos">
-  <li>Antes de cargar, escribí parte del nombre en <var>Buscar</var> para confirmar que no exista.</li>
-  <li>Desplegá el formulario <kbd class="b">Proveedor</kbd>.</li>
-  <li>Completá la <var>Razón social</var> <n>1</n> tal como figura en sus facturas. Es el único dato obligatorio.</li>
-  <li>Cargá el <var>CUIT</var> <n>2</n>. El sistema revisa el dígito verificador y avisa si está mal escrito.</li>
-  <li>Elegí el <var>Rubro</var> <n>3</n> y la <var>Estación</var> a la que le vende (o <em>Grupo</em>).</li>
-  <li>Completá los datos de contacto, los <var>Datos bancarios</var> (banco, CBU, alias) y las <var>Condiciones de pago</var> <n>4</n>.</li>
-  <li>Tocá <kbd>Guardar</kbd>.</li>
-</ol>
-<aside class="ej"><p>Neumáticos del Oeste SRL, CUIT 30-71512345-2, rubro Mantenimiento, condiciones de pago «30 días fecha de factura».</p></aside>
-<p>Al tocar el código de un proveedor se abre su ficha, con todas las operaciones relacionadas: facturas, egresos, órdenes de compra, cuentas corrientes y contratos.</p>
-<aside class="tip"><p><strong>Muchos proveedores juntos.</strong> El botón <kbd class="b">Cargar proveedores desde Excel</kbd> sube una planilla (.xlsx) con los nombres. Agrega los que faltan y, a los que ya están, les completa teléfono, correo, CUIT, contacto y domicilio si los tenían vacíos. No pisa datos ya cargados.</p></aside>
-<p>Al pie, <strong>Documentación de proveedores en Google Drive</strong> muestra los archivos de proveedores guardados en la carpeta ESTACIONES. Se abren en Drive; el sistema no los modifica.</p>
+<aside><p><strong>Los proveedores tienen menú propio.</strong> El registro de proveedores ya no está dentro de Administración: está en el menú <strong>Proveedores</strong> (capítulo <a href="#c8">8</a>), junto con la lista de registros sin vincular.</p></aside>
 
 <h2>Facturas</h2>
 <p><samp>Administración › Facturación</samp> lleva las facturas <strong>recibidas</strong> (las que hay que pagar) y las <strong>emitidas</strong> (las que hay que cobrar), junto con notas de crédito, notas de débito y recibos.</p>
@@ -44,7 +26,7 @@
   <li>Si tenés la factura a mano, tocá <kbd>Completar desde una foto o PDF</kbd> <n>1</n>: el sistema lee los datos y completa el formulario para que los revises (ver el capítulo 11). Si no, seguí a mano.</li>
   <li>En <var>Tipo</var> <n>2</n> elegí <em>Recibida</em> o <em>Emitida</em>, y en <var>Comprobante</var> la clase (Factura A, B o C, nota de crédito, etc.).</li>
   <li>Escribí el <var>Número</var> <n>3</n> completo, con el punto de venta.</li>
-  <li>Elegí el <var>Proveedor o cliente</var> <n>4</n> de la lista. Si no figura, cargalo primero con los enlaces <kbd class="b">Proveedores</kbd> o <kbd class="b">Clientes</kbd> que están debajo del campo.</li>
+  <li>Elegí el <var>Proveedor o cliente</var> <n>4</n> de la lista. Si no figura, tocá <kbd class="b">Agregar proveedor</kbd> o <kbd class="b">Agregar cliente</kbd> debajo del campo: se abre el alta y, al guardar, volvés a la factura con ese nombre ya elegido (capítulo <a href="#c8">8</a>).</li>
   <li>Completá la <var>Fecha</var> y el <var>Vencimiento</var> <n>5</n>. Sin vencimiento, la factura no aparece en los avisos ni en los cobros y pagos pendientes del Inicio.</li>
   <li>Elegí la <var>Categoría</var> y la <var>Estación</var>.</li>
   <li>Cargá el <var>Subtotal (neto)</var> <n>6</n> y el <var>IVA</var> <n>7</n>, y los demás impuestos si los hay. El total de impuestos y el total se calculan solos.</li>
@@ -118,7 +100,7 @@
 <fig src="06-contratos" class="w85">Contratos y seguros.</fig>
 <ul>
   <li><strong>Contrato:</strong> objeto, partes, contraparte principal, fechas de firma, inicio y finalización, monto, estación, responsable y tipo de renovación (manual, automática o sin renovación). Estados: Vigente, Pendiente de gestión, Renovado, Finalizado, Cancelado.</li>
-  <li><strong>Póliza:</strong> compañía, número, ramo (integral de comercio, incendio, responsabilidad civil, ambiental, automotor, ART, vida), bien o cobertura, vigencia desde y hasta, prima, estación y responsable. Estados: Vigente, Pendiente de gestión, Renovada, Anulada.</li>
+  <li><strong>Póliza:</strong> compañía (se elige del registro de proveedores; si no figura, <kbd class="b">Agregar proveedor</kbd> la da de alta sin salir del formulario), número, ramo (integral de comercio, incendio, responsabilidad civil, ambiental, automotor, ART, vida), bien o cobertura, vigencia desde y hasta, prima, estación y responsable. Estados: Vigente, Pendiente de gestión, Renovada, Anulada.</li>
 </ul>
 <p>En los dos casos conviene adjuntar el documento firmado. El sistema avisa cuando se acerca la finalización de un contrato o el fin de vigencia de una póliza.</p>
 
@@ -139,7 +121,7 @@
 <ol class="pasos">
   <li>Desplegá <kbd class="b">Nueva orden de compra</kbd>.</li>
   <li>Completá el <var>Número de orden</var> <n>1</n> y la <var>Fecha</var>.</li>
-  <li>Escribí el <var>Proveedor</var> <n>2</n>, la <var>Estación</var>, la <var>Categoría</var> y el <var>Concepto</var>.</li>
+  <li>Elegí el <var>Proveedor</var> <n>2</n> del registro (si no figura, tocá <kbd class="b">Agregar proveedor</kbd>: lo das de alta y volvés a la orden con ese proveedor ya elegido), la <var>Estación</var>, la <var>Categoría</var> y el <var>Concepto</var>.</li>
   <li>Indicá el <var>Vencimiento del pago</var> <n>3</n>.</li>
   <li>Cargá el <var>Subtotal (neto)</var> <n>4</n> y los impuestos.</li>
   <li>Tocá <kbd>Guardar</kbd>.</li>

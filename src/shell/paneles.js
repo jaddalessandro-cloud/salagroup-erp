@@ -229,7 +229,7 @@ export function montarPaneles(ctx, datos, user, role, acciones) {
       const col = f.elements.namedItem('coleccion').value; const est = f.elements.namedItem('estacion').value;
       const r = await ctx.llamar('importarTerceros')({ datos: btoa(bin), coleccion: col, estacion: est, archivo: archivo.name });
       const que = col === 'clientes' ? 'clientes' : 'proveedores';
-      msg('#ter-msg', `${resumenCarga(r, que, est)} Los ves en ${col === 'clientes' ? 'Comercial → Clientes' : 'Administración → Proveedores'}, con la estación ${est} o Grupo elegida arriba.`, 'ok');
+      msg('#ter-msg', `${resumenCarga(r, que, est)} Los ves en ${col === 'clientes' ? 'Clientes' : 'Proveedores'}, con la estación ${est} o Grupo elegida arriba. Les falta completar la condición de IVA y el contacto: la lista los marca como «Ficha incompleta».`, 'ok');
       f.reset();
     } catch (e) { msg('#ter-msg', textoError(e), 'err'); } finally { b.disabled = false; }
   }));

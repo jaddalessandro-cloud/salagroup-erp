@@ -55,7 +55,7 @@ export function montarCRM(datos) {
 
   window.dash.draw('crm_panel', (box) => {
     const [hoy, hace90] = fechas();
-    const rows = lista().filter((r) => !E.enUnidad || E.enUnidad(r));
+    const rows = lista().filter((r) => !E.operaEn || E.operaEn(r));
     const segs = el('div', 'crm-segs'); segs.setAttribute('role', 'group'); segs.setAttribute('aria-label', 'Segmentos de la cartera');
     SEGS.forEach(([k, tit, ayuda, fn]) => {
       const de = rows.filter((r) => fn(r, hoy, hace90));
