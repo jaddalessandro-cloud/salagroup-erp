@@ -384,6 +384,29 @@ supuestos de la propuesta). Las reglas las dejan leer solo a los perfiles genera
 pero el navegador de esos perfiles todavía las descarga junto con las demás planillas. Quedan anotadas para resolver
 junto con el borrado de las colecciones bancarias ([modificaciones.md](modificaciones.md)).
 
+### Fase 3 — Ventas
+
+Versión publicada: `5c9f9e7`. Se revisó el sitio antes y después de publicar, con el perfil Administrador y solo mirando.
+
+| Control | Resultado |
+|---|---|
+| Registros por colección y huella del contenido, antes y después | Iguales en las 36 colecciones. Lo único que crece es el historial, por los ingresos al sistema de esta verificación |
+| Menú | Nueve módulos; **Ventas** ocupa el lugar de Caja, con sus seis secciones: Ventas por turno, Ventas especiales, Resumen de ventas, Precios, Tienda y Caja histórica |
+| Direcciones de las pantallas de ventas retiradas | Las seis (Operación del período, sus tres vistas, el tablero operativo y las dos de Comercial) llevan a Ventas › Resumen de ventas |
+| Las 33 direcciones retiradas en la fase 2 | Siguen llevando al Inicio con su aviso |
+| Ventas por turno | Abre con el cierre disponible. No se configuró la fecha de inicio ni la tolerancia: eso lo hace el Administrador |
+| Ventas especiales, Resumen de ventas, Precios, Tienda y Caja histórica | Abren con sus títulos y botones; sin datos cargados todavía, muestran «Sin datos» |
+| Foto de resultados antes y después (`tests/resultados.cjs`) | 124 cálculos comparados. Cambian solo los esperados: el Resumen de ventas reemplaza al cálculo anterior, los indicadores de ventas salen de la lista general, y los avisos y documentos que decían «Caja» ahora dicen «Ventas». Ningún importe cambia |
+| Las 31 secciones | Abren todas; ninguna nombra algo retirado |
+| Integridad de los datos (`tests/integridad.cjs`) | Bien: ningún movimiento registrado dos veces, ningún vínculo roto, nada para revisar salvo la cuota de plan ya explicada |
+| Resumen para GSala | Sigue apagado: el servicio contesta 503 y no hay clave generada |
+| Errores en la página | Ninguno |
+| Respaldo automático | El último tiene menos de un día, sin errores |
+
+No se cargó, modificó ni borró ningún dato en el sitio publicado. Queda sin verificar en el sitio real lo que exige
+guardar: cargar y cerrar un turno, y cargar una venta especial. Eso se probó en el emulador con datos inventados; el
+criterio «un encargado real cargó y cerró un turno en menos de tres minutos» lo tiene que medir la empresa.
+
 ## Límites de la prueba
 
 Lo que la prueba local no puede cubrir, y cómo se cubrió:
