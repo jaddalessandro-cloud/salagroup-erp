@@ -476,7 +476,30 @@ en ninguna pantalla. No se entró con un usuario Comercial real: lo que ve ese p
 
 ### Fase 4 — Proveedores y Clientes
 
-La verificación del sitio publicado se anota acá apenas termina la publicación.
+Versión publicada: `2e9659e`. Se revisó el sitio antes y después de publicar, con el perfil Administrador y solo mirando.
+
+| Control | Resultado |
+|---|---|
+| Registros por colección y huella del contenido, antes y después | Iguales en las 36 colecciones, incluidas Clientes, Proveedores y Oportunidades. Lo único que crece es el historial, por los ingresos al sistema de esta verificación |
+| Menú | Diez módulos: **Clientes** y **Proveedores** ocupan el lugar de Comercial. Proveedores tiene dos secciones: Proveedores y Sin vincular |
+| Direcciones de Oportunidades | Las dos llevan al Inicio con el aviso «La pantalla Oportunidades se retiró…». El formulario ya no existe y el navegador no pide esa colección |
+| Direcciones que cambiaron de lugar | El tablero comercial abre Clientes; Precios y Tienda siguen en Ventas |
+| Las 33 direcciones retiradas en la fase 2 | Siguen llevando al Inicio con su aviso (35 direcciones retiradas en total) |
+| Clientes | Abre con el tablero comercial arriba de la lista y el formulario con los campos nuevos. Todas las fichas existentes figuran como «incompletas» (les faltan los datos nuevos); ninguna perdió nada de lo que tenía |
+| Proveedores | Abre con el formulario nuevo; con el perfil Administrador los datos para transferir se pueden escribir. Las fichas existentes figuran como «incompletas» |
+| Sin vincular | Abre y no lista nada: no hay órdenes de compra, egresos ni pólizas cargados todavía |
+| Funciones nuevas del servidor | Publicadas. No se llamó a ninguna: guardar una ficha es escribir |
+| Foto de resultados antes y después (`tests/resultados.cjs`) | 124 cálculos comparados. Cambian solo los esperados, los mismos que en la copia local: el indicador «Clientes registrados» sale de la lista general y los documentos y fuentes nombran «Clientes», «Proveedores» y «Ventas». Ningún importe cambia |
+| Las 30 secciones | Abren todas; ninguna nombra algo retirado |
+| Integridad de los datos (`tests/integridad.cjs`) | Bien: ningún movimiento registrado dos veces, ningún vínculo roto, nada para revisar salvo la cuota de plan ya explicada |
+| Resumen para GSala | Sigue apagado: el servicio contesta 503 y no hay clave generada |
+| Errores en la página | Ninguno |
+| Respaldo automático | El último tiene menos de un día, sin errores |
+
+No se cargó, modificó ni borró ningún dato en el sitio publicado. Queda sin verificar en el sitio real lo que exige
+guardar: completar una ficha, cargar un proveedor con CBU, cambiarlo con la confirmación reforzada y vincular un
+registro. Eso se probó en el emulador con datos inventados. Completar las fichas existentes es tarea de la empresa:
+el sistema las marca como incompletas y no las toca.
 
 ## Límites de la prueba
 
