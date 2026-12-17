@@ -71,7 +71,12 @@ Además del perfil, una cuenta puede tener la marca «reservado», que da acceso
 (fase siguiente). No depende del perfil: sin la marca, ni un Administrador las lee. La otorga o la quita solo quien
 ya la tiene (función `habilitarReservado` del servidor); la primera vez, cuando todavía no la tiene nadie, la puede
 otorgar un Administrador. Siempre tiene que quedar al menos una persona habilitada y cada cambio queda en el registro
-de accesos. **Hoy no la tiene ninguna cuenta** y todavía no hay pantalla para asignarla.
+de accesos. Todavía no hay pantalla para asignarla.
+
+El 16/12/2026, con autorización expresa de la dueña, se otorgó a las tres cuentas iniciales (hernan, javier y
+christian) con la función del servidor. No se tocaron perfiles ni contraseñas; a cada una se le cerró la sesión
+abierta, como hace el sistema cada vez que cambia una credencial. El espacio reservado todavía no tiene pantalla: la
+marca no cambia nada de lo que ven hoy.
 
 ## Qué significa en la pantalla
 
