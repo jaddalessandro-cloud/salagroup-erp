@@ -513,7 +513,7 @@ const EN_PAGINA = () => {
     await p.evaluate((DLG) => { const c = document.querySelector(`${DLG} .lb-ventas input[type=checkbox]`); if (c && !c.checked) c.click(); }, DLG); await p.waitForTimeout(200);
     await A.recorte('06-form-factura', DLG, { maxAlto: 1300, marcas: [rot('Estación que emitió', 1), { sel: `${DLG} .lb-tercero`, n: 2, pos: 'ne', g: 3 }, rot('Cobro', 3), { sel: `${DLG} .tu-campos`, tiene: 'Punto de venta', n: 4, pos: 'nw' }, { sel: `${DLG} .lb-ventas`, n: 5, pos: 'nw' }] });
   });
-  await A.ir('fac-notas'); await A.pantalla('06-notas', { alto: 620 });
+  await A.ir('fac-notas'); await A.pantalla('06-notas', { alto: 760 });
   await A.ir('fac-pend'); await abrirGrupo('fac-pend', 'Constructora'); await A.pantalla('06-pendientes-cobro', { alto: 900 });
   await ventana('13-cobro', async () => {
     await A.ir('adm-fac'); await V.botonFila('adm-fac', '00004521', 'Cobrar');

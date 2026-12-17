@@ -408,6 +408,12 @@ con un perfil que no es Gerencia ni Administrador. Las pruebas de reglas de la b
 especial y los datos fijos de un plan, y las unitarias tres casos. Una de las correcciones dejó la ventana «Pagar» de un
 gasto sin abrir; lo detectó la integral y se corrigió antes de seguir.
 
+**Ajustes de presentación después de armar el manual de la fase 5.** Con las capturas a la vista se corrigieron las
+tarjetas de Gastos › Resumen (los importes largos se partían) y un título de Planes de pago. No cambian datos ni
+cálculos. Se repitió la regresión completa con esos cambios: pruebas unitarias 191 de 191, reglas 63 de 63, integral
+762 bien y 0 mal, perfiles 3.711 correctas y 0 con problemas, `npm run seguridad` 47 bien y 0 mal, y la prueba de punta
+a punta sin errores.
+
 **Foto antes y después de la fase 5, con los mismos datos de ejemplo.** Cambian solo los cálculos esperados (49): los
 que nombran los rubros nuevos, las secciones nuevas del menú y las cuentas corrientes, que ahora salen del libro. La
 suma de egresos por estación y mes es la misma.
@@ -545,6 +551,31 @@ No se cargó, modificó ni borró ningún dato en el sitio publicado. Queda sin 
 guardar: completar una ficha, cargar un proveedor con CBU, cambiarlo con la confirmación reforzada y vincular un
 registro. Eso se probó en el emulador con datos inventados. Completar las fichas existentes es tarea de la empresa:
 el sistema las marca como incompletas y no las toca.
+
+### Fase 5 — Gastos, Compras y Pagos, Facturación
+
+Versión publicada: `bb225e5`. Se revisó el sitio antes y después de publicar, con el perfil Administrador y solo mirando.
+
+| Control | Resultado |
+|---|---|
+| Registros por colección y huella del contenido, antes y después | Iguales en todas las colecciones. Lo único que crece es el historial, por los ingresos al sistema de esta verificación |
+| Menú | Doce módulos: Inicio, Ventas, **Gastos**, **Compras y Pagos**, **Facturación**, Operativo, Clientes, Proveedores, Administración, Recursos humanos, Documentación y Configuración |
+| Las 18 secciones nuevas o cambiadas | Abren todas con su título: Resumen de gastos, Todos los gastos, Planes de pago, Comprobantes A y B, Órdenes de compra, Recepciones, Pagos, Pendientes de pago, Comprobantes emitidos, Notas de crédito y débito, Pendientes de cobro, Cuentas corrientes de clientes y de proveedores, Sin vincular, y las cuatro de Administración |
+| Dirección vieja de Cuentas corrientes | Abre Proveedores › Cuentas corrientes. Las de Gastos, Planes de pago y Facturación siguen abriendo su sección |
+| Ventanas de carga | «Cargar un gasto», «Nueva orden de compra» y «Cargar un comprobante emitido» abren con sus campos. Se cerraron sin escribir nada |
+| Suma de gastos por estación y mes, antes y después de la conversión de rubros | Igual en las 45 combinaciones de estación y mes, con la misma cantidad de gastos. Cambia solo el nombre del rubro |
+| Foto de resultados antes y después (`tests/resultados.cjs`) | 120 cálculos comparados. Cambian solo los esperados: el resumen y la lista de gastos (nombran los rubros nuevos; los importes son los mismos) y el indicador «Comprobantes por cobrar», que reemplaza a «Facturas pendientes» |
+| Secciones | Las de antes siguen abriendo; las que cambian de texto son las rehechas en esta fase y las dos que muestran la hora del último ingreso |
+| Las 19 funciones nuevas del servidor | Publicadas. No se llamó a ninguna: todas escriben |
+| Integridad de los datos (`tests/integridad.cjs`) | Bien: ningún movimiento registrado dos veces, ningún vínculo roto, nada para revisar salvo la cuota de plan ya explicada |
+| Resumen para GSala | Sigue apagado: el servicio contesta 503 y no hay clave generada |
+| Errores en la página | Ninguno |
+| Respaldo automático | El último tiene menos de un día, sin errores |
+
+No se cargó, modificó ni borró ningún dato en el sitio publicado. Queda sin verificar en el sitio real todo lo que
+exige guardar: cargar un gasto, una orden, una recepción, un comprobante, un pago, un cobro o un plan. Eso se probó
+en el emulador con datos inventados (prueba integral, perfiles y `npm run seguridad`). En el sitio real todavía no
+hay gastos, órdenes ni pagos cargados por pantalla: los gastos que se ven vienen de la planilla histórica.
 
 ## Límites de la prueba
 

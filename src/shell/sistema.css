@@ -178,6 +178,9 @@ html, body { background: var(--su-fondo); font-size: 15px; }
 /* indicadores: ocupan todo el ancho disponible y el texto largo baja de renglón en vez de cortarse */
 .sp-tiles { grid-template-columns: repeat(auto-fit, minmax(190px, 1fr)); }
 .sp-tile .v { white-space: normal; overflow-wrap: anywhere; text-wrap: balance; }
+/* tarjetas con importes largos (Resumen de gastos): cada tarjeta es más ancha y el importe no se parte; si no entran en una fila, bajan a la siguiente */
+.sp-tiles.gs-tiles-plata { grid-template-columns: repeat(auto-fit, minmax(240px, 1fr)); }
+.sp-tiles.gs-tiles-plata .sp-tile .v { font-size: 22px; white-space: nowrap; overflow-wrap: normal; }
 
 /* tablas anchas: una sombra en el borde avisa que hay más columnas hacia el costado */
 .sp-card.sp-tw {

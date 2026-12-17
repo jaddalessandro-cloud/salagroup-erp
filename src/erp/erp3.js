@@ -131,7 +131,7 @@
   });
 
   /* cuotas del día elegido, con registro de pago */
-  dash.draw('plcal_dia_tit', (e) => { e.textContent = diaSel ? ff(diaSel) : 'Elegí un día del calendario'; });
+  dash.draw('plcal_dia_tit', (e) => { e.textContent = diaSel ? ff(diaSel) : 'día elegido'; });
   dash.draw('plcal_dia', (ul) => {
     if (!diaSel) { ul.replaceChildren(el('li', 'gs-vacio', 'Tocá un día o una cuota del calendario para ver el detalle y registrar el pago.')); return; }
     const cs = cuotas().filter((c) => c.vence === diaSel);

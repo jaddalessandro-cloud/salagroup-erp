@@ -244,6 +244,14 @@ Al adaptar las pruebas de pantalla a las ventanas nuevas aparecieron ocho defect
 
 Además, la ventana de un cobro decía «Fecha del pago»: ahora dice «Fecha del cobro».
 
+Al armar el manual, con las capturas a la vista, se corrigieron dos detalles de presentación (no cambian ningún dato
+ni cálculo):
+
+| Defecto | Corrección |
+|---|---|
+| En Gastos › Resumen, con cinco tarjetas en una fila, los importes largos se partían en dos o tres renglones | Las tarjetas son más anchas y el importe va en un solo renglón; si no entran todas, la última baja a la fila siguiente |
+| En Planes de pago, antes de elegir un día, el título decía «Cuotas del Elegí un día del calendario» | Dice «Cuotas del día elegido», con la indicación debajo |
+
 ### Revisión independiente antes de publicar
 
 Una revisión de solo lectura, hecha por separado antes de publicar, buscó cómo saltearse las reglas de esta fase con
@@ -298,6 +306,13 @@ quien subió un adjunto lo puede borrar.
   nombre que no lo delata («Galicia SA», «Macro») pasaría. Las deudas con bancos van en GSala.
 - Un comprobante cargado sin proveedor (solo en Haberes e Impuestos y tasas) conviene cargarlo como «ya pagado»: para
   registrarle un pago después hay que vincularlo antes con la ficha que tiene su mismo CUIT.
+- Un gasto pendiente que se cargó sin comprobante no figura en Compras y Pagos › Pendientes de pago: se paga desde
+  Gastos › Todos los gastos, con «Pagar».
+- Las ventanas de carga proponen repartir entre las cuatro estaciones cuando se elige «Grupo»; el reparto se corrige a
+  mano en la misma ventana.
+- «Reactivar» un gasto anulado por el servidor lo ofrece solo el Administrador y no reactiva su comprobante: lo que
+  corresponde es cargar el gasto de nuevo.
+- Excel y PDF de Todos los gastos bajan la lista completa, sin el filtro de fechas (igual que antes de esta fase).
 - La lectura con una foto o un PDF propone datos: siempre hay que revisarlos antes de guardar.
 
 ### Cómo volver atrás
