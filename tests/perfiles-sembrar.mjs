@@ -65,6 +65,7 @@ const FORMA = {
   mantenimientos: { dominio: 'AB123CD', tipo: 'Service', proximo: '2027-01-20', taller: 'Taller Prueba', estacion: E, estado: 'Programado' },
   ventas_fisicas: { desde: '2026-12-01', hasta: '2026-12-07', producto: 'Nafta súper', cantidad: 12000, unidad: 'Litros', estacion: E, estado: 'Registrado' },
   legajos: { nombre: 'Persona De Prueba', sector: 'Playa', puesto: 'Playero', fecha_nac: '1990-12-20', ingreso: '2020-03-01', contratacion: 'RRHH A', estacion: E, estado: 'Activo' },
+  recibos: { legajo: 'base-1', persona: 'Persona De Prueba', periodo: '2026-11', concepto: 'Haberes del mes', estacion: E, estado: 'Cargado' },
   proyectos: { nombre: 'Remodelación de prueba', estacion: E, presupuesto: 2000000, ejecutado: 500000, avance: 0.25, estado: 'En curso' },
 };
 let n = 0;

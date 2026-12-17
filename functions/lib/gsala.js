@@ -104,3 +104,38 @@ export function convertir(g, ahora, uid) {
 
   return { prestamos, lineas_credito, bancos, cuentas_banco, cheques };
 }
+
+/* ---------- comparación ERP contra GSala (reingeniería, fase 0) ---------- */
+/** Campos de control del traspaso, que no son datos del negocio y no se comparan. */
+const DE_CONTROL = ['id', 'origen', 'origen_id', 'migrado', 'creado', 'creado_por', 'creado_ts', 'modificado', 'modificado_por', 'estados_hist', 'deshecho', 'estado_previo', 'motivo_anulacion', 'anulado_por', 'anulado_el'];
+const igual = (a, b) => JSON.stringify(a ?? '') === JSON.stringify(b ?? '') || (typeof a === 'number' && typeof b === 'number' && Math.abs(a - b) < 0.005);
+const corto = (v) => { const t = v == null || v === '' ? '—' : typeof v === 'object' ? `[${Array.isArray(v) ? `${v.length} ítem(s)` : 'detalle'}]` : String(v); return t.length > 60 ? `${t.slice(0, 57)}…` : t; };
+const nombreDe = (r) => r.descripcion || r.nombre || [r.banco, r.cuenta || r.numero || r.tipo].filter(Boolean).join(' ') || r.beneficiario || '';
+
+/**
+ * Planilla de diferencias, registro por registro.
+ * @param convertido  lo que hay hoy en GSala, ya convertido al formato del ERP (convertir)
+ * @param erp         { coleccion: [registros del ERP] } de las colecciones de DESTINOS
+ * @returns { filas: [{ coleccion, id, nombre, situacion, detalle }], resumen: { situacion: cantidad } }
+ *   situaciones: 'Igual' · 'Distinto' · 'Falta en el ERP' · 'Solo en el ERP (cargado a mano)' · 'Ya no está en GSala'
+ */
+export function comparar(convertido, erp) {
+  const filas = [];
+  DESTINOS.forEach((c) => {
+    const delErp = Object.fromEntries(((erp && erp[c]) || []).map((r) => [r.id, r]));
+    const vistos = new Set();
+    ((convertido && convertido[c]) || []).forEach((g) => {
+      vistos.add(g.id);
+      const e = delErp[g.id];
+      if (!e) { filas.push({ coleccion: c, id: g.id, nombre: nombreDe(g), situacion: 'Falta en el ERP', detalle: 'Está en GSala y no en el ERP.' }); return; }
+      const difs = Object.keys(g).filter((k) => !DE_CONTROL.includes(k) && !igual(g[k], e[k])).map((k) => `${k}: GSala ${corto(g[k])} · ERP ${corto(e[k])}`);
+      filas.push({ coleccion: c, id: g.id, nombre: nombreDe(g), situacion: difs.length ? 'Distinto' : 'Igual', detalle: difs.join(' | ') });
+    });
+    Object.values(delErp).filter((e) => !vistos.has(e.id)).forEach((e) => {
+      filas.push({ coleccion: c, id: e.id, nombre: nombreDe(e), situacion: e.origen === ORIGEN ? 'Ya no está en GSala' : 'Solo en el ERP (cargado a mano)', detalle: e.origen === ORIGEN ? 'Se trajo de GSala y allá ya no figura (o se dio de baja).' : `Estado en el ERP: ${e.estado || '—'}.` });
+    });
+  });
+  const resumen = {};
+  filas.forEach((f) => { resumen[f.situacion] = (resumen[f.situacion] || 0) + 1; });
+  return { filas, resumen };
+}

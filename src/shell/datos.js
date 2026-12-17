@@ -4,7 +4,8 @@
  *  - data/erp/<colección>/<id> registros cargados en el sistema
  *  - usuarios/<uid>           personas (nombre y perfil), escritas solo por el servidor
  */
-import { collection, doc, onSnapshot, getDocs, setDoc, updateDoc, deleteDoc, addDoc, query, where, orderBy, limit, documentId } from 'firebase/firestore';
+import { collection, doc, onSnapshot, getDocs, setDoc, updateDoc, deleteDoc, addDoc, query, where, orderBy, limit, documentId, serverTimestamp } from 'firebase/firestore';
+import { seAparta, estaAnulado } from '../../functions/lib/quitar.js';
 
 // colección de Firestore → nombre del conjunto de datos en el ERP
 export const COLECCIONES = {
@@ -28,6 +29,8 @@ const RESTRINGIDO = Object.freeze({ status: 'restringido', data: Object.freeze([
  *  - el historial de operaciones: crece con cada operación, así que además se pide de a tramos (los más recientes). */
 const A_DEMANDA = (id) => id.startsWith('drive_');
 export const HISTORIAL_TRAMO = 500;
+
+const vigila = (op, ruta) => { if (typeof window !== 'undefined' && typeof window.ERP_VIGILA === 'function') window.ERP_VIGILA(op, ruta); };
 
 /** @param permisos lo que puede el perfil que ingresó (src/shell/permisos.js) */
 export function crearDatos(fs, permisos) {
@@ -65,7 +68,13 @@ export function crearDatos(fs, permisos) {
     const listo = primera();
     tablas[id] = { status: 'loading', data: [] };
     onSnapshot(collection(fs, `data/erp/${col}`), (snap) => {
-      const filas = snap.docs.map((d) => ({ ...d.data(), id: d.id }));
+      let filas = snap.docs.map((d) => ({ ...d.data(), id: d.id }));
+      // donde antes se borraba, lo anulado sale de la lista (los totales no conocen ese estado) y queda en «<conjunto>_anulados»
+      if (seAparta(col)) {
+        const anulados = filas.filter((r) => estaAnulado(r) && r.anulado_el);
+        if (anulados.length || tablas[`${id}_anulados`]) tablas[`${id}_anulados`] = { status: 'ok', data: anulados, columns: [] };
+        if (anulados.length) filas = filas.filter((r) => !(estaAnulado(r) && r.anulado_el));
+      }
       tablas[id] = { status: 'ok', data: filas, columns: filas[0] ? Object.keys(filas[0]) : [] };
       listo(); avisar();
     }, (e) => { console.warn(col, e.code); tablas[id] = { status: 'error', data: [], error: e.code }; listo(); avisar(); });
@@ -174,19 +183,22 @@ export function crearDatos(fs, permisos) {
     version: () => version,
     alCambiar: (f) => { oyentes.add(f); return () => oyentes.delete(f); },
     // escrituras con la misma forma que la base del tablero original
+    // Cada escritura avisa a la guardia (src/shell/cimientos.js), que anota lo que se guarde sin el cuadro de confirmación.
     db: {
+      /** sello de hora del servidor para `creado_ts` (el reloj de la computadora no cuenta) */
+      ahora: () => serverTimestamp(),
       doc: (ruta) => {
         const ref = doc(fs, ruta);
         return {
           id: ref.id,
-          set: (d) => setDoc(ref, d),
-          update: (d) => updateDoc(ref, d),
-          delete: () => deleteDoc(ref),
+          set: (d) => { vigila('set', ruta); return setDoc(ref, d); },
+          update: (d) => { vigila('update', ruta); return updateDoc(ref, d); },
+          delete: () => { vigila('delete', ruta); return deleteDoc(ref); },
         };
       },
       collection: (ruta) => ({
-        doc: (id) => { const ref = doc(fs, `${ruta}/${id}`); return { id, set: (d) => setDoc(ref, d), update: (d) => updateDoc(ref, d), delete: () => deleteDoc(ref) }; },
-        add: async (d) => { const r = await addDoc(collection(fs, ruta), d); return { id: r.id }; },
+        doc: (id) => { const ref = doc(fs, `${ruta}/${id}`); const r = `${ruta}/${id}`; return { id, set: (d) => { vigila('set', r); return setDoc(ref, d); }, update: (d) => { vigila('update', r); return updateDoc(ref, d); }, delete: () => { vigila('delete', r); return deleteDoc(ref); } }; },
+        add: async (d) => { vigila('add', ruta); const r = await addDoc(collection(fs, ruta), d); return { id: r.id }; },
       }),
     },
   };

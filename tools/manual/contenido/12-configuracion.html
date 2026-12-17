@@ -31,7 +31,7 @@
 <h3>Recuperar el acceso de alguien que olvidó su contraseña</h3>
 <fig src="12-provisoria" class="w70">Contraseña provisoria recién generada.</fig>
 <ol class="pasos">
-  <li>En el renglón de la persona, tocá <kbd class="b">Contraseña provisoria</kbd> <n>2</n> y volvé a tocar para confirmar.</li>
+  <li>En el renglón de la persona, tocá <kbd class="b">Contraseña provisoria</kbd> <n>2</n> y aceptá el cuadro de confirmación.</li>
   <li>El sistema muestra la contraseña nueva <n>1</n>. Entregásela en persona o por un canal privado.</li>
   <li>Tocá <kbd>Listo, ya la entregué</kbd> <n>2</n>.</li>
 </ol>
@@ -62,6 +62,7 @@
     <tr><td>Recursos Humanos</td><td class="nn">—</td><td class="nn">—</td><td class="nn">—</td><td class="nn">—</td><td class="ve">Ve</td><td class="nn">—</td><td class="nn">—</td><td class="nn">—</td><td class="si">Carga</td><td class="nn">—</td><td class="ve">Ve</td></tr>
     <tr><td>Operaciones</td><td class="nn">—</td><td class="nn">—</td><td class="nn">—</td><td class="nn">—</td><td class="ve">Ve</td><td class="ve">Ve</td><td class="ve">Ve</td><td class="si">Carga</td><td class="nn">—</td><td class="nn">—</td><td class="ve">Ve</td></tr>
     <tr><td>Comercial</td><td class="nn">—</td><td class="nn">—</td><td class="nn">—</td><td class="nn">—</td><td class="nn">—</td><td class="si">Carga</td><td class="si">Carga</td><td class="ve">Ve</td><td class="nn">—</td><td class="nn">—</td><td class="ve">Ve</td></tr>
+    <tr><td>Contador</td><td class="nn">—</td><td class="nn">—</td><td class="nn">—</td><td class="nn">—</td><td class="nn">—</td><td class="nn">—</td><td class="nn">—</td><td class="nn">—</td><td class="ve">Ve</td><td class="nn">—</td><td class="nn">—</td></tr>
   </tbody>
 </table>
 <ul>
@@ -69,7 +70,8 @@
   <li><strong>Ve:</strong> solo consulta.</li>
   <li><strong>—:</strong> el servidor no le entrega esos datos. No aparecen en sus menús, sus indicadores ni sus avisos.</li>
 </ul>
-<p>Los resultados y los documentos de Drive llegan de planillas y carpetas: se consultan, no se cargan desde las pantallas. Una sección que combina varias áreas (por ejemplo, la posición financiera) solo se muestra a quien ve todas. Borrar comprobantes, administrar usuarios, la configuración y la importación de datos son exclusivos del Administrador.</p>
+<p>El perfil <strong>Contador</strong> es para el estudio contable: entra solo a Recursos humanos, consulta los legajos y va a cargar los recibos de haberes cuando esa pantalla esté habilitada (también los va a poder cargar Recursos humanos). Los recibos de haberes no los ve el perfil Consulta.</p>
+<p>Los resultados y los documentos de Drive llegan de planillas y carpetas: se consultan, no se cargan desde las pantallas. Una sección que combina varias áreas (por ejemplo, la posición financiera) solo se muestra a quien ve todas. Borrar un registro ajeno o de más de 15 minutos, administrar usuarios, la configuración y la importación de datos son exclusivos del Administrador.</p>
 <aside><p><strong>Los permisos son reales.</strong> Se controlan en el servidor y en la base de datos, no solo ocultando botones. Aunque alguien intente llegar a un dato por fuera de las pantallas, el servidor no se lo entrega.</p></aside>
 <h3>Cómo ve el sistema cada perfil</h3>
 <fig src="12-perfil-tesoreria" class="w70">Perfil Tesorería: menú con Finanzas, Tesorería, Caja, Administración, Comercial y Documentación.</fig>
@@ -124,16 +126,33 @@
     <tr><td><n>3</n></td><td><kbd>Descargar copia completa (JSON)</kbd></td><td>Descarga todas las planillas y registros en un archivo que se puede volver a importar.</td></tr>
   </tbody>
 </table>
-<p>El panel muestra la fecha y el tamaño del último respaldo. Si esa fecha no es de hoy o de ayer, avisale a quien da soporte al sistema.</p>
+<p>El panel muestra la fecha y el tamaño del último respaldo, y si quedó <strong>verificado</strong>: al terminar, el sistema vuelve a leer el respaldo y lo compara con la base, colección por colección. Si la fecha no es de hoy o de ayer, o si dice que no se pudo verificar, avisale a quien da soporte al sistema.</p>
 <aside class="ojo"><p>Una copia descargada contiene toda la información del grupo. Guardala en un lugar seguro y no la envíes por correo ni por mensajería.</p></aside>
 <p>Debajo, <strong>Importar datos</strong> vuelve a cargar un paquete (.json): reemplaza las planillas incluidas y agrega o actualiza los registros por su código. No borra los registros que no estén en el paquete. <strong>Cargar clientes o proveedores desde Excel</strong> sube una planilla de nombres sin repetir los que ya existen.</p>
+
+<h3>Foto de datos</h3>
+<p>Al pie de los respaldos, el Administrador tiene <strong>Foto de datos</strong>: cuenta los registros y suma los importes de cada colección, por estación y por mes, sin modificar nada. Sirve para comprobar que un cambio grande del sistema no movió ningún número.</p>
+<ol class="pasos">
+  <li>Antes del cambio, tocá <kbd>Tomar una foto ahora</kbd>.</li>
+  <li>Después del cambio, tomá otra.</li>
+  <li>Tocá <kbd class="b">Ver las fotos guardadas</kbd> y compará la nueva con la anterior. El sistema dice si son idénticas o muestra, renglón por renglón, qué colección, estación y mes cambió.</li>
+</ol>
+<p><strong>Comparación con GSala Finanzas</strong>, en el mismo lugar, con <kbd>Comparar ahora</kbd> lee los datos bancarios de GSala y arma la planilla de diferencias registro por registro: lo que coincide, lo que difiere y lo que está en un solo sistema. Se descarga en CSV. Solo lee: no modifica ninguno de los dos sistemas.</p>
+
+<h2>Anulados y pendientes</h2>
+<p><samp>Configuración › Anulados y pendientes</samp> reúne dos listas de control.</p>
+<fig src="12-anulados" class="w85">Anulados y pendientes.</fig>
+<ul>
+  <li><strong>Registros a repartir:</strong> los registros anteriores cargados a «Grupo», sin estación. Se descargan en CSV para decidir cómo repartir cada uno. Para corregir uno, tocá <kbd class="b">Repartir</kbd> en su renglón: se abre el registro para elegir la estación o el reparto.</li>
+  <li><strong>Registros anulados:</strong> todo lo anulado, con el motivo, quién lo anuló y cuándo. Gerencia y Administrador tienen el botón <kbd class="b">Reactivar</kbd>: pide el motivo y devuelve el registro al estado que tenía.</li>
+</ul>
 
 <h2>Auditoría</h2>
 <p>Todo lo que se hace en el sistema queda registrado, con fecha, hora y usuario.</p>
 <fig src="12-historial" class="w85">Historial de operaciones.</fig>
 <ul>
   <li><strong>Historial de operaciones</strong> (<samp>Configuración › Historial de operaciones</samp>): altas, modificaciones con el valor anterior y el nuevo, bajas, cambios de estado, gestión de avisos y cambios de configuración. Tiene buscador y exportación. Muestra primero las 500 operaciones más recientes; las anteriores se traen con el botón al pie de la tabla.</li>
-  <li><strong>Auditoría del servidor:</strong> el registro oficial, que escribe el servidor en cada alta, cambio o baja y que nadie puede modificar. Lo ven Administrador y Gerencia, al pie del historial. Las bajas guardan el registro completo, y el Administrador puede recuperar un registro borrado.</li>
+  <li><strong>Auditoría del servidor:</strong> el registro oficial, que escribe el servidor en cada alta, cambio o baja y que nadie puede modificar. Lo ven Administrador y Gerencia, al pie del historial. Las bajas guardan el registro completo, y el Administrador puede recuperar un registro descartado.</li>
   <li><strong>Accesos:</strong> en <samp>Usuarios y sistema</samp>, dentro de Respaldos y registro de seguridad, el Administrador ve los ingresos al sistema, los cambios de contraseña, las altas y bajas de usuarios, los cambios de perfil y las descargas de respaldos, con la fecha y la dirección desde la que se hicieron.</li>
   <li><strong>Historial de cada registro:</strong> la ficha de cualquier registro (tocando su código) muestra sus propios cambios.</li>
 </ul>

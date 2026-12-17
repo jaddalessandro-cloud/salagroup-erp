@@ -8,7 +8,7 @@
   <thead><tr><th style="width:8%" class="c">N.º</th><th style="width:27%">Zona</th><th>Para qué sirve</th></tr></thead>
   <tbody>
     <tr><td class="c"><n>1</n></td><td><strong>Menú</strong></td><td>Las áreas del sistema. Al tocar un área se despliegan sus secciones.</td></tr>
-    <tr><td class="c"><n>2</n></td><td><strong>Empresas y estaciones</strong></td><td>Elige qué empresa o estación mirar. Vale para toda la pantalla y se mantiene al cambiar de sección.</td></tr>
+    <tr><td class="c"><n>2</n></td><td><strong>Estaciones</strong></td><td>Elige qué estaciones mirar: todas, una o varias. Vale para toda la pantalla y se mantiene al cambiar de sección.</td></tr>
     <tr><td class="c"><n>3</n></td><td><strong>Buscar</strong></td><td>Buscador rápido para ir a cualquier sección o empezar una carga.</td></tr>
     <tr><td class="c"><n>4</n></td><td><strong>Nueva operación</strong></td><td>Acceso rápido a los formularios de carga más usados.</td></tr>
     <tr><td class="c"><n>5</n></td><td><strong>Campana</strong></td><td>Los avisos pendientes. El número rojo indica cuántos hay sin atender.</td></tr>
@@ -94,14 +94,16 @@
 <fig src="03-avisos">Panel de avisos de la campana.</fig>
 </div>
 
-<h2>Selección de empresas</h2>
-<p>Los botones de la barra superior definen de qué empresa o estación son los números de la pantalla.</p>
+<h2>Selección de estaciones</h2>
+<p>Los botones de la barra superior definen de qué estaciones son los números de la pantalla: <kbd class="b">Grupo</kbd>, <kbd class="b">Shell</kbd>, <kbd class="b">YPF</kbd> y <kbd class="b">Alvemem</kbd>.</p>
 <fig src="03-unidad" class="w85">Al elegir la Shell <n>1</n>, el título <n>2</n> y todos los números pasan a ser de esa estación.</fig>
 <ol class="pasos">
-  <li>Tocá el botón de la empresa o estación: <kbd class="b">Grupo</kbd>, <kbd class="b">Shell</kbd>, <kbd class="b">YPF</kbd>, <kbd class="b">Alvemem</kbd>, <kbd class="b">Tolosa</kbd> u <kbd class="b">Olmos</kbd>.</li>
-  <li>El botón elegido queda resaltado y la pantalla se recalcula al instante.</li>
-  <li>La elección se mantiene al pasar de una sección a otra, hasta que elijas otra.</li>
+  <li>Tocá el botón de una estación. Queda resaltado y la pantalla se recalcula al instante.</li>
+  <li>Para sumar otra estación, tocá su botón: quedan las dos resaltadas y los números son la suma de ambas. Para sacarla, volvé a tocarla.</li>
+  <li><kbd class="b">Grupo</kbd> vuelve a mostrar todo junto.</li>
+  <li>La elección se mantiene al pasar de una sección a otra y queda guardada para tu usuario: al volver a entrar desde la misma computadora, el sistema abre con las estaciones que habías dejado.</li>
 </ol>
+<p><kbd class="b">Alvemem</kbd> muestra siempre juntas sus dos estaciones, Tolosa y Olmos. Al cargar un dato se sigue eligiendo a cuál de las dos corresponde. Algunos tableros que vienen de planillas no pueden sumar cualquier combinación (por ejemplo, Shell más Alvemem): en ese caso muestran el total del grupo y un aviso debajo de la barra lo dice.</p>
 <aside class="ojo"><p>Antes de leer o informar una cifra, mirá qué botón está resaltado. Es la causa más común de «el número no me coincide»: una persona está mirando el Grupo y otra una estación.</p></aside>
 
 <h2>Filtros de fechas</h2>
@@ -135,8 +137,7 @@
     <tr><td class="c"><n>2</n></td><td><kbd class="v">Pagar</kbd> o <kbd class="v">Cobrar</kbd></td><td>Registra el pago o el cobro completo en un solo paso. Aparece solo en lo que está pendiente.</td></tr>
     <tr><td class="c"><n>3</n></td><td><kbd class="b">Estado</kbd></td><td>Abre la lista de estados posibles para cambiarlo a mano.</td></tr>
     <tr><td class="c"><n>4</n></td><td>Lápiz (Editar)</td><td>Abre el formulario con los datos del registro para corregirlos.</td></tr>
-    <tr><td class="c"><n>5</n></td><td>Círculo tachado (Anular)</td><td>Deja el registro sin efecto. Pide el motivo, que queda guardado. Está en los comprobantes: facturas, egresos, cheques, órdenes de compra, pagos, cuentas y movimientos de caja.</td></tr>
-    <tr><td class="c"><n>6</n></td><td>Tacho (Borrar)</td><td>Elimina el registro. Pide un segundo toque para confirmar (<em>¿Borrar?</em>). En los comprobantes solo lo ve el Administrador: el resto de los perfiles anula.</td></tr>
+    <tr><td class="c"><n>5</n></td><td>Quitar: tacho (Descartar), círculo tachado (Anular) o Dar de baja</td><td>El sistema muestra uno solo de los tres, el que corresponde a ese registro. Se explica más abajo, en <em>Quitar un registro</em>.</td></tr>
   </tbody>
 </table>
 <p>Los colores de las etiquetas significan lo mismo en todo el sistema:</p>
@@ -151,6 +152,65 @@
     <tr><td><span class="est gr">ANULADO</span></td><td>Se dejó sin efecto. No suma en ningún total.</td></tr>
   </tbody>
 </table>
+
+<h2>El cuadro de confirmación</h2>
+<p>Nada se guarda, se modifica ni se quita sin pasar por un mismo cuadro que te muestra, antes de aceptar, qué va a pasar. Es igual en todo el sistema.</p>
+<fig src="03-cuadro" class="w70">El cuadro al cargar un egreso.</fig>
+<table>
+  <thead><tr><th style="width:8%" class="c">N.º</th><th style="width:25%">Parte</th><th>Qué dice</th></tr></thead>
+  <tbody>
+    <tr><td class="c"><n>1</n></td><td>Título y acción</td><td>Qué vas a hacer, con el verbo resaltado: agregar, modificar, anular, registrar un pago.</td></tr>
+    <tr><td class="c"><n>2</n></td><td>Registro</td><td>De qué registro se trata: el concepto o el tercero, el importe y <strong>siempre la estación</strong> (o el reparto, si es de varias).</td></tr>
+    <tr><td class="c"><n>3</n></td><td>Qué cambia</td><td>Qué número se mueve y cuánto, si queda en el historial y si se puede deshacer. Al modificar, muestra cada dato con el valor de antes y el nuevo.</td></tr>
+    <tr><td class="c"><n>4</n></td><td>Botones</td><td><kbd class="b">Cancelar</kbd> vuelve al formulario sin perder lo que escribiste. El otro botón lleva el nombre de la acción (por ejemplo, <kbd>Agregar egreso</kbd>).</td></tr>
+  </tbody>
+</table>
+<ul>
+  <li>Si hay algo para mirar dos veces (un importe muy distinto al habitual, un vencimiento pasado), aparece un aviso en amarillo. No impide guardar: es para que lo revises.</li>
+  <li>Después de aceptar, un aviso breve confirma el resultado con el código del registro (por ejemplo, <em>Agregado: EGR-…</em>).</li>
+  <li>Si no se pudo guardar, el formulario queda como estaba, con todo lo que habías escrito, y el aviso dice por qué.</li>
+</ul>
+<aside class="tip"><p>Leé el renglón de la estación y el importe antes de aceptar. Es el momento más barato para corregir un error.</p></aside>
+
+<h2>Quitar un registro</h2>
+<p>Según el caso, el sistema ofrece una sola de estas tres formas. No hay que elegir: en el renglón aparece el botón que corresponde.</p>
+<table>
+  <thead><tr><th style="width:20%">Botón</th><th style="width:34%">Cuándo aparece</th><th>Qué hace</th></tr></thead>
+  <tbody>
+    <tr><td><strong>Descartar</strong> (tacho)</td><td>El registro lo cargaste vos hace menos de 15 minutos y todavía no tiene nada vinculado (un pago, un cheque).</td><td>Lo quita del todo. Sirve para el error de tipeo que se ve al instante.</td></tr>
+    <tr><td><strong>Anular</strong> (círculo tachado)</td><td>En todos los demás registros con importe o con estado.</td><td>El registro queda guardado con estado <span class="est gr">ANULADO</span>, el motivo, quién lo anuló y cuándo. Deja de sumar en todos los totales.</td></tr>
+    <tr><td><strong>Dar de baja</strong></td><td>En clientes, proveedores, legajos, vehículos y bancos.</td><td>Pasa a <em>Inactivo</em> o <em>Baja</em>. Deja de ofrecerse en las cargas nuevas y conserva toda su historia.</td></tr>
+  </tbody>
+</table>
+<fig src="03-cuadro-anular" class="w70">Al anular, el cuadro pide el motivo <n>1</n> y arranca con el foco en Cancelar <n>2</n>.</fig>
+<ol class="pasos">
+  <li>Tocá el botón de quitar del renglón.</li>
+  <li>Leé en el cuadro qué registro es y qué número cambia.</li>
+  <li>Para anular, escribí el <var>Motivo</var> <n>1</n> (al menos diez letras: «cargado dos veces», «era de otra estación»).</li>
+  <li>Tocá el botón rojo con el nombre de la acción. <kbd class="b">Cancelar</kbd> <n>2</n> deja todo como estaba.</li>
+</ol>
+<p>Lo anulado se ve en <samp>Configuración › Anulados y pendientes</samp>. Si se anuló por error, Gerencia o un Administrador lo <strong>reactivan</strong> desde ahí, también con motivo, y vuelve al estado que tenía.</p>
+<aside class="ojo"><p>Anular no borra. Si la tabla tiene el filtro de estado en <em>Todos</em>, el registro anulado se sigue viendo, con la etiqueta ANULADO, para que quede claro qué pasó.</p></aside>
+
+<h2>Repartir un importe entre estaciones</h2>
+<p>En egresos, facturas, órdenes de compra, cuentas, contratos y vencimientos, el campo <var>Estación</var> permite cargar un importe a una sola estación o repartirlo entre varias.</p>
+<fig src="03-reparto" class="w85">Reparto de un egreso entre dos estaciones.</fig>
+<table>
+  <thead><tr><th style="width:30%">Opción</th><th>Cómo reparte</th></tr></thead>
+  <tbody>
+    <tr><td><strong>Una estación</strong></td><td>Todo el importe a la estación elegida. Es lo de siempre.</td></tr>
+    <tr><td><strong>Partes iguales</strong></td><td>Divide el importe en partes iguales entre las estaciones que marques.</td></tr>
+    <tr><td><strong>Por litros del mes anterior</strong></td><td>Reparte en proporción a los litros que vendió cada estación el mes pasado, según las ventas por turno cargadas.</td></tr>
+    <tr><td><strong>Manual</strong></td><td>Escribís el porcentaje o el importe de cada estación.</td></tr>
+  </tbody>
+</table>
+<ul>
+  <li>El reparto tiene que sumar el <strong>100 %</strong> y el importe del registro. Mientras no cierre, el sistema lo marca y no deja guardar.</li>
+  <li>En las tablas, la columna de estación muestra el reparto (por ejemplo, <em>Tolosa 50 % · Olmos 50 %</em>).</li>
+  <li>Para que ningún importe se cuente dos veces, un registro repartido entra en las listas y en los totales <strong>una sola vez</strong>: cuando arriba están marcadas todas sus estaciones, o con <kbd class="b">Grupo</kbd>. Si mirás una sola de ellas, el registro no entra, y un aviso debajo de la barra dice cuántos registros repartidos quedaron afuera y cuánto le toca a esa estación.</li>
+  <li>Al pagar una factura repartida, el egreso que se genera lleva el mismo reparto.</li>
+</ul>
+<aside><p>Las cargas nuevas ya no se pueden imputar a «Grupo»: hay que decir de qué estación son o cómo se reparten. Los registros anteriores cargados a «Grupo» siguen como estaban y figuran en <samp>Configuración › Anulados y pendientes</samp>, en la lista <em>Registros a repartir</em>.</p></aside>
 
 <h2>La ficha de un registro</h2>
 <p>Tocando el código de un registro se abre su ficha, arriba de la tabla:</p>

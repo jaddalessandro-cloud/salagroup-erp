@@ -6,8 +6,11 @@ rules_version = '2';
 service firebase.storage {
   match /b/{bucket}/o {
     // >>> permisos (bloque generado por tools/permisos-reglas.mjs desde functions/lib/permisos.js: no editar a mano)
-    function perfilOk() { return request.auth.token.get('role', '') in ['admin', 'gerencia', 'consulta', 'administracion', 'finanzas', 'tesoreria', 'rrhh', 'operaciones', 'comercial']; }
+    function perfilOk() { return request.auth.token.get('role', '') in ['admin', 'gerencia', 'consulta', 'administracion', 'finanzas', 'tesoreria', 'rrhh', 'operaciones', 'comercial', 'contador']; }
     function general()  { return request.auth.token.get('role', '') in ['admin', 'gerencia', 'consulta']; }
+    // recibos de haberes: quién abre los archivos y quién los sube
+    function leeRecibos() { return request.auth.token.get('role', '') in ['admin', 'gerencia', 'rrhh', 'contador']; }
+    function subeRecibos() { return request.auth.token.get('role', '') in ['admin', 'gerencia', 'rrhh', 'contador']; }
     // <<< permisos
     function activo() { return request.auth != null && request.auth.token.get('temp', false) != true && perfilOk(); }
     function rol()    { return request.auth.token.get('role', ''); }
@@ -18,6 +21,20 @@ service firebase.storage {
       allow create: if activo() && rol() != 'consulta' && request.auth.uid == uid && request.resource.size < 20 * 1024 * 1024;
       allow update: if false;
       allow delete: if activo() && (rol() in ['admin', 'gerencia'] || (rol() != 'consulta' && request.auth.uid == uid));
+    }
+    // Recibos de haberes: carpeta propia. Los abren Contador, Recursos Humanos, Gerencia y Administrador; nadie la lista.
+    match /recibos/{archivo=**} {
+      allow get: if activo() && leeRecibos();
+      allow list: if false;
+      allow create: if activo() && subeRecibos() && request.resource.size < 20 * 1024 * 1024;
+      allow update, delete: if false;
+    }
+    // Espacio reservado: solo con la habilitación individual (claim "reservado"), sea cual sea el perfil.
+    match /reservado/{archivo=**} {
+      allow get: if activo() && request.auth.token.get('reservado', false) == true;
+      allow list: if false;
+      allow create: if activo() && rol() != 'consulta' && request.auth.token.get('reservado', false) == true && request.resource.size < 20 * 1024 * 1024;
+      allow update, delete: if false;
     }
     match /{otros=**} {
       allow read, write: if false;

@@ -91,11 +91,16 @@ export function montarCliente(datos, role) {
     const lm = el('label', null, 'Medio'); const mp = el('select', 'dash-select');
     ['Transferencia', 'Cheque', 'E-Cheq', 'Efectivo', 'Débito automático', 'Tarjeta', 'Compensación'].forEach((m) => mp.add(new Option(m, m))); lm.append(mp);
     const lo = el('label', null, 'Nº de operación'); const op = el('input'); op.maxLength = 40; op.placeholder = 'opcional'; lo.append(op);
-    const ok = el('button', 'gs-btn', `Confirmar ${c.hecho}`); ok.type = 'submit';
+    const ok = el('button', 'gs-btn', `Registrar ${c.hecho}`); ok.type = 'submit';
     const no = el('button', 'gs-act', 'Cancelar'); no.type = 'button'; no.onclick = () => f.remove();
     f.append(lf, lm, lo, ok, no);
     f.addEventListener('submit', async (e) => {
-      e.preventDefault(); ok.disabled = true;
+      e.preventDefault();
+      const E = window.ERP; const nuevo = x.ds === 'facturas' ? c.ok : c.okCta;
+      const conf = await E.confirmar({ tipo: 'modificar', titulo: `Registrar ${c.hecho}`, accion: `Vas a **registrar el ${c.hecho}** de este comprobante.`, registro: [['Comprobante', x.texto], ['Importe', E.plata2(x.importe)], ['Estación', E.estacionDe(x.r)], [c.verbo === 'Cobrar' ? 'Fecha de cobro' : 'Fecha de pago', fecha(fp.value)], ['Medio', mp.value], ['N.º de operación', op.value.trim()]], cambios: [['Estado', x.r.estado || 'Pendiente', nuevo]],
+        consecuencias: [`${c.verbo === 'Cobrar' ? 'Lo que nos deben' : 'Lo que debemos'} baja ${E.plata2(x.importe)}.`, 'Queda anotado en el historial con tu usuario.', 'Se puede deshacer: volviendo el comprobante a su estado anterior (pide motivo).'], boton: `Registrar ${c.hecho}` });
+      if (!conf) return;
+      ok.disabled = true;
       try {
         const extra = { fecha_pago: fp.value, medio_pago: mp.value, ...(op.value.trim() ? { operacion_pago: op.value.trim() } : {}) };
         await window.ERP.cambiarEstado(x.ds, x.r, x.ds === 'facturas' ? c.ok : c.okCta, extra);
@@ -164,11 +169,21 @@ export function montarCliente(datos, role) {
       } else { txt.append(el('span', null, 'Límite de crédito'), el('strong', null, 'Sin definir')); limite.append(txt); }
       if (editaFicha(ds)) {
         const b = el('button', 'gs-act cf-mini', lim > 0 ? 'Cambiar' : 'Definir'); b.type = 'button';
-        b.onclick = async () => {
-          const v = window.prompt(`Límite de crédito para ${t.razon_social} (en pesos, 0 para quitarlo):`, lim > 0 ? String(lim) : '');
-          if (v == null) return; const n = num(v.replace(/[$\s]/g, ''));
-          if (n < 0 || !Number.isFinite(n)) { avisar('Escribí un importe válido.', true); return; }
-          try { await actualizar(ds, t, { limite_credito: n }, 'Límite de crédito', `${plata(lim)} → ${plata(n)}`); avisar(n ? `Límite de crédito: ${plata(n)}.` : 'Límite de crédito quitado.'); } catch (er) { avisar(motivo(er), true); }
+        b.onclick = () => {
+          if (limite.querySelector('.cf-lim-form')) return;
+          const fl = el('form', 'cf-lim-form'); const i = el('input'); i.type = 'number'; i.min = '0'; i.step = '0.01'; i.required = true; i.value = lim > 0 ? String(lim) : ''; i.placeholder = '0 para quitarlo'; i.setAttribute('aria-label', 'Límite de crédito en pesos (0 para quitarlo)');
+          const g = el('button', 'gs-btn cf-mini', 'Guardar'); g.type = 'submit'; const c2 = el('button', 'gs-act cf-mini', 'Cancelar'); c2.type = 'button'; c2.onclick = () => fl.remove();
+          fl.append(i, g, c2);
+          fl.addEventListener('submit', async (e) => {
+            e.preventDefault(); const n = Math.round(Number(i.value) * 100) / 100; const E = window.ERP;
+            if (!(n >= 0) || !Number.isFinite(n)) { avisar('Escribí un importe válido.', true); return; }
+            if (n === lim) { fl.remove(); return; }
+            const conf = await E.confirmar({ tipo: 'modificar', titulo: 'Modificar límite de crédito', accion: `Vas a **modificar** el límite de crédito de ${t.razon_social}.`, registro: [['Cliente', t.razon_social], ['Código', t.id], ['Estación', E.estacionDe(t)]], cambios: [['Límite de crédito', lim > 0 ? E.plata2(lim) : 'Sin definir', n > 0 ? E.plata2(n) : 'Sin definir']],
+              consecuencias: ['No cambia ningún comprobante ni saldo: solo el tope con el que se avisa.', n > 0 && d.saldo > n ? `Con este límite el cliente queda **excedido**: debe ${E.plata2(d.saldo)}.` : '', 'Queda anotado en el historial y se puede volver a cambiar.'], boton: 'Guardar cambios' });
+            if (!conf) return;
+            try { await actualizar(ds, t, { limite_credito: n }, 'Límite de crédito', `${plata(lim)} → ${plata(n)}`); avisar(n ? `Límite de crédito de ${t.id}: ${plata(n)}.` : `Límite de crédito de ${t.id} quitado.`); } catch (er) { avisar(motivo(er), true); }
+          });
+          limite.append(fl); i.focus();
         };
         limite.append(b);
       }
@@ -197,14 +212,13 @@ export function montarCliente(datos, role) {
       const adj = el('input'); adj.type = 'file'; adj.hidden = true;
       adj.onchange = async () => {
         const f = adj.files[0]; adj.value = ''; if (!f) return;
+        if (!(await window.ERP.confirmar({ tipo: 'agregar', titulo: 'Agregar documento', accion: `Vas a **agregar** un documento a la ficha de ${t.razon_social}.`, registro: [['Ficha', `${t.id} · ${t.razon_social}`], ['Archivo', f.name], ['Estación', window.ERP.estacionDe(t)]], consecuencias: ['El archivo queda guardado en la ficha, a la vista de quien la abra.', 'No cambia ningún importe.', 'Se puede deshacer: quitando el adjunto desde «Editar datos».'], boton: 'Agregar documento' }))) return;
         try { avisar(`Subiendo «${f.name}»…`); const a = await window.ERP.subirAdjunto(f); await actualizar(ds, t, { adjuntos: [...(Array.isArray(t.adjuntos) ? t.adjuntos : []), a] }, 'Adjunto agregado', f.name); avisar('Documento agregado.'); } catch (er) { avisar(motivo(er), true); }
       };
       accion('Adjuntar documento', () => adj.click(), 'gs-btn gs-btn-sec'); acc.append(adj);
       accion('Editar datos', () => { cerrar(); window.ERP.abrir('adm', c.sub); setTimeout(() => window.ERP.editar(ds, t), 80); }, 'gs-btn gs-btn-sec');
-      accion(activo ? 'Suspender' : 'Reactivar', async () => {
-        if (activo && !window.confirm(`¿Suspender a ${t.razon_social}? Queda en la lista como Inactivo.`)) return;
-        try { await actualizar(ds, t, { estado: activo ? 'Inactivo' : 'Activo' }, 'Cambio de estado', `${activo ? 'Activo → Inactivo' : 'Inactivo → Activo'}`); avisar(activo ? 'Quedó como Inactivo.' : 'Reactivado.'); } catch (er) { avisar(motivo(er), true); }
-      }, 'gs-act');
+      if (activo) accion('Dar de baja', () => window.ERP.quitar(ds, t), 'gs-act');
+      else if (window.ERP.gerencia()) accion('Reactivar', () => window.ERP.reactivar(ds, t), 'gs-act');
     }
     if (ds === 'clientes' && d.pend.length) accion('Recordar deuda por WhatsApp', () => recordar(t, d), 'gs-btn gs-btn-wa');
     if (d.conPagos) accion('Estado de cuenta (PDF)', () => estadoCuenta(ds, t, d), 'gs-act');
@@ -278,7 +292,10 @@ export function montarCliente(datos, role) {
     const no = el('button', 'gs-act', 'Cancelar'); no.type = 'button'; no.onclick = () => { f.remove(); dibujar(); };
     f.append(lt, ta, lr, ...(cli ? [lm] : []), ok, no);
     f.addEventListener('submit', async (e) => {
-      e.preventDefault(); ok.disabled = true;
+      e.preventDefault();
+      if (!(await window.ERP.confirmar({ tipo: 'agregar', titulo: cli && tipo.value !== 'Nota' ? 'Agregar gestión' : 'Agregar nota', accion: `Vas a **agregar** una ${cli && tipo.value !== 'Nota' ? 'gestión' : 'nota'} a la ficha de ${t.razon_social}.`, registro: [['Ficha', `${t.id} · ${t.razon_social}`], ['Tipo', tipo.value], ['Texto', ta.value.trim().slice(0, 600)], [cli ? 'Próximo contacto' : 'Recordar el', rec.value ? fecha(rec.value) : ''], ['Estación', window.ERP.estacionDe(t)]],
+        consecuencias: ['Queda en el historial de gestiones de la ficha, con tu usuario y la fecha.', rec.value ? (cli ? 'Se agenda el próximo contacto: va a aparecer en los avisos ese día.' : 'Se agrega un vencimiento de seguimiento para esa fecha.') : 'No cambia ningún importe.', 'Las gestiones no se borran: si hay un error, se aclara con otra nota.'], boton: 'Agregar' }))) return;
+      ok.disabled = true;
       const nota = { texto: ta.value.trim().slice(0, 600), tipo: tipo.value, fecha: new Date().toISOString(), usuario: window.ERP.uid || '', ...(rec.value ? { recordar: rec.value } : {}) };
       const cambios = { notas: [...(Array.isArray(t.notas) ? t.notas : []), nota].slice(-60) };
       if (cli) {
@@ -292,7 +309,7 @@ export function montarCliente(datos, role) {
         if (rec.value && !cli) {
           const db = await window.ERP.db();
           const idv = `VEN-${Date.now().toString(36).toUpperCase()}`;
-          await db.doc(`data/erp/vencimientos/${idv}`).set({ titulo: `Seguimiento ${t.razon_social}: ${nota.texto}`.slice(0, 140), tipo: 'Otro', fecha: rec.value, estacion: t.estacion || 'Grupo', prioridad: 'Media', responsable: window.ERP.nombre(nota.usuario) || '', estado: 'Pendiente', creado: nota.fecha, modificado: nota.fecha, modificado_por: nota.usuario });
+          await db.doc(`data/erp/vencimientos/${idv}`).set({ titulo: `Seguimiento ${t.razon_social}: ${nota.texto}`.slice(0, 140), tipo: 'Otro', fecha: rec.value, estacion: t.estacion || '', prioridad: 'Media', responsable: window.ERP.nombre(nota.usuario) || '', estado: 'Pendiente', creado: nota.fecha, creado_por: nota.usuario, creado_ts: db.ahora(), modificado: nota.fecha, modificado_por: nota.usuario });
         }
         f.remove(); avisar(rec.value ? (cli ? `Gestión guardada. Próximo contacto: ${fecha(rec.value)}.` : `Nota guardada. Te lo recuerda el ${fecha(rec.value)} en Vencimientos.`) : 'Gestión guardada.'); dibujar();
       } catch (er) { avisar(motivo(er), true); ok.disabled = false; }
@@ -308,8 +325,9 @@ export function montarCliente(datos, role) {
     if (lista.length > 12) lineas.push(`• y ${lista.length - 12} comprobantes más`);
     const txt = `Hola${t.contacto ? ` ${t.contacto}` : ''}, ¿cómo estás? Te escribimos de Sala Group${t.estacion && t.estacion !== 'Grupo' ? ` (${t.estacion})` : ''} para recordarte los comprobantes pendientes de ${t.razon_social}:\n\n${lineas.join('\n')}\n\nTotal: ${plata(total)}.\n¿Nos confirmás la fecha de pago? Si ya lo abonaste, avisanos y lo registramos. ¡Gracias!`;
     const tel = String(t.telefono || '').replace(/[^\d+]/g, '');
+    if (!(await window.ERP.confirmar({ tipo: 'agregar', titulo: 'Enviar recordatorio de deuda', accion: `Vas a **enviar un recordatorio** de deuda a ${t.razon_social}.`, registro: [['Cliente', `${t.id} · ${t.razon_social}`], ['Comprobantes', String(lista.length)], ['Importe', window.ERP.plata2(total)], ['Teléfono', tel || 'Sin teléfono: el mensaje se copia'], ['Estación', window.ERP.estacionDe(t)]], consecuencias: [tel ? 'Se abre WhatsApp con el mensaje armado: lo enviás vos desde ahí.' : 'El mensaje queda copiado para pegarlo donde quieras.', editaFicha('clientes') ? 'Se anota la gestión en la ficha del cliente, con la fecha de hoy.' : '', 'No cambia ningún comprobante ni importe.'], boton: 'Enviar recordatorio' }))) return;
     if (tel) window.open(`https://wa.me/${numWa(tel)}?text=${encodeURIComponent(txt)}`, '_blank', 'noopener');
-    else { try { await navigator.clipboard.writeText(txt); avisar('No tiene teléfono cargado: el mensaje quedó copiado para pegarlo donde quieras.'); } catch { window.prompt('Copiá el mensaje:', txt); } }
+    else { try { await navigator.clipboard.writeText(txt); avisar('No tiene teléfono cargado: el mensaje quedó copiado para pegarlo donde quieras.'); } catch { avisar('No se pudo copiar el mensaje: el navegador no dio permiso para el portapapeles.', true); } }
     if (editaFicha('clientes')) {
       const nota = { texto: `Recordatorio de deuda: ${lista.length} ${lista.length === 1 ? 'comprobante' : 'comprobantes'}, total ${plata(total)}.`, tipo: 'WhatsApp', fecha: new Date().toISOString(), usuario: window.ERP.uid || '' };
       try { await actualizar('clientes', t, { notas: [...(Array.isArray(t.notas) ? t.notas : []), nota].slice(-60), ultimo_contacto: hoy(), ultimo_contacto_tipo: 'WhatsApp' }, 'Gestión: WhatsApp', nota.texto); } catch { /* el mensaje ya salió */ }

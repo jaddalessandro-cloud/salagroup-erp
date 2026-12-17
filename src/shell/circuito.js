@@ -24,6 +24,8 @@ const saldarFactura = async (r, d) => {
   const cobro = r.tipo === 'Emitida';
   const importe = num(r.total);
   const marca = { creado: ahora, creado_por: uid, modificado: ahora, modificado_por: uid };
+  // lo que nace de la factura va a la misma estación; si la factura está repartida, con el mismo reparto
+  const her = window.ERP_EST.heredar(r, importe);
   const hecho = [];
   await E.cambiarEstado('facturas', r, cobro ? 'Cobrada' : 'Pagada', { fecha_pago: d.fecha, medio_pago: d.medio, ...(d.operacion ? { operacion_pago: d.operacion } : {}) });
   hecho.push(cobro ? 'factura cobrada' : 'factura pagada');
@@ -41,7 +43,7 @@ const saldarFactura = async (r, d) => {
       const id = nuevoId('EGR');
       await db.doc(`data/erp/egresos/${id}`).set({
         fecha: d.fecha, concepto: `Pago ${texto}`, categoria: r.categoria || 'Proveedores', beneficiario: r.tercero || '', importe, medio: d.medio,
-        ...(d.banco ? { banco: d.banco } : {}), estacion: r.estacion || 'Grupo', estado: 'Pagado', origen_id: r.id, ...(r.tercero_id ? { tercero_id: r.tercero_id } : {}), ...marca,
+        ...(d.banco ? { banco: d.banco } : {}), ...her, estado: 'Pagado', origen_id: r.id, ...(r.tercero_id ? { tercero_id: r.tercero_id } : {}), ...marca,
       });
       await E.log(db, 'egresos', id, 'Alta', `Egreso generado al pagar ${texto} (${r.id})`);
       hecho.push('egreso');
@@ -52,7 +54,7 @@ const saldarFactura = async (r, d) => {
     await db.doc(`data/erp/cheques/${id}`).set({
       direccion: cobro ? 'Recibido' : 'Emitido', beneficiario: r.tercero || '(sin dato)', fecha_emision: d.fecha, fecha_pago: d.fechaCheque || d.fecha, importe,
       banco: d.banco || '', numero: d.numero, estado: cobro ? 'Pendiente de cobro' : 'Emitido',
-      estacion: r.estacion || 'Grupo', factura_id: r.id, ...(r.tercero_id ? { tercero_id: r.tercero_id } : {}), observaciones: `${cobro ? 'Cobro' : 'Pago'} de ${texto}`, ...marca,
+      estacion: her.estacion, factura_id: r.id, ...(r.tercero_id ? { tercero_id: r.tercero_id } : {}), observaciones: `${cobro ? 'Cobro' : 'Pago'} de ${texto}`, ...marca,
     });
     await E.log(db, 'cheques_reg', id, 'Alta', `Cheque ${cobro ? 'recibido' : 'emitido'} por ${texto} (${r.id})`);
     hecho.push(`cheque ${cobro ? 'recibido' : 'emitido'} n.º ${d.numero}`);
@@ -78,20 +80,27 @@ const formPago = (r, listo, cancelar) => {
   const oc = r.oc_id && filas('ordenes_compra').find((o) => o.id === r.oc_id);
   const que = cobro ? 'Se marca la factura como cobrada' : oc ? `Se marca la factura como pagada y se registra el pago de la orden ${oc.numero || oc.id}` : 'Se marca la factura como pagada y se genera el egreso';
   const nota = el('p', 'ci-que', `${que}. Con cheque, además queda cargado el cheque ${cobro ? 'recibido' : 'emitido'}.`);
-  const ok = el('button', 'gs-btn', `Confirmar ${cobro ? 'cobro' : 'pago'} de ${plata(num(r.total))}`); ok.type = 'submit';
+  const ok = el('button', 'gs-btn', `Registrar ${cobro ? 'cobro' : 'pago'} de ${plata(num(r.total))}`); ok.type = 'submit';
   const no = el('button', 'gs-act', 'Cancelar'); no.type = 'button'; no.onclick = () => cancelar && cancelar();
   const err = el('p', 'ci-err'); err.style.display = 'none';
   const pie = el('div', 'ci-pie'); pie.append(ok, no);
   f.append(campo(cobro ? 'Fecha de cobro' : 'Fecha de pago', fp), campo('Medio', mp), campo('N.º de operación', op), lb, ln, lf, dl, nota, err, pie);
   ver();
   f.addEventListener('submit', async (e) => {
-    e.preventDefault(); ok.disabled = true; err.style.display = 'none';
+    e.preventDefault(); err.style.display = 'none';
+    const E = window.ERP; const conCheque = CHEQUE.includes(mp.value); const total = num(r.total);
+    const conf = await E.confirmar({ tipo: 'agregar', titulo: cobro ? 'Registrar cobro de factura' : 'Registrar pago de factura', accion: `Vas a **registrar el ${cobro ? 'cobro' : 'pago'}** de esta factura.`,
+      registro: [['Factura', `${r.comprobante || 'Factura'} ${r.numero || r.id}`.trim()], [cobro ? 'Cliente' : 'Proveedor', r.tercero || ''], ['Importe', E.plata2(total)], ['Estación', E.estacionDe(r)], [cobro ? 'Fecha de cobro' : 'Fecha de pago', fecha(fp.value)], ['Medio', mp.value], ['N.º de operación', op.value.trim()], ...(conCheque ? [['Cheque', `${bco.value.trim() || 'sin banco'} N.º ${nro.value.trim()} · ${fecha(fc.value)}`]] : [])],
+      consecuencias: [`La factura pasa a **${cobro ? 'Cobrada' : 'Pagada'}**: ${cobro ? 'lo que nos deben' : 'lo que debemos'} baja ${E.plata2(total)}.`, cobro ? '' : oc ? `Se registra el pago de la orden ${oc.numero || oc.id}.` : `Se genera un egreso por ${E.plata2(total)} en ${E.estacionDe(r)}${r.imputacion ? ', con el mismo reparto de la factura' : ''}.`, conCheque ? `Queda cargado el cheque ${cobro ? 'recibido' : 'emitido'} por ${E.plata2(total)}.` : '', 'Se puede deshacer: volviendo la factura a su estado anterior (pide motivo) y anulando lo generado.'], boton: cobro ? 'Registrar cobro' : 'Registrar pago' });
+    if (!conf) return;
+    ok.disabled = true;
     try {
       const hecho = await saldarFactura(r, { fecha: fp.value, medio: mp.value, operacion: op.value.trim(), banco: bco.value.trim(), numero: nro.value.trim(), fechaCheque: fc.value });
       listo && listo(hecho);
     } catch (ex) { err.textContent = motivo(ex); err.style.display = ''; ok.disabled = false; }
   });
-  setTimeout(() => fp.focus(), 50);
+  // el foco va a la fecha al abrir, salvo que la persona ya esté escribiendo en otro campo del cuadro
+  setTimeout(() => { if (!f.contains(document.activeElement)) fp.focus(); }, 50);
   return f;
 };
 

@@ -75,6 +75,21 @@
 <p class="us-msg" id="resp-msg" role="status" hidden></p>
 <p class="sp-note">La copia descargada incluye todas las planillas y registros, y se puede volver a importar abajo.</p>
 </div>
+<div class="sp-card" id="vd-foto">
+<h3>Foto de datos</h3>
+<p class="sp-note">Cuenta los registros y suma los importes de cada colección, por estación y por mes. Sirve para comprobar, antes y después de un cambio del sistema, que no se movió ningún número. Con cada respaldo se toma una sola.</p>
+<button type="button" class="gs-btn" id="vd-tomar">Tomar una foto ahora</button> <button type="button" class="gs-act" id="vd-listar">Ver las fotos guardadas</button>
+<p class="us-msg" id="vd-msg" role="status" hidden></p>
+<div class="sp-tw" id="vd-lista" hidden><table class="sp-table gs-left"><thead><tr><th>Tomada</th><th>Origen</th><th>Registros</th><th>Suma de importes</th><th>Huella</th><th></th></tr></thead><tbody id="vd-filas"></tbody></table></div>
+<div class="sp-tw" id="vd-dif" hidden></div>
+</div>
+<div class="sp-card" id="vd-gsala">
+<h3>Comparación con GSala Finanzas</h3>
+<p class="sp-note">Compara, registro por registro, los bancos, préstamos y líneas del ERP contra los de GSala Finanzas. Solo lee: no modifica nada en ninguno de los dos sistemas.</p>
+<button type="button" class="gs-btn" id="vd-comparar">Comparar ahora</button> <button type="button" class="gs-act" id="vd-gs-csv" hidden>Bajar la planilla de diferencias (CSV)</button>
+<p class="us-msg" id="vd-gs-msg" role="status" hidden></p>
+<div class="sp-tw" id="vd-gs-tabla" hidden><table class="sp-table gs-left"><thead><tr><th>Qué es</th><th>Código</th><th>Nombre</th><th>Situación</th><th>Diferencia</th></tr></thead><tbody id="vd-gs-filas"></tbody></table></div>
+</div>
 <div class="sp-grid2">
 <div class="sp-card sp-tw"><h3>Accesos</h3><table class="sp-table gs-left"><thead><tr><th>Fecha</th><th>Persona</th><th>Evento</th><th>Detalle</th><th>IP</th></tr></thead><tbody id="acc-filas"></tbody></table></div>
 <div class="sp-card sp-tw"><h3>Auditoría de cambios</h3><table class="sp-table gs-left"><thead><tr><th>Fecha</th><th>Persona</th><th>Acción</th><th>Registro</th><th>Campos</th></tr></thead><tbody id="aud-filas"></tbody></table></div>

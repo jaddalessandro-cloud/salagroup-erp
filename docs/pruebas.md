@@ -172,6 +172,36 @@ ventas por turno) y los préstamos y acuerdos en Tesorería, y comprueban que to
 nueva. La insignia de turnos sin cargar queda en Caja y en Ventas por turno. En la primera corrida la prueba de perfiles no
 vio la pantalla del ERP a tiempo en el primer ingreso después de levantar los emuladores; repetida pasó sin problemas.
 
+**Fases 0 y 1 de la reingeniería (17/12/2026).** Antes de publicar el selector de estaciones, el reparto entre
+estaciones, el cuadro único de confirmación, la regla de tres niveles para quitar, el perfil Contador, la foto de datos
+y la comparación con GSala se repitió todo en emuladores limpios: `npm test` 93 de 93 (maestro de estaciones y reparto,
+regla para quitar, foto de datos, comparación con GSala y permisos nuevos), reglas 52 de 52 (incluye que un reparto que
+no suma 100 % no se guarda ni escribiendo directo en la base, el motivo obligatorio al anular, el espacio reservado, los
+recibos de haberes y dos pruebas que vigilan que las reglas no pasen el tope de Firestore), reglas al día, perfiles
+3.474 comprobaciones sin problemas con los diez perfiles, punta a punta bien y la integral con 650 comprobaciones bien.
+
+La integral suma el tramo «5-9 · estaciones, reparto entre estaciones y anulados» y «24 · foto de datos»: la barra
+Grupo · Shell · YPF · Alvemem (logos, Alvemem siempre con Tolosa y Olmos juntas, la elección se mantiene al cambiar de
+menú y al volver a entrar), los cuatro atajos de reparto y su validación, que un registro repartido entra una sola vez
+en listas y totales, descartar, anular con motivo, reactivar, la lista de pendientes de repartir y su CSV, la foto de
+datos (dos fotos seguidas idénticas; un cambio de importe aparece en la celda exacta) y el respaldo verificado. Al final
+comprueba que ninguna escritura de toda la corrida haya salido sin pasar por el cuadro de confirmación y que no haya
+aparecido ningún cuadro del navegador.
+
+Las pruebas encontraron cinco defectos antes de publicar, todos corregidos ([modificaciones.md](modificaciones.md)):
+el tope de las reglas con un registro repartido entre cuatro estaciones, el doble cómputo de un registro repartido, la
+restauración bloqueada por las reglas nuevas, el aviso de la foto que se borraba y el bloque de Drive a la vista del
+Contador. La prueba de perfiles y la de punta a punta se adaptaron a lo nuevo (diez perfiles, regla para quitar, cuadro
+de confirmación).
+
+**Restauración con el respaldo real (fase 0).** El último respaldo del sitio publicado se bajó con la función del
+Administrador, se restauró con «Importar datos» en un emulador limpio y se compararon los cálculos del sistema restaurado
+(con el programa nuevo) contra los del sitio publicado (con el programa anterior): los 188 cálculos que no dependen de
+Google Drive dieron iguales en las cuatro vistas (Grupo, Shell, YPF y Alvemem). Las únicas diferencias fueron las
+esperadas: el índice de Drive (no forma parte del respaldo), la lista de usuarios, el historial de la sesión de prueba, la
+fecha de importación de una planilla y las pantallas nuevas. Los archivos de esa prueba tienen datos reales: quedaron
+fuera del repositorio.
+
 ## Verificación en el sitio publicado
 
 Solo lectura, con el perfil Administrador.

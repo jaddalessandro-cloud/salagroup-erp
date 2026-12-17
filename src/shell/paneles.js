@@ -27,6 +27,8 @@ const resumenCarga = (r, que, est) => {
     igual ? `${igual} ya ${igual === 1 ? 'estaba cargado y quedó' : 'estaban cargados y quedaron'} igual.` : '',
     dist ? `En ${dist} la planilla trae un dato distinto del cargado: quedó el que ya estaba.` : ''].filter(Boolean).join(' ');
 };
+/* cuadro único de confirmación (src/shell/cimientos.js) */
+const confirmar = (spec) => window.ERP_CONFIRMAR(spec);
 const textoError = (e) => (e && e.message ? e.message.replace(/^Firebase(Error)?:\s*/, '').replace(/\s*\[\d+\]$/, '') : 'No se pudo completar la operación.');
 
 export function montarPaneles(ctx, datos, user, role, acciones) {
@@ -80,6 +82,7 @@ export function montarPaneles(ctx, datos, user, role, acciones) {
         const s = el('select', 'dash-select'); s.setAttribute('aria-label', `Perfil de ${u.nombre}`);
         Object.entries(PERFILES).forEach(([v, t]) => { const o = el('option', null, t); o.value = v; o.selected = u.perfil === v; s.appendChild(o); });
         s.addEventListener('change', async () => {
+          if (!(await confirmar({ tipo: 'modificar', titulo: 'Modificar perfil de usuario', accion: `Vas a **cambiar el perfil** de ${u.nombre}.`, registro: [['Usuario', u.usuario || ''], ['Nombre', u.nombre || '']], cambios: [['Perfil', PERFILES[u.perfil] || u.perfil, PERFILES[s.value] || s.value]], consecuencias: ['Cambia lo que esa persona puede ver y modificar en todo el sistema.', 'El cambio rige cuando vuelva a ingresar.', 'Queda en el registro de accesos y se puede volver a cambiar.'], boton: 'Cambiar perfil' }))) { s.value = u.perfil; return; }
           s.disabled = true; msg('#us-msg', '');
           try { await ctx.llamar('cambiarPerfil')({ uid: u.uid, perfil: s.value }); msg('#us-msg', `Perfil de ${u.nombre} actualizado. Lo verá al volver a ingresar.`, 'ok'); } catch (e) { msg('#us-msg', textoError(e), 'err'); s.value = u.perfil; } finally { s.disabled = false; }
         });
@@ -92,12 +95,14 @@ export function montarPaneles(ctx, datos, user, role, acciones) {
       if (admin && u.uid !== user.uid) {
         const r = el('button', 'gs-act', 'Contraseña provisoria'); r.type = 'button';
         r.addEventListener('click', async () => {
-          if (!r.dataset.ok) { r.dataset.ok = '1'; r.textContent = '¿Generar? Confirmar'; r.classList.add('gs-act-warn'); setTimeout(() => { delete r.dataset.ok; r.textContent = 'Contraseña provisoria'; r.classList.remove('gs-act-warn'); }, 5000); return; }
+          if (!(await confirmar({ tipo: 'modificar', titulo: 'Generar contraseña provisoria', accion: `Vas a **generar una contraseña provisoria** para ${u.nombre}.`, registro: [['Usuario', u.usuario || ''], ['Nombre', u.nombre || '']], consecuencias: ['La contraseña actual de esa persona **deja de servir** en el momento.', 'Vas a ver la contraseña nueva una sola vez, para pasársela.', 'Al ingresar, el sistema le pide que elija una propia. No se puede deshacer.'], boton: 'Generar contraseña', peligro: true }))) return;
           r.disabled = true;
           try { const x = await ctx.llamar('restablecerClave')({ uid: u.uid }); mostrarClave(u.nombre, x.usuario, x.clave); } catch (e) { msg('#us-msg', textoError(e), 'err'); } finally { r.disabled = false; }
         });
         const a = el('button', 'gs-act', u.activo === false ? 'Reactivar' : 'Desactivar'); a.type = 'button';
         a.addEventListener('click', async () => {
+          const off = u.activo !== false;
+          if (!(await confirmar({ tipo: off ? 'quitar' : 'modificar', titulo: off ? 'Desactivar usuario' : 'Reactivar usuario', accion: `Vas a **${off ? 'desactivar' : 'reactivar'}** a ${u.nombre}.`, registro: [['Usuario', u.usuario || ''], ['Nombre', u.nombre || ''], ['Perfil', PERFILES[u.perfil] || u.perfil]], cambios: [['Estado', off ? 'Activo' : 'Desactivado', off ? 'Desactivado' : 'Activo']], consecuencias: [off ? 'Esa persona **no puede ingresar** más al sistema, y se cierra su sesión.' : 'Esa persona vuelve a poder ingresar con su usuario.', 'No se borra nada de lo que cargó: su historial queda igual.', `Se puede deshacer con «${off ? 'Reactivar' : 'Desactivar'}».`], boton: off ? 'Desactivar usuario' : 'Reactivar usuario' }))) return;
           a.disabled = true;
           try { await ctx.llamar('activarUsuario')({ uid: u.uid, activo: u.activo === false }); msg('#us-msg', `${u.nombre}: ${u.activo === false ? 'reactivado' : 'desactivado'}.`, 'ok'); } catch (e) { msg('#us-msg', textoError(e), 'err'); } finally { a.disabled = false; }
         });
@@ -116,6 +121,7 @@ export function montarPaneles(ctx, datos, user, role, acciones) {
   document.querySelectorAll('#us-nuevo').forEach((f) => f.addEventListener('submit', async (ev) => {
     ev.preventDefault();
     const d = Object.fromEntries(new FormData(f));
+    if (!(await confirmar({ tipo: 'agregar', titulo: 'Agregar usuario', accion: 'Vas a **agregar** un usuario al sistema.', registro: [['Usuario', d.usuario], ['Nombre', d.nombre], ['Perfil', PERFILES[d.perfil] || d.perfil]], consecuencias: ['Esa persona va a poder ingresar con una contraseña provisoria que vas a ver una sola vez.', `Va a ver y modificar lo que permite el perfil ${PERFILES[d.perfil] || d.perfil}.`, 'Se puede deshacer: desactivando el usuario.'], boton: 'Agregar usuario' }))) return;
     const b = f.querySelector('button[type="submit"]'); b.disabled = true; msg('#us-nuevo-msg', '');
     try {
       const x = await ctx.llamar('crearUsuario')({ usuario: d.usuario, nombre: d.nombre, perfil: d.perfil });
@@ -145,6 +151,7 @@ export function montarPaneles(ctx, datos, user, role, acciones) {
     const e = $('#resp-estado'); if (!e) return;
     const s = datos.sistema.respaldo;
     const partes = [s && s.ultimo ? `Último respaldo: ${fecha(s.ultimo)} (${s.origen || 'automático'})${s.registros != null ? `: ${s.registros} registros y ${s.planillas} planillas, ${s.tamano_kb} KB` : ''}. Se hace todos los días a las 03:17 y se guardan 30 días.` : 'El respaldo automático corre todos los días a las 03:17 (hora de Buenos Aires). Todavía no hay ninguno registrado.'];
+    if (s && s.ultimo && s.verificado != null) partes.push(s.verificado ? 'Verificado: se volvió a leer el archivo guardado y coincide con la base, registro por registro.' : `Atención: el archivo guardado NO coincide con la base (${s.verificacion || 'sin detalle'}).`);
     if (s && s.error && (!s.ultimo || (s.intento && s.intento.toMillis && s.ultimo.toMillis && s.intento.toMillis() > s.ultimo.toMillis()))) partes.push(`Último intento con error (${fecha(s.intento)}): ${s.error}`);
     e.textContent = partes.join(' ');
   };
@@ -192,9 +199,11 @@ export function montarPaneles(ctx, datos, user, role, acciones) {
         if (admin && x.accion === 'Baja' && x.anterior) {
           const b = el('button', 'gs-act', 'Recuperar'); b.type = 'button';
           b.onclick = async () => {
-            if (!window.confirm(`¿Recuperar ${x.coleccion}/${x.registro} tal como estaba antes de la baja?`)) return;
+            if (!(await confirmar({ tipo: 'agregar', titulo: 'Recuperar registro', accion: 'Vas a **recuperar** un registro que se había quitado.', registro: [['Registro', `${x.coleccion} / ${x.registro}`], ['Quitado el', fecha(x.fecha)], ['Quitado por', quienEs(x.uid)]], consecuencias: ['El registro vuelve a su lista tal como estaba antes de quitarlo, con su importe.', 'Los totales vuelven a contarlo.', 'Se puede deshacer: anulándolo o dándolo de baja desde su lista.'], boton: 'Recuperar registro' }))) return;
             b.disabled = true;
-            try { await setDoc(doc(ctx.fs, `data/erp/${x.coleccion}/${x.registro}`), JSON.parse(x.anterior)); b.textContent = 'Recuperado'; } catch (e) { b.textContent = 'No se pudo'; b.title = textoError(e); }
+            // creado_ts es el sello de hora del servidor de la carga original: no se puede volver a escribir desde acá
+            const { creado_ts: _ts, ...anterior } = JSON.parse(x.anterior);
+            try { await setDoc(doc(ctx.fs, `data/erp/${x.coleccion}/${x.registro}`), anterior); b.textContent = 'Recuperado'; } catch (e) { b.textContent = 'No se pudo'; b.title = textoError(e); }
           };
           td.append(b);
         }
@@ -209,6 +218,8 @@ export function montarPaneles(ctx, datos, user, role, acciones) {
     const archivo = f.querySelector('input[type="file"]').files[0];
     if (!archivo) { msg('#ter-msg', 'Elegí la planilla.', 'err'); return; }
     if (archivo.size > 10e6) { msg('#ter-msg', 'La planilla es demasiado grande (máximo 10 MB).', 'err'); return; }
+    { const col0 = f.elements.namedItem('coleccion').value; const est0 = f.elements.namedItem('estacion').value;
+      if (!(await confirmar({ tipo: 'agregar', titulo: `Agregar ${col0 === 'clientes' ? 'clientes' : 'proveedores'} desde Excel`, accion: `Vas a **agregar** los ${col0 === 'clientes' ? 'clientes' : 'proveedores'} de una planilla.`, registro: [['Planilla', archivo.name], ['Se cargan como', col0 === 'clientes' ? 'Clientes' : 'Proveedores'], ['Estación', est0 || 'Sin estación']], consecuencias: ['Se agregan los que no estaban cargados.', 'En los que ya estaban solo se completan datos de contacto vacíos: nunca se pisa un dato cargado.', 'No cambia ningún importe. Cada alta queda en el historial.'], boton: 'Agregar desde Excel' }))) return; }
     const b = f.querySelector('button[type="submit"]'); b.disabled = true;
     msg('#ter-msg', 'Leyendo la planilla…');
     try {
@@ -240,6 +251,7 @@ export function montarPaneles(ctx, datos, user, role, acciones) {
     inp.addEventListener('change', async () => {
       const archivo = inp.files[0]; inp.value = ''; if (!archivo) return;
       if (archivo.size > 10e6) { decir('La planilla es demasiado grande (máximo 10 MB).', 'err'); return; }
+      if (!(await confirmar({ tipo: 'agregar', titulo: `Agregar ${col === 'clientes' ? 'clientes' : 'proveedores'} desde Excel`, accion: `Vas a **agregar** los ${col === 'clientes' ? 'clientes' : 'proveedores'} de una planilla.`, registro: [['Planilla', archivo.name], ['Estación', sel.value || 'Sin estación']], consecuencias: ['Se agregan los que no estaban cargados.', 'En los que ya estaban solo se completan datos de contacto vacíos: nunca se pisa un dato cargado.', 'No cambia ningún importe. Cada alta queda en el historial.'], boton: 'Agregar desde Excel' }))) return;
       btn.disabled = true; decir(`Leyendo «${archivo.name}»…`);
       try {
         const bytes = new Uint8Array(await archivo.arrayBuffer()); let bin = '';
@@ -259,6 +271,8 @@ export function montarPaneles(ctx, datos, user, role, acciones) {
     try {
       const paquete = JSON.parse(await archivo.text());
       if (!paquete || paquete.formato !== 'salagroup-erp/1') throw new Error('El archivo no es un paquete de datos del ERP Sala Group.');
+      const nReg = Object.values(paquete.registros || {}).reduce((a, l) => a + (Array.isArray(l) ? l.length : 0), 0);
+      if (!(await confirmar({ tipo: 'modificar', titulo: 'Importar paquete de datos', accion: 'Vas a **importar** un paquete de datos completo al sistema.', registro: [['Archivo', archivo.name], ['Generado el', fecha(paquete.generado)], ['Registros', String(nReg)], ['Planillas', String(Object.keys(paquete.datasets || {}).length)]], consecuencias: ['Los registros del paquete **reemplazan** a los que tengan el mismo código.', 'Los registros que no están en el paquete no se tocan ni se borran.', 'Antes de importar conviene bajar un respaldo: es la forma de volver atrás.'], advertencias: ['Es una operación masiva: cambia los totales de todo el sistema.'], motivo: true, boton: 'Importar paquete', peligro: true }))) return;
       const r = await importar(ctx.fs, paquete, (t) => msg('#imp-msg', t));
       msg('#imp-msg', `Importación terminada: ${r.planillas} planillas y ${r.registros} registros.`, 'ok');
       f.reset();
@@ -297,10 +311,13 @@ export function montarPaneles(ctx, datos, user, role, acciones) {
     f.addEventListener('input', () => { f.dataset.sucio = '1'; });
     f.addEventListener('submit', async (ev) => {
       ev.preventDefault();
+      const { id: _i, ...resto } = cfgPlanillas();
+      const nuevos = Object.fromEntries(Object.keys(PLANILLAS).map((k) => [k, f.elements.namedItem(k).value.trim()]));
+      const corto = (v) => (v ? (v.length > 34 ? `…${v.slice(-30)}` : v) : 'Sin vincular');
+      const camb = Object.keys(PLANILLAS).filter((k) => (resto[k] || '') !== nuevos[k]).map((k) => [PLANILLAS[k], corto(resto[k] || ''), corto(nuevos[k])]);
+      if (!(await confirmar({ tipo: 'modificar', titulo: 'Modificar planillas vinculadas', accion: camb.length ? 'Vas a **modificar** qué planillas de Google Drive lee el sistema.' : 'Vas a **volver a leer** las planillas vinculadas de Google Drive.', cambios: camb, consecuencias: ['El sistema vuelve a leer las planillas ahora: los tableros que dependen de ellas se actualizan.', 'En Google Drive no se modifica nada: las planillas solo se leen.', 'Se puede deshacer: volviendo a poner el enlace anterior.'], boton: camb.length ? 'Guardar cambios' : 'Leer ahora' }))) return;
       const b = f.querySelector('button[type="submit"]'); b.disabled = true; msg('#pla-msg', 'Guardando y leyendo las planillas…');
       try {
-        const { id: _i, ...resto } = cfgPlanillas();
-        const nuevos = Object.fromEntries(Object.keys(PLANILLAS).map((k) => [k, f.elements.namedItem(k).value.trim()]));
         await datos.db.doc('data/erp/config/planillas').set({ ...resto, ...nuevos, modificado: new Date().toISOString(), modificado_por: user.uid });
         delete f.dataset.sucio;
         const r = await ctx.llamar('actualizarPlanillasAhora')({});
@@ -327,6 +344,7 @@ export function montarPaneles(ctx, datos, user, role, acciones) {
   }));
   document.querySelectorAll('#ia-form').forEach((f) => {
     const enviar = async (clave) => {
+      if (!(await confirmar({ tipo: clave ? 'modificar' : 'quitar', titulo: clave ? 'Guardar clave de lectura con IA' : 'Quitar clave de lectura con IA', accion: clave ? 'Vas a **guardar** la clave que usa la lectura de comprobantes.' : 'Vas a **quitar** la clave de la lectura de comprobantes.', registro: [['Clave', clave ? `termina en …${clave.slice(-4)}` : '']], consecuencias: [clave ? 'La lectura de fotos y PDF pasa a usar esta clave. Reemplaza a la anterior.' : 'La lectura de fotos y PDF vuelve a usar Google Cloud.', 'La clave queda guardada en el servidor: no se vuelve a mostrar.', 'No cambia ningún registro.'], boton: clave ? 'Guardar clave' : 'Quitar clave' }))) return;
       msg('#ia-msg', 'Guardando…');
       try { await ctx.llamar('guardarClaveIA')({ clave }); f.reset(); msg('#ia-msg', clave ? 'Clave guardada. Tocá «Probar la lectura» para confirmar.' : 'Clave quitada: se usa Google Cloud.', 'ok'); } catch (e) { msg('#ia-msg', textoError(e), 'err'); }
     };

@@ -10,6 +10,7 @@
  */
 const { chromium } = require('playwright');
 const fs = require('node:fs');
+const CUADRO = require('./cuadro.cjs');
 
 const SITIO = process.env.SITIO || 'http://127.0.0.1:5000/';
 const PROYECTO = process.env.GCLOUD_PROJECT || 'demo-salagroup';
@@ -40,9 +41,10 @@ const espera = (ms) => new Promise((ok) => setTimeout(ok, ms));
   const errores = [];
   const sesion = async () => {
     const ctx = await navegador.newContext({ viewport: { width: 1400, height: 900 }, acceptDownloads: true });
+    await CUADRO.instalar(ctx); // confirma el cuadro único y anota lo que mostró
     const p = await ctx.newPage();
     p.on('pageerror', (e) => errores.push(e.message));
-    p.on('dialog', (d) => d.accept(d.type() === 'prompt' ? 'Motivo de la prueba integral' : undefined));
+    CUADRO.sinNativos(p, errores);
     await p.goto(SITIO); await p.waitForSelector('#ac-login:not([hidden])');
     return p;
   };
@@ -192,6 +194,7 @@ const espera = (ms) => new Promise((ok) => setTimeout(ok, ms));
   S.p = p;
 
   S.fin = async () => {
+    try { const sc = await CUADRO.sinConfirmar(S.p); ver(7, sc.length === 0, 'ninguna escritura salió sin pasar por el cuadro de confirmación', [...new Set(sc)].slice(0, 12)); } catch { /* la página ya se cerró */ }
     console.log('');
     let mal = 0, bien = 0;
     PUNTOS.forEach((t, i) => { if (!i) return; const r = res[i]; bien += r.bien; mal += r.mal.length; console.log(`${String(i).padStart(2)}. ${t.padEnd(28)} ${String(r.bien).padStart(3)} bien${r.mal.length ? ` · ${r.mal.length} MAL` : ''}${!r.bien && !r.mal.length ? ' · (sin comprobaciones)' : ''}`); });
@@ -202,8 +205,10 @@ const espera = (ms) => new Promise((ok) => setTimeout(ok, ms));
     console.log(mal || unicos.length ? `\nINTEGRAL: ${mal} comprobaciones mal, ${unicos.length} errores de página (${bien} bien)` : `\nINTEGRAL OK · ${bien} comprobaciones`);
     process.exit(mal || unicos.length ? 1 : 0);
   };
+  /** hace pasar el tiempo para un registro: corre su sello de carga 20 minutos atrás (ya no se puede descartar; se anula) */
+  const envejecer = async (ruta) => { await fetch(`${FS}/${ruta}?updateMask.fieldPaths=creado_ts`, { method: 'PATCH', headers: { ...dueño.headers, 'Content-Type': 'application/json' }, body: JSON.stringify({ fields: { creado_ts: { timestampValue: new Date(Date.now() - 20 * 60000).toISOString() } } }) }); await espera(500); };
   const solo = (process.env.BLOQUES || '').split(',').filter(Boolean);
   const bloques = [...require('./integral-bloques.cjs'), ...require('./integral-bloques2.cjs')].filter((b) => !solo.length || solo.includes(b.name));
-  for (const b of bloques) await b({ S, ver, cerca, cargar, abrir, filas, foto, delta, token, pedir, enBase, espera, sesion, entrar, adentro, FS, dueño, docDe, ADMIN, errores });
+  for (const b of bloques) await b({ S, ver, cerca, cargar, abrir, filas, foto, delta, token, pedir, enBase, espera, sesion, entrar, adentro, FS, dueño, docDe, ADMIN, errores, envejecer, CUADRO });
   await S.fin();
 })().catch((e) => { console.error('FALLÓ:', e); process.exit(1); });

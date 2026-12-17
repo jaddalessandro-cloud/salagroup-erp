@@ -10,12 +10,15 @@ const URL = process.env.URL || 'http://127.0.0.1:5000/';
 const INI = process.env.CLAVE_INICIAL;
 const NUEVA = 'Estaciones2026ok';
 const SHOT = process.env.SHOTS || '';
+const CUADRO = require('./cuadro.cjs');
 
 const errores = [];
 (async () => {
   const b = await chromium.launch({ args: ['--no-proxy-server'] });
   const ctx = await b.newContext({ viewport: { width: 1400, height: 950 }, acceptDownloads: true });
+  await CUADRO.instalar(ctx); // confirma el cuadro único de confirmación, como haría una persona
   const p = await ctx.newPage();
+  CUADRO.sinNativos(p, errores); // no tiene que quedar ningún cuadro del navegador
   p.on('pageerror', (e) => errores.push(e.message));
   p.on('console', (m) => { if (m.type() === 'error' && !/permission|Failed to load resource|400|403/.test(m.text())) errores.push(m.text()); });
   const foto = (n) => SHOT && p.screenshot({ path: `${SHOT}/${n}.png` });

@@ -78,6 +78,12 @@ Volver atrás el código no cambia los datos. Si la versión fallada llegó a gu
   *Bajar el último respaldo*, que deja registro en accesos.
 - **Copia desde la pantalla:** Configuración → *Descargar copia completa (JSON)* baja lo mismo, con el historial completo.
 - El estado del último respaldo (fecha, cantidad de registros, error si lo hubo) se ve en Configuración.
+- **Respaldo verificado:** después de guardarlo, el servidor vuelve a bajar el archivo, lo abre y compara su foto de
+  datos con la de la base. Si coinciden, el estado dice «verificado»; si no, dice en cuántos grupos difiere.
+- **Foto de datos:** Configuración → *Tomar una foto ahora* cuenta los registros y suma los importes de cada colección,
+  por estación y por mes, y la guarda en la base (no en el repositorio). Cada respaldo guarda también la suya.
+  Antes de publicar un cambio que toque datos se toma una; después de publicar, *Comparar con la base de ahora* tiene
+  que decir «Idénticas» (o mostrar solo lo que se cargó en el medio). La foto no modifica ningún registro.
 - El índice de Google Drive no entra en el respaldo: se vuelve a armar con *Sincronizar ahora*. Los originales de Drive
   nunca se modifican.
 

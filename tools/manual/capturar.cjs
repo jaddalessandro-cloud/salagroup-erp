@@ -210,7 +210,7 @@ const EN_PAGINA = () => {
   }
   if (quiere('03-unidad')) {
     await A.unidad('shell'); await A.ir('dash-resultados');
-    await A.pantalla('03-unidad', { marcas: [{ sel: '.su-unit[data-emp="shell"]', n: 1, pos: 's' }, { sel: '#erp h1', n: 2, pos: 'e' }] });
+    await A.pantalla('03-unidad', { marcas: [{ sel: '.gs-est[data-est="shell"]', n: 1, pos: 's' }, { sel: '#erp h1', n: 2, pos: 'e' }] });
     await A.unidad('grupo');
   }
   await A.ir('fin-resultados');
@@ -220,7 +220,7 @@ const EN_PAGINA = () => {
   if (quiere('03-acciones')) {
     await p.evaluate(() => { const w = document.querySelector('#adm-fac .sp-tw'); if (w) w.scrollLeft = 99999; });
     const fp = '#adm-fac tbody tr:has(.ci-pagar)';
-    await A.recorte('03-acciones', '#adm-fac .sp-tw table', { maxAlto: 330, pad: 8, limite: '#adm-fac .sp-tw', marcas: [{ sel: `${fp} .gs-st`, n: 1, pos: 'n' }, { sel: `${fp} .ci-pagar`, n: 2, pos: 'n' }, { sel: `${fp} .gs-act-estado`, n: 3, pos: 'n' }, { sel: `${fp} .gs-acciones [title="Editar"], ${fp} .gs-acciones [aria-label="Editar"]`, n: 4, pos: 'n', g: 2 }, { sel: `${fp} .gs-acciones [title^="Anular"], ${fp} .gs-acciones [aria-label^="Anular"]`, n: 5, pos: 'n', g: 2 }, { sel: `${fp} .gs-acciones [title="Borrar"], ${fp} .gs-acciones [aria-label="Borrar"]`, n: 6, pos: 'n', g: 2 }] });
+    await A.recorte('03-acciones', '#adm-fac .sp-tw table', { maxAlto: 330, pad: 8, limite: '#adm-fac .sp-tw', marcas: [{ sel: `${fp} .gs-st`, n: 1, pos: 'n' }, { sel: `${fp} .ci-pagar`, n: 2, pos: 'n' }, { sel: `${fp} .gs-act-estado`, n: 3, pos: 'n' }, { sel: `${fp} .gs-acciones [title="Editar"], ${fp} .gs-acciones [aria-label="Editar"]`, n: 4, pos: 'n', g: 2 }, { sel: `${fp} .gs-acciones [data-quitar]`, n: 5, pos: 'n', g: 2 }] });
     await p.evaluate(() => { const w = document.querySelector('#adm-fac .sp-tw'); if (w) w.scrollLeft = 0; });
   }
   if (quiere('03-ficha')) {
@@ -250,7 +250,34 @@ const EN_PAGINA = () => {
   await A.recorte('04-egresos-lista', '#fin-egresos .sp-card:has(tbody[data-ds])', { maxAlto: 430 });
   await A.form('form-egr', { fecha: hoy, concepto: 'Reparación del compresor de aire', categoria: 'Mantenimiento', beneficiario: 'Mantenimiento Industrial Tandil SRL', medio: 'Transferencia', banco: 'Banco Federal', estacion: 'Tolosa', estado: 'Pagado', neto: 1280000, iva: 268800 });
   await A.recorte('04-form-egreso', '#form-egr', { maxAlto: 640, marcas: [boton('form-egr', 'Completar desde', 1, 'ne'), campo('form-egr', 'Fecha', 2), campo('form-egr', 'Concepto', 3), campo('form-egr', 'Categoría', 4), campo('form-egr', 'Medio de pago', 5), campo('form-egr', 'Estado del pago', 6), campo('form-egr', 'Vincula a', 7), campo('form-egr', 'Subtotal', 8)] });
+  if (quiere('03-cuadro')) {
+    // el cuadro único de confirmación: se abre al guardar y se cancela (no se carga nada)
+    await p.evaluate(() => document.getElementById('form-egr').requestSubmit()); await p.waitForSelector('dialog.cf-dlg[open]', { timeout: 8000 }).catch(() => fallas.push('03-cuadro: no se abrió el cuadro'));
+    await A.recorte('03-cuadro', 'dialog.cf-dlg', { pad: 26, marcas: [{ sel: 'dialog.cf-dlg .cf-accion', n: 1, pos: 'w' }, { sel: 'dialog.cf-dlg .cf-reg', n: 2, pos: 'w' }, { sel: 'dialog.cf-dlg .cf-cons', n: 3, pos: 'w' }, { sel: 'dialog.cf-dlg .cf-pie', n: 4, pos: 'w' }] });
+    await p.click('dialog.cf-dlg .cf-no').catch(() => {}); await p.waitForTimeout(300);
+  }
+  if (quiere('03-reparto')) {
+    // reparto entre estaciones: Tolosa y Olmos en partes iguales
+    await p.evaluate(() => {
+      const f = document.getElementById('form-egr'); const sel = f.elements.estacion;
+      const o = [...sel.options].find((x) => /varias/i.test(x.textContent)); if (o) { sel.value = o.value; sel.dispatchEvent(new Event('change', { bubbles: true })); }
+      f.querySelectorAll('.imp-caja input[data-imp="est"]').forEach((c) => { const on = ['tolosa', 'olmos'].includes(c.value); if (c.checked !== on) { c.checked = on; c.dispatchEvent(new Event('change', { bubbles: true })); } });
+      const iguales = f.querySelector('.imp-caja .imp-modo[data-modo="iguales"]'); if (iguales) iguales.click();
+    });
+    await p.waitForTimeout(350);
+    await A.recorte('03-reparto', '#form-egr .imp-caja', { pad: 18, arriba: 160 });
+  }
   await A.plegar('form-egr');
+  if (quiere('03-cuadro-anular')) {
+    // anular: el cuadro pide el motivo; se cancela (no se anula nada)
+    const b = p.locator('#fin-egresos tbody[data-ds] button[data-quitar="anular"]').first();
+    if (await b.count()) {
+      await b.click(); await p.waitForSelector('dialog.cf-dlg[open]', { timeout: 8000 }).catch(() => fallas.push('03-cuadro-anular: no se abrió el cuadro'));
+      await p.fill('dialog.cf-dlg textarea[name="motivo"]', 'Cargado dos veces: es el mismo gasto que el egreso anterior').catch(() => {});
+      await A.recorte('03-cuadro-anular', 'dialog.cf-dlg', { pad: 26, marcas: [{ sel: 'dialog.cf-dlg .cf-motivo', n: 1, pos: 'w' }, { sel: 'dialog.cf-dlg .cf-no', n: 2, pos: 's' }] });
+      await p.click('dialog.cf-dlg .cf-no').catch(() => {}); await p.waitForTimeout(300);
+    } else fallas.push('03-cuadro-anular: no hay un egreso para anular');
+  }
 
   await A.ir('fin-planes'); await A.pantalla('04-planes', { alto: 1080 });
   await A.recorte('04-planes-propios', [{ sel: '#fin-planes h2', txt: 'Planes de pago propios' }, '#fin-planes .sp-card:has(.gs-link)'], { maxAlto: 420 });
@@ -454,7 +481,7 @@ const EN_PAGINA = () => {
     try {
       const fila = p.locator('#us-filas tr', { hasText: 'Carla Vera' });
       await fila.getByRole('button', { name: 'Contraseña provisoria' }).click(); await p.waitForTimeout(300);
-      await fila.getByRole('button', { name: /Confirmar/ }).click();
+      await p.waitForSelector('dialog.cf-dlg[open]', { timeout: 5000 }); await p.click('dialog.cf-dlg .cf-si');
       await p.waitForSelector('#us-clave-box:not([hidden])', { timeout: 20000 });
       await A.recorte('12-provisoria', '#us-clave-box', { pad: 10, marcas: [{ sel: '#us-clave', n: 1, pos: 'e' }, { sel: '#us-clave-ok', n: 2, pos: 'e' }] });
       await p.click('#us-clave-ok');
@@ -465,6 +492,7 @@ const EN_PAGINA = () => {
   await A.recorte('12-planillas', { sel: '#adm-config h2', txt: 'Planillas vinculadas', sig: 1 }, { maxAlto: 420 });
   await A.recorte('12-ia', { sel: '#adm-config h2', txt: 'Lectura de comprobantes con IA', sig: 1 }, { maxAlto: 420 });
   await A.recorte('12-respaldos', { sel: '#adm-config > div', tiene: 'Hacer un respaldo ahora' }, { maxAlto: 196, marcas: [{ sel: '#adm-config button', txt: 'Hacer un respaldo ahora', n: 1, pos: 'n' }, { sel: '#adm-config button', txt: 'Bajar el último respaldo', n: 2, pos: 'n' }, { sel: '#adm-config button', txt: 'Descargar copia completa', n: 3, pos: 'n' }] });
+  await A.ir('adm-datos', 1200); await A.pantalla('12-anulados', { alto: 900 });
   await A.ir('adm-notif'); await A.pantalla('12-notificaciones', { alto: 900, marcas: [{ sel: '#adm-notif select', i: 0, n: 1, pos: 'n' }, { sel: '#adm-notif button', txt: 'Ir al registro', n: 2, pos: 'n' }, { sel: '#adm-notif button', txt: 'En proceso', n: 3, pos: 'n' }, { sel: '#adm-notif button', txt: 'Resuelta', n: 4, pos: 'n' }] });
   await A.ir('adm-hist', 1500); await A.pantalla('12-historial', { alto: 800 });
   // La «Auditoría del servidor» no se captura: en el emulador local figura un usuario técnico en lugar de la persona.

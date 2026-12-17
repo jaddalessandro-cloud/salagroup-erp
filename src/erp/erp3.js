@@ -18,10 +18,7 @@
   const clave = (s) => String(s).replace(/[^\w-]+/g, '_').slice(0, 120);
   const UNI = { shell: ['Shell (DSB)'], ypf: ['YPF (Comb. Magdalena)'], alvemem: ['Alvemem'], tolosa: ['Alvemem'], olmos: ['Alvemem'] };
   const deUnidad = (empresa, estacion) => {
-    const u = dash.params().emp || 'grupo';
-    if (u === 'grupo') return true;
-    if (estacion) return ERP.enUnidad({ estacion });
-    return !UNI[u] || UNI[u].includes(empresa);
+    return ERP.enUnidad(estacion ? { estacion } : { empresa });
   };
 
   /* todas las cuotas, con su estado */
@@ -187,7 +184,7 @@
       li.append(el('span', `gs-dot ${c.color}`), t, st);
       if (ERP.puedeEditar('plan_cuotas')) {
         if (c.saldo > 0) { const b = el('button', 'gs-act gs-act-estado', c.pagado > 0 ? 'Completar pago' : 'Registrar pago'); b.type = 'button'; b.onclick = () => { abierta = abierta === c.id ? null : c.id; dash.draw('plcal_dia'); }; li.appendChild(b); }
-        if (c.pagado > 0) { const b = el('button', 'gs-act', 'Volver a pendiente'); b.type = 'button'; b.onclick = async () => { if (!b.dataset.ok) { b.dataset.ok = '1'; b.textContent = '¿Seguro? Confirmar'; b.classList.add('gs-act-warn'); return; } b.disabled = true; try { await guardar(c, null); } catch (e) { b.textContent = ERP.motivo(e); } }; li.appendChild(b); }
+        if (c.pagado > 0) { const b = el('button', 'gs-act', 'Volver a pendiente'); b.type = 'button'; b.onclick = async () => { b.disabled = true; try { await guardar(c, null); } catch (e) { if (window.ERP_AVISAR) window.ERP_AVISAR(ERP.motivo(e), true); } b.disabled = false; }; li.appendChild(b); }
       }
       if (abierta === c.id && c.saldo > 0 && ERP.puedeEditar('plan_cuotas')) li.appendChild(formPago(c));
       return li;
@@ -235,7 +232,7 @@
       if (v <= 0) return err('Indicá el importe de la cuota que se pagó.');
       if (conIntereses && i <= 0) return err('Indicá el importe de los intereses, o marcá que no hubo.');
       ok.disabled = true;
-      try { await guardar(c, { fecha_pago: fecha.value, pagado: r2(c.pagado + v), intereses: r2(c.intereses + i), medio: medio.value, operacion: op.value.trim() }); abierta = null; } catch (ex) { err(ERP.motivo(ex)); ok.disabled = false; }
+      try { const hecho = await guardar(c, { fecha_pago: fecha.value, pagado: r2(c.pagado + v), intereses: r2(c.intereses + i), medio: medio.value, operacion: op.value.trim() }); if (hecho) abierta = null; else ok.disabled = false; } catch (ex) { err(ERP.motivo(ex)); ok.disabled = false; }
     });
     marcar();
     return f;
@@ -243,9 +240,20 @@
 
   /* guarda el pago (o lo anula si pago = null) */
   const guardar = async (c, pago) => {
+    // cuadro de confirmación: qué cuota, cuánto y qué cambia en la deuda del plan
+    const P = ERP.plata2;
+    const reg = [['Cuota', `${c.n} de ${c.plan}`], ['Vence', ff(c.vence)], ['Importe', P(c.importe)], ['Estación', c.estacion || c.empresa || 'Sin estación']];
+    const conf = pago
+      ? await ERP.confirmar({ tipo: 'agregar', titulo: 'Registrar pago de cuota', accion: 'Vas a **registrar el pago** de esta cuota.', registro: reg,
+        cambios: [['Pagado', P(c.pagado), P(pago.pagado)], ['Intereses', P(c.intereses), P(pago.intereses)], ['Fecha de pago', '', ff(pago.fecha_pago)], ['Medio', '', pago.medio], ['Nº de operación', '', pago.operacion]].filter(([, a, b]) => a !== b),
+        consecuencias: [`La deuda pendiente del plan baja ${P(pago.pagado - c.pagado)}${pago.intereses > c.intereses ? `; además quedan ${P(pago.intereses - c.intereses)} de intereses pagados` : ''}.`, 'Queda en el historial con tu usuario.', 'Se puede deshacer: con «Volver a pendiente».'],
+        advertencias: [pago.pagado < c.importe - 0.005 ? `Es un pago parcial: quedan ${P(c.importe - pago.pagado)} de la cuota.` : ''], boton: 'Registrar pago' })
+      : await ERP.confirmar({ tipo: 'quitar', titulo: 'Anular pago de cuota', accion: 'Vas a **anular el pago** de esta cuota: vuelve a pendiente.', registro: reg, motivo: true,
+        consecuencias: [`La deuda pendiente del plan sube ${P(c.pagado)}${c.intereses > 0 ? ` y se quitan ${P(c.intereses)} de intereses pagados` : ''}.`, 'El pago anulado y el motivo quedan en el historial.', 'Se puede deshacer: registrando el pago otra vez.'], boton: 'Anular pago' });
+    if (!conf) return false;
     const db = await ERP.db();
     const ahora = new Date().toISOString();
-    const detalle = pago ? `Cuota ${c.n} de ${c.plan}: pagado ${$(pago.pagado - c.pagado)}${pago.intereses > c.intereses ? ` + intereses ${$(pago.intereses - c.intereses)}` : ' sin intereses'} el ${ff(pago.fecha_pago)}` : `Cuota ${c.n} de ${c.plan}: vuelve a pendiente`;
+    const detalle = `${conf.motivo ? `Motivo: ${conf.motivo} · ` : ''}` + (pago ? `Cuota ${c.n} de ${c.plan}: pagado ${$(pago.pagado - c.pagado)}${pago.intereses > c.intereses ? ` + intereses ${$(pago.intereses - c.intereses)}` : ' sin intereses'} el ${ff(pago.fecha_pago)}` : `Cuota ${c.n} de ${c.plan}: vuelve a pendiente`);
     if (c.origen === 'Propio') {
       const p = rows('planes_fin').find((x) => x.id === c.plan_id); if (!p) throw new Error('No se encontró el plan.');
       const nuevas = p.cuotas.map((x, j) => {
@@ -261,6 +269,8 @@
       else await ref.set({ plan_id: c.plan_id, plan: c.plan, empresa: c.empresa, n: c.n, vence: c.vence, importe: c.importe, ...pago, modificado: ahora, modificado_por: ERP.uid || '' });
       await ERP.log(db, 'plan_cuotas', c.id, pago ? 'Pago de cuota' : 'Pago anulado', detalle);
     }
+    if (window.ERP_AVISAR) window.ERP_AVISAR(pago ? `Pago registrado: cuota ${c.n} de ${c.plan}.` : `Pago anulado: cuota ${c.n} de ${c.plan}.`);
+    return true;
   };
 
   /* navegación del calendario */

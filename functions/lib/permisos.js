@@ -9,12 +9,16 @@
  *   admin (Administrador)  lee y edita todo; además administra usuarios, configuración y planillas
  *   gerencia (Gerencia)    lee y edita todo
  *   consulta (Consulta)    lee todo, no edita nada
- * Seis perfiles por área leen y editan solo lo que figura en LEE y EDITA.
+ * Siete perfiles por área leen y editan solo lo que figura en LEE y EDITA (el décimo, Contador, entra solo a RRHH:
+ * lee los legajos y carga los recibos de haberes, que también puede cargar Recursos Humanos).
+ *
+ * Aparte de los perfiles hay una habilitación reservada, por persona (marca «reservado» en la credencial):
+ * las colecciones de RESERVADAS se leen y se escriben solo con esa marca, sea cual sea el perfil.
  */
-export const PERFILES = ['admin', 'gerencia', 'consulta', 'administracion', 'finanzas', 'tesoreria', 'rrhh', 'operaciones', 'comercial'];
+export const PERFILES = ['admin', 'gerencia', 'consulta', 'administracion', 'finanzas', 'tesoreria', 'rrhh', 'operaciones', 'comercial', 'contador'];
 export const NOMBRES = {
   admin: 'Administrador', gerencia: 'Gerencia', consulta: 'Consulta', administracion: 'Administración', finanzas: 'Finanzas',
-  tesoreria: 'Tesorería', rrhh: 'Recursos Humanos', operaciones: 'Operaciones', comercial: 'Comercial',
+  tesoreria: 'Tesorería', rrhh: 'Recursos Humanos', operaciones: 'Operaciones', comercial: 'Comercial', contador: 'Contador',
 };
 export const GENERALES = ['admin', 'gerencia', 'consulta'];
 
@@ -30,6 +34,7 @@ export const AREAS = {
   ventas: 'Ventas por turno y cantidades',
   ope: 'Operaciones y flota',
   rrhh: 'Recursos humanos',
+  haberes: 'Recibos de haberes',
   pry: 'Proyectos',
   docs: 'Documentos de Drive',
 };
@@ -45,10 +50,18 @@ export const COLECCION_AREA = {
   flota: 'ope', ordenes_trabajo: 'ope', mantenimientos: 'ope',
   ventas_fisicas: 'ventas', // cantidades vendidas y carga por turno: la cargan Tesorería (en Caja) y Operaciones
   legajos: 'rrhh',
+  recibos: 'haberes', // recibos de haberes: los cargan el Contador y Recursos Humanos (el módulo llega en una fase posterior; el permiso ya queda definido)
   proyectos: 'pry',
 };
 /** Colecciones de funcionamiento del sistema, con reglas propias (ver puedeLeer y puedeEditar). */
 export const DE_SISTEMA = ['config', 'notif_estado', 'historial'];
+/** Áreas con datos personales que el perfil Consulta no lee, aunque sea general. */
+export const SIN_CONSULTA = ['haberes'];
+/** Colecciones del espacio reservado: se leen y se escriben solo con la habilitación individual, no por perfil. */
+export const RESERVADAS = ['black_cheques', 'black_historial'];
+export const esReservada = (col) => RESERVADAS.includes(col);
+/** Perfiles que abren los archivos de recibos de haberes (carpeta propia en Storage). */
+export const leenRecibos = () => PERFILES.filter((p) => leeArea(p, 'haberes'));
 
 /** Planilla importada (datasets/<id>) → áreas que la usan. Alcanza con leer una de ellas. Lo que no figura acá lo ven solo los perfiles generales. */
 export const PLANILLA_AREAS = {
@@ -66,41 +79,45 @@ export const LEE = {
   administracion: ['resultados', 'deuda', 'pagos', 'teso', 'adm', 'terceros', 'com', 'pry', 'docs'],
   finanzas: ['resultados', 'deuda', 'pagos', 'teso', 'adm', 'terceros', 'com', 'pry', 'docs'],
   tesoreria: ['resultados', 'deuda', 'pagos', 'teso', 'ventas', 'adm', 'terceros', 'docs'],
-  rrhh: ['rrhh', 'adm', 'docs'],
+  rrhh: ['rrhh', 'haberes', 'adm', 'docs'],
   operaciones: ['ope', 'ventas', 'adm', 'terceros', 'com', 'docs'],
   comercial: ['com', 'terceros', 'ope', 'ventas', 'docs'],
+  contador: ['rrhh', 'haberes'],
 };
 /** Qué áreas edita cada perfil por área (siempre dentro de lo que lee). */
 export const EDITA = {
   administracion: ['adm', 'pagos', 'terceros'],
   finanzas: ['deuda', 'pagos', 'terceros'],
   tesoreria: ['teso', 'ventas', 'pagos', 'terceros'],
-  rrhh: ['rrhh'],
+  rrhh: ['rrhh', 'haberes'],
   operaciones: ['ope', 'ventas'],
   comercial: ['com', 'terceros'],
+  contador: ['haberes'],
 };
 
 export const perfilNombre = (p) => NOMBRES[p] || p || '—';
 export const esGeneral = (p) => GENERALES.includes(p);
 
 /** ¿El perfil lee esta área? */
-export const leeArea = (perfil, area) => esGeneral(perfil) || (LEE[perfil] || []).includes(area);
+export const leeArea = (perfil, area) => (esGeneral(perfil) && !(perfil === 'consulta' && SIN_CONSULTA.includes(area))) || (LEE[perfil] || []).includes(area);
 /** ¿El perfil edita esta área? */
 export const editaArea = (perfil, area) => perfil === 'admin' || perfil === 'gerencia' || (EDITA[perfil] || []).includes(area);
 /** ¿El perfil carga o modifica algún dato? (Consulta no.) */
 export const edita = (perfil) => PERFILES.includes(perfil) && perfil !== 'consulta';
 
 /** ¿El perfil lee los registros de esta colección? */
-export function puedeLeer(perfil, col) {
+export function puedeLeer(perfil, col, reservado = false) {
   if (!PERFILES.includes(perfil)) return false;
+  if (esReservada(col)) return reservado === true;
   if (col === 'config' || col === 'notif_estado') return true;
   if (col === 'historial') return esGeneral(perfil);
   const area = COLECCION_AREA[col];
   return area ? leeArea(perfil, area) : esGeneral(perfil);
 }
 /** ¿El perfil da de alta y modifica registros de esta colección? */
-export function puedeEditar(perfil, col) {
+export function puedeEditar(perfil, col, reservado = false) {
   if (!edita(perfil)) return false;
+  if (esReservada(col)) return reservado === true; // el historial reservado solo admite altas (lo exigen las reglas)
   if (col === 'config') return perfil === 'admin';
   if (col === 'historial' || col === 'notif_estado') return true; // historial: solo agregar, a nombre propio (lo exigen las reglas)
   const area = COLECCION_AREA[col];

@@ -9,7 +9,8 @@
  */
 import { readFileSync, writeFileSync } from 'node:fs';
 import { fileURLToPath } from 'node:url';
-import { PERFILES, GENERALES, AREAS, COLECCION_AREA, PLANILLA_AREAS, LEE, EDITA } from '../functions/lib/permisos.js';
+import { IDS as ESTACIONES, CAMPO_IMPORTE } from '../functions/lib/estaciones.js';
+import { PERFILES, GENERALES, AREAS, COLECCION_AREA, PLANILLA_AREAS, LEE, EDITA, SIN_CONSULTA, RESERVADAS, leenRecibos, editaArea } from '../functions/lib/permisos.js';
 
 const lista = (a) => `[${a.map((x) => `'${x}'`).join(', ')}]`;
 const porArea = (mapa) => Object.keys(AREAS).map((a) => [a, Object.keys(mapa).filter((k) => [].concat(mapa[k]).includes(a))]).filter(([, ks]) => ks.length);
@@ -20,16 +21,24 @@ export function bloqueFirestore(sangria = '    ') {
     `${INI} (bloque generado por tools/permisos-reglas.mjs desde functions/lib/permisos.js: no editar a mano)`,
     `function perfilOk() { return role() in ${lista(PERFILES)}; }`,
     `function general()  { return role() in ${lista(GENERALES)}; }`,
+    '// espacio reservado: colecciones que se leen y se escriben solo con la habilitación individual',
+    `function reservada(col) { return col in ${lista(RESERVADAS)}; }`,
+    '// reparto de un importe entre estaciones: estaciones válidas, colecciones que lo admiten y su campo de importe (functions/lib/estaciones.js)',
+    `function estaciones() { return ${lista(ESTACIONES)}; }`,
+    `function repartible(col) { return col in ${lista(Object.keys(CAMPO_IMPORTE))}; }`,
+    `function campoImporte(col) { return ${[...new Set(Object.values(CAMPO_IMPORTE))].map((c) => `col in ${lista(Object.keys(CAMPO_IMPORTE).filter((k) => CAMPO_IMPORTE[k] === c))} ? '${c}'`).join(' : ')} : ''; }`,
     '// área de cada colección de data/erp',
     'function areaDe(col) {',
     `  return ${porArea(COLECCION_AREA).map(([a, cs]) => `col in ${lista(cs)} ? '${a}'`).join('\n    : ')}\n    : '';`,
     '}',
     '// áreas que lee y que edita cada perfil por área (los generales leen todo; Administrador y Gerencia editan todo)',
     'function leeArea(a) {',
-    `  return general()\n    || ${Object.entries(LEE).map(([p, as]) => `(role() == '${p}' && a in ${lista(as)})`).join('\n    || ')};`,
+    `  return (general() && !(role() == 'consulta' && a in ${lista(SIN_CONSULTA)}))\n    || ${Object.entries(LEE).map(([p, as]) => `(role() == '${p}' && a in ${lista(as)})`).join('\n    || ')};`,
     '}',
     'function editaArea(a) {',
-    `  return role() in ['admin', 'gerencia']\n    || ${Object.entries(EDITA).map(([p, as]) => `(role() == '${p}' && a in ${lista(as)})`).join('\n    || ')};`,
+    // el perfil se lee una sola vez y solo se arma la lista de su renglón: cada evaluación de reglas tiene un tope de 1000 expresiones
+    '  let r = role();',
+    `  return r in ['admin', 'gerencia']\n    || a in (${Object.entries(EDITA).map(([p, as]) => `r == '${p}' ? ${lista(as)}`).join('\n      : ')}\n      : []);`,
     '}',
     '// planillas importadas: alcanza con leer una de las áreas que las usan; las que no figuran, solo los perfiles generales',
     'function leePlanilla(base) {',
@@ -45,6 +54,9 @@ export function bloqueStorage(sangria = '    ') {
     `${INI} (bloque generado por tools/permisos-reglas.mjs desde functions/lib/permisos.js: no editar a mano)`,
     `function perfilOk() { return request.auth.token.get('role', '') in ${lista(PERFILES)}; }`,
     `function general()  { return request.auth.token.get('role', '') in ${lista(GENERALES)}; }`,
+    '// recibos de haberes: quién abre los archivos y quién los sube',
+    `function leeRecibos() { return request.auth.token.get('role', '') in ${lista(leenRecibos())}; }`,
+    `function subeRecibos() { return request.auth.token.get('role', '') in ${lista(PERFILES.filter((p) => editaArea(p, 'haberes')))}; }`,
     FIN,
   ].map((x) => sangria + x).join('\n');
 }

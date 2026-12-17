@@ -7,8 +7,9 @@ rules_version = '2';
 //   admin     → Administrador: lee y modifica todo, administra usuarios, configuración y planillas.
 //   gerencia  → Gerencia: lee todo, da de alta, modifica y da de baja registros; no administra usuarios ni configuración.
 //   consulta  → Consulta: solo lectura.
-// Seis perfiles por área (administracion, finanzas, tesoreria, rrhh, operaciones, comercial) leen y editan
+// Siete perfiles por área (administracion, finanzas, tesoreria, rrhh, operaciones, comercial, contador) leen y editan
 // solo las colecciones de sus áreas. La tabla está en functions/lib/permisos.js y se documenta en docs/permisos.md.
+// El espacio reservado no depende del perfil: se abre con una habilitación individual (claim "reservado").
 // Mientras la persona tenga una contraseña provisoria (claim "temp") no accede a ningún dato.
 service cloud.firestore {
   match /databases/{database}/documents {
@@ -17,8 +18,14 @@ service cloud.firestore {
     function role()     { return request.auth.token.get('role', ''); }
 
     // >>> permisos (bloque generado por tools/permisos-reglas.mjs desde functions/lib/permisos.js: no editar a mano)
-    function perfilOk() { return role() in ['admin', 'gerencia', 'consulta', 'administracion', 'finanzas', 'tesoreria', 'rrhh', 'operaciones', 'comercial']; }
+    function perfilOk() { return role() in ['admin', 'gerencia', 'consulta', 'administracion', 'finanzas', 'tesoreria', 'rrhh', 'operaciones', 'comercial', 'contador']; }
     function general()  { return role() in ['admin', 'gerencia', 'consulta']; }
+    // espacio reservado: colecciones que se leen y se escriben solo con la habilitación individual
+    function reservada(col) { return col in ['black_cheques', 'black_historial']; }
+    // reparto de un importe entre estaciones: estaciones válidas, colecciones que lo admiten y su campo de importe (functions/lib/estaciones.js)
+    function estaciones() { return ['shell', 'ypf', 'tolosa', 'olmos']; }
+    function repartible(col) { return col in ['egresos', 'facturas', 'ordenes_compra', 'cuentas', 'contratos', 'vencimientos']; }
+    function campoImporte(col) { return col in ['egresos'] ? 'importe' : col in ['facturas'] ? 'total' : col in ['ordenes_compra', 'cuentas', 'contratos', 'vencimientos'] ? 'monto' : ''; }
     // área de cada colección de data/erp
     function areaDe(col) {
       return col in ['prestamos', 'lineas_credito', 'planes_fin', 'plan_cuotas'] ? 'deuda'
@@ -30,27 +37,32 @@ service cloud.firestore {
         : col in ['ventas_fisicas'] ? 'ventas'
         : col in ['flota', 'ordenes_trabajo', 'mantenimientos'] ? 'ope'
         : col in ['legajos'] ? 'rrhh'
+        : col in ['recibos'] ? 'haberes'
         : col in ['proyectos'] ? 'pry'
         : '';
     }
     // áreas que lee y que edita cada perfil por área (los generales leen todo; Administrador y Gerencia editan todo)
     function leeArea(a) {
-      return general()
+      return (general() && !(role() == 'consulta' && a in ['haberes']))
         || (role() == 'administracion' && a in ['resultados', 'deuda', 'pagos', 'teso', 'adm', 'terceros', 'com', 'pry', 'docs'])
         || (role() == 'finanzas' && a in ['resultados', 'deuda', 'pagos', 'teso', 'adm', 'terceros', 'com', 'pry', 'docs'])
         || (role() == 'tesoreria' && a in ['resultados', 'deuda', 'pagos', 'teso', 'ventas', 'adm', 'terceros', 'docs'])
-        || (role() == 'rrhh' && a in ['rrhh', 'adm', 'docs'])
+        || (role() == 'rrhh' && a in ['rrhh', 'haberes', 'adm', 'docs'])
         || (role() == 'operaciones' && a in ['ope', 'ventas', 'adm', 'terceros', 'com', 'docs'])
-        || (role() == 'comercial' && a in ['com', 'terceros', 'ope', 'ventas', 'docs']);
+        || (role() == 'comercial' && a in ['com', 'terceros', 'ope', 'ventas', 'docs'])
+        || (role() == 'contador' && a in ['rrhh', 'haberes']);
     }
     function editaArea(a) {
-      return role() in ['admin', 'gerencia']
-        || (role() == 'administracion' && a in ['adm', 'pagos', 'terceros'])
-        || (role() == 'finanzas' && a in ['deuda', 'pagos', 'terceros'])
-        || (role() == 'tesoreria' && a in ['teso', 'ventas', 'pagos', 'terceros'])
-        || (role() == 'rrhh' && a in ['rrhh'])
-        || (role() == 'operaciones' && a in ['ope', 'ventas'])
-        || (role() == 'comercial' && a in ['com', 'terceros']);
+      let r = role();
+      return r in ['admin', 'gerencia']
+        || a in (r == 'administracion' ? ['adm', 'pagos', 'terceros']
+          : r == 'finanzas' ? ['deuda', 'pagos', 'terceros']
+          : r == 'tesoreria' ? ['teso', 'ventas', 'pagos', 'terceros']
+          : r == 'rrhh' ? ['rrhh', 'haberes']
+          : r == 'operaciones' ? ['ope', 'ventas']
+          : r == 'comercial' ? ['com', 'terceros']
+          : r == 'contador' ? ['haberes']
+          : []);
     }
     // planillas importadas: alcanza con leer una de las áreas que las usan; las que no figuran, solo los perfiles generales
     function leePlanilla(base) {
@@ -70,28 +82,94 @@ service cloud.firestore {
     function editor()   { return activo() && role() in ['admin', 'gerencia']; }
     // Registros de data/erp/<colección>. Configuración y avisos los leen todos; el historial, solo los perfiles generales.
     // Una colección que no está en la tabla queda para los perfiles generales.
+    function marca()    { return request.auth.token.get('reservado', false) == true; }
+    // Cada evaluación de reglas tiene un tope de 1000 expresiones: por eso el área se resuelve una sola vez (let) y las
+    // comprobaciones de abajo están escritas en su forma más corta. tests/reglas-firestore.test.mjs vigila los casos más pesados.
     function leeCol(col) {
-      return activo() && (col in ['config', 'notif_estado']
-        || (col == 'historial' ? general() : (areaDe(col) != '' ? leeArea(areaDe(col)) : general())));
+      let a = areaDe(col);
+      return activo() && (reservada(col) ? marca() : (col in ['config', 'notif_estado']
+        || (col == 'historial' ? general() : (a != '' ? leeArea(a) : general()))));
     }
     function editaCol(col) {
-      return activo() && role() != 'consulta' && (col == 'notif_estado'
-        || (areaDe(col) != '' ? editaArea(areaDe(col)) : role() in ['admin', 'gerencia']));
+      let a = areaDe(col);
+      return activo() && role() != 'consulta' && (reservada(col) ? marca() : (col == 'notif_estado'
+        || (a != '' ? editaArea(a) : role() in ['admin', 'gerencia'])));
     }
     function tamOk()    { return request.resource.data.keys().size() < 200; }
 
-    // Comprobantes, préstamos y líneas de crédito: no se borran, se anulan con motivo. Solo Administrador puede borrarlos.
-    function comprobante(col) { return col in ['facturas', 'cheques', 'pagos_prov', 'egresos', 'cuentas', 'ordenes_compra', 'caja', 'prestamos', 'lineas_credito']; }
+    // Quitar un registro tiene tres niveles (docs/modificaciones.md, fase 1):
+    //  - Descartar: lo borra quien lo cargó, dentro de los 15 minutos (sello de hora del servidor, no del reloj de la persona).
+    //  - Anular: todo lo demás queda en la base con estado «Anulado» y su motivo; lo reactiva Gerencia o Administrador.
+    //  - Dar de baja: los maestros pasan a «Inactivo» o «Baja» (es un cambio de estado común).
+    // Administrador conserva el borrado para mantenimiento y puede restaurar un respaldo tal cual estaba (con el sello
+    // de carga y los estados originales); el reparto entre estaciones se le exige igual que a todos. Las ventas por turno y las cuotas pagadas de un plan se
+    // reemplazan al volver a guardar la carga, por eso se pueden borrar.
+    function sello(d)      { return !('creado_ts' in d) || d.creado_ts == request.time; }
+    function selloFijo()   { return request.resource.data.get('creado_ts', null) == resource.data.get('creado_ts', null); }
+    function descartable() {
+      return resource.data.get('creado_por', '') == request.auth.uid
+        && resource.data.get('creado_ts', null) is timestamp
+        && request.time < resource.data.creado_ts + duration.value(15, 'm');
+    }
+    function anulado(d)    { let e = d.get('estado', ''); return e is string && e.matches('^[Aa]nulad.*'); }
+    // Anular pide un motivo de 10 caracteres o más; reactivar lo anulado es de Gerencia o Administrador.
+    function estadoOk() {
+      let antes = anulado(resource.data);
+      let ahora = anulado(request.resource.data);
+      let motivo = request.resource.data.get('motivo_anulacion', '');
+      return (antes || !ahora || (motivo is string && motivo.size() >= 10))
+        && (!antes || ahora || role() in ['admin', 'gerencia']);
+    }
+
+    // Reparto de un importe entre estaciones: solo las cuatro estaciones, al menos dos, porcentajes que suman 100
+    // e importes que suman el total del registro (misma tolerancia que functions/lib/estaciones.js).
+    // Cada estación presente tiene que ser un mapa con porcentaje mayor que cero e importe no negativo: se cuentan las
+    // que cumplen y tienen que ser todas (una clave con otra cosa adentro, o con porcentaje cero, no cuenta y se rechaza).
+    function repartoOk(m, t) {
+      let p1 = m.get(['shell', 'p'], 0);
+      let p2 = m.get(['ypf', 'p'], 0);
+      let p3 = m.get(['tolosa', 'p'], 0);
+      let p4 = m.get(['olmos', 'p'], 0);
+      let m1 = m.get(['shell', 'm'], 0);
+      let m2 = m.get(['ypf', 'm'], 0);
+      let m3 = m.get(['tolosa', 'm'], 0);
+      let m4 = m.get(['olmos', 'm'], 0);
+      return (p1 > 0 ? 1 : 0) + (p2 > 0 ? 1 : 0) + (p3 > 0 ? 1 : 0) + (p4 > 0 ? 1 : 0) == m.size()
+        && m1 >= 0 && m2 >= 0 && m3 >= 0 && m4 >= 0
+        && math.abs(p1 + p2 + p3 + p4 - 100) < 0.005
+        && t is number && math.abs(m1 + m2 + m3 + m4 - t) < 0.005;
+    }
+    function impOk(col, d) {
+      let m = d.get('imputacion', null);
+      return m == null
+        || (repartible(col) && m is map && m.size() >= 2 && m.keys().hasOnly(estaciones()) && repartoOk(m, d.get(campoImporte(col), 0)));
+    }
     // Importes: número (o vacío al editar). Fechas: AAAA-MM-DD (o vacío al editar).
-    function numOk(d, f)   { return !(f in d) || d[f] == null || d[f] == '' || d[f] is number; }
-    function fechaOk(d, f) { return !(f in d) || d[f] == null || d[f] == '' || (d[f] is string && d[f].matches('^[0-9]{4}-[0-9]{2}-[0-9]{2}.*')); }
+    // Forma corta a propósito (tope de 1000 expresiones por evaluación): el campo ausente toma un valor por defecto válido
+    // y solo si el valor no sirve se mira si está vacío. Un valor de otro tipo da error o falso, y las dos cosas rechazan.
+    function vacio(d, f)   { return d[f] == null || d[f] == ''; }
     function datosOk(d) {
-      return numOk(d, 'capital') && numOk(d, 'autorizado') && numOk(d, 'utilizado') && numOk(d, 'corte_saldo') && fechaOk(d, 'primer_vencimiento')
-        && numOk(d, 'importe') && numOk(d, 'total') && numOk(d, 'monto') && numOk(d, 'neto') && numOk(d, 'iva')
-        && numOk(d, 'perc_iibb') && numOk(d, 'otros_imp') && numOk(d, 'impuestos') && numOk(d, 'intereses')
-        && fechaOk(d, 'fecha') && fechaOk(d, 'vence') && fechaOk(d, 'vencimiento') && fechaOk(d, 'fecha_pago')
-        && fechaOk(d, 'fecha_emision') && fechaOk(d, 'fecha_cobro')
-        && (!('estado' in d) || d.estado is string);
+      return (d.get('capital', 0) is number || vacio(d, 'capital'))
+        && (d.get('autorizado', 0) is number || vacio(d, 'autorizado'))
+        && (d.get('utilizado', 0) is number || vacio(d, 'utilizado'))
+        && (d.get('corte_saldo', 0) is number || vacio(d, 'corte_saldo'))
+        && (d.get('importe', 0) is number || vacio(d, 'importe'))
+        && (d.get('total', 0) is number || vacio(d, 'total'))
+        && (d.get('monto', 0) is number || vacio(d, 'monto'))
+        && (d.get('neto', 0) is number || vacio(d, 'neto'))
+        && (d.get('iva', 0) is number || vacio(d, 'iva'))
+        && (d.get('perc_iibb', 0) is number || vacio(d, 'perc_iibb'))
+        && (d.get('otros_imp', 0) is number || vacio(d, 'otros_imp'))
+        && (d.get('impuestos', 0) is number || vacio(d, 'impuestos'))
+        && (d.get('intereses', 0) is number || vacio(d, 'intereses'))
+        && (d.get('primer_vencimiento', '2000-01-01').matches('^[0-9]{4}-[0-9]{2}-[0-9]{2}.*') || vacio(d, 'primer_vencimiento'))
+        && (d.get('fecha', '2000-01-01').matches('^[0-9]{4}-[0-9]{2}-[0-9]{2}.*') || vacio(d, 'fecha'))
+        && (d.get('vence', '2000-01-01').matches('^[0-9]{4}-[0-9]{2}-[0-9]{2}.*') || vacio(d, 'vence'))
+        && (d.get('vencimiento', '2000-01-01').matches('^[0-9]{4}-[0-9]{2}-[0-9]{2}.*') || vacio(d, 'vencimiento'))
+        && (d.get('fecha_pago', '2000-01-01').matches('^[0-9]{4}-[0-9]{2}-[0-9]{2}.*') || vacio(d, 'fecha_pago'))
+        && (d.get('fecha_emision', '2000-01-01').matches('^[0-9]{4}-[0-9]{2}-[0-9]{2}.*') || vacio(d, 'fecha_emision'))
+        && (d.get('fecha_cobro', '2000-01-01').matches('^[0-9]{4}-[0-9]{2}-[0-9]{2}.*') || vacio(d, 'fecha_cobro'))
+        && d.get('estado', '') is string;
     }
     function positivo(d, f) { return f in d && d[f] is number && d[f] > 0; }
     function texto(d, f)    { return f in d && d[f] is string && d[f].size() > 0; }
@@ -109,9 +187,17 @@ service cloud.firestore {
     // Registros del sistema: data/erp/<colección>/<id>
     match /data/erp/{col}/{id} {
       allow read: if leeCol(col);
-      allow create: if editaCol(col) && tamOk() && !(col in ['historial', 'config']) && datosOk(request.resource.data) && altaOk(col, request.resource.data);
-      allow update: if editaCol(col) && tamOk() && !(col in ['historial', 'config']) && datosOk(request.resource.data);
-      allow delete: if editaCol(col) && !(col in ['historial', 'config']) && (!comprobante(col) || isAdmin());
+      allow create: if editaCol(col) && tamOk() && !(col in ['historial', 'config', 'black_historial']) && datosOk(request.resource.data) && altaOk(col, request.resource.data)
+        && impOk(col, request.resource.data) && (role() == 'admin' || sello(request.resource.data));
+      allow update: if editaCol(col) && tamOk() && !(col in ['historial', 'config', 'black_historial']) && datosOk(request.resource.data)
+        && impOk(col, request.resource.data) && (role() == 'admin' || (selloFijo() && estadoOk()));
+      allow delete: if editaCol(col) && !(col in ['historial', 'config', 'black_historial'])
+        && (role() == 'admin' || descartable() || col in ['ventas_fisicas', 'plan_cuotas']);
+    }
+
+    // Historial del espacio reservado: solo se agrega, a nombre propio y con la habilitación; nunca se edita ni se borra.
+    match /data/erp/black_historial/{id} {
+      allow create: if activo() && marca() && role() != 'consulta' && request.resource.data.usuario == request.auth.uid;
     }
 
     // Historial de operaciones: solo se agrega, a nombre de quien opera; nunca se edita ni se borra.
@@ -142,6 +228,8 @@ service cloud.firestore {
     // Registro de accesos y auditoría: los escribe solo el servidor; los lee Administrador (auditoría, también Gerencia).
     match /accesos/{id}   { allow read: if isAdmin(); allow write: if false; }
     match /auditoria/{id} { allow read: if editor(); allow write: if false; }
+    // Fotos de datos (cantidad y suma por colección, estación y mes): las escribe solo el servidor.
+    match /fotos/{id}     { allow read: if editor(); allow write: if false; }
     // Estado del servidor (Drive, respaldos, planillas, lectura con IA): perfiles generales.
     match /sistema/{id}   { allow read: if activo() && general(); allow write: if false; }
     // Claves de servicios externos: solo las usa el servidor.

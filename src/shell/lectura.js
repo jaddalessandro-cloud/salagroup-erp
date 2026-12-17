@@ -147,11 +147,13 @@ const aplicarLectura = (ctx, form, ds, file, d, estado) => {
   acciones.forEach((a) => {
     const b = el('button', 'gs-act', a.texto); b.type = 'button';
     b.onclick = async () => {
+      const que = a.ds === 'clientes' ? 'cliente' : 'proveedor';
+      if (!(await window.ERP_CONFIRMAR({ tipo: 'agregar', titulo: `Agregar ${que}`, accion: `Vas a **agregar** un ${que} con los datos leídos del comprobante.`, registro: [['Razón social', a.nombre], ['CUIT', a.cuit || ''], ['Estación', 'Sin estación']], consecuencias: [`Se agrega a la lista de ${que === 'cliente' ? 'clientes' : 'proveedores'} y queda elegido en este comprobante.`, 'No cambia ningún importe.', 'Se puede deshacer: durante 15 minutos lo podés descartar; después se da de baja.'], boton: `Agregar ${que}` }))) return;
       b.disabled = true;
       try {
         const db = await window.claude.use('db'); const ahora = new Date().toISOString();
         const id = `${a.ds === 'clientes' ? 'CLI' : 'PRV'}-${Date.now().toString(36).toUpperCase()}`;
-        await db.doc(`data/erp/${a.ds}/${id}`).set({ razon_social: a.nombre, ...(a.cuit ? { cuit: a.cuit } : {}), estado: 'Activo', observaciones: 'Creado desde la lectura de un comprobante', creado: ahora, creado_por: ctx.auth.currentUser.uid, modificado: ahora, modificado_por: ctx.auth.currentUser.uid });
+        await db.doc(`data/erp/${a.ds}/${id}`).set({ razon_social: a.nombre, ...(a.cuit ? { cuit: a.cuit } : {}), estado: 'Activo', observaciones: 'Creado desde la lectura de un comprobante', creado: ahora, creado_por: ctx.auth.currentUser.uid, creado_ts: db.ahora(), modificado: ahora, modificado_por: ctx.auth.currentUser.uid });
         if (window.ERP && window.ERP.log) await window.ERP.log(db, a.ds, id, 'Alta', `${a.nombre} (desde lectura de comprobante)`);
         b.textContent = 'Creado ✓';
         setTimeout(() => { window.dash.draw('sel_tercero'); setTimeout(() => poner(form, 'tercero', a.nombre, []), 80); }, 600);

@@ -112,3 +112,10 @@
 [data-tema="oscuro"] .tg-cap { background: #E7EEF7; }
 [data-tema="oscuro"] .tg-tabs button[aria-pressed="true"] { box-shadow: none; }
 [data-tema="oscuro"] .tg-b.azul, [data-tema="oscuro"] .tg-bub.azul { background: #3D7FE0; }
+/* cimientos: cuadro de confirmación, aviso del selector y reparto */
+[data-tema="oscuro"] .cf-reg, [data-tema="oscuro"] .imp-caja { background: var(--osc-chip); border-color: var(--su-linea); }
+[data-tema="oscuro"] .cf-motivo textarea, [data-tema="oscuro"] .imp-fila input, [data-tema="oscuro"] .cf-lim-form input { background: var(--su-tarjeta2); color: var(--su-tinta); border-color: var(--su-linea); }
+[data-tema="oscuro"] .imp-fila input[readonly] { background: transparent; border-color: transparent; }
+[data-tema="oscuro"] .cf-adv, [data-tema="oscuro"] .est-nota { background: var(--osc-av-s); border-color: transparent; color: var(--osc-av-t); }
+[data-tema="oscuro"] .imp-pie { color: var(--osc-ok-t); }
+[data-tema="oscuro"] .imp-pie.mal { color: var(--osc-mal-t); }

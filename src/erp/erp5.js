@@ -67,7 +67,7 @@
     const err = el('p', 'ci-err'); err.hidden = true;
     const ok = el('button', 'gs-btn', 'Guardar turno'); ok.type = 'submit';
     const no = el('button', 'gs-act', 'Cancelar'); no.type = 'button'; no.onclick = () => d.close();
-    const borrar = el('button', 'gs-act gs-act-warn tu-borrar', 'Eliminar la carga de este turno'); borrar.type = 'button'; borrar.hidden = true;
+    const borrar = el('button', 'gs-act gs-act-warn tu-borrar', 'Quitar la carga de este turno'); borrar.type = 'button'; borrar.hidden = true;
     const pie = el('div', 'ci-pie'); pie.append(ok, no, borrar);
     const wrap = el('div', 'tu-tabla-w'); wrap.append(tabla);
     f.append(arriba, ya, wrap, mas, lSin, abajo, err, pie);
@@ -123,7 +123,7 @@
       const hay = previas.length > 0;
       h.textContent = hay ? 'Corregir ventas del turno' : 'Cargar ventas del turno';
       ok.textContent = hay ? 'Guardar cambios' : 'Guardar turno';
-      borrar.hidden = !hay; delete borrar.dataset.ok; borrar.textContent = 'Eliminar la carga de este turno';
+      borrar.hidden = !hay;
       const u = previas.map((r) => ({ t: r.modificado || r.creado || '', q: r.modificado_por || r.creado_por || '' })).sort((a, b) => b.t.localeCompare(a.t))[0];
       ya.hidden = !hay;
       if (hay) { ya.textContent = `Este turno ya está cargado${u && u.q ? ` por ${ERP.nombre(u.q)}` : ''}${u && u.t ? ` (${window.SP_FH(u.t)})` : ''}. Lo que guardes reemplaza la carga anterior.`; }
@@ -138,7 +138,17 @@
       e.preventDefault();
       const c = carga(); const mal = T.validar(c, hoy());
       if (mal) { decir(mal); return; }
-      ok.disabled = true; decir('');
+      decir('');
+      {
+        const nuevas = T.filasDe(c); const tot = nuevas.reduce((a, n) => T.r2(a + T.N(n.importe)), 0); const antes = previas.reduce((a, r) => T.r2(a + T.N(r.importe)), 0);
+        const reg = [['Estación', c.estacion], ['Fecha', ff(c.fecha)], ['Turno', c.turno || 'Día completo'], ['Responsable', c.responsable], ...(c.sin_ventas ? [['Ventas', 'Turno sin ventas']] : nuevas.map((n) => [n.producto, `${n.cantidad} × ${plata2(n.precio)} = ${plata2(n.importe)}`])), ['Importe del turno', plata2(tot)], ['Adjunto', iAdj.files && iAdj.files[0] ? iAdj.files[0].name : '']];
+        const quita = previas.filter((r) => !nuevas.some((n) => (n.sin_ventas ? !!r.sin_ventas : !r.sin_ventas && r.producto === n.producto)));
+        const conf = await ERP.confirmar(previas.length
+          ? { tipo: 'modificar', titulo: 'Modificar carga de turno', accion: 'Vas a **modificar** la carga de este turno.', registro: reg, cambios: [['Importe del turno', plata2(antes), plata2(tot)]], consecuencias: [tot === antes ? 'El importe del turno no cambia.' : `Las ventas de ${c.estacion} del ${ff(c.fecha)} ${tot > antes ? 'suben' : 'bajan'} ${plata2(Math.abs(tot - antes))}.`, quita.length ? `Se quitan ${quita.length} renglones que ya no figuran (${quita.map((r) => r.producto || 'sin ventas').join(', ')}): quedan guardados en la auditoría.` : '', 'El cambio queda en el historial, dato por dato, con tu usuario.'], boton: 'Guardar cambios' }
+          : { tipo: 'agregar', titulo: 'Agregar carga de turno', accion: 'Vas a **agregar** la carga de este turno.', registro: reg, consecuencias: [c.sin_ventas ? 'El turno queda cargado como «sin ventas»: deja de figurar como pendiente.' : `Suma ${plata2(tot)} a las ventas de ${c.estacion} del ${ff(c.fecha)}.`, 'El turno deja de figurar en el aviso de cargas pendientes.', 'Se puede deshacer: volviendo a abrir el turno para corregirlo o eliminarlo.'], boton: 'Agregar carga' });
+        if (!conf) return; // canceló: la ventana queda como estaba
+      }
+      ok.disabled = true;
       try {
         const db = await ERP.db(); const ts = new Date().toISOString(); const uid = ERP.uid || '';
         let adj = null, sinAdj = '';
@@ -164,12 +174,15 @@
       } catch (ex) { decir(ERP.motivo(ex)); ok.disabled = false; }
     });
     borrar.onclick = async () => {
-      if (!borrar.dataset.ok) { borrar.dataset.ok = '1'; borrar.textContent = '¿Eliminar? Tocá de nuevo para confirmar'; setTimeout(() => { if (borrar.isConnected && borrar.dataset.ok) { delete borrar.dataset.ok; borrar.textContent = 'Eliminar la carga de este turno'; } }, 5000); return; }
+      const antes = previas.reduce((a, r) => T.r2(a + T.N(r.importe)), 0);
+      const conf = await ERP.confirmar({ tipo: 'quitar', titulo: 'Quitar carga de turno', accion: 'Vas a **quitar** la carga completa de este turno.', registro: [['Estación', iEst.value], ['Fecha', ff(iFecha.value)], ['Turno', iTur.value || 'Día completo'], ['Renglones', String(previas.length)], ['Importe del turno', plata2(antes)]], motivo: true,
+        consecuencias: [`Las ventas de ${iEst.value} del ${ff(iFecha.value)} bajan ${plata2(antes)}.`, 'El turno vuelve a figurar como pendiente de carga.', 'No se pierde: los renglones quedan guardados en la auditoría y un Administrador los puede recuperar.'], boton: 'Quitar carga' });
+      if (!conf) return;
       borrar.disabled = true;
       try {
         const db = await ERP.db();
-        for (const r of previas) { await db.doc(`${RUTA}/${r.id}`).delete(); await ERP.log(db, DS, r.id, 'Baja', JSON.stringify(r).slice(0, 600)); }
-        d.close(); avisar(`Se eliminó la carga del turno ${iTur.value || 'día completo'} de ${iEst.value} del ${ff(iFecha.value)}.`);
+        for (const r of previas) { await db.doc(`${RUTA}/${r.id}`).delete(); await ERP.log(db, DS, r.id, 'Baja', `Motivo: ${conf.motivo} · ${JSON.stringify(r).slice(0, 500)}`); }
+        d.close(); avisar(`Se quitó la carga del turno ${iTur.value || 'día completo'} de ${iEst.value} del ${ff(iFecha.value)}.`);
       } catch (ex) { decir(ERP.motivo(ex)); borrar.disabled = false; }
     };
 
@@ -309,6 +322,11 @@
         const doc = { activa: g('activa').checked, desde: T.esFecha(g('desde').value) ? g('desde').value : '', horarios: {}, estaciones: {} };
         T.ESTACIONES.forEach((x) => { doc.horarios[x] = {}; T.LISTA.forEach((t) => { const v = g(`cierre_${x}_${t}`).value; doc.horarios[x][t] = T.esHora(v) ? v : T.CIERRES_ESTACION[x][t]; }); });
         T.ESTACIONES.forEach((x) => { doc.estaciones[x] = T.LISTA.filter((t) => g(`ex_${x}_${t}`).checked); });
+        const C0 = cfg(); const linea = (o) => T.ESTACIONES.map((x) => `${x}: ${T.LISTA.filter((t) => ((o.estaciones || {})[x] || []).includes(t)).map((t) => `${t} ${((o.horarios || {})[x] || {})[t] || ''}`).join(', ') || 'ninguno'}`);
+        const a0 = linea(C0), a1 = linea(doc);
+        const camb = [['Carga exigida', C0.activa ? 'Sí' : 'No', doc.activa ? 'Sí' : 'No'], ['Se exige desde', C0.desde ? ff(C0.desde) : 'El primer turno cargado', doc.desde ? ff(doc.desde) : 'El primer turno cargado'], ...a1.map((t, i) => ['Turnos y cierres', a0[i], t])].filter(([, a, b]) => a !== b);
+        if (!camb.length) { cfgSucio = false; msg.textContent = 'No cambiaste nada.'; return; }
+        if (!(await ERP.confirmar({ tipo: 'modificar', titulo: 'Modificar configuración de la carga por turno', accion: 'Vas a **modificar** qué turnos se exigen y a qué hora cierran.', cambios: camb, consecuencias: ['Cambia el aviso de cargas pendientes para todos los usuarios.', 'No cambia ninguna venta ya cargada.', 'Queda anotado en el historial y se puede volver a cambiar.'], boton: 'Guardar cambios' }))) return;
         ok.disabled = true;
         try {
           const db = await ERP.db(); await db.doc('data/erp/config/turnos').set({ ...doc, modificado: new Date().toISOString(), modificado_por: ERP.uid || '' });

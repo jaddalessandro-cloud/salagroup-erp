@@ -71,6 +71,11 @@
   };
 
   /* ---------- ventana con un formulario corto ---------- */
+  /* Cada ventana valida, muestra el cuadro único de confirmación y recién después guarda.
+     Si la persona cancela el cuadro, la ventana queda abierta con lo que escribió. */
+  const CANCELO = Symbol('cancelo');
+  const P2 = (v) => ERP.plata2(v);
+  const conf = async (p, spec) => ((await ERP.confirmar({ ...spec, registro: [['Préstamo', nombre(p)], ['Código', p.id], ['Estación', p.estacion || 'Sin estación'], ...(spec.registro || [])] })) ? null : CANCELO);
   const pedir = (titulo, sub, campos, alAceptar, textoOk) => {
     const d = el('dialog', 'ci-dlg');
     const cab = el('div', 'ci-cab'); const t = el('div'); t.append(el('h3', null, titulo), el('p', 'ci-sub', sub));
@@ -92,7 +97,7 @@
     f.addEventListener('submit', async (e) => {
       e.preventDefault(); ok.disabled = true; err.style.display = 'none';
       const v = {}; campos.forEach((c) => { const s = entradas[c.n].value.trim(); v[c.n] = ['texto', 'fecha', 'sel'].includes(c.t) ? s : (s === '' ? '' : Number(s)); });
-      try { const r = await alAceptar(v); if (typeof r === 'string') { err.textContent = r; err.style.display = ''; ok.disabled = false; return; } d.close(); }
+      try { const r = await alAceptar(v); if (r === CANCELO) { ok.disabled = false; return; } if (typeof r === 'string') { err.textContent = r; err.style.display = ''; ok.disabled = false; return; } d.close(); }
       catch (ex) { err.textContent = ERP.motivo(ex); err.style.display = ''; ok.disabled = false; }
     });
     d.append(cab, f);
@@ -120,6 +125,7 @@
       if (!(v.monto > 0)) return 'Ingresá el monto pagado.';
       let completa = v.completa === '1'; if (!completa && ya + v.monto >= cuota - 1) completa = true;
       if (completa && PMO.pagosDe(p, f.n).some((x) => x.cancela)) return 'Esa cuota ya figura pagada.';
+      if (await conf(p, { tipo: 'agregar', titulo: `Registrar pago de ${bullet ? 'la cancelación' : `la cuota ${f.n}`}`, accion: `Vas a **registrar el pago** de ${rotulo.toLowerCase()}.`, registro: [['Importe pagado', P2(v.monto)], ['Fecha de pago', ff(v.fecha)], ['Medio', v.medio], ['Comprobante', v.operacion]], consecuencias: [completa ? `La cuota ${f.n} queda **pagada**.` : `La cuota ${f.n} queda con **pago parcial**: faltan ${P2(Math.max(0, falta - v.monto))}.`, `Se genera un egreso por ${P2(PMO.enPesos(v.monto, p))} en Finanzas, estación ${p.estacion || 'Grupo'}.`, bullet && completa ? 'El préstamo pasa a **Cancelado**.' : 'La deuda con el banco baja por el capital de la cuota.', 'Se puede deshacer con «Anular el último pago».'], boton: 'Registrar pago' })) return CANCELO;
       const pago = { id: nuevoId('PG'), n: f.n, fecha: v.fecha, importe: v.monto, estado: completa ? 'Pagado' : 'Parcial', cancela: completa, medio: v.medio, operacion: v.operacion, concepto: `${bullet ? 'Cancelación' : `Cuota ${f.n}`} ${p.descripcion || ''}`.trim(), usuario: ERP.uid || '', creado: new Date().toISOString() };
       pago.egreso_id = await crearEgreso(p, pago, `${rotulo} · ${nombre(p)}`);
       const cambios = { pagos: [...(p.pagos || []), pago] };
@@ -138,6 +144,7 @@
     ], async (v) => {
       if (!(v.monto > 0)) return 'Ingresá el monto pagado.';
       if (conCuadro && v.monto > m.saldo + 1) return `Supera lo que se debe (${plata(m.saldo)}): usá «Cancelación total».`;
+      if (await conf(p, { tipo: 'agregar', titulo: conCuadro ? 'Registrar adelanto de capital' : 'Registrar pago', accion: conCuadro ? 'Vas a **registrar un adelanto de capital**.' : 'Vas a **registrar un pago** de este préstamo.', registro: [['Importe pagado', P2(v.monto)], ['Fecha de pago', ff(v.fecha)], ['Medio', v.medio], ['Comprobante', v.operacion]], consecuencias: [conCuadro ? `El saldo de capital baja de ${P2(m.saldo)} a **${P2(Math.max(0, m.saldo - v.monto))}** y se recalculan las cuotas que faltan.` : 'El pago queda anotado en el préstamo.', `Se genera un egreso por ${P2(PMO.enPesos(v.monto, p))} en Finanzas, estación ${p.estacion || 'Grupo'}.`, 'Se puede deshacer con «Anular el último pago».'], boton: 'Registrar pago' })) return CANCELO;
       const evento = conCuadro ? nuevoId('EV') : '';
       const pago = { id: nuevoId('PG'), n: 0, fecha: v.fecha, importe: v.monto, estado: 'Pagado', cancela: false, medio: v.medio, operacion: v.operacion, concepto: `${conCuadro ? 'Adelanto de capital' : 'Pago'} ${p.descripcion || ''}`.trim(), evento, usuario: ERP.uid || '', creado: new Date().toISOString() };
       pago.egreso_id = await crearEgreso(p, pago, `${conCuadro ? 'Adelanto de capital' : 'Pago'} · ${nombre(p)}`);
@@ -156,6 +163,7 @@
     ], async (v) => {
       if (N(p.cuotas_n) && N(v.cuotas) > N(p.cuotas_n)) return `Las cuotas pagadas superan el total (${p.cuotas_n}).`;
       if (v.saldo === '' || v.saldo < 0) return 'Indicá el saldo de capital.';
+      if (await conf(p, { tipo: 'modificar', titulo: 'Actualizar saldo del préstamo', accion: 'Vas a **actualizar** lo que se debe de este préstamo con el dato del banco.', cambios: [['Saldo de capital', P2(m.saldo), P2(v.saldo)], ...(v.cuotas === '' ? [] : [['Cuotas pagadas', String(m.completo ? m.pagadas : (p.corte_cuotas ?? '—')), String(v.cuotas)]]), ['Fecha del dato', p.corte_fecha ? ff(p.corte_fecha) : '—', ff(v.fecha)]], consecuencias: [`La deuda bancaria ${v.saldo > m.saldo ? 'sube' : 'baja'} ${P2(Math.abs(v.saldo - m.saldo))}.`, v.saldo <= 0 ? 'El préstamo pasa a **Cancelado**.' : 'El préstamo queda marcado con dato «Real».', 'No genera ningún egreso. Queda anotado en el historial y se puede volver a actualizar.'], boton: 'Actualizar saldo' })) return CANCELO;
       await guardar(p, { corte_cuotas: v.cuotas === '' ? '' : v.cuotas, corte_saldo: v.saldo, corte_fecha: v.fecha, dato: 'Real', estado: v.saldo <= 0 ? 'Cancelado' : p.estado }, 'Actualización de saldo', `Saldo ${plata(m.saldo)} → ${plata(v.saldo)} · ${v.cuotas === '' ? '' : `${v.cuotas} cuotas pagas · `}dato del ${ff(v.fecha)}`);
       avisar('Saldo actualizado.');
     });
@@ -168,6 +176,7 @@
     ], async (v) => {
       if (!(v.desde >= 1) || v.desde > N(p.cuotas_n)) return `La cuota tiene que estar entre 1 y ${p.cuotas_n}.`;
       if (v.tna === '' || v.tna < 0) return 'Indicá la nueva tasa.';
+      if (await conf(p, { tipo: 'modificar', titulo: 'Cambiar tasa del préstamo', accion: `Vas a **cambiar la tasa** desde la cuota ${v.desde}.`, cambios: [['TNA', pct(PMO.tasaEn(p, v.desde)), pct(v.tna)]], consecuencias: [`Se recalculan los intereses y las cuotas desde la cuota ${v.desde}.`, 'Las cuotas ya pagadas no cambian. No genera ningún egreso.', 'Queda anotado en el historial; se puede corregir cargando otro cambio de tasa.'], boton: 'Cambiar tasa' })) return CANCELO;
       await guardar(p, { tasas: [...(p.tasas || []).filter((t) => N(t.desde) !== v.desde), { desde: v.desde, tna: v.tna, fecha: v.fecha }], tasa_tipo: 'Variable' }, 'Cambio de tasa', `TNA ${pct(v.tna)} desde la cuota ${v.desde}`);
       avisar('Tasa actualizada: se recalcularon las cuotas desde ese vencimiento.');
     });
@@ -180,6 +189,7 @@
       { n: 'obs', l: 'Observación', t: 'texto', max: 160, ancho: 1 },
     ], async (v) => {
       if (!(v.monto > 0)) return 'Indicá el monto de la cancelación.';
+      if (await conf(p, { tipo: 'agregar', titulo: 'Cancelar el préstamo', accion: 'Vas a **cancelar por completo** este préstamo.', registro: [['Importe de la cancelación', P2(v.monto)], ['Fecha', ff(v.fecha)], ['Medio', v.medio], ['Observación', v.obs]], consecuencias: [`El préstamo pasa a **Cancelado**: la deuda bancaria baja ${P2(m.saldo)}.`, `Se genera un egreso por ${P2(PMO.enPesos(v.monto, p))} en Finanzas, estación ${p.estacion || 'Grupo'}.`, 'Se puede deshacer con «Volver a vigente» (anula el pago de la cancelación).'], boton: 'Cancelar el préstamo' })) return CANCELO;
       const pago = { id: nuevoId('PG'), n: 0, fecha: v.fecha, importe: v.monto, estado: 'Pagado', cancela: false, medio: v.medio, operacion: '', concepto: `Cancelación total ${p.descripcion || ''}`.trim(), usuario: ERP.uid || '', creado: new Date().toISOString() };
       pago.egreso_id = await crearEgreso(p, pago, `Cancelación total · ${nombre(p)}`);
       await guardar(p, { estado: 'Cancelado', cancel_fecha: v.fecha, cancel_monto: v.monto, cancel_saldo: Math.round(m.saldo), pagos: [...(p.pagos || []), pago], ...(v.obs ? { cancel_obs: v.obs } : {}) }, 'Cancelación total', `${plata(v.monto)} el ${ff(v.fecha)} (saldo de capital antes de cancelar: ${plata(m.saldo)})`);
@@ -190,26 +200,23 @@
   const anularUltimoPago = async (p) => {
     const vivos = PMO.pagosVivos(p); if (!vivos.length) return;
     const x = [...vivos].sort((a, b) => (b.fecha || '').localeCompare(a.fecha || '') || N(b.n) - N(a.n) || (b.creado || '').localeCompare(a.creado || ''))[0];
-    if (!window.confirm(`Se anulará el pago «${x.concepto}» de ${plata(x.importe)} (${ff(x.fecha)}).${x.n ? ` La cuota ${x.n} vuelve a pendiente.` : ''} También se anula su egreso. ¿Continuar?`)) return;
-    const cambios = { pagos: (p.pagos || []).map((y) => (y.id === x.id ? { ...y, estado: 'Anulado', anulado_el: new Date().toISOString(), anulado_por: ERP.uid || '' } : y)) };
+    const c0 = await ERP.confirmar({ tipo: 'quitar', titulo: 'Anular pago del préstamo', accion: 'Vas a **anular** el último pago de este préstamo.', registro: [['Préstamo', nombre(p)], ['Pago', x.concepto], ['Importe', P2(x.importe)], ['Fecha', ff(x.fecha)], ['Estación', p.estacion || 'Sin estación']], motivo: true, consecuencias: [x.n ? `La cuota ${x.n} vuelve a **pendiente**.` : 'El pago deja de contarse en el préstamo.', x.egreso_id ? `Se anula también su egreso ${x.egreso_id}: los egresos bajan ${P2(PMO.enPesos(x.importe, p))}.` : 'No tiene un egreso vinculado.', p.estado === 'Cancelado' && esCancelacion(x) ? 'El préstamo vuelve a **Vigente**.' : '', 'El pago no se borra: queda en el préstamo como anulado, con el motivo.'], boton: 'Anular pago' });
+    if (!c0) return;
+    const cambios = { pagos: (p.pagos || []).map((y) => (y.id === x.id ? { ...y, estado: 'Anulado', motivo_anulacion: c0.motivo, anulado_el: new Date().toISOString(), anulado_por: ERP.uid || '' } : y)) };
     if (x.evento) cambios.eventos = (p.eventos || []).filter((e) => e.id !== x.evento);
     if (p.estado === 'Cancelado' && esCancelacion(x)) Object.assign(cambios, { estado: 'Vigente', cancel_fecha: '', cancel_monto: '' });
-    try { await guardar(p, cambios, 'Anulación de pago', `${x.concepto}: ${plata(x.importe)} del ${ff(x.fecha)}`); await anularEgreso(p, x); avisar('Pago anulado.'); } catch (ex) { avisar(ERP.motivo(ex), true); }
+    try { await guardar(p, cambios, 'Anulación de pago', `${x.concepto}: ${plata(x.importe)} del ${ff(x.fecha)} · Motivo: ${c0.motivo}`); await anularEgreso(p, x); avisar('Pago anulado.'); } catch (ex) { avisar(ERP.motivo(ex), true); }
   };
   const cambiarEstado = async (p, a) => {
     const cancel = a === 'Vigente' && p.estado === 'Cancelado' ? PMO.pagosVivos(p).filter((x) => esCancelacion(x)) : [];
-    if (!window.confirm(`¿Cambiar el estado de «${p.descripcion || p.id}» de ${p.estado || 'Vigente'} a ${a}?${cancel.length ? ` Se anulará el pago de la cancelación (${plata(cancel.reduce((s, x) => s + N(x.importe), 0))}) para que no quede contado dos veces.` : ''}`)) return;
+    const c0 = await ERP.confirmar({ tipo: 'modificar', titulo: 'Cambiar estado del préstamo', accion: 'Vas a **cambiar el estado** de este préstamo.', registro: [['Préstamo', nombre(p)], ['Código', p.id], ['Estación', p.estacion || 'Sin estación']], cambios: [['Estado', p.estado || 'Vigente', a]], motivo: a === 'Vigente', consecuencias: [a === 'Vigente' ? 'El préstamo vuelve a contarse en la deuda bancaria.' : 'El préstamo deja de contarse como deuda vigente.', cancel.length ? `Se anula el pago de la cancelación (${P2(cancel.reduce((t, x) => t + N(x.importe), 0))}) y su egreso, para que no quede contado dos veces.` : 'No cambia ningún pago ni egreso.', 'Queda anotado en el historial y se puede volver a cambiar.'], boton: `Pasar a ${a}` });
+    if (!c0) return;
     const cambios = { estado: a };
     if (a === 'Vigente') Object.assign(cambios, { cancel_fecha: '', cancel_monto: '' });
     if (cancel.length) cambios.pagos = (p.pagos || []).map((y) => (cancel.some((c) => c.id === y.id) ? { ...y, estado: 'Anulado', anulado_el: new Date().toISOString(), anulado_por: ERP.uid || '' } : y));
-    try { await guardar(p, cambios, 'Cambio de estado', `${p.estado || 'Vigente'} → ${a}`); for (const x of cancel) await anularEgreso(p, x); avisar(`Estado: ${a}.`); } catch (ex) { avisar(ERP.motivo(ex), true); }
+    try { await guardar(p, cambios, 'Cambio de estado', `${p.estado || 'Vigente'} → ${a}${c0.motivo ? ` · Motivo: ${c0.motivo}` : ''}`); for (const x of cancel) await anularEgreso(p, x); avisar(`Estado: ${a}.`); } catch (ex) { avisar(ERP.motivo(ex), true); }
   };
-  const anular = async (ds, r, que) => {
-    const motivo = window.prompt(`Motivo de la anulación de ${que}:`, '');
-    if (motivo == null) return;
-    if (motivo.trim().length < 3) { window.alert('Escribí el motivo (al menos 3 letras).'); return; }
-    try { await ERP.cambiarEstado(ds, r, 'Anulado', { motivo_anulacion: motivo.trim().slice(0, 300), anulado_por: ERP.uid || '', anulado_el: new Date().toISOString() }); avisar(`${r.id} anulado.`); } catch (ex) { avisar(ERP.motivo(ex), true); }
-  };
+  const anular = (ds, r) => ERP.quitar(ds, r);
 
   /* ---------- tabla de préstamos ---------- */
   let sel = '';
@@ -527,6 +534,7 @@
     const ok = el('button', 'gs-btn', total ? `Traer ${total} registros al ERP` : 'No hay nada nuevo para traer'); ok.type = 'button'; ok.disabled = !total;
     const no = el('button', 'gs-act', 'Cerrar'); no.type = 'button'; no.onclick = () => d.close();
     ok.onclick = async () => {
+      if (!(await ERP.confirmar({ tipo: 'agregar', titulo: 'Traer registros de GSala Finanzas', accion: `Vas a **traer** ${total} registros de GSala Finanzas al ERP.`, registro: [['Registros', String(total)], ['Origen', 'GSala Finanzas (solo se lee)']], consecuencias: ['Se agregan al legajo de préstamos, líneas y bancos del ERP.', 'En GSala Finanzas no se modifica ni se borra nada.', 'Se puede deshacer con «Deshacer el traspaso»: anula lo traído que nadie haya modificado.'], boton: 'Traer registros' }))) return;
       ok.disabled = true; err.style.display = 'none'; ok.textContent = 'Trayendo…';
       try { const r = await llamar('migrarGsala', { modo: 'traer' }); d.close(); avisar(`Listo: se trajeron ${Object.values(r.cargados).reduce((s, n) => s + n, 0)} registros de GSala Finanzas.`); }
       catch (ex) { err.textContent = (ex && ex.message) || 'No se pudo completar el traspaso.'; err.style.display = ''; ok.disabled = false; ok.textContent = `Traer ${total} registros al ERP`; }
@@ -534,7 +542,7 @@
     const pie = el('div', 'ci-pie'); pie.append(ok, no); cuerpo.append(err, pie);
   };
   const deshacerTraspaso = async () => {
-    if (!window.confirm('Se anulan los registros traídos de GSala Finanzas que nadie modificó después (los modificados se conservan). La deuda vuelve a calcularse con la planilla Situación si el legajo queda vacío. ¿Continuar?')) return;
+    if (!(await ERP.confirmar({ tipo: 'quitar', titulo: 'Deshacer el traspaso de GSala', accion: 'Vas a **deshacer** el traspaso de GSala Finanzas.', consecuencias: ['Se anulan los registros traídos que nadie modificó después; los modificados se conservan.', 'Si el legajo queda vacío, la deuda vuelve a calcularse con la planilla Situación.', 'No se borra nada: lo anulado queda guardado y el traspaso se puede volver a hacer.'], boton: 'Deshacer el traspaso' }))) return;
     try { const r = await llamar('migrarGsala', { modo: 'deshacer' }); avisar(`Traspaso deshecho: ${Object.values(r.anulados).reduce((s, n) => s + n, 0)} registros anulados${r.conservados.length ? `; ${r.conservados.length} se conservaron porque fueron modificados` : ''}.`); } catch (ex) { avisar((ex && ex.message) || 'No se pudo deshacer.', true); }
   };
   ERP.traspasoGsala = abrirTraspaso;

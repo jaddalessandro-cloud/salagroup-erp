@@ -32,18 +32,18 @@
 
 <h2>Cómo está organizado</h2>
 <h3>Empresas y estaciones</h3>
-<p>El sistema trabaja con las tres empresas del grupo y sus estaciones. Arriba de cada pantalla hay una fila de botones para elegir cuál mirar:</p>
+<p>El sistema trabaja con las cuatro estaciones del grupo, que pertenecen a tres empresas. Arriba de cada pantalla hay una fila de botones para elegir cuáles mirar. Se pueden marcar varias a la vez:</p>
 <table>
   <thead><tr><th style="width:24%">Botón</th><th>Qué muestra</th></tr></thead>
   <tbody>
-    <tr><td><strong>Grupo</strong></td><td>Todo junto: la suma de las tres empresas.</td></tr>
-    <tr><td><strong>Shell · Magdalena</strong></td><td>La estación Shell, de DSB Asociados.</td></tr>
-    <tr><td><strong>YPF · Magdalena</strong></td><td>La estación YPF, de Combustibles Magdalena.</td></tr>
-    <tr><td><strong>Alvemem</strong></td><td>La empresa Alvemem completa (Tolosa más Olmos).</td></tr>
-    <tr><td><strong>Tolosa</strong> y <strong>Olmos</strong></td><td>Cada una de las dos estaciones de Alvemem por separado.</td></tr>
+    <tr><td><strong>Grupo</strong></td><td>Todo junto: la suma de las cuatro estaciones.</td></tr>
+    <tr><td><strong>Shell</strong></td><td>La estación Shell de Magdalena, de DSB Asociados.</td></tr>
+    <tr><td><strong>YPF</strong></td><td>La estación YPF de Magdalena, de Combustibles Magdalena.</td></tr>
+    <tr><td><strong>Alvemem</strong></td><td>Las dos estaciones de Alvemem, Tolosa y Olmos, siempre juntas.</td></tr>
   </tbody>
 </table>
-<p>Algunos datos existen solo a nivel de empresa (por ejemplo, los cheques y los planes de pago de Alvemem). En esas secciones, al elegir Tolosa u Olmos se muestra Alvemem, y la pantalla lo avisa.</p>
+<p>Al cargar un dato de Alvemem se sigue eligiendo si es de Tolosa o de Olmos; en la barra de arriba las dos se miran juntas.</p>
+<p>Un gasto o una factura puede ser de una sola estación o <strong>repartirse entre varias</strong>. Un registro repartido se ve y se suma una sola vez: cuando están marcadas todas sus estaciones, o con <strong>Grupo</strong>.</p>
 
 <h3>De dónde salen los datos</h3>
 <div class="en">
@@ -64,6 +64,8 @@
     <tr><td><strong>Estado</strong></td><td>La situación de un registro: pendiente, pagado, vencido, anulado. Se ve como una etiqueta de color.</td></tr>
     <tr><td><strong>Período</strong></td><td>El rango de fechas elegido en la barra de fechas. Los tableros de resultados calculan sobre ese rango.</td></tr>
     <tr><td><strong>Anular</strong></td><td>Dejar sin efecto un registro sin borrarlo. Queda guardado con el motivo y deja de sumar. Es lo correcto cuando algo se cargó mal.</td></tr>
+    <tr><td><strong>Descartar</strong></td><td>Quitar del todo un registro que cargaste vos hace menos de 15 minutos. Pasado ese tiempo ya no se descarta: se anula.</td></tr>
+    <tr><td><strong>Reparto</strong></td><td>La división de un importe entre dos o más estaciones, en porcentaje y en pesos. Siempre suma el 100 % del importe.</td></tr>
     <tr><td><strong>Perfil</strong></td><td>El conjunto de permisos de una persona: qué áreas ve y en cuáles puede cargar.</td></tr>
     <tr><td><strong>Aviso</strong></td><td>Notificación que el sistema genera solo cuando algo vence o está atrasado. Se ven en la campana.</td></tr>
     <tr><td><strong>P&amp;L</strong></td><td>Estado de resultados: ventas, costos y gastos del período, y el resultado que dejan.</td></tr>
