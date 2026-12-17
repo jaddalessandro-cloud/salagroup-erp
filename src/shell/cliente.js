@@ -3,6 +3,10 @@
  * saldo, comprobantes pendientes, movimientos, notas y documentos, con acciones puntuales:
  * cobrar/pagar un comprobante, nueva factura, nota, documento, contacto, editar y activar/suspender.
  */
+import * as LB from '../../functions/lib/libro.js';
+import { LADO, abrirPago } from './ctas.js';
+import { abrirEmitido } from './facturacion.js';
+
 const el = (tag, cls, txt) => { const e = document.createElement(tag); if (cls) e.className = cls; if (txt != null) e.textContent = txt; return e; };
 const filas = (id) => { const d = window.dash.data(id); return d && d.status === 'ok' && Array.isArray(d.data) ? d.data : []; };
 const num = (v) => { const n = typeof v === 'number' ? v : Number(String(v ?? '').replace(/\./g, '').replace(',', '.')); return Number.isFinite(n) ? n : 0; };
@@ -22,35 +26,37 @@ const numWa = (tel) => (tel.startsWith('+') ? tel.slice(1) : tel.startsWith('54'
 /* datos del tercero: comprobantes y movimientos que llevan su nombre */
 /* Cada parte se arma solo si el perfil lee el área de donde sale: sin «pagos» no hay comprobantes ni saldos
  * (conPagos = false, y quien dibuja los oculta en vez de mostrar ceros); los contratos son de Administración. */
-export const reunir = (ds, t) => {
+/**
+ * La cuenta es la misma que usan Pendientes de pago, Pendientes de cobro y Cuentas corrientes (functions/lib/libro.js →
+ * cuentaCorriente): por eso el saldo de la ficha y el de esas pantallas es el mismo número.
+ * `todas`: sin mirar las estaciones elegidas arriba (el aviso de límite de crédito mira toda la deuda del cliente).
+ */
+export const reunir = (ds, t, { todas = true } = {}) => {
   const c = CONF[ds]; const k = clave(t.razon_social);
   const P = window.ERP_PERMISOS; const lee = (a) => !P || P.leeArea(a);
   const conPagos = lee('pagos');
+  const en = (r) => todas || !window.ERP.enUnidad || window.ERP.enUnidad(r);
   const mio = (v, r) => (r && r.tercero_id ? r.tercero_id === t.id : k && clave(v) === k);
-  const todasFac = conPagos ? filas('facturas') : [];
-  const facturas = todasFac.filter((r) => r.tipo === c.tipoFac && mio(r.tercero, r));
-  const repite = window.SP_CTA_REPITE(todasFac);
-  const cuentas = (conPagos ? filas('cuentas') : []).filter((r) => r.tipo === c.tipoCta && mio(r.tercero, r) && !repite(r));
+  const cc = LB.cuentaCorriente(c.tipoFac, t, { comprobantes: conPagos ? filas('facturas').filter(en) : [], cuentas: conPagos ? filas('cuentas').filter(en) : [], pagos: conPagos ? filas(ds === 'clientes' ? 'cobros' : 'pagos_prov') : [] }, hoy());
+  const pend = cc.pendientes.map((p) => ({ ds: p.origen === 'comprobante' ? 'facturas' : 'cuentas', id: p.id, origen: p.origen, r: p.r, fecha: p.fecha, vence: p.vence, importe: p.saldo, total: p.origen === 'comprobante' ? Math.max(p.saldo, p.total - LB.acreditadoDe(p.r)) : p.total, texto: p.texto, saldado: false }));
+  const idsPend = new Set(pend.map((x) => x.id));
   const comp = [
-    ...facturas.map((r) => ({ ds: 'facturas', r, fecha: r.fecha, vence: r.vence, importe: num(r.total), texto: `${r.comprobante || 'Factura'} ${r.numero || ''}`.trim(), saldado: [c.ok, 'Pagada', 'Cobrada'].includes(r.estado) })),
-    ...cuentas.map((r) => ({ ds: 'cuentas', r, fecha: r.fecha, vence: r.vencimiento, importe: num(r.monto), texto: r.comprobante || 'Cuenta corriente', saldado: r.estado === c.okCta })),
-  ].filter((x) => !ANULADO.test(x.r.estado || ''));
+    ...pend,
+    ...cc.comprobantes.filter((r) => LB.vale(r) && !LB.esCredito(r) && !idsPend.has(r.id)).map((r) => ({ ds: 'facturas', id: r.id, origen: 'comprobante', r, fecha: r.fecha, vence: r.vence, importe: Math.max(0, num(r.total) - LB.acreditadoDe(r)), total: num(r.total), texto: LB.tituloComprobante(r), saldado: true })),
+    ...cc.cuentas.filter((r) => LB.vale(r) && !idsPend.has(r.id) && /^saldad/i.test(String(r.estado || ''))).map((r) => ({ ds: 'cuentas', id: r.id, origen: 'cuenta', r, fecha: r.fecha, vence: r.vencimiento, importe: num(r.monto), total: num(r.monto), texto: r.comprobante || 'Cuenta corriente', saldado: true })),
+  ];
   const otros = [];
+  if (conPagos) cc.pagos.forEach((r) => otros.push({ tipo: ds === 'clientes' ? 'Cobro' : 'Pago', fecha: r.fecha, importe: num(r.importe), estado: LB.vale(r) ? (LB.pagoAnterior(r) ? r.estado || 'Registrado' : LB.sinAplicar(r) > 0.005 ? `Registrado · ${plata(LB.sinAplicar(r))} sin aplicar` : 'Registrado') : 'Anulado', id: r.id }));
   if (ds === 'proveedores' && conPagos) {
-    filas('egresos').filter((r) => mio(r.beneficiario, r)).forEach((r) => otros.push({ tipo: 'Egreso', fecha: r.fecha, importe: num(r.importe), estado: r.estado, id: r.id }));
+    filas('egresos').filter((r) => !r.comprobante_id && mio(r.beneficiario, r)).forEach((r) => otros.push({ tipo: 'Gasto sin comprobante', fecha: r.fecha, importe: num(r.importe), estado: r.estado, id: r.id }));
     filas('ordenes_compra').filter((r) => mio(r.proveedor, r)).forEach((r) => otros.push({ tipo: 'Orden de compra', fecha: r.fecha, importe: num(r.monto), estado: r.estado, id: r.id }));
-    filas('pagos_prov').filter((r) => mio(r.proveedor)).forEach((r) => otros.push({ tipo: 'Pago', fecha: r.fecha, importe: num(r.importe), estado: r.estado, id: r.id }));
   }
   // la compañía de una póliza es un proveedor del maestro: sus pólizas se ven en su ficha
   if (ds === 'proveedores' && lee('adm')) filas('seguros').filter((r) => mio(r.compania, r)).forEach((r) => otros.push({ tipo: 'Póliza', fecha: r.vigencia_desde, importe: num(r.prima), estado: r.estado, id: r.id }));
   if (lee('adm')) filas('contratos').filter((r) => mio(r.contraparte)).forEach((r) => otros.push({ tipo: 'Contrato', fecha: r.inicio, importe: num(r.monto), estado: r.estado, id: r.id }));
-  const h = hoy();
-  const total = comp.reduce((a, x) => a + x.importe, 0);
-  const saldado = comp.filter((x) => x.saldado).reduce((a, x) => a + x.importe, 0);
-  const pend = comp.filter((x) => !x.saldado);
-  const vencido = pend.filter((x) => x.vence && String(x.vence).slice(0, 10) < h).reduce((a, x) => a + x.importe, 0);
+  const saldado = comp.reduce((a, x) => a + (x.saldado ? x.importe : Math.max(0, x.total - x.importe)), 0);
   const ultimo = comp.map((x) => String(x.fecha || '').slice(0, 10)).filter(Boolean).sort().pop() || '';
-  return { comp, pend, otros, total, saldado, saldo: total - saldado, vencido, ultimo, conPagos };
+  return { comp, pend, otros, total: cc.saldo + saldado, saldado, saldo: cc.saldo, vencido: cc.vencido, anticipos: cc.anticipos, neto: cc.neto, ultimo, conPagos };
 };
 
 const GESTIONES = ['Llamada', 'WhatsApp', 'Visita', 'Correo', 'Reunión', 'Nota'];
@@ -79,46 +85,18 @@ export function montarCliente(datos, role) {
   };
 
 
-  /* formulario chico para cobrar o pagar un comprobante */
-  const formSaldar = (ds, x, c, li) => {
-    if (li.querySelector('.cf-saldar')) return;
-    if (x.ds === 'facturas' && window.ERP.formPago) {
-      const fp2 = window.ERP.formPago(x.r, (hecho) => { fp2.remove(); avisar(`${x.texto}: ${hecho.join(', ')}.`); dibujar(); }, () => fp2.remove());
-      fp2.classList.add('cf-saldar'); li.append(fp2); return;
-    }
-    const f = el('form', 'cf-saldar');
-    const lf = el('label', null, c.verbo === 'Cobrar' ? 'Fecha de cobro' : 'Fecha de pago'); const fp = el('input'); fp.type = 'date'; fp.required = true; fp.value = hoy(); lf.append(fp);
-    const lm = el('label', null, 'Medio'); const mp = el('select', 'dash-select');
-    ['Transferencia', 'Cheque', 'E-Cheq', 'Efectivo', 'Débito automático', 'Tarjeta', 'Compensación'].forEach((m) => mp.add(new Option(m, m))); lm.append(mp);
-    const lo = el('label', null, 'Nº de operación'); const op = el('input'); op.maxLength = 40; op.placeholder = 'opcional'; lo.append(op);
-    const ok = el('button', 'gs-btn', `Registrar ${c.hecho}`); ok.type = 'submit';
-    const no = el('button', 'gs-act', 'Cancelar'); no.type = 'button'; no.onclick = () => f.remove();
-    f.append(lf, lm, lo, ok, no);
-    f.addEventListener('submit', async (e) => {
-      e.preventDefault();
-      const E = window.ERP; const nuevo = x.ds === 'facturas' ? c.ok : c.okCta;
-      const conf = await E.confirmar({ tipo: 'modificar', titulo: `Registrar ${c.hecho}`, accion: `Vas a **registrar el ${c.hecho}** de este comprobante.`, registro: [['Comprobante', x.texto], ['Importe', E.plata2(x.importe)], ['Estación', E.estacionDe(x.r)], [c.verbo === 'Cobrar' ? 'Fecha de cobro' : 'Fecha de pago', fecha(fp.value)], ['Medio', mp.value], ['N.º de operación', op.value.trim()]], cambios: [['Estado', x.r.estado || 'Pendiente', nuevo]],
-        consecuencias: [`${c.verbo === 'Cobrar' ? 'Lo que nos deben' : 'Lo que debemos'} baja ${E.plata2(x.importe)}.`, 'Queda anotado en el historial con tu usuario.', 'Se puede deshacer: volviendo el comprobante a su estado anterior (pide motivo).'], boton: `Registrar ${c.hecho}` });
-      if (!conf) return;
-      ok.disabled = true;
-      try {
-        const extra = { fecha_pago: fp.value, medio_pago: mp.value, ...(op.value.trim() ? { operacion_pago: op.value.trim() } : {}) };
-        await window.ERP.cambiarEstado(x.ds, x.r, x.ds === 'facturas' ? c.ok : c.okCta, extra);
-        f.remove(); avisar(`${x.texto}: ${c.hecho} el ${fecha(fp.value)}.`); dibujar();
-      } catch (er) { avisar(motivo(er), true); ok.disabled = false; }
-    });
-    li.append(f); fp.focus();
-  };
+  /* cobrar o pagar un comprobante: la misma ventana de Compras y Pagos › Pagos y de Clientes › Cuentas corrientes */
+  const saldar = (ds, t, x) => abrirPago(ds === 'clientes' ? LADO.cobro : LADO.pago, { terceroId: t.id, marcar: [x.id] });
 
   const dibujar = () => {
     if (!abierto) return;
     const { ds, id } = abierto; const c = CONF[ds];
     const t = filas(ds).find((r) => r.id === id);
     if (!t) { cerrar(); return; }
-    const d = reunir(ds, t);
+    const d = reunir(ds, t, { todas: false }); // con las estaciones elegidas arriba, igual que Pendientes de pago y de cobro
     const activo = (t.estado || 'Activo') !== 'Inactivo';
     const quedo = panel.querySelector('.cf-cuerpo'); const scroll = quedo ? quedo.scrollTop : 0;
-    const abiertoForm = panel.querySelector('.cf-saldar, .cf-nota-form') ? true : false;
+    const abiertoForm = panel.querySelector('.cf-nota-form') ? true : false;
     if (abiertoForm) return; // no pisar un formulario a medio completar
 
     /* cabecera */
@@ -236,14 +214,16 @@ export function montarCliente(datos, role) {
 
     /* comprobantes pendientes */
     const secPend = el('section', 'cf-sec');
-    secPend.append(el('h3', null, `Pendientes (${d.pend.length})`));
+    const selEst = window.ERP_EST && window.dash.params().est ? window.ERP_EST.normalizarSeleccion(window.dash.params().est) : [];
+    secPend.append(el('h3', null, `Pendientes (${d.pend.length})${selEst.length && selEst.length < 4 ? ` · solo de ${window.ERP_EST.nombreSeleccion(selEst)}` : ''}`));
+    if (d.anticipos > 0.005) secPend.append(el('p', 'cf-nota-s', `${ds === 'clientes' ? 'Cobrado a cuenta' : 'Anticipos'} sin aplicar: ${plata(d.anticipos)}. Saldo neto: ${plata(d.neto)}.`));
     const ul = el('ul', 'cf-lista');
     d.pend.slice().sort((a, b) => String(a.vence || a.fecha || '').localeCompare(String(b.vence || b.fecha || ''))).forEach((x2) => {
       const li = el('li', 'cf-item');
       const venc = x2.vence && String(x2.vence).slice(0, 10) < hoy();
-      const izq = el('div', 'cf-item-t'); izq.append(el('strong', null, x2.texto), el('span', `cf-item-s${venc ? ' mal' : ''}`, `${x2.fecha ? fecha(x2.fecha) : ''}${x2.vence ? ` · vence ${fecha(x2.vence)}${venc ? ' (vencido)' : ''}` : ''} · ${x2.r.estado || 'Pendiente'}`));
+      const izq = el('div', 'cf-item-t'); izq.append(el('strong', null, x2.texto), el('span', `cf-item-s${venc ? ' mal' : ''}`, `${x2.fecha ? fecha(x2.fecha) : ''}${x2.vence ? ` · vence ${fecha(x2.vence)}${venc ? ' (vencido)' : ''}` : ''} · ${x2.origen === 'venta' ? 'Sin facturar' : x2.total - x2.importe > 0.005 ? `${ds === 'clientes' ? 'Cobrada' : 'Pagada'} en parte · total ${plata(x2.total)}` : 'Pendiente'}`));
       const der = el('div', 'cf-item-d'); der.append(el('strong', null, plata(x2.importe)));
-      if (editaPagos) { const b = el('button', 'gs-btn cf-mini', c.verbo); b.type = 'button'; b.onclick = () => formSaldar(ds, x2, c, li); der.append(b); }
+      if (editaPagos) { const b = el('button', 'gs-btn cf-mini', c.verbo); b.type = 'button'; b.onclick = () => saldar(ds, t, x2); der.append(b); }
       li.append(izq, der); ul.append(li);
     });
     if (!d.pend.length) ul.append(el('li', 'gs-vacio', ds === 'clientes' ? 'No tiene comprobantes pendientes de cobro.' : 'No tiene comprobantes pendientes de pago.'));
@@ -252,7 +232,7 @@ export function montarCliente(datos, role) {
     /* movimientos */
     const secMov = el('section', 'cf-sec');
     const movs = [
-      ...d.comp.filter((x2) => x2.saldado).map((x2) => ({ fecha: x2.r.fecha_pago || x2.fecha, tipo: `${x2.texto} · ${x2.r.estado}`, importe: x2.importe, extra: x2.r.medio_pago || '' })),
+      ...d.comp.filter((x2) => x2.saldado).map((x2) => ({ fecha: x2.r.fecha_pago || x2.fecha, tipo: `${x2.texto} · ${x2.r.estado || ''}`, importe: x2.importe, extra: x2.r.medio_pago || '' })),
       ...d.otros.map((o) => ({ fecha: o.fecha, tipo: `${o.tipo} · ${o.estado || ''}`, importe: o.importe, extra: o.id })),
     ].sort((a, b) => String(b.fecha || '').localeCompare(String(a.fecha || '')));
     secMov.append(el('h3', null, `Movimientos (${movs.length})`));
@@ -345,27 +325,13 @@ export function montarCliente(datos, role) {
     }
   };
 
-  const nuevaFactura = (ds, t) => {
-    const c = CONF[ds];
-    cerrar();
-    window.ERP.abrir('adm', 'adm-fac', true);
-    setTimeout(() => {
-      const f = document.querySelector('form.gs-form[data-ds="facturas"]'); if (!f) return;
-      const set = (n, v) => { const e = f.elements.namedItem(n); if (e && v) e.value = v; };
-      set('tipo', c.tipoFac); f.elements.namedItem('tipo')?.dispatchEvent(new Event('change'));
-      window.dash.draw('sel_tercero');
-      const st = f.elements.namedItem('tercero');
-      if (st && ![...st.options].some((o) => o.value === t.razon_social)) st.add(new Option(t.razon_social, t.razon_social));
-      set('tercero', t.razon_social); set('categoria', c.categoria); set('estacion', t.estacion); set('fecha', hoy());
-      f.dispatchEvent(new Event('gs-cargado'));
-      f.scrollIntoView({ behavior: 'smooth', block: 'start' });
-      setTimeout(() => f.elements.namedItem('numero')?.focus(), 300);
-    }, 120);
-  };
+  /* cargar un comprobante: emitido al cliente (Facturación) o recibido del proveedor con su gasto (Gastos) */
+  const nuevaFactura = (ds, t) => { if (ds === 'clientes') abrirEmitido({ clienteId: t.id }); else if (window.ERP.cargarGasto) window.ERP.cargarGasto({ terceroId: t.id }); };
+
 
   const estadoCuenta = async (ds, t, d) => {
     const c = CONF[ds];
-    const filasPdf = d.comp.slice().sort((a, b) => String(a.fecha || '').localeCompare(String(b.fecha || ''))).map((x2) => [fecha(x2.fecha), x2.texto, fecha(x2.vence), x2.r.estado || '', plata(x2.importe), x2.saldado ? fecha(x2.r.fecha_pago) : '']);
+    const filasPdf = d.comp.slice().sort((a, b) => String(a.fecha || '').localeCompare(String(b.fecha || ''))).map((x2) => [fecha(x2.fecha), x2.texto, fecha(x2.vence), x2.saldado ? x2.r.estado || 'Saldado' : x2.origen === 'venta' ? 'Sin facturar' : x2.total - x2.importe > 0.005 ? `Saldo ${plata(x2.importe)}` : 'Pendiente', plata(x2.total), x2.saldado ? fecha(x2.r.fecha_pago) : '']);
     const tot = ['TOTAL', '', '', `${c.kpi[2]}: ${plata(d.saldo)}`, plata(d.total), ''];
     try {
       const blob = window.ERP.pdf(`Estado de cuenta · ${t.razon_social}`, `${c.titulo} ${t.id}${t.cuit ? ` · CUIT ${t.cuit}` : ''} · ${t.estacion || ''} · al ${fecha(hoy())} · vencido ${plata(d.vencido)}`, ['Fecha', 'Comprobante', 'Vence', 'Estado', 'Importe', ds === 'clientes' ? 'Cobrado el' : 'Pagado el'], filasPdf, tot);

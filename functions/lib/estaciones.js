@@ -197,11 +197,15 @@ export function validarImputacion(imp, total) {
   const pct = (x) => String(r2(x)).replace('.', ',');
   if (Math.abs(sp - 100) > 0.005) return `Los porcentajes suman ${pct(sp)} %: tienen que sumar 100 %.`;
   if (Math.abs(sm - N(total)) > 0.005) return `Los importes repartidos suman ${pct(sm)} y el total es ${pct(N(total))}: tienen que coincidir.`;
+  // el porcentaje y el importe de cada estación tienen que decir lo mismo (se tolera el redondeo: un milésimo del total más un peso)
+  const margen = Math.abs(N(total)) * 0.001 + 1;
+  const k = ks.find((x) => Math.abs(imp[x].m - N(total) * imp[x].p / 100) > margen);
+  if (k) return `El importe de ${NOMBRE[k]} no coincide con su porcentaje del total.`;
   return null;
 }
 
 /** Campo del importe que se reparte en cada colección. Solo estas colecciones admiten reparto. */
-export const CAMPO_IMPORTE = { egresos: 'importe', facturas: 'total', ordenes_compra: 'monto', cuentas: 'monto', contratos: 'monto', vencimientos: 'monto' };
+export const CAMPO_IMPORTE = { egresos: 'importe', facturas: 'total', ordenes_compra: 'monto', cuentas: 'monto', contratos: 'monto', vencimientos: 'monto', gastos_b: 'total' };
 
 /**
  * Selección de estaciones → unidad de las pantallas anteriores (resultados y deuda por empresa), que

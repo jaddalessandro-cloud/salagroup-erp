@@ -25,8 +25,11 @@ export const buscarTercero = (padron, nombre) => {
   return r ? r.id : null;
 };
 
-export function montarVinculos(role) {
+let servidor = null; // función del servidor que vincula gastos y comprobantes (no se escriben desde la pantalla)
+
+export function montarVinculos(role, ctx) {
   const ERP = window.ERP;
+  if (ctx && ctx.llamar) servidor = ctx.llamar('vincularTercero');
   ERP.antes = ERP.antes || {};
   Object.entries(DONDE).forEach(([ds, donde]) => {
     const previo = ERP.antes[ds];
@@ -38,23 +41,6 @@ export function montarVinculos(role) {
       fila.tercero_id = id || '';
     };
   });
-
-  /* listas de nombres para los campos de texto libre */
-  const listas = { clientes: el('datalist'), proveedores: el('datalist') };
-  listas.clientes.id = 'vl-clientes'; listas.proveedores.id = 'vl-proveedores';
-  document.body.append(listas.clientes, listas.proveedores);
-  const llenar = () => Object.entries(listas).forEach(([p, dl]) => {
-    const n = [...new Set(filas(p).map((r) => String(r.razon_social || '').trim()).filter(Boolean))].sort((a, b) => a.localeCompare(b, 'es'));
-    if (dl.childElementCount !== n.length) dl.replaceChildren(...n.map((x) => { const o = el('option'); o.value = x; return o; }));
-  });
-  const atar = (formSel, campo, tipoCampo, esCliente) => document.querySelectorAll(formSel).forEach((f) => {
-    const inp = f.elements.namedItem(campo); if (!inp || inp.tagName !== 'INPUT') return;
-    const ajustar = () => { llenar(); const t = tipoCampo ? f.elements.namedItem(tipoCampo) : null; inp.setAttribute('list', t && esCliente(t.value) ? 'vl-clientes' : 'vl-proveedores'); };
-    if (tipoCampo) f.elements.namedItem(tipoCampo)?.addEventListener('change', ajustar);
-    inp.addEventListener('focus', ajustar); ajustar();
-  });
-  atar('form.gs-form[data-ds="cuentas"]', 'tercero', 'tipo', (v) => v === 'Cobrar');
-  atar('form.gs-form[data-ds="egresos"]', 'beneficiario', null, () => false);
 
   /* antigüedad de la deuda de clientes, en Clientes */
   const tabla = document.getElementById('tabla-cli');
@@ -68,10 +54,8 @@ export function montarVinculos(role) {
     const cli = filas('clientes').filter((r) => !ERP.operaEn || ERP.operaEn(r));
     const porId = Object.fromEntries(cli.map((c) => [c.id, c]));
     const porClave = Object.fromEntries(cli.map((c) => [clave(c.razon_social), c]));
-    const pend = [
-      ...filas('facturas').filter((r) => r.tipo === 'Emitida' && !['Cobrada', 'Pagada'].includes(r.estado) && !/anulad/i.test(r.estado || '')).map((r) => ({ r, imp: num(r.total), vence: r.vence || r.fecha, nombre: r.tercero })),
-      ...filas('cuentas').filter(((rep) => (r) => r.tipo === 'Cobrar' && r.estado !== 'Saldado' && !/anulad/i.test(r.estado || '') && !rep(r))(window.SP_CTA_REPITE(filas('facturas')))).map((r) => ({ r, imp: num(r.monto), vence: r.vencimiento || r.fecha, nombre: r.tercero })),
-    ];
+    // los mismos renglones y saldos de Facturación › Pendientes de cobro
+    const pend = window.ERP_LIBRO.pendientes('Emitida', { comprobantes: filas('facturas'), cuentas: filas('cuentas') }, hoy).map((p) => ({ r: p.r, imp: p.saldo, vence: p.vence, nombre: p.tercero }));
     const acc = {};
     pend.forEach((x) => {
       const c = porId[x.r.tercero_id] || porClave[clave(x.nombre)]; if (!c) return;
@@ -82,7 +66,7 @@ export function montarVinculos(role) {
     });
     const lista = Object.values(acc).sort((a, b) => b.total - a.total);
     box.replaceChildren(el('h3', null, 'Antigüedad de la deuda de clientes'));
-    if (!lista.length) { box.append(el('p', 'gs-vacio', 'Ningún cliente tiene facturas o cuentas pendientes de cobro.')); return; }
+    if (!lista.length) { box.append(el('p', 'gs-vacio', 'Ningún cliente tiene comprobantes pendientes de cobro.')); return; }
     const t = el('table', 'sp-table gs-left'); const th = el('thead'); const trh = el('tr');
     ['Cliente', 'Estación', ...TRAMOS.map(([, n]) => n), 'Total'].forEach((x, i) => trh.append(el('th', i > 1 ? 'gs-num' : null, x))); th.append(trh);
     const tb = el('tbody');
@@ -98,7 +82,7 @@ export function montarVinculos(role) {
     const tf = el('tr', 'vl-total'); tf.append(el('td', null, 'Total'), el('td'));
     TRAMOS.forEach(([k]) => tf.append(el('td', 'gs-num', tot[k] ? plata(tot[k]) : '—'))); tf.append(el('td', 'gs-num', plata(tot.total)));
     tb.append(tf); t.append(th, tb); box.append(t);
-    box.append(el('p', 'sp-note', 'Días contados desde el vencimiento de cada factura o comprobante pendiente. Se filtra con la estación elegida arriba.'));
+    box.append(el('p', 'sp-note', 'Días contados desde el vencimiento de cada comprobante pendiente, por su saldo (lo ya cobrado no cuenta). Es la misma cuenta de Facturación › Pendientes de cobro.'));
   });
   void role; void COL_REAL;
 }
@@ -114,7 +98,11 @@ export async function vincularExistentes() {
       const id = buscarTercero(filas(padron), r[campo]);
       if (!id) { sueltos.push(`${r.id} (${r[campo]})`); continue; }
       if (r.tercero_id === id) continue;
-      await db.doc(`data/erp/${COL_REAL[ds] || ds}/${r.id}`).update({ tercero_id: id });
+      // gastos y comprobantes se guardan solo por el servidor (fase 5); las cuentas cargadas a mano siguen por acá
+      if (ds === 'cuentas') await db.doc(`data/erp/${COL_REAL[ds] || ds}/${r.id}`).update({ tercero_id: id });
+      else if (ds === 'facturas' && r.clave) continue; // un comprobante de la fase 5 ya nace con su ficha
+      else if (servidor) await servidor({ col: ds, id: r.id, tercero_id: id });
+      else continue;
       hechos += 1;
     }
   }

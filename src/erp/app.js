@@ -416,11 +416,6 @@ dash.draw('ch_grupo', (el) => {
 
 /* ---------- módulos nuevos ---------- */
 const SP_EMP_PLAN = { grupo: 'Total', shell: 'Shell (DSB)', ypf: 'YPF (Comb. Magdalena)', alvemem: 'Alvemem', tolosa: 'Alvemem', olmos: 'Alvemem' };
-dash.draw('cr', (el) => {
-  const t = el.dataset.tipo;
-  const d = dash.data('ctas_resumen');
-  spFila(el, 'ctas_resumen', { tipo: t }, d.status === 'ok' && Array.isArray(d.data) ? d.data.find((r) => r.tipo === t) : null);
-});
 const SP_ALERTA_EN = (a) => {
   const u = dash.params().emp || 'grupo';
   if (u === 'grupo' || !a.u) return true;

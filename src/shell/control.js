@@ -28,10 +28,10 @@ export const revisar = () => {
   const fac = filas('facturas').filter((r) => !/anulad/i.test(r.estado || ''));
   const vistasF = {};
   fac.forEach((r) => {
-    if (r.numero) { const k = `${r.tipo}|${r.comprobante}|${String(r.numero).replace(/\D/g, '')}|${clave(r.tercero)}`; if (vistasF[k]) out.push({ grupo: 'Facturas repetidas', texto: `${r.comprobante || 'Factura'} ${r.numero} de ${r.tercero}: ${vistasF[k]} y ${r.id}` }); else vistasF[k] = r.id; }
-    if (!['Pagada', 'Cobrada'].includes(r.estado) && !r.vence) out.push({ grupo: 'Facturas pendientes sin vencimiento', texto: `${r.id} · ${r.tercero || ''} · ${fecha(r.fecha)}` });
+    if (r.numero) { const k = `${r.tipo}|${r.comprobante}|${String(r.numero).replace(/\D/g, '')}|${clave(r.tercero)}`; if (vistasF[k]) out.push({ grupo: 'Comprobantes repetidos', texto: `${r.comprobante || 'Factura'} ${r.numero} de ${r.tercero}: ${vistasF[k]} y ${r.id}` }); else vistasF[k] = r.id; }
+    if (!['Pagada', 'Cobrada', 'Aplicada'].includes(r.estado) && !r.contado && !r.vence) out.push({ grupo: 'Comprobantes pendientes sin vencimiento', texto: `${r.id} · ${r.tercero || ''} · ${fecha(r.fecha)}` });
   });
-  const repite = window.SP_CTA_REPITE ? window.SP_CTA_REPITE(filas('facturas')) : () => null;
+  const repite = (r) => { const c = window.ERP_LIBRO.repiteComprobante(r, filas('facturas')); return c ? c.id : null; }; // la misma regla que deja la cuenta afuera de Pendientes
   filas('cuentas').filter((r) => !['Saldado'].includes(r.estado) && !/anulad/i.test(r.estado || '')).forEach((r) => { const f = repite(r); if (f) out.push({ grupo: 'Cuentas corrientes que repiten una factura (no se suman)', texto: `${r.id} · ${r.tercero || ''} · ${r.comprobante || ''} repite ${f}. Conviene anularla: el saldo ya está en la factura.` }); });
   /* cargas a mano que podrían ser el mismo movimiento: no tienen vínculo entre sí y quedarían contadas dos veces */
   const vivo = (r) => !/anulad/i.test(r.estado || '');

@@ -29,6 +29,7 @@ import { tomarFoto, compararFotos } from './lib/foto.js';
 import * as CI from './lib/cierre.js';
 import * as TE from './lib/terceros.js';
 import { IDS as TE_IDS } from './lib/estaciones.js';
+import { crearLibro } from './libro.js';
 
 initializeApp();
 setGlobalOptions({ region: 'southamerica-east1', maxInstances: 5 });
@@ -754,11 +755,13 @@ export const guardarVentaEspecial = onCall(async (req) => {
       reabiertos.push([rc, sc.data(), x]);
     }
     const ts = new Date().toISOString();
-    const doc = { ...v, importe: CI.importeEspecial(v), total, unidad: v.producto === 'GNC' ? 'm³' : 'Litros', cliente_nombre: clienteNombre, precio_cartel: cartel, descuento: v.canal === 'Por surtidor' ? CI.r2((cartel - v.precio) * v.cantidad) : 0, estado: 'Registrada', pendiente_facturar: v.cobro === 'A cuenta', modificado: ts, modificado_por: a.uid };
+    // una venta que ya tiene su comprobante emitido no vuelve a «Pendientes de facturar» por corregirle un dato que no es plata
+    const pendFact = v.cobro === 'A cuenta' && !(cta && CI.vale(cta) && cta.estado !== 'Pendiente' && cta.pendiente_facturar === false);
+    const doc = { ...v, importe: CI.importeEspecial(v), total, unidad: v.producto === 'GNC' ? 'm³' : 'Litros', cliente_nombre: clienteNombre, precio_cartel: cartel, descuento: v.canal === 'Por surtidor' ? CI.r2((cartel - v.precio) * v.cantidad) : 0, estado: 'Registrada', pendiente_facturar: pendFact, modificado: ts, modificado_por: a.uid };
     if (esAlta) tx.set(ref, { ...doc, creado: ts, creado_por: a.uid, creado_ts: FieldValue.serverTimestamp() }); else tx.update(ref, doc);
     reabiertos.forEach(([rc, c]) => reabrirEnTx(tx, rc, c, a.uid, `Venta especial ${id} ${esAlta ? 'cargada' : 'modificada'} con el turno cerrado`));
     if (v.cobro === 'A cuenta') {
-      const cargo = { tipo: 'Cobrar', tercero: clienteNombre, tercero_id: v.cliente, comprobante: `Venta especial ${id}`, estacion: v.estacion, fecha: v.fecha, vencimiento: v.fecha, monto: total, origen: 'venta_especial', origen_id: id, pendiente_facturar: true, modificado: ts, modificado_por: a.uid };
+      const cargo = { tipo: 'Cobrar', tercero: clienteNombre, tercero_id: v.cliente, comprobante: `Venta especial ${id}`, estacion: v.estacion, fecha: v.fecha, vencimiento: v.fecha, monto: total, origen: 'venta_especial', origen_id: id, pendiente_facturar: pendFact, modificado: ts, modificado_por: a.uid };
       if (cta && CI.vale(cta)) tx.update(refCta, cargo);
       else tx.set(refCta, { ...cargo, estado: 'Pendiente', creado: ts, creado_por: a.uid, creado_ts: FieldValue.serverTimestamp() });
     } else if (cta && CI.vale(cta)) tx.update(refCta, { estado: 'Anulado', motivo_anulacion: `La venta especial ${id} pasó a cobrarse de contado`, anulado: ts, anulado_por: a.uid, modificado: ts, modificado_por: a.uid });
@@ -866,6 +869,13 @@ export const guardarTercero = onCall(async (req) => {
   });
 });
 
+/* ---------- libro de comprobantes, gastos, compras, pagos, cobros y planes de pago (reingeniería, fase 5) ----------
+ * Las funciones están en libro.js; las cuentas, en lib/libro.js. Son la única vía de escritura de facturas, egresos,
+ * pagos_prov, cobros, ordenes_compra, recepciones y gastos_b.
+ */
+export const { guardarGasto, anularGasto, pagarGasto, guardarNota, anularComprobante, registrarPago, anularPago, aplicarAnticipo, guardarEmitido, ordenCompra, personalRecepcion, guardarRecepcion, anularRecepcion, guardarPlan, guardarGastoB, anularGastoB, completarRegistro, imputarRegistro, vincularTercero } =
+  crearLibro({ db, onCall, HttpsError, FieldValue, exigirSesion, PERFILES, editaArea, hoyLocal, legajosActivos, nombreLegajo, randomBytes });
+
 /* ---------- resumen de solo lectura para GSala Finanzas ----------
  * El ERP no calcula resultados: GSala arma el estado de resultados y para eso le pide al ERP este resumen
  * (ventas, gastos, compras y planes de pago, en totales por estación, rubro y mes; sin detalle ni nombres).
@@ -895,18 +905,18 @@ export const claveResumenGsala = onCall(async (req) => {
 });
 
 const leerParaResumen = async () => {
-  const col = async (c) => (await db.collection('data').doc('erp').collection(c).get()).docs.map((d) => d.data());
   // una planilla grande puede estar partida en varios documentos: <nombre>, <nombre>__2, …
   const planilla = async (id) => {
     const filas = []; let i = 1;
     for (;;) { const d = await db.doc(`datasets/${i === 1 ? id : `${id}__${i}`}`).get(); if (!d.exists) break; filas.push(...(d.get('rows') || [])); i += 1; if (i > 40) break; }
     return filas;
   };
-  const [ventas_fisicas, ventas_especiales, tienda, egresos, ordenes_compra, facturas, planes_fin, ventas_netas, gastos_fijos, gastos_empresas, planes_pago] = await Promise.all([
-    col('ventas_fisicas'), col('ventas_especiales'), col('tienda'), col('egresos'), col('ordenes_compra'), col('facturas'), col('planes_fin'),
+  const col = async (c) => (await db.collection('data').doc('erp').collection(c).get()).docs.map((d) => ({ ...d.data(), id: d.id }));
+  const [ventas_fisicas, ventas_especiales, tienda, egresos, gastos_b, ordenes_compra, facturas, planes_fin, ventas_netas, gastos_fijos, gastos_empresas, planes_pago] = await Promise.all([
+    col('ventas_fisicas'), col('ventas_especiales'), col('tienda'), col('egresos'), col('gastos_b'), col('ordenes_compra'), col('facturas'), col('planes_fin'),
     planilla('ventas_netas'), planilla('gastos_fijos'), planilla('gastos_empresas'), planilla('planes_pago'),
   ]);
-  return { ventas_fisicas, ventas_especiales, tienda, egresos, ordenes_compra, facturas, planes_fin, planillas: { ventas_netas, gastos_fijos, gastos_empresas, planes_pago } };
+  return { ventas_fisicas, ventas_especiales, tienda, egresos, gastos_b, ordenes_compra, facturas, planes_fin, planillas: { ventas_netas, gastos_fijos, gastos_empresas, planes_pago } };
 };
 // lo leído se reutiliza unos minutos: el resumen se consulta al abrir un tablero, no hace falta releer la base en cada pedido
 let datosResumen = { t: 0, d: null, leyendo: null };

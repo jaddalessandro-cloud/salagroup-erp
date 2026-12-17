@@ -329,14 +329,15 @@ window.SP_MAS_DIAS = (iso, n) => { const [y, m, d] = iso.split('-').map(Number);
 
 
 dash.calc('ctas_resumen', {
-  title: 'Cuentas por cobrar y por pagar',
-  description: 'Suma los comprobantes cargados de la unidad elegida que no están saldados ni anulados; vencido = con vencimiento anterior a hoy.',
-  inputs: ['cuentas'],
-  fn: (cuentas) => {
-    const hoy = window.SP_HOY();
-    return ['Cobrar', 'Pagar'].map((tipo) => {
-      const v = cuentas.filter((r) => r.tipo === tipo && r.estado !== 'Saldado' && !/anulad/i.test(r.estado || '') && (!window.ERP || window.ERP.enUnidad(r)));
-      return { tipo, pendiente: d3.sum(v, (r) => Number(r.monto) || 0), vencido: d3.sum(v.filter((r) => (r.vencimiento || '') < hoy), (r) => Number(r.monto) || 0), n: v.length };
+  title: 'Pendientes de cobro y de pago',
+  description: 'Saldo de los comprobantes emitidos y recibidos de la estación elegida que todavía no se cobraron o pagaron (más lo que quedó de las cuentas cargadas a mano); vencido = con vencimiento anterior a hoy. Es la misma cuenta de Pendientes de cobro y Pendientes de pago.',
+  inputs: ['cuentas', 'facturas'],
+  fn: (cuentas, facturas) => {
+    const hoy = window.SP_HOY(), L = window.ERP_LIBRO, en = (r) => !window.ERP || window.ERP.enUnidad(r);
+    const datos = { comprobantes: (Array.isArray(facturas) ? facturas : []).filter(en), cuentas: (Array.isArray(cuentas) ? cuentas : []).filter(en) };
+    return [['Cobrar', 'Emitida'], ['Pagar', 'Recibida']].map(([tipo, lado]) => {
+      const v = L.pendientes(lado, datos, hoy);
+      return { tipo, pendiente: d3.sum(v, (r) => r.saldo), vencido: d3.sum(v.filter((r) => r.tramo === 'vencido'), (r) => r.saldo), n: v.length };
     });
   },
 });
@@ -346,7 +347,6 @@ dash.calc('alertas', {
   description: 'Planes de pago caducos, cuotas de planes de los próximos 30 días, y vencimientos, comprobantes, contactos con clientes, VTV y seguros cargados.',
   inputs: ['vencimientos', 'cuentas', 'flota', 'planes_pago', 'facturas', 'clientes', 'plan_cuotas'],
   fn: (venc, cuentas, flota, planes, facturas, clientes, pcuotas) => {
-    const repite = window.SP_CTA_REPITE(facturas);
     const hoy = window.SP_HOY(), lim = window.SP_MAS_DIAS(hoy, 30);
     const f = (iso) => `${iso.slice(8, 10)}/${iso.slice(5, 7)}/${iso.slice(0, 4)}`;
     const out = [];
@@ -359,7 +359,9 @@ dash.calc('alertas', {
     // seguimiento comercial: contactos agendados con clientes activos
     (Array.isArray(clientes) ? clientes : []).filter((r) => r.proximo_contacto && (r.estado || 'Activo') !== 'Inactivo').forEach((r) => fecha('Clientes', String(r.proximo_contacto).slice(0, 10), `Contactar a ${r.razon_social}${r.proximo_motivo ? `: ${r.proximo_motivo}` : ''}`, '', uni(r.estacion)));
     venc.filter((r) => r.estado !== 'Cumplido').forEach((r) => fecha('Vencimientos', r.fecha, `${r.titulo || r.concepto || r.tipo || 'Vencimiento'} (${r.estacion || 'Grupo'})`, '', uni(r.estacion)));
-    cuentas.filter((r) => r.estado !== 'Saldado' && !/anulad/i.test(r.estado || '') && !repite(r)).forEach((r) => fecha(r.tipo === 'Cobrar' ? 'Por cobrar' : 'Por pagar', r.vencimiento, `${r.tercero} ${r.comprobante || ''}`.trim(), '', uni(r.estacion)));
+    // pendientes de cobro y de pago: los mismos renglones del libro de comprobantes, solo los que tienen vencimiento cargado
+    [['Por cobrar', 'Emitida'], ['Por pagar', 'Recibida']].forEach(([modulo, lado]) => window.ERP_LIBRO.pendientes(lado, { comprobantes: Array.isArray(facturas) ? facturas : [], cuentas: Array.isArray(cuentas) ? cuentas : [] }, hoy)
+      .forEach((p) => fecha(modulo, p.r.vence || p.r.vencimiento || '', `${p.tercero || 'Sin nombre'} · ${p.texto}`.trim(), ` · saldo ${window.SP.m(p.saldo)}`, uni(p.r.estacion))));
     flota.forEach((r) => { fecha('Flota', r.vto_vtv, `VTV ${r.dominio}`, '', uni(r.estacion)); fecha('Flota', r.vto_seguro, `Seguro ${r.dominio}`, '', uni(r.estacion)); });
     const m = (v) => window.SP.m(v);
     const pl = Array.isArray(planes) ? planes : [];
@@ -516,7 +518,7 @@ dash.calc('notificaciones', {
       if (estado !== 'Resuelta' && n.limite && n.limite < hoy) estado = estado === 'Pendiente' ? 'Vencida' : estado;
       out.push({ id, evento: ev, destinatarios: cfg.destinatarios || [], obligatoria: !!cfg.obligatoria, ...n, prioridad: cfg.prioridad && cfg.prioridad !== 'Automática' ? cfg.prioridad : n.prioridad, estado, gestion_fecha: e.fecha || '', gestion_usuario: e.usuario || '' });
     };
-    const mapa = { Vencimientos: ['venc', 'adm-venc'], 'Por cobrar': ['cuentas', 'fin-ctas'], 'Por pagar': ['cuentas', 'fin-ctas'], Flota: ['flota', 'flota-unid'], Planes: ['planes', 'fin-planes'], Clientes: ['venc', 'adm-cli'] };
+    const mapa = { Vencimientos: ['venc', 'adm-venc'], 'Por cobrar': ['cuentas', 'fac-pend'], 'Por pagar': ['cuentas', 'compras-pend'], Flota: ['flota', 'flota-unid'], Planes: ['planes', 'fin-planes'], Clientes: ['venc', 'adm-cli'] };
     (Array.isArray(alertas) ? alertas : []).forEach((a) => {
       const [ev, ir] = mapa[a.modulo] || ['venc', 'adm-venc'];
       const pasado = a.fecha && a.fecha < hoy;

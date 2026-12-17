@@ -71,6 +71,8 @@ export function bloqueStorage(sangria = '    ') {
     '// recibos de haberes: quién abre los archivos y quién los sube',
     `function leeRecibos() { return request.auth.token.get('role', '') in ${lista(leenRecibos())}; }`,
     `function subeRecibos() { return request.auth.token.get('role', '') in ${lista(PERFILES.filter((p) => editaArea(p, 'haberes')))}; }`,
+    '// adjuntos de los comprobantes B: los abren y los suben solo quienes cargan comprobantes B',
+    `function veB() { return request.auth.token.get('role', '') in ${lista(PERFILES.filter((p) => editaArea(p, 'compb')))}; }`,
     FIN,
   ].map((x) => sangria + x).join('\n');
 }

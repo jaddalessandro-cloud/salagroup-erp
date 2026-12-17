@@ -4,52 +4,48 @@
 <aside><p>Antes de cargar cualquier cosa, revisá dos datos arriba de la pantalla: la <strong>unidad</strong> elegida (Grupo, Shell, YPF o Alvemem) y que no estés repitiendo algo que ya existe. Dos segundos en el buscador evitan un duplicado.</p></aside>
 
 <div class="proc">
-<h3><span class="le">A</span>Cargar un egreso</h3>
-<p class="donde"><samp>Finanzas › Egresos</samp> · detalle en el capítulo 4</p>
+<h3><span class="le">A</span>Cargar un gasto</h3>
+<p class="donde"><samp>Gastos › Todos los gastos</samp> · detalle en el capítulo 4</p>
 <ol class="pasos">
-  <li>Desplegá <kbd class="b">Registrar un egreso</kbd>.</li>
-  <li>Completá <var>Fecha</var> y <var>Concepto</var>.</li>
-  <li>Elegí <var>Categoría</var>, <var>Medio de pago</var> y <var>Banco o caja de origen</var>.</li>
+  <li>Tocá <kbd>Cargar un gasto</kbd>. Si tenés el comprobante, tocá <kbd class="b">Completar desde una foto o PDF</kbd> y revisá lo que completó.</li>
+  <li>Elegí el <var>Rubro</var> y escribí el <var>Concepto</var>.</li>
+  <li>En <var>¿Tiene comprobante?</var> elegí si lo cargás ahora, si ya está cargado o si no tiene.</li>
+  <li>Elegí el <var>Proveedor</var> y completá el comprobante: número, fecha e importes.</li>
   <li>En <var>Estación</var>, elegí una estación o repartí el importe entre varias (capítulo 3).</li>
-  <li>Elegí el <var>Estado del pago</var>: Pagado, Pendiente o Programado.</li>
-  <li>Cargá el <var>Subtotal (neto)</var> y los impuestos.</li>
-  <li>Adjuntá el comprobante y tocá <kbd>Guardar</kbd>.</li>
+  <li>Si ya se pagó, marcá <var>Ya está pagado</var> y completá el pago.</li>
+  <li>Adjuntá el comprobante y tocá <kbd>Guardar el gasto</kbd>.</li>
   <li>Revisá el cuadro de confirmación (importe y estación) y aceptá.</li>
 </ol>
-<p class="nota">Solo para gastos sin factura ni orden de compra en el sistema. Si la factura está cargada, pagala desde la factura (procedimiento B): el egreso se genera solo.</p>
+<p class="nota">Combustibles, GNC, tienda, lubricantes e insumos no se cargan acá: van por <samp>Compras y Pagos</samp> (procedimiento J), y el gasto aparece solo.</p>
 </div>
 
 <div class="proc">
-<h3><span class="le">B</span>Registrar un pago</h3>
-<p class="donde"><samp>Administración › Facturación</samp> o <samp>Compras y pagos</samp> · detalle en el capítulo 6</p>
-<p><strong>Si se paga una factura:</strong></p>
+<h3><span class="le">B</span>Registrar un pago a un proveedor</h3>
+<p class="donde"><samp>Compras y Pagos › Pagos</samp> o <samp>Pendientes de pago</samp> · detalle en el capítulo 6</p>
 <ol class="pasos">
-  <li>Buscá la factura recibida y tocá <kbd class="v">Pagar</kbd>.</li>
-  <li>Revisá la fecha, elegí el <var>Medio</var> y, si es cheque, completá banco, número y fecha de pago: quedan anotados en la factura.</li>
-  <li>Tocá <kbd>Registrar pago de $ …</kbd> y aceptá el cuadro de confirmación.</li>
+  <li>Tocá <kbd>Registrar un pago</kbd> (o el botón de pagar en el renglón del proveedor, en Pendientes de pago).</li>
+  <li>Elegí el <var>Proveedor</var>: aparecen sus comprobantes pendientes.</li>
+  <li>Revisá la <var>Fecha del pago</var>, elegí el <var>Medio</var> y, si es transferencia, cheque o E-Cheq, escribí la <var>Referencia</var>.</li>
+  <li>Marcá los comprobantes que cancela. Para un pago parcial, corregí el importe en <var>Se aplica</var>.</li>
+  <li>Tocá <kbd>Registrar el pago</kbd> y aceptá el cuadro de confirmación.</li>
 </ol>
-<p><strong>Si se paga una orden de compra</strong> (total o parcialmente):</p>
-<ol class="pasos">
-  <li>En <samp>Compras y pagos</samp>, solapa <kbd class="b">Pago a proveedores</kbd>, desplegá <kbd class="b">Registrar un pago</kbd>.</li>
-  <li>Elegí la <var>Orden de compra</var>, la <var>Fecha de pago</var>, el <var>Importe pagado</var> y el <var>Medio de pago</var>.</li>
-  <li>Tocá <kbd>Guardar</kbd>.</li>
-</ol>
+<p class="nota">Pagar no crea otro gasto: cambia el estado del comprobante y de su gasto. Un gasto <strong>sin comprobante</strong> se paga con <kbd class="v">Pagar</kbd> en <samp>Gastos › Todos los gastos</samp>.</p>
 </div>
 
 <div class="proc">
 <h3><span class="le">C</span>Registrar un cobro</h3>
-<p class="donde"><samp>Administración › Facturación</samp> o la ficha del cliente · detalle en los capítulos 6 y 8</p>
+<p class="donde"><samp>Clientes › Cuentas corrientes</samp>, <samp>Facturación</samp> o la ficha del cliente · detalle en el capítulo 8</p>
 <div class="dos">
 <ol class="pasos">
-  <li>Buscá la factura emitida, o abrí la ficha del cliente en <samp>Clientes</samp>.</li>
-  <li>Tocá <kbd class="v">Cobrar</kbd> en el renglón del comprobante.</li>
-  <li>Revisá la <var>Fecha de cobro</var> <n>1</n>.</li>
-  <li>Elegí el <var>Medio</var> <n>2</n>. Si es cheque, completá banco, número y fecha de pago del cheque: quedan anotados en la factura.</li>
-  <li>Tocá <kbd>Registrar cobro de $ …</kbd> <n>3</n> y aceptá el cuadro de confirmación.</li>
+  <li>Tocá <kbd>Registrar un cobro</kbd>, o <kbd class="v">Cobrar</kbd> en el renglón del comprobante.</li>
+  <li>Revisá el <var>Cliente</var> <n>1</n>: aparecen sus comprobantes pendientes.</li>
+  <li>Revisá la <var>Fecha del cobro</var> y elegí el <var>Medio</var> <n>2</n>. Transferencia, cheque y E-Cheq piden la <var>Referencia</var>.</li>
+  <li>Marcá los comprobantes que cancela <n>3</n>. Si el cliente pagó una parte, corregí el importe.</li>
+  <li>Tocá <kbd>Registrar el cobro</kbd> y aceptá el cuadro de confirmación.</li>
 </ol>
-<fig src="13-cobro">Ventana de cobro de una factura.</fig>
+<fig src="13-cobro">Ventana «Registrar un cobro de un cliente».</fig>
 </div>
-<p class="nota">Para una cuenta corriente cargada en <samp>Finanzas › Cuentas corrientes</samp>: botón <kbd class="b">Estado</kbd>, elegir <em>Saldado</em>, completar fecha y medio, y confirmar.</p>
+<p class="nota">Si el cliente pagó de más o por adelantado, la diferencia queda <em>A cuenta</em> y se aplica después a otro comprobante.</p>
 </div>
 
 <div class="proc">
@@ -96,7 +92,7 @@
 
 <div class="proc">
 <h3><span class="le">G</span>Crear un plan de pago</h3>
-<p class="donde"><samp>Finanzas › Planes de pago</samp> · detalle en el capítulo 4</p>
+<p class="donde"><samp>Gastos › Planes de pago</samp> · detalle en el capítulo 4</p>
 <ol class="pasos">
   <li>En <strong>Planes de pago propios</strong>, desplegá <kbd class="b">Crear un plan de pago o financiación</kbd>.</li>
   <li>Escribí el <var>Nombre del plan</var> y elegí el <var>Tipo</var>.</li>
@@ -109,7 +105,7 @@
 
 <div class="proc">
 <h3><span class="le">H</span>Registrar una cuota</h3>
-<p class="donde"><samp>Finanzas › Planes de pago</samp> · detalle en el capítulo 4</p>
+<p class="donde"><samp>Gastos › Planes de pago</samp> · detalle en el capítulo 4</p>
 <ol class="pasos">
   <li>Tocá la cuota en el calendario y después <kbd class="b">Registrar pago</kbd>.</li>
   <li>Revisá fecha e importe. Indicá si se pagó con intereses y cuánto.</li>
@@ -131,26 +127,25 @@
 </div>
 
 <div class="proc">
-<h3><span class="le">J</span>Registrar una factura</h3>
-<p class="donde"><samp>Administración › Facturación</samp> · detalle en el capítulo 6</p>
+<h3><span class="le">J</span>Cargar una compra</h3>
+<p class="donde"><samp>Compras y Pagos</samp> · detalle en el capítulo 6</p>
 <ol class="pasos">
-  <li>Desplegá el formulario <kbd class="b">Comprobante</kbd>. Si tenés la factura, tocá <kbd>Completar desde una foto o PDF</kbd> y revisá lo que completó.</li>
-  <li>Elegí <var>Tipo</var> (Recibida o Emitida) y <var>Comprobante</var>.</li>
-  <li>Escribí el <var>Número</var> y elegí el <var>Proveedor o cliente</var>.</li>
-  <li>Completá <var>Fecha</var> y <var>Vencimiento</var>.</li>
-  <li>Cargá <var>Subtotal (neto)</var>, <var>IVA</var> y los demás impuestos.</li>
-  <li>Adjuntá el comprobante y tocá <kbd>Guardar</kbd>.</li>
+  <li><strong>La orden.</strong> En <samp>Órdenes de compra</samp>, <kbd>Nueva orden de compra</kbd>: proveedor, categoría, estación de destino y renglones. <kbd>Guardar y emitir</kbd>.</li>
+  <li><strong>La recepción.</strong> Cuando llega, en <samp>Recepciones</samp>, <kbd>Cargar una recepción</kbd>: la orden, el número de remito, lo recibido y quién recibió.</li>
+  <li><strong>El comprobante.</strong> Cuando llega la factura, <kbd class="b">Cargar comprobante</kbd> en el renglón de la recepción. Acá se crea el gasto.</li>
+  <li><strong>El pago.</strong> Procedimiento B.</li>
 </ol>
+<p class="nota">Para cargar una factura <strong>emitida a un cliente</strong>: <samp>Facturación › Comprobantes emitidos</samp>, <kbd>Cargar un comprobante emitido</kbd> (capítulo 6).</p>
 </div>
 
 <div class="proc">
 <h3><span class="le">K</span>Revisar vencimientos</h3>
-<p class="donde">Inicio, campana y <samp>Administración › Vencimientos</samp> · detalle en los capítulos 3 y 6</p>
+<p class="donde">Inicio, campana y <samp>Administración › Vencimientos</samp> · detalle en los capítulos 3 y 10</p>
 <ol class="pasos">
   <li>Al entrar, mirá el Inicio: el titular dice cuántos temas están atrasados, la tarjeta <strong>Vencimientos · 7 días</strong> cuenta lo que vence esta semana y la lista <strong>Para resolver primero</strong> lo ordena.</li>
   <li>Tocá la campana para ver todos los avisos, por prioridad.</li>
   <li>Para la agenda administrativa (impuestos, habilitaciones, seguros), entrá a <samp>Administración › Vencimientos</samp>.</li>
-  <li>Para las cuotas de los planes de pago, mirá el calendario de <samp>Finanzas › Planes de pago</samp>.</li>
+  <li>Para las cuotas de los planes de pago, mirá el calendario de <samp>Gastos › Planes de pago</samp>.</li>
   <li>Cuando resuelvas algo, registralo en su módulo: el aviso desaparece solo.</li>
 </ol>
 <p class="nota">Los vencimientos de cheques y de préstamos bancarios se siguen en GSala Finanzas.</p>

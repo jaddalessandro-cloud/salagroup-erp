@@ -1,11 +1,12 @@
 <h1>Clientes y Proveedores</h1>
-<p class="baj">Los dos registros únicos del sistema: a quién se le vende y a quién se le compra. Cada uno tiene su menú propio.</p>
+<p class="baj">Los dos registros únicos del sistema: a quién se le vende y a quién se le compra. Cada uno tiene su menú propio, con sus cuentas corrientes.</p>
 
 <aside class="perfil">
 <p><strong>Quién ve y quién carga</strong></p>
 <ul>
   <li><strong>Fichas de clientes y de proveedores:</strong> cargan Administrador, Gerencia, Administración, Finanzas, Tesorería y Comercial. Consulta y Operaciones solo las ven.</li>
   <li><strong>Datos para transferir de un proveedor (CBU, alias y titular):</strong> solo los cargan y los cambian Administrador, Gerencia y Administración. Los demás los ven, pero no los pueden tocar.</li>
+  <li><strong>Cuentas corrientes, cobros y pagos:</strong> cargan Administrador, Gerencia, Administración, Finanzas y Tesorería. Consulta solo las ve. Comercial y Operaciones ven las fichas sin saldos ni comprobantes.</li>
   <li><strong>Sin vincular:</strong> la ve quien además ve los pagos y los vencimientos (Administrador, Gerencia, Consulta, Administración, Finanzas y Tesorería). Cada uno vincula solo los registros que puede cargar.</li>
 </ul>
 </aside>
@@ -54,11 +55,11 @@
 <table>
   <thead><tr><th style="width:8%"></th><th style="width:32%">Botón</th><th>Para qué sirve</th></tr></thead>
   <tbody>
-    <tr><td><n>1</n></td><td><kbd>Nueva factura</kbd></td><td>Abre la factura emitida con el cliente ya elegido.</td></tr>
+    <tr><td><n>1</n></td><td><kbd>Nueva factura</kbd></td><td>Abre la ventana del comprobante emitido con el cliente ya elegido (capítulo <a href="#c6">6</a>).</td></tr>
     <tr><td><n>2</n></td><td><kbd class="b">Registrar gestión</kbd></td><td>Anota una llamada, un WhatsApp, una visita, un correo, una reunión o una nota, y permite agendar el <var>Próximo contacto</var>.</td></tr>
     <tr><td><n>3</n></td><td><kbd class="v">Recordar deuda por WhatsApp</kbd></td><td>Arma el mensaje con los comprobantes pendientes y lo abre en WhatsApp para enviarlo. Deja la gestión anotada en la ficha.</td></tr>
     <tr><td><n>4</n></td><td><kbd class="b">Estado de cuenta (PDF)</kbd></td><td>Genera el estado de cuenta del cliente en PDF, listo para mandar.</td></tr>
-    <tr><td><n>5</n></td><td><kbd class="v">Cobrar</kbd></td><td>Registra el cobro de ese comprobante (capítulo <a href="#c6">6</a>).</td></tr>
+    <tr><td><n>5</n></td><td><kbd class="v">Cobrar</kbd></td><td>Abre la ventana del cobro con ese comprobante ya marcado (más abajo, en <em>Cuentas corrientes</em>).</td></tr>
   </tbody>
 </table>
 <p>Si el cliente también es proveedor (el mismo CUIT figura en los dos registros), la ficha lo dice y muestra el código de la otra ficha. Son dos fichas distintas, una en cada registro.</p>
@@ -68,7 +69,7 @@
 <p>Debajo del listado, este cuadro reparte lo que debe cada cliente según cuánto hace que venció: <strong>por vencer</strong>, <strong>1 a 30 días</strong>, <strong>31 a 60</strong>, <strong>61 a 90</strong> y <strong>más de 90</strong>. Los días se cuentan desde el vencimiento de cada comprobante pendiente. Sirve para decidir a quién llamar primero.</p>
 
 <h2>Proveedores</h2>
-<p>El menú <samp>Proveedores</samp> tiene dos secciones: <samp>Proveedores</samp> (el registro único) y <samp>Sin vincular</samp>. Todo lo que se le compra o se le paga a un proveedor se vincula con su ficha, así que conviene cargarlo una sola vez y bien.</p>
+<p>El menú <samp>Proveedores</samp> tiene tres secciones: <samp>Proveedores</samp> (el registro único), <samp>Cuentas corrientes</samp> y <samp>Sin vincular</samp>. Todo lo que se le compra o se le paga a un proveedor se vincula con su ficha, así que conviene cargarlo una sola vez y bien.</p>
 <fig src="08-proveedores" class="w85">Listado de proveedores, con sus rubros, las estaciones que abastecen y la forma de pago habitual.</fig>
 
 <h3>Cargar un proveedor</h3>
@@ -99,14 +100,55 @@
 <aside class="ojo"><p><strong>Razón social y CUIT de un proveedor con CBU cargado.</strong> Cuando la ficha ya tiene datos para transferir, la razón social y el CUIT también los cambian solo Administración, Gerencia o un Administrador: a los demás perfiles esos dos campos les aparecen fijos. Cambiarle el nombre a esa ficha sería otra forma de mandar el pago a quien no corresponde.</p></aside>
 
 <h3>Proveedores que dejan de usarse</h3>
-<p>Un proveedor con operaciones no se borra: se edita y se pasa a <em>Inactivo</em>. Deja de aparecer en las listas para elegir, y sus facturas, órdenes y pagos anteriores siguen igual.</p>
+<p>Un proveedor con operaciones no se borra: se edita y se pasa a <em>Inactivo</em>. Deja de aparecer en las listas para elegir, y sus comprobantes, órdenes y pagos anteriores siguen igual.</p>
 <p>Al pie, <strong>Documentación de proveedores en Google Drive</strong> muestra los archivos de proveedores guardados en la carpeta ESTACIONES. Se abren en Drive; el sistema no los modifica.</p>
 
+<h2>Cuentas corrientes</h2>
+<p>Hay dos, una en cada menú: <samp>Clientes › Cuentas corrientes</samp> (lo que nos deben) y <samp>Proveedores › Cuentas corrientes</samp> (lo que debemos). <strong>No se cargan: se calculan solas</strong> con lo que ya está en el sistema.</p>
+<table>
+  <thead><tr><th style="width:22%">Cuenta de…</th><th>Cómo se calcula el saldo</th></tr></thead>
+  <tbody>
+    <tr><td><strong>Un cliente</strong></td><td>Comprobantes emitidos, más las ventas a cuenta todavía sin facturar, menos las notas de crédito, menos los cobros.</td></tr>
+    <tr><td><strong>Un proveedor</strong></td><td>Comprobantes recibidos, menos las notas de crédito, menos los pagos.</td></tr>
+  </tbody>
+</table>
+<fig src="08-ctas-clientes" class="w85">Cuentas corrientes de clientes: un renglón por cliente, que se abre con su detalle.</fig>
+<ul>
+  <li>Arriba, cuatro totales: lo que <strong>nos deben</strong> (o <strong>se les debe</strong>), lo <strong>vencido</strong>, lo cobrado a cuenta o los anticipos <strong>sin aplicar</strong> y el <strong>saldo neto</strong>.</li>
+  <li>Cada cliente o proveedor con saldo es un renglón. Al tocarlo se abre: lo pendiente con su vencimiento, los cobros o pagos y sus comprobantes.</li>
+  <li><var>Mostrar también los que no tienen saldo</var> trae a todos, para consultar la historia de una cuenta que está al día.</li>
+  <li>Usa las estaciones elegidas arriba. El saldo de un proveedor es el mismo número que en <samp>Compras y Pagos › Pendientes de pago</samp>.</li>
+</ul>
+<p>En el detalle, una etiqueta aclara de dónde viene cada pendiente: <em>Sin facturar</em> es una venta a cuenta que todavía no tiene factura, y <em>Cuenta anterior</em> es una cuenta cargada a mano antes de este cambio.</p>
+<aside><p><strong>Las cuentas corrientes cargadas a mano antes</strong> siguen contando, salvo las que repetían un comprobante que ya está en el sistema: esas ya no se suman dos veces. No se cargan cuentas nuevas a mano: la deuda nace del comprobante.</p></aside>
+
+<h3>Registrar un cobro</h3>
+<fig src="08-form-cobro">Ventana «Registrar un cobro de un cliente».</fig>
+<ol class="pasos">
+  <li>En <samp>Clientes › Cuentas corrientes</samp>, tocá <kbd>Registrar un cobro</kbd>. (También con <kbd class="v">Cobrar</kbd> en un comprobante, en la ficha del cliente o en <samp>Facturación › Pendientes de cobro</samp>.)</li>
+  <li>Elegí el <var>Cliente</var> <n>1</n>. Aparecen sus comprobantes y sus ventas a cuenta pendientes.</li>
+  <li>Revisá la <var>Fecha del cobro</var> y elegí el <var>Medio</var> <n>2</n>. Transferencia, cheque y E-Cheq piden la <var>Referencia</var>.</li>
+  <li>Marcá lo que cancela el cobro <n>3</n>. En <var>Se aplica</var> el sistema propone el saldo entero; si el cliente pagó una parte, escribí ese importe.</li>
+  <li>Revisá el <var>Importe del cobro</var> <n>4</n> y tocá <kbd>Registrar el cobro</kbd>.</li>
+</ol>
+<table>
+  <thead><tr><th style="width:38%">Si…</th><th>El sistema…</th></tr></thead>
+  <tbody>
+    <tr><td>El cobro cubre todo el comprobante</td><td>Lo deja <em>Cobrada</em>.</td></tr>
+    <tr><td>Cubre una parte</td><td>Lo deja <em>Cobrada en parte</em> y sigue pendiente por el saldo.</td></tr>
+    <tr><td>El cliente pagó de más o por adelantado</td><td>Guarda la diferencia <strong>A cuenta</strong>. Después se aplica a otro comprobante con el botón <kbd class="b">Aplicar</kbd> del cobro.</td></tr>
+  </tbody>
+</table>
+<p>Un cobro mal cargado se anula con <kbd class="b">Anular</kbd> (pide el motivo): los comprobantes vuelven a quedar pendientes.</p>
+<p>Del lado de los proveedores es igual: en <samp>Proveedores › Cuentas corrientes</samp> el botón es <kbd>Registrar un pago</kbd>, y lo que sobra queda como <em>Anticipo</em> (capítulo <a href="#c6">6</a>).</p>
+<fig src="08-ctas-proveedores" class="w85">Cuentas corrientes de proveedores.</fig>
+
 <h2>Agregar un proveedor sin salir de lo que estás cargando</h2>
-<p>En una orden de compra y en una póliza de seguro, el proveedor (o la compañía) tiene que estar en el registro de proveedores. Si no figura en la lista, tocá <kbd class="b">Agregar proveedor</kbd> debajo del campo: se abre el alta, y al guardar el sistema te devuelve al formulario donde estabas, con ese proveedor ya elegido. En Facturación pasa lo mismo con <kbd class="b">Agregar cliente</kbd> y <kbd class="b">Agregar proveedor</kbd>.</p>
+<p>En una póliza de seguro, la compañía tiene que estar en el registro de proveedores. Si no figura en la lista, tocá <kbd class="b">Agregar proveedor</kbd> debajo del campo: se abre el alta, y al guardar el sistema te devuelve al formulario donde estabas, con ese proveedor ya elegido.</p>
+<p>En las ventanas de Gastos, Compras y Pagos y Facturación el proveedor o el cliente se elige de la lista. Si no figura, cerrá la ventana, dalo de alta en su menú y volvé a abrirla.</p>
 
 <h2>Sin vincular</h2>
-<p><samp>Proveedores › Sin vincular</samp> lista las órdenes de compra, los egresos y las pólizas que tienen escrito un nombre de proveedor pero todavía no están unidos a una ficha del registro. Ningún registro perdió el texto que tenía: se ve tal cual se cargó.</p>
+<p><samp>Proveedores › Sin vincular</samp> lista las órdenes de compra, los gastos y las pólizas que tienen escrito un nombre de proveedor pero todavía no están unidos a una ficha del registro. Ningún registro perdió el texto que tenía: se ve tal cual se cargó.</p>
 <fig src="08-sin-vincular" class="w85">Registros sin vincular, agrupados por el nombre que tienen escrito.</fig>
 <table>
   <thead><tr><th style="width:30%">Situación</th><th>Qué hacer</th></tr></thead>

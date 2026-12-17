@@ -1,17 +1,19 @@
 /**
  * Carga los registros de ejemplo del manual por los formularios y las ventanas de la pantalla, como una persona:
  * cada registro queda con su código, su historial y sus vínculos tal como los deja el sistema. Incluye las ventas por turno
- * con su cierre y las ventas especiales. Lo único que va directo a la base son los movimientos de la Caja histórica,
- * que ya no tienen formulario (quedaron de consulta).
+ * con su cierre, las ventas especiales y el circuito de gastos, compras (orden, recepción, comprobante y pago), comprobantes
+ * emitidos y cobros. Lo único que va directo a la base es lo que ya no tiene formulario y quedó de consulta: los movimientos
+ * de la Caja histórica y las cuentas corrientes anteriores.
  * Antes: emuladores levantados con el sitio armado y `node tools/manual/sembrar.mjs`.
  *
  *   NODE_PATH=$(npm root -g) node tools/manual/cargar.cjs
  */
 const { chromium } = require('playwright');
 const CUADRO = require('../../tests/cuadro.cjs');
+const VENTANAS = require('./ventanas.cjs');
 
 const SITIO = process.env.SITIO || 'http://127.0.0.1:5000/';
-// la base del emulador, para lo único que no se carga por pantalla: los movimientos de la Caja histórica (ya no tienen formulario)
+// la base del emulador, para lo único que no se carga por pantalla: la Caja histórica y las cuentas corrientes anteriores (ya no tienen formulario)
 const BASE = `http://${process.env.FIRESTORE_EMULATOR_HOST || '127.0.0.1:8080'}/v1/projects/${process.env.GCLOUD_PROJECT || 'demo-salagroup'}/databases/(default)/documents`;
 const CLAVE = 'Ejemplo2026manual';
 const hoy = new Date(Date.now() - 3 * 36e5).toISOString().slice(0, 10);
@@ -30,6 +32,7 @@ const PROVEEDORES = [
   ['Bebidas del Litoral SA', '3071389012', 'Tienda', 'YPF', 'Paula Sáenz', '221 555 0154', 'ventas@bebidaslitoral.example'],
   ['Mantenimiento Industrial Tandil SRL', '3070590123', 'Mantenimiento', 'Tolosa', 'Omar Ledesma', '221 555 0135', 'servicio@mitandil.example'],
   ['Gráfica Centro SH', '3071401234', 'Otro', 'Grupo', 'Inés Coria', '221 555 0180', 'hola@graficacentro.example'],
+  ['Energía del Sur SA', '3070845678', 'Servicios', 'Grupo', 'Atención a comercios', '0800 555 0144', 'comercios@energiadelsur.example'],
 ];
 const CLIENTES = [
   ['Transportes El Cóndor SA', '3070211111', 'Shell', 'Daniel Ferreyra', '221 555 0210', 'pagos@elcondor.example', 'Cuenta corriente a 15 días'],
@@ -102,16 +105,63 @@ const cumple = (n, anio) => `${anio}${dia(n).slice(4)}`;
     n += 1;
     return (await filas(ds)).filter((x) => !antes.has(x.id)).map((x) => x.id)[0];
   };
-  const pagarFactura = async (numero, medio, cheque) => {
-    await abrir('adm-fac'); await p.waitForTimeout(300);
-    await p.click(`tr:has-text("${numero}") .ci-pagar`);
-    const d = p.locator('dialog.ci-dlg form.ci-form'); await d.waitFor();
-    await d.locator('select').selectOption(medio);
-    if (cheque) { const t = d.locator('label.ci-chq input'); await t.nth(0).fill(cheque.banco); await t.nth(1).fill(cheque.numero); await t.nth(2).fill(cheque.fecha); }
-    await d.locator('button[type=submit]').click();
-    await p.waitForSelector('dialog.ci-dlg', { state: 'detached', timeout: 15000 }); await p.waitForTimeout(500);
+  /* Gastos, Compras y Pagos, Facturación y Cuentas corrientes se cargan por sus ventanas (tools/manual/ventanas.cjs) */
+  const V = VENTANAS(p);
+  let nLibro = 0;
+  const nuevos = async (ds, hacer) => { const antes = new Set((await filas(ds)).map((r) => r.id)); await hacer(); for (let i = 0; i < 60; i++) { const x = (await filas(ds)).filter((r) => !antes.has(r.id)); if (x.length) return x[0]; await p.waitForTimeout(150); } throw new Error(`no llegó el registro nuevo de ${ds}`); };
+  /** Gastos › Todos los gastos › «Cargar un gasto»: con su comprobante (`comp`) o sin comprobante (con su motivo). */
+  const gasto = async (g) => {
+    await abrir('fin-egresos'); await V.boton('fin-egresos', 'Cargar un gasto');
+    await V.llenar([['Rubro', g.rubro], ['Concepto', g.concepto], ['¿Tiene comprobante?', g.comp ? 'nuevo' : 'sin']]);
+    if (g.proveedor) await V.tercero(g.proveedor); else await V.llenar([['A quién se le pagó', g.beneficiario]]);
+    if (g.comp) await V.comprobante(g.comp); else await V.llenar([['Fecha del gasto', g.fecha], ['Vencimiento', g.vence], ['Motivo', g.motivo], ['Importe del gasto', String(g.importe)]]);
+    await V.estacion(g.estacion);
+    if (g.pago) await V.pagado(g.pago);
+    await V.guardar(`gasto «${g.concepto}»`); nLibro += 1;
   };
-
+  /** Compras y Pagos: la orden (emitida o en borrador), sus recepciones y, si llegó, el comprobante de cada una (crea el gasto). */
+  const compra = async (c) => {
+    await abrir('compras-oc'); await V.boton('compras-oc', 'Nueva orden de compra');
+    await V.llenar([['Fecha', c.fecha]]); await V.tercero(c.proveedor); await V.llenar([['Categoría', c.categoria]]);
+    for (const e of c.destinos) await V.casilla(e);
+    await V.renglones(c.renglones);
+    await V.llenar([['Entrega esperada', c.entrega], ['Observaciones', c.obs]]);
+    const oc = await nuevos('ordenes_compra', () => V.guardar(`orden de compra a ${c.proveedor}`, c.borrador ? undefined : 'Guardar y emitir')); nLibro += 1;
+    for (const r of c.recepciones || []) {
+      await abrir('compras-rec'); await V.boton('compras-rec', 'Cargar una recepción');
+      await V.llenar([['Orden de compra', oc.id]]); await p.waitForTimeout(250);
+      await V.llenar([['Fecha', r.fecha], ['Hora', r.hora], ['Estación de descarga', r.estacion], ['Número de remito', r.remito]]);
+      await V.recibido(r.cantidades, r.recibio);
+      await V.guardar(`recepción del remito ${r.remito}`); nLibro += 1;
+      if (!r.comp) continue;
+      await abrir('compras-rec'); await V.botonFila('compras-rec', r.remito, 'Cargar comprobante');
+      await V.comprobante(r.comp);
+      if (r.pago) await V.pagado(r.pago);
+      await V.guardar(`comprobante ${r.comp.pv}-${r.comp.nro} de ${c.proveedor}`); nLibro += 1;
+    }
+  };
+  /** Un pago a un proveedor (Compras y Pagos › Pagos) o un cobro de un cliente (Clientes › Cuentas corrientes). */
+  const movimiento = async (uno, quien, o) => {
+    const [sec, rot] = uno === 'pago' ? ['compras-pagos', 'Registrar un pago'] : ['cli-ctas', 'Registrar un cobro'];
+    await abrir(sec); await V.boton(sec, rot); await V.tercero(quien);
+    for (const [tiene, parte] of o.aplica || []) await V.aplicar(tiene, parte);
+    await V.llenar([['Fecha del', o.fecha], ['Medio', o.medio], ['Referencia', o.referencia], ['Importe del', o.importe ? String(o.importe) : '']]);
+    await V.guardar(`${uno} de ${quien}`); nLibro += 1;
+  };
+  /** Facturación › Comprobantes emitidos › «Cargar un comprobante emitido». */
+  const emitido = async (e) => {
+    await abrir('adm-fac'); await V.boton('adm-fac', 'Cargar un comprobante emitido');
+    await V.llenar([['Estación que emitió', e.estacion]]);
+    if (e.cliente) await V.tercero(e.cliente);
+    await V.llenar([['Concepto', e.concepto], ['Cobro', e.cobro || 'A cuenta']]);
+    await V.comprobante(e.comp);
+    await V.guardar(`comprobante emitido ${e.comp.pv}-${e.comp.nro}`); nLibro += 1;
+  };
+  /** Lo que ya no tiene formulario (quedó de antes del cambio) va directo a la base del emulador, como está guardado en el sistema real. */
+  const directo = async (col, id, campos) => {
+    const r = await fetch(`${BASE}/data/erp/${col}?documentId=${id}`, { method: 'POST', headers: { Authorization: 'Bearer owner', 'Content-Type': 'application/json' }, body: JSON.stringify({ fields: Object.fromEntries(Object.entries(campos).map(([k, v]) => [k, typeof v === 'number' ? { integerValue: String(v) } : { stringValue: v }])) }) });
+    if (!r.ok) throw new Error(`${col} ${id} → ${r.status} ${(await r.text()).slice(0, 160)}`);
+  };
   /* terceros */
   // las fichas llevan lo que pide el maestro: condición de IVA, estaciones (una a cuatro), rubros, contacto y, si corresponde, cuenta corriente
   const TODAS = ['shell', 'ypf', 'tolosa', 'olmos'];
@@ -129,36 +179,6 @@ const cumple = (n, anio) => `${anio}${dia(n).slice(4)}`;
       cta_cte: plazo ? 'Sí' : 'No', ...(plazo ? { limite_credito: 12000000, plazo_pago: Number(plazo) } : {}), ...(PATENTES[razon_social] ? { patentes: PATENTES[razon_social] } : {}), condiciones });
   }
 
-  /* compras: orden → factura → pago */
-  const FAC = [
-    ['0003-00001842', 'Distribuidora del Sur SA', 'Compras', 'Shell', -9, 5, 18400000], ['0001-00000731', 'Lubricantes Pampa SRL', 'Compras', 'Shell', -20, -4, 2150000],
-    ['0002-00000418', 'Servicios Eléctricos Norte SA', 'Mantenimiento', 'YPF', -6, 9, 3980000], ['0005-00003310', 'Limpieza Integral Plata SA', 'Servicios', 'Grupo', -12, 3, 1620000],
-    ['0004-00000977', 'Seguridad Austral SA', 'Servicios', 'Grupo', -15, 1, 3120000], ['0001-00000256', 'Estudio Ríos y Asociados', 'Honorarios', 'Grupo', -3, 27, 2400000],
-    ['0002-00001105', 'Bebidas del Litoral SA', 'Compras', 'YPF', -25, -10, 1275000], ['0001-00000089', 'Mantenimiento Industrial Tandil SRL', 'Mantenimiento', 'Tolosa', -2, 13, 2860000],
-    ['0003-00001790', 'Distribuidora del Sur SA', 'Compras', 'Shell', -34, -19, 17650000], ['0001-00000702', 'Lubricantes Pampa SRL', 'Compras', 'Shell', -45, -30, 1980000],
-  ];
-  for (const [numero, tercero, categoria, estacion, f, v, neto] of FAC) await cargar('adm-fac', 'form-fac', { tipo: 'Recibida', comprobante: 'Factura A', numero, tercero, fecha: dia(f), vence: dia(v), categoria, estacion, neto, iva: Math.round(neto * 0.21) });
-  for (const [numero, tercero, estacion, f, v, neto] of [['0010-00004521', 'Transportes El Cóndor SA', 'Shell', -11, 4, 6240000], ['0010-00004533', 'Constructora Río Grande SA', 'Shell', -24, -9, 3875000], ['0020-00001208', 'Agropecuaria Los Álamos SRL', 'YPF', -5, 25, 4410000], ['0030-00000615', 'Logística Ruta 2 SA', 'Tolosa', -8, -1, 1930000]]) {
-    await cargar('adm-fac', 'form-fac', { tipo: 'Emitida', comprobante: 'Factura A', numero, tercero, fecha: dia(f), vence: dia(v), categoria: 'Ventas', estacion, neto, iva: Math.round(neto * 0.21) });
-  }
-  // una factura cargada dos veces por error: el Control de datos la marca como repetida (capítulo de errores frecuentes)
-  await cargar('adm-fac', 'form-fac', { tipo: 'Recibida', comprobante: 'Factura A', numero: '0005-00003310', tercero: 'Limpieza Integral Plata SA', fecha: dia(-12), vence: dia(3), categoria: 'Servicios', estacion: 'Grupo', neto: 1620000, iva: 340200 });
-  await pagarFactura('0003-00001790', 'Transferencia');
-  await pagarFactura('0001-00000702', 'Transferencia');
-  await pagarFactura('0002-00001105', 'Cheque', { banco: B[0], numero: '48210937', fecha: dia(12) });
-  for (const [numero, proveedor, estacion, categoria, concepto, f, fp, neto] of [['OC-0041', 'Distribuidora del Sur SA', 'Shell', 'Combustible', 'Reposición de nafta súper y gasoil', -1, 14, 21500000], ['OC-0042', 'Servicios Eléctricos Norte SA', 'YPF', 'Mantenimiento', 'Recambio de luminarias de playa', -7, 8, 4350000], ['OC-0043', 'Gráfica Centro SH', 'Grupo', 'Insumos', 'Cartelería de precios', -3, 20, 890000]]) {
-    await cargar('compras-oc', 'form-oc', { numero, fecha: dia(f), proveedor, estacion, categoria, concepto, moneda: 'ARS', fecha_pago: dia(fp), neto, responsable: 'Laura Giménez' });
-  }
-
-  /* egresos cargados a mano */
-  for (const [f, concepto, categoria, beneficiario, medio, banco, estacion, estado, neto, iva] of [
-    [-13, 'Energía eléctrica noviembre', 'Servicios', 'Empresa de energía', 'Débito automático', B[0], 'Shell', 'Pagado', 7900000, 1659000], [-10, 'Sueldos noviembre', 'Sueldos y cargas sociales', 'Personal', 'Transferencia', B[0], 'Shell', 'Pagado', 41200000, 0],
-    [-10, 'Sueldos noviembre', 'Sueldos y cargas sociales', 'Personal', 'Transferencia', B[0], 'YPF', 'Pagado', 28600000, 0], [-6, 'Ingresos Brutos noviembre', 'Impuestos', 'ARBA', 'Transferencia', B[1], 'Shell', 'Pagado', 15800000, 0],
-    [-4, 'Service de surtidores', 'Mantenimiento', 'Mantenimiento Industrial Tandil SRL', 'Transferencia', B[1], 'Tolosa', 'Pagado', 1450000, 304500], [2, 'IVA diciembre', 'Impuestos', 'ARCA', 'Transferencia', B[0], 'Shell', 'Programado', 36500000, 0],
-    [6, 'Aguinaldo', 'Sueldos y cargas sociales', 'Personal', 'Transferencia', B[0], 'Grupo', 'Pendiente', 52000000, 0]]) {
-    await cargar('fin-egresos', 'form-egr', { fecha: dia(f), concepto, categoria, beneficiario, medio, banco, estacion, estado, neto, iva, ...(estado === 'Pagado' ? {} : { vence: dia(f) }) });
-  }
-
   /* caja histórica: los movimientos de caja ya no se cargan (el efectivo se rinde en el cierre de cada turno). Los de ejemplo
      van directo a la base del emulador, como quedaron los que se cargaron antes del cambio: en la pantalla son solo de consulta. */
   let nCaja = 0;
@@ -171,19 +191,25 @@ const cumple = (n, anio) => `${anio}${dia(n).slice(4)}`;
       const ts = `${dia(f)}T${String(11 + (nCaja % 8)).padStart(2, '0')}:${String(7 * nCaja % 60).padStart(2, '0')}:00.000Z`;
       const id = `CAJ-${Date.parse(ts).toString(36).toUpperCase()}${'KDRMTBQXNLH'[nCaja - 1]}${nCaja % 10}`;
       const campos = { fecha: dia(f), estacion, tipo, sentido, importe, concepto, responsable: estacion === 'Shell' ? 'Julieta Fernández' : 'Diego Luna', estado: 'Registrado', creado: ts, creado_por: uid, modificado: ts, modificado_por: uid };
-      const r = await fetch(`${BASE}/data/erp/caja?documentId=${id}`, { method: 'POST', headers: { Authorization: 'Bearer owner', 'Content-Type': 'application/json' }, body: JSON.stringify({ fields: Object.fromEntries(Object.entries(campos).map(([k, v]) => [k, typeof v === 'number' ? { integerValue: String(v) } : { stringValue: v }])) }) });
-      if (!r.ok) throw new Error(`caja histórica ${id} → ${r.status} ${(await r.text()).slice(0, 160)}`);
+      await directo('caja', id, campos);
     }
   }
-  /* cuentas corrientes */
-  for (const [tipo, tercero, comprobante, estacion, f, v, neto] of [['Cobrar', 'Remises Centro SRL', 'Vales de GNC noviembre', 'Olmos', -18, -3, 1240000], ['Cobrar', 'Cooperativa La Esperanza Ltda.', 'Remitos de gasoil 2211 a 2230', 'YPF', -9, 6, 5310000],
-    ['Cobrar', 'Viveros del Parque SA', 'Remitos de nafta noviembre', 'Tolosa', -30, -15, 860000],
-    ...[[3, 58], [10, 61], [17, 55], [24, 60], [31, 57], [38, 62]].map(([v, m], i) => ['Cobrar', 'Tarjetas Unidas SA', `Liquidación de cupones, semana ${i + 1}`, 'Grupo', v - 7, v, m * 1e6]), ['Cobrar', 'Fletes Don Pedro', 'Saldo de octubre', 'Shell', -50, -35, 415000], ['Pagar', 'Transportes La Unión SRL', 'Fletes de noviembre', 'Shell', -7, 8, 3320000]]) {
-    await cargar('fin-ctas', 'form-cuentas', { tipo, tercero, comprobante, estacion, fecha: dia(f), vencimiento: dia(v), neto });
+  /* cuentas corrientes anteriores: desde la fase 5 la cuenta de cada cliente y de cada proveedor se calcula sola y ya no hay
+     formulario para cargar una cuenta suelta. Las de ejemplo van directo a la base, como quedaron las que se cargaron antes:
+     en la pantalla figuran con la marca «Cuenta anterior». */
+  let nCtas = 0;
+  {
+    const uid = await p.evaluate(() => window.ERP.uid || '');
+    for (const [tipo, tercero, comprobante, estacion, f, v, monto] of [['Cobrar', 'Remises Centro SRL', 'Vales de GNC noviembre', 'Olmos', -18, -3, 1500400], ['Cobrar', 'Cooperativa La Esperanza Ltda.', 'Remitos de gasoil 2211 a 2230', 'YPF', -9, 6, 6425100],
+      ['Cobrar', 'Viveros del Parque SA', 'Remitos de nafta noviembre', 'Tolosa', -30, -15, 1040600],
+      ...[[3, 58], [10, 61], [17, 55], [24, 60], [31, 57], [38, 62]].map(([v, m], i) => ['Cobrar', 'Tarjetas Unidas SA', `Liquidación de cupones, semana ${i + 1}`, i % 2 ? 'YPF' : 'Shell', v - 7, v, m * 1e6]), ['Cobrar', 'Fletes Don Pedro', 'Saldo de octubre', 'Shell', -50, -35, 502150], ['Pagar', 'Transportes La Unión SRL', 'Fletes de noviembre', 'Shell', -7, 8, 4017200]]) {
+      nCtas += 1;
+      const ts = `${dia(Math.min(f, -1))}T${String(12 + (nCtas % 6)).padStart(2, '0')}:${String(11 * nCtas % 60).padStart(2, '0')}:00.000Z`;
+      const id = `CTA-${Date.parse(ts).toString(36).toUpperCase()}${'MKDRTBQXNLHP'[nCtas - 1]}${nCtas % 10}`;
+      const neto = Math.round(monto / 1.21);
+      await directo('cuentas', id, { tipo, tercero, comprobante, estacion, fecha: dia(f), vencimiento: dia(v), neto, iva: monto - neto, monto, moneda: 'ARS', estado: 'Pendiente', creado: ts, creado_por: uid, modificado: ts, modificado_por: uid });
+    }
   }
-
-  /* un plan de pago propio */
-  await cargar('fin-planes', 'form-plan', { nombre: 'Financiación de cartelería', tipo: 'Financiación de proveedor', acreedor: 'Gráfica Centro SH', estacion: 'Grupo', capital: 2400000, interes_total: 240000, cuotas_n: 6, primer_vencimiento: dia(11), frecuencia: 'Mensual' });
 
   /* administración */
   for (const [titulo, tipo, estacion, f, monto, prioridad] of [['Tasa de seguridad e higiene', 'Impuesto', 'Shell', 2, 1840000, 'Alta'], ['Renovación de habilitación de GNC', 'Habilitación', 'Tolosa', 12, 0, 'Alta'], ['Vencimiento de póliza integral', 'Seguro', 'YPF', 21, 0, 'Media'],
@@ -264,6 +290,94 @@ const cumple = (n, anio) => `${anio}${dia(n).slice(4)}`;
   for (const [nombre, apellido, sector, puesto, estacion, c, anio, ingreso] of LEGAJOS) {
     await cargar('rrhh-leg', 'form-legajo', { nombre, apellido, dni: String(20000000 + (anio - 1970) * 400000 + n * 137), fecha_nac: cumple(c, anio), fecha_ingreso: ingreso, puesto, sector, estacion, contratacion: 'Tiempo indeterminado', remuneracion: 1150000 + (2026 - Number(ingreso.slice(0, 4))) * 42000, estado: nombre === 'Noelia' ? 'Vacaciones' : 'Activo', telefono: `221 555 0${300 + n}` });
   }
+  /* gastos, compras, pagos, facturación y cobros: todo por las ventanas, después de los legajos (la recepción pide quién recibió,
+     de la lista del personal de la estación). El gasto de una compra nace solo, al cargar el comprobante del proveedor. */
+  const F = (pv, nro, f, v, neto) => ({ pv, nro, fecha: dia(f), ...(v === null ? {} : { vence: dia(v) }), neto });
+  const TRF = (n, f) => ({ fecha: dia(f), medio: 'Transferencia', referencia: `TRF ${n}` });
+  // gastos con su comprobante
+  await gasto({ rubro: 'Servicios', concepto: 'Energía eléctrica de noviembre', proveedor: 'Energía del Sur SA', comp: F('0008', '00091244', -13, -13, 7900000), estacion: 'Shell', pago: { fecha: dia(-13), medio: 'Débito automático' } });
+  await gasto({ rubro: 'Mantenimiento', concepto: 'Reparación del compresor de aire', proveedor: 'Mantenimiento Industrial Tandil SRL', comp: F('0001', '00000081', -20, -5, 1450000), estacion: 'Tolosa', pago: TRF('00471903', -18) });
+  await gasto({ rubro: 'Mantenimiento', concepto: 'Recambio del tablero eléctrico de playa', proveedor: 'Servicios Eléctricos Norte SA', comp: F('0002', '00000418', -6, 9, 3980000), estacion: 'YPF' });
+  await gasto({ rubro: 'Servicios', concepto: 'Limpieza de playas y baños, noviembre', proveedor: 'Limpieza Integral Plata SA', comp: F('0005', '00003310', -12, 3, 1620000), estacion: 'Grupo' });
+  await gasto({ rubro: 'Servicios', concepto: 'Monitoreo y alarmas, noviembre', proveedor: 'Seguridad Austral SA', comp: F('0004', '00000977', -15, 1, 3120000), estacion: 'Grupo' });
+  await gasto({ rubro: 'Honorarios', concepto: 'Honorarios contables de noviembre', proveedor: 'Estudio Ríos y Asociados', comp: F('0001', '00000256', -3, 27, 2400000), estacion: 'Grupo' });
+  await gasto({ rubro: 'Mantenimiento', concepto: 'Service de surtidores', proveedor: 'Mantenimiento Industrial Tandil SRL', comp: F('0001', '00000089', -2, 13, 2860000), estacion: 'Tolosa' });
+  // gastos sin comprobante: llevan el motivo; haberes e impuestos no piden proveedor
+  const RECIBOS = 'Se paga por transferencia a cada persona: el respaldo son los recibos de sueldo';
+  const PORTAL = 'Se paga por el portal del organismo: queda el volante de pago';
+  await gasto({ rubro: 'Haberes', concepto: 'Sueldos de noviembre', beneficiario: 'Personal', fecha: dia(-10), motivo: RECIBOS, importe: 41200000, estacion: 'Shell', pago: TRF('lote 2611', -10) });
+  await gasto({ rubro: 'Haberes', concepto: 'Sueldos de noviembre', beneficiario: 'Personal', fecha: dia(-10), motivo: RECIBOS, importe: 28600000, estacion: 'YPF', pago: TRF('lote 2612', -10) });
+  await gasto({ rubro: 'Impuestos y tasas', concepto: 'Ingresos Brutos de noviembre', beneficiario: 'ARBA', fecha: dia(-6), motivo: PORTAL, importe: 15800000, estacion: 'Shell', pago: TRF('00381127', -6) });
+  await gasto({ rubro: 'Impuestos y tasas', concepto: 'IVA de noviembre', beneficiario: 'ARCA', fecha: dia(-1), vence: dia(2), motivo: PORTAL, importe: 36500000, estacion: 'Shell' });
+  await gasto({ rubro: 'Haberes', concepto: 'Aguinaldo, segunda cuota', beneficiario: 'Personal', fecha: dia(-1), vence: dia(6), motivo: RECIBOS, importe: 52000000, estacion: 'Grupo' });
+
+  // compras: orden → recepción → comprobante. Las cantidades por el precio estimado dan el neto del comprobante: el control «coincide»
+  const SUPER = 'Nafta Súper', VPOWER = 'Nafta V-Power', DIESEL = 'Gasoil Evolux / Diesel 500';
+  await compra({ fecha: dia(-47), proveedor: 'Lubricantes Pampa SRL', categoria: 'Lubricantes e insumos', destinos: ['Shell'], renglones: [['Aceite 15W40 x 4 L', 120, 12000], ['Refrigerante x 1 L', 150, 3600]],
+    recepciones: [{ fecha: dia(-46), hora: '10:20', estacion: 'Shell', remito: '0001-00004410', recibio: 'Carlos Benítez', comp: F('0001', '00000702', -45, -30, 1980000) }] });
+  await compra({ fecha: dia(-36), proveedor: 'Distribuidora del Sur SA', categoria: 'Combustibles líquidos', destinos: ['Shell'], renglones: [[SUPER, 12000, 890], [DIESEL, 8000, 870]],
+    recepciones: [{ fecha: dia(-35), hora: '06:40', estacion: 'Shell', remito: '0003-00021790', recibio: 'Carlos Benítez', comp: F('0003', '00001790', -34, -19, 17640000) }] });
+  await compra({ fecha: dia(-27), proveedor: 'Bebidas del Litoral SA', categoria: 'Tienda', destinos: ['YPF'], renglones: [['Gaseosas x 2,25 L (pack x 6)', 150, 5100], ['Agua mineral x 500 ml (pack x 12)', 170, 3000]],
+    recepciones: [{ fecha: dia(-26), hora: '09:15', estacion: 'YPF', remito: '0002-00008105', recibio: 'Paola Ríos', comp: F('0002', '00001105', -25, -10, 1275000) }] });
+  await compra({ fecha: dia(-22), proveedor: 'Lubricantes Pampa SRL', categoria: 'Lubricantes e insumos', destinos: ['Shell'], renglones: [['Aceite 15W40 x 4 L', 130, 12500], ['Aceite 10W40 x 1 L', 150, 3500]],
+    recepciones: [{ fecha: dia(-21), hora: '11:05', estacion: 'Shell', remito: '0001-00004468', recibio: 'Martín Gómez', comp: F('0001', '00000731', -20, -4, 2150000) }] });
+  await compra({ fecha: dia(-10), proveedor: 'Distribuidora del Sur SA', categoria: 'Combustibles líquidos', destinos: ['Shell'], renglones: [[SUPER, 14000, 900], [VPOWER, 3000, 1100], [DIESEL, 3000, 880]],
+    recepciones: [{ fecha: dia(-9), hora: '06:55', estacion: 'Shell', remito: '0003-00021877', recibio: 'Carlos Benítez', comp: F('0003', '00001842', -9, 5, 18540000) }] });
+  // una orden recibida en parte, con su recepción todavía sin comprobante; una emitida que espera la mercadería; y un borrador
+  await compra({ fecha: dia(-4), proveedor: 'Bebidas del Litoral SA', categoria: 'Tienda', destinos: ['YPF'], renglones: [['Gaseosas x 2,25 L (pack x 6)', 200, 5200], ['Snacks surtidos (caja x 24)', 60, 9500]], entrega: dia(-2),
+    recepciones: [{ fecha: dia(-2), hora: '09:40', estacion: 'YPF', remito: '0002-00008231', recibio: 'Paola Ríos', cantidades: [120, 60] }] });
+  await compra({ fecha: dia(-1), proveedor: 'Distribuidora del Sur SA', categoria: 'Combustibles líquidos', destinos: ['Shell'], renglones: [[SUPER, 15000, 905], [DIESEL, 9000, 885]], entrega: dia(1) });
+  await compra({ fecha: dia(0), proveedor: 'Gráfica Centro SH', categoria: 'Otro', destinos: ['Shell', 'YPF', 'Tolosa', 'Olmos'], renglones: [['Cartelería de precios', 4, 222500]], obs: 'Un cartel por estación', borrador: true });
+
+  // pagos a proveedores: enteros, uno en parte y un anticipo
+  await movimiento('pago', 'Lubricantes Pampa SRL', { aplica: [['00000702']], ...TRF('00459914', -30) });
+  await movimiento('pago', 'Distribuidora del Sur SA', { aplica: [['00001790']], ...TRF('00462201', -19) });
+  await movimiento('pago', 'Bebidas del Litoral SA', { aplica: [['00001105']], fecha: dia(-12), medio: 'Cheque', referencia: '48210937' });
+  await movimiento('pago', 'Seguridad Austral SA', { aplica: [['00000977', 1500000]], ...TRF('00474390', -2) });
+  await movimiento('pago', 'Gráfica Centro SH', { ...TRF('00475012', -1), importe: 300000 });
+
+  // comprobantes emitidos (A a cuenta, y uno B de contado), sus cobros y una nota de crédito
+  await emitido({ estacion: 'Shell', cliente: 'Transportes El Cóndor SA', concepto: 'Combustibles', comp: F('0010', '00004498', -40, -25, 5150000) });
+  await emitido({ estacion: 'Shell', cliente: 'Constructora Río Grande SA', concepto: 'Combustibles', comp: F('0010', '00004533', -24, -9, 3875000) });
+  await emitido({ estacion: 'Shell', cliente: 'Transportes El Cóndor SA', concepto: 'Combustibles', comp: F('0010', '00004521', -11, 4, 6240000) });
+  await emitido({ estacion: 'Tolosa', cliente: 'Logística Ruta 2 SA', concepto: 'GNC', comp: F('0030', '00000615', -8, -1, 1930000) });
+  await emitido({ estacion: 'YPF', cliente: 'Agropecuaria Los Álamos SRL', concepto: 'Combustibles', comp: F('0020', '00001208', -5, 25, 4410000) });
+  await emitido({ estacion: 'Shell', cliente: 'Fletes Don Pedro', concepto: 'Combustibles', cobro: 'Contado', comp: { letra: 'B', pv: '0010', nro: '00004540', fecha: dia(-2), total: 1800000 } });
+  await movimiento('cobro', 'Transportes El Cóndor SA', { aplica: [['00004498']], ...TRF('00455127', -22) });
+  await movimiento('cobro', 'Constructora Río Grande SA', { aplica: [['00004533', 2000000]], ...TRF('00470218', -3) });
+  await movimiento('cobro', 'Logística Ruta 2 SA', { fecha: dia(-1), medio: 'Efectivo', importe: 500000 });
+  await abrir('adm-fac'); await V.botonFila('adm-fac', '00001208', 'Nota');
+  await V.llenar([['Número', '00000087'], ['Neto gravado 21', '210000'], ['IVA 21', '44100']]); await V.guardar('nota de crédito sobre 0020-00001208'); nLibro += 1;
+
+  // comprobantes B (en negro): aparte de los A, solo los ven Gerencia y Administrador
+  for (const [f, persona, rubro, concepto, total, estacion] of [[-5, 'Ramón Ibarra', 'Mantenimiento', 'Arreglo de la vereda del acceso', 380000, 'Tolosa'], [-2, 'Fletes El Rápido', 'Otros gastos', 'Flete de garrafas', 96000, 'Olmos']]) {
+    await abrir('gas-comp'); await p.locator('#gas-comp button[data-tab="B"]').click(); await p.waitForTimeout(250);
+    await V.boton('gas-comp', 'Cargar comprobante B');
+    await V.llenar([['Fecha', dia(f)], ['A quién se le pagó', persona], ['Rubro', rubro], ['Concepto', concepto], ['Total', String(total)]]); await V.estacion(estacion);
+    await V.guardar(`comprobante B de ${persona}`); nLibro += 1;
+  }
+
+  /* un plan de pago propio (Gastos › Planes de pago): el acreedor es un proveedor del maestro */
+  {
+    await abrir('fin-planes');
+    const r = await p.evaluate(async (campos) => {
+      const espera = (ms) => new Promise((ok) => setTimeout(ok, ms));
+      const f = document.getElementById('form-plan'); if (!f) return 'no está el formulario de plan';
+      if (f.classList.contains('gs-plegado')) { const h = f.querySelector(':scope > h3'); if (h) h.click(); f.classList.remove('gs-plegado'); }
+      const cuantos = () => (window.dash.data('planes_fin').data || []).length; const antes = cuantos();
+      for (const [k, v] of Object.entries(campos)) {
+        const x = f.elements.namedItem(k); if (!x) return `el formulario no tiene el campo ${k}`;
+        if (x.tagName === 'SELECT') { const o = [...x.options].find((q) => q.value === String(v) || q.text === String(v)); if (!o) return `${k}: «${v}» no es una opción`; x.value = o.value; } else x.value = v;
+        x.dispatchEvent(new Event('input', { bubbles: true })); x.dispatchEvent(new Event('change', { bubbles: true })); await espera(30);
+      }
+      f.requestSubmit();
+      for (let i = 0; i < 150; i++) { await espera(100); const e = f.querySelector('.lb-err'); if (e && !e.hidden) return e.textContent; if (cuantos() > antes) return ''; }
+      return 'el plan no llegó a la lista';
+    }, { nombre: 'Financiación de cartelería', tipo: 'Financiación de proveedor', acreedor_tipo: 'Proveedor', tercero_id: 'Gráfica Centro SH', estacion: 'Grupo', capital: 2400000, interes_total: 240000, cuotas_n: 6, primer_vencimiento: dia(11), frecuencia: 'Mensual' });
+    if (r) throw new Error(`plan de pago → ${r}`);
+    nLibro += 1;
+  }
+
   /* ventas especiales (Ventas › Ventas especiales), por la misma ventana que usa la gente. Van antes de cerrar los turnos:
      una venta especial sobre un turno cerrado lo reabre. La última se anula, para que la lista muestre una «Anulada». */
   let nVE = 0;
@@ -398,7 +512,7 @@ const cumple = (n, anio) => `${anio}${dia(n).slice(4)}`;
 
   await p.waitForTimeout(1500);
   const estados = await p.evaluate(() => { const o = {}; (window.dash.data('turnos_cierre').data || []).forEach((c) => { o[c.estado] = (o[c.estado] || 0) + 1; }); return Object.entries(o).map(([k, v]) => `${v} «${k}»`).join(', '); });
-  console.log(`${n} registros cargados por formulario, ${nVE} ventas especiales (una anulada), ${nCierres} turnos cerrados (${estados}) y ${nCaja} movimientos de caja histórica. Errores de página: ${errores.length ? [...new Set(errores)].slice(0, 4).join(' | ') : 'ninguno'}`);
+  console.log(`${n} registros cargados por formulario, ${nLibro} por las ventanas de gastos, compras, pagos, facturación y cobros, ${nVE} ventas especiales (una anulada), ${nCierres} turnos cerrados (${estados}), ${nCaja} movimientos de caja histórica y ${nCtas} cuentas corrientes anteriores. Errores de página: ${errores.length ? [...new Set(errores)].slice(0, 4).join(' | ') : 'ninguno'}`);
   await b.close();
   process.exit(errores.length ? 1 : 0);
 })().catch((e) => { console.error('FALLÓ:', e.message); process.exit(1); });

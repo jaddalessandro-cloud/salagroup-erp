@@ -68,6 +68,10 @@ const FORMA = {
   ventas_fisicas: { desde: '2026-12-01', hasta: '2026-12-07', producto: 'Nafta súper', cantidad: 12000, unidad: 'Litros', estacion: E, estado: 'Registrado' },
   legajos: { nombre: 'Persona De Prueba', sector: 'Playa', puesto: 'Playero', fecha_nac: '1990-12-20', ingreso: '2020-03-01', contratacion: 'RRHH A', estacion: E, estado: 'Activo' },
   recibos: { legajo: 'base-1', persona: 'Persona De Prueba', periodo: '2026-11', concepto: 'Haberes del mes', estacion: E, estado: 'Cargado' },
+  // fase 5: recepciones de mercadería, cobros a clientes y comprobantes B (los B los leen solo Administrador y Gerencia)
+  recepciones: { fecha: '2026-12-03', hora: '10:30', oc_id: 'base-1', oc_numero: 'OC-1', proveedor: 'Proveedor Prueba SA', remito: 'R-0001-00000001', estacion: E, renglones: [{ producto: 'Aceite', cantidad: 10, unidad: 'Unidades', precio: 9000 }], recibio: 'Persona De Prueba', estado: 'Registrada' },
+  cobros: { fecha: '2026-12-07', cliente: 'Cliente Prueba SRL', importe: 40000, medio: 'Transferencia', referencia: 'TR-1', estacion: E, estado: 'Registrado', aplicaciones: [] },
+  gastos_b: { fecha: '2026-12-08', persona: 'Persona De Prueba', concepto: 'Arreglo menor', rubro: 'Mantenimiento', total: 15000, estacion: E, estado: 'Registrado' },
   proyectos: { nombre: 'Remodelación de prueba', estacion: E, presupuesto: 2000000, ejecutado: 500000, avance: 0.25, estado: 'En curso' },
 };
 let n = 0;

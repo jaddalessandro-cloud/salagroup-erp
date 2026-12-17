@@ -111,6 +111,131 @@ const espera = (ms) => new Promise((ok) => setTimeout(ok, ms));
       };
     });
   };
+  /* ---- ventanas de carga de la fase 5 (dialog.lb-dlg): gastos, comprobantes, órdenes, recepciones, pagos y cobros ---- */
+  const V = {
+    /** abre la sección y toca el botón que abre la ventana */
+    boton: async (p, sec, texto) => { await abrir(p, sec); await p.locator(`[data-subpanel="${sec}"] button:visible`, { hasText: texto }).first().click(); await p.waitForSelector('dialog.lb-dlg[open]'); await p.waitForTimeout(150); },
+    /** pone un valor en el campo cuyo rótulo empieza con `rot`; devuelve '' o lo que faltó */
+    poner: (p, rot, valor) => p.evaluate(({ rot, valor }) => {
+      const d = document.querySelector('dialog.lb-dlg[open]'); if (!d) return 'no hay una ventana abierta';
+      const l = [...d.querySelectorAll('label')].find((x) => x.offsetParent !== null && ((x.firstChild && x.firstChild.textContent) || '').trim().startsWith(rot));
+      if (!l) return `no está el campo «${rot}»`;
+      const x = l.querySelector('select, input:not([type=search]):not([type=file])') || l.querySelector('input');
+      if (x.type === 'checkbox') { if (x.checked !== !!valor) x.click(); return ''; }
+      if (x.tagName === 'SELECT') { const o = [...x.options].find((o) => o.value === String(valor) || o.text === String(valor) || o.text.startsWith(String(valor))); if (!o) return `«${rot}» no tiene la opción ${valor}: ${[...x.options].map((o) => o.text).slice(0, 8).join('|')}`; x.value = o.value; } else x.value = valor;
+      x.dispatchEvent(new Event('input', { bubbles: true })); x.dispatchEvent(new Event('change', { bubbles: true })); return '';
+    }, { rot, valor }),
+    /** llena en orden [[rótulo, valor], …]; devuelve los campos que no encontró (vacío si están todos) */
+    // (dos rótulos especiales: '@tercero' elige la ficha por su código y '@casilla' marca una casilla por su texto)
+    llenar: async (p, campos) => { const mal = []; for (const [k, v] of campos) { const e = k === '@tercero' ? await V.tercero(p, v) : k === '@casilla' ? await V.casilla(p, v) : await V.poner(p, k, v); if (e) mal.push(e); await p.waitForTimeout(40); } return mal.join(' · '); },
+    casilla: (p, texto, on = true) => p.evaluate(({ texto, on }) => { const d = document.querySelector('dialog.lb-dlg[open]'); const l = [...d.querySelectorAll('label')].find((x) => x.offsetParent !== null && x.textContent.includes(texto) && x.querySelector('input[type=checkbox]')); if (!l) return `no está la casilla «${texto}»`; const c = l.querySelector('input'); if (c.checked !== on) c.click(); return ''; }, { texto, on }),
+    /** elige la ficha del cliente o del proveedor (por su código) */
+    tercero: async (p, id) => { const e = await p.evaluate((id) => { const d = document.querySelector('dialog.lb-dlg[open]'); const s = d.querySelector('.lb-tercero select'); if (!s) return 'la ventana no pide cliente o proveedor'; if (![...s.options].some((o) => o.value === id)) return `la ficha ${id} no está en la lista`; s.value = id; s.dispatchEvent(new Event('change', { bubbles: true })); return ''; }, id); await p.waitForTimeout(250); return e; },
+    /** envía la ventana; devuelve '' si cerró (se guardó) o el mensaje que quedó a la vista */
+    enviar: async (p, rotulo) => {
+      if (rotulo) await p.locator('dialog.lb-dlg[open] .ci-pie button', { hasText: rotulo }).first().click(); else await p.locator('dialog.lb-dlg[open] .ci-pie button[type=submit]').click();
+      for (let i = 0; i < 100; i += 1) {
+        await p.waitForTimeout(150);
+        const e = await p.evaluate(() => { const d = document.querySelector('dialog.lb-dlg[open]'); if (!d) return { cerro: true }; const er = d.querySelector('.ci-err'); return { cerro: false, err: er && !er.hidden ? er.textContent : '', ocupado: d.querySelector('.ci-pie button[type=submit]').disabled }; });
+        if (e.cerro) { await p.waitForTimeout(700); return ''; }
+        if (e.err && !e.ocupado) return e.err;
+      }
+      return '(no cerró ni dio error)';
+    },
+    /** reparto entre estaciones de la ventana abierta («Varias estaciones…»): marca `ids`, elige el modo y, a mano, pone los importes; devuelve lo que quedó a la vista */
+    reparto: (p, { ids, modo, importes } = {}) => p.evaluate(async ({ ids, modo, importes }) => {
+      const pausa = (ms) => new Promise((ok) => setTimeout(ok, ms));
+      const c = document.querySelector('dialog.lb-dlg[open] .lb-reparto'); if (!c) return { error: 'la ventana no tiene reparto entre estaciones' };
+      const cs = [...c.querySelectorAll('.imp-est input[type=checkbox]')];
+      const inicial = { visible: !c.hidden, marcadas: cs.filter((x) => x.checked).map((x) => x.value) };
+      if (ids) for (const x of cs) if (x.checked !== ids.includes(x.value)) { x.click(); await pausa(30); }
+      if (modo) { [...c.querySelectorAll('.imp-modo')].find((b) => (modo === 'manual' ? /mano/i : /iguales/i).test(b.textContent)).click(); await pausa(40); }
+      for (const [nombre, v] of Object.entries(importes || {})) { const i = [...c.querySelectorAll('.imp-fila input')].find((x) => (x.getAttribute('aria-label') || '').endsWith(` ${nombre}`)); if (!i) return { error: `el reparto no tiene a ${nombre}` }; i.value = String(v); i.dispatchEvent(new Event('input', { bubbles: true })); i.dispatchEvent(new Event('change', { bubbles: true })); await pausa(40); }
+      const pie = c.querySelector('.imp-pie');
+      return { inicial, marcadas: cs.filter((x) => x.checked).map((x) => x.value), pie: pie.textContent, mal: pie.classList.contains('mal') };
+    }, { ids, modo, importes }),
+    cerrar: async (p) => { await p.evaluate(() => document.querySelectorAll('dialog.lb-dlg[open]').forEach((d) => d.close())); await p.waitForTimeout(120); },
+    abierta: (p) => p.evaluate(() => !!document.querySelector('dialog.lb-dlg[open]')),
+    /** marca en la ventana de pago o de cobro el renglón que contiene `texto` (y, si se da, el importe que se le aplica) */
+    aplicar: (p, texto, importe) => p.evaluate(({ texto, importe }) => {
+      const d = document.querySelector('dialog.lb-dlg[open]'); const tr = [...d.querySelectorAll('.lb-aplica tr')].find((t) => t.textContent.includes(texto));
+      if (!tr) return `no está «${texto}» entre lo pendiente: ${(d.querySelector('.lb-aplica') || d).innerText.slice(0, 300)}`;
+      const c = tr.querySelector('input[type=checkbox]'); if (!c.checked) c.click();
+      if (importe != null) { const n = tr.querySelector('input[type=number]'); n.value = String(importe); n.dispatchEvent(new Event('input', { bubbles: true })); n.dispatchEvent(new Event('change', { bubbles: true })); }
+      return '';
+    }, { texto, importe }),
+    /** toca un botón del renglón de la tabla (o del grupo) que contiene `texto` */
+    enFila: async (p, sec, texto, rotulo) => {
+      await abrir(p, sec);
+      const r = await p.evaluate(({ sec, texto, rotulo }) => {
+        const tr = [...document.querySelectorAll(`[data-subpanel="${sec}"] tbody tr`)].find((t) => t.textContent.includes(texto)); if (!tr) return `no está el renglón «${texto}»`;
+        const b = [...tr.querySelectorAll('button')].find((x) => x.textContent.trim() === rotulo); if (!b) return `el renglón no ofrece «${rotulo}»: ${[...tr.querySelectorAll('button')].map((x) => x.textContent.trim()).join('|')}`;
+        b.click(); return '';
+      }, { sec, texto, rotulo });
+      await p.waitForTimeout(350); return r;
+    },
+    /** anula desde el renglón y espera a que el servidor termine (el renglón sale de la lista o deja de ofrecer «Anular») */
+    anular: async (p, sec, texto) => {
+      const e = await V.enFila(p, sec, texto, 'Anular'); if (e) return e;
+      for (let i = 0; i < 50; i += 1) {
+        await p.waitForTimeout(300);
+        const sigue = await p.evaluate(({ sec, texto }) => { const tr = [...document.querySelectorAll(`[data-subpanel="${sec}"] tbody tr`)].find((t) => t.textContent.includes(texto)); return !!tr && [...tr.querySelectorAll('button')].some((x) => x.textContent.trim() === 'Anular'); }, { sec, texto });
+        if (!sigue) break;
+      }
+      await p.waitForTimeout(700); return '';
+    },
+    /** botones que ofrece el renglón que contiene `texto` */
+    botonesDe: async (p, sec, texto) => { await abrir(p, sec); return p.evaluate(({ sec, texto }) => { const tr = [...document.querySelectorAll(`[data-subpanel="${sec}"] tbody tr`)].find((t) => t.textContent.includes(texto)); return tr ? [...tr.querySelectorAll('button')].map((x) => x.textContent.trim()) : null; }, { sec, texto }); },
+    /** rótulos de los campos que la ventana abierta tiene a la vista */
+    rotulos: (p) => p.evaluate(() => { const d = document.querySelector('dialog.lb-dlg[open]'); return d ? [...d.querySelectorAll('label')].filter((x) => x.offsetParent !== null).map((x) => ((x.firstChild && x.firstChild.textContent) || x.textContent || '').trim()) : []; }),
+    /** carga por una ventana (botón de la sección → campos → guardar) y devuelve { e: '' o el mensaje que quedó a la vista, id del registro nuevo de `col`, rotulos } */
+    cargar: async (p, sec, boton, col, campos, opciones = {}) => {
+      const antes = new Set(((await enBase(`data/erp/${col}`)) || []).map((x) => x.id));
+      await V.boton(p, sec, boton);
+      const rotulos = await V.rotulos(p);
+      const e = (await V.llenar(p, campos)) || (opciones.antes ? await opciones.antes() : '') || await V.enviar(p, opciones.enviar);
+      if (e) await V.cerrar(p);
+      const nuevos = ((await enBase(`data/erp/${col}`)) || []).filter((x) => !antes.has(x.id));
+      return { e, id: nuevos[0] ? nuevos[0].id : null, doc: nuevos[0] || null, n: nuevos.length, rotulos };
+    },
+    /** Gastos › Todos los gastos › «Cargar un gasto» */
+    gasto: (p, campos) => V.cargar(p, 'fin-egresos', 'Cargar un gasto', 'egresos', campos),
+    /** Facturación › Comprobantes emitidos › «Cargar un comprobante emitido» */
+    emitido: (p, campos) => V.cargar(p, 'adm-fac', 'Cargar un comprobante emitido', 'facturas', campos),
+    /** pago a un proveedor o cobro a un cliente: elige la ficha, marca lo que cancela y completa el medio */
+    pago: async (p, { sec, boton, col, tercero, aplicar = [], campos = [] }) => V.cargar(p, sec, boton, col, [['@tercero', tercero]], { antes: async () => { for (const [texto, importe] of aplicar) { const e = await V.aplicar(p, texto, importe); if (e) return e; } return V.llenar(p, campos); } }),
+    /** Compras y Pagos › Órdenes de compra › «Nueva orden de compra»: renglones [[producto, cantidad, precio estimado sin impuestos]] */
+    orden: (p, { tercero, categoria, destinos = ['Shell'], renglones = [], campos = [], emitir = true }) => V.cargar(p, 'compras-oc', 'Nueva orden de compra', 'ordenes_compra', [...(tercero ? [['@tercero', tercero]] : []), ['Categoría', categoria], ...destinos.map((d) => ['@casilla', d]), ...campos], { enviar: emitir ? 'Guardar y emitir' : '', antes: () => p.evaluate(async (renglones) => {
+      const d = document.querySelector('dialog.lb-dlg[open]'); const poner = (x, v) => { x.value = v; x.dispatchEvent(new Event('input', { bubbles: true })); x.dispatchEvent(new Event('change', { bubbles: true })); };
+      for (const [i, [producto, cantidad, precio]] of renglones.entries()) {
+        if (i) { d.querySelector('.lb-mas-r').click(); await new Promise((ok) => setTimeout(ok, 80)); }
+        const tr = d.querySelectorAll('.lb-renglones tbody tr')[i]; if (!tr) return `falta el renglón ${i + 1} de la orden`;
+        const ins = tr.querySelectorAll('input, select'); poner(ins[0], producto); poner(ins[1], String(cantidad)); poner(ins[3], String(precio));
+      }
+      return '';
+    }, renglones) }),
+    /** Compras y Pagos › Recepciones › «Cargar una recepción» de una orden (recibe lo que falta, salvo que se den las cantidades) */
+    recepcion: (p, { oc, remito, cantidades = null, campos = [] }) => V.cargar(p, 'compras-rec', 'Cargar una recepción', 'recepciones', [['Orden de compra', oc]], { antes: async () => {
+      await p.waitForTimeout(350);
+      const e = await V.llenar(p, [['Número de remito', remito], ...campos]); if (e) return e;
+      for (let i = 0; i < 60; i += 1) { if (await p.evaluate(() => { const d = document.querySelector('dialog.lb-dlg[open]'); const l = [...d.querySelectorAll('label')].find((x) => /^Recibió/.test(x.textContent)); return !!(l && l.querySelector('select, input')); })) break; await p.waitForTimeout(250); }
+      return p.evaluate((cantidades) => {
+        const d = document.querySelector('dialog.lb-dlg[open]'); const poner = (x, v) => { x.value = v; x.dispatchEvent(new Event('input', { bubbles: true })); x.dispatchEvent(new Event('change', { bubbles: true })); };
+        if (cantidades) [...d.querySelectorAll('table input[type=number]')].forEach((x, i) => { if (cantidades[i] != null) poner(x, String(cantidades[i])); });
+        const l = [...d.querySelectorAll('label')].find((x) => /^Recibió/.test(x.textContent)); const x = l && l.querySelector('select, input'); if (!x) return 'no está «Recibió»';
+        if (x.tagName === 'SELECT') { if (x.options.length < 2) return 'la estación no tiene personal para elegir'; x.selectedIndex = 1; x.dispatchEvent(new Event('change', { bubbles: true })); } else poner(x, 'Encargado De Prueba');
+        return '';
+      }, cantidades);
+    } }),
+    /** deja un registro en la base con la credencial del emulador (lo que ya no se carga por pantalla: datos anteriores a la fase 5) */
+    sembrar: async (col, id, campos) => {
+      const c = (v) => (typeof v === 'number' ? (Number.isInteger(v) ? { integerValue: String(v) } : { doubleValue: v }) : typeof v === 'boolean' ? { booleanValue: v } : Array.isArray(v) ? { arrayValue: { values: v.map(c) } } : v && typeof v === 'object' ? { mapValue: { fields: Object.fromEntries(Object.entries(v).map(([k, x]) => [k, c(x)])) } } : { stringValue: String(v) });
+      const r = await fetch(`${FS}/data/erp/${col}/${id}`, { method: 'PATCH', headers: { ...dueño.headers, 'Content-Type': 'application/json' }, body: JSON.stringify({ fields: Object.fromEntries(Object.entries(campos).map(([k, v]) => [k, c(v)])) }) });
+      await espera(900); return r.status;
+    },
+    /** llama a una función del servidor con la sesión de la página: { ok, r } o { ok: false, cod, msg } */
+    servidor: (p, nombre, datos) => p.evaluate(async ({ nombre, datos }) => { try { const r = await window.__sg.llamar(nombre)(datos); return { ok: true, r: r || {} }; } catch (e) { return { ok: false, cod: String((e && e.code) || ''), msg: String((e && e.message) || e) }; } }, { nombre, datos }),
+  };
   const delta = (a, b) => Object.fromEntries(Object.keys(a).map((k) => [k, Math.round((b[k] - a[k]) * 100) / 100]));
   const S = {}; // lo que cada bloque deja para los siguientes
 
@@ -180,8 +305,8 @@ const espera = (ms) => new Promise((ok) => setTimeout(ok, ms));
   }));
   const enMenu = (m) => mapa.pestanas.includes(m);
   const todas = Object.values(mapa.secciones).flat();
-  const igualMenu = (ms) => ['dash', 'fin', 'ventas', 'adm', 'ope', 'cli', 'prov', 'rrhh', 'docs', 'cfg'].join() === ms.join();
-  ver(4, igualMenu(Object.keys(mapa.secciones)), 'diez módulos: Clientes y Proveedores con menú propio; sin Comercial, Tesorería ni Proyectos', Object.keys(mapa.secciones));
+  const igualMenu = (ms) => ['dash', 'fin', 'comp', 'fac', 'ventas', 'adm', 'ope', 'cli', 'prov', 'rrhh', 'docs', 'cfg'].join() === ms.join();
+  ver(4, igualMenu(Object.keys(mapa.secciones)), 'doce módulos: Gastos, Compras y Pagos y Facturación con menú propio (fase 5); sin Comercial, Tesorería ni Proyectos', Object.keys(mapa.secciones));
   let abiertas = 0; const vacias = [];
   for (const s of todas) {
     await abrir(p, s);
@@ -221,6 +346,6 @@ const espera = (ms) => new Promise((ok) => setTimeout(ok, ms));
   const envejecer = async (ruta) => { await fetch(`${FS}/${ruta}?updateMask.fieldPaths=creado_ts`, { method: 'PATCH', headers: { ...dueño.headers, 'Content-Type': 'application/json' }, body: JSON.stringify({ fields: { creado_ts: { timestampValue: new Date(Date.now() - 20 * 60000).toISOString() } } }) }); await espera(500); };
   const solo = (process.env.BLOQUES || '').split(',').filter(Boolean);
   const bloques = [...require('./integral-bloques.cjs'), ...require('./integral-bloques2.cjs'), ...require('./integral-bloques3.cjs')].filter((b) => !solo.length || solo.includes(b.name));
-  for (const b of bloques) await b({ S, ver, cerca, cargar, abrir, filas, foto, delta, token, pedir, enBase, espera, sesion, entrar, adentro, FS, dueño, docDe, ADMIN, errores, envejecer, CUADRO });
+  for (const b of bloques) await b({ S, ver, cerca, cargar, abrir, filas, foto, delta, token, pedir, enBase, espera, sesion, entrar, adentro, FS, dueño, docDe, ADMIN, errores, envejecer, CUADRO, V });
   await S.fin();
 })().catch((e) => { console.error('FALLÓ:', e); process.exit(1); });

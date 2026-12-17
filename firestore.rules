@@ -25,18 +25,19 @@ service cloud.firestore {
     // colecciones congeladas (retiradas del ERP): las leen solo los perfiles generales y las escribe solo el Administrador, para restaurar un respaldo
     function congelada(col) { return col.matches('^(prestamos|lineas_credito|bancos|cuentas_banco|extractos|extracto_mov|conciliacion|cheques|cheques_estado|proyectos|oportunidades)$'); }
     // colecciones protegidas: se leen por área; desde la pantalla solo las escribe el Administrador (para restaurar un respaldo). Las cargas pasan por el servidor
-    function protegida(col) { return col.matches('^(caja|turnos_cierre|ventas_especiales)$'); }
+    function protegida(col) { return col.matches('^(caja|turnos_cierre|ventas_especiales|facturas|egresos|pagos_prov|cobros|ordenes_compra|recepciones|gastos_b)$'); }
     // maestros de clientes y de proveedores: el alta y estos campos de la ficha los escribe el servidor (guardarTercero), que revisa el CUIT y que no se repita
-    function maestro(col) { return col.matches('^(clientes|proveedores)$'); }
-    function camposFicha() { return ['razon_social', 'cuit', 'cuit_n', 'condicion_iva', 'cbu', 'alias', 'titular', 'cbu_historial', 'datos_bancarios']; }
+    function maestro(col) { return col.matches('^(clientes|proveedores|planes_fin)$'); }
+    function camposFicha() { return ['razon_social', 'cuit', 'cuit_n', 'condicion_iva', 'cbu', 'alias', 'titular', 'cbu_historial', 'datos_bancarios', 'acreedor', 'acreedor_tipo', 'banco']; }
     // reparto de un importe entre estaciones: estaciones válidas, colecciones que lo admiten y su campo de importe (functions/lib/estaciones.js)
     function estaciones() { return ['shell', 'ypf', 'tolosa', 'olmos']; }
-    function repartible(col) { return col.matches('^(egresos|facturas|ordenes_compra|cuentas|contratos|vencimientos)$'); }
-    function campoImporte(col) { return col == 'egresos' ? 'importe' : col == 'facturas' ? 'total' : col.matches('^(ordenes_compra|cuentas|contratos|vencimientos)$') ? 'monto' : ''; }
+    function repartible(col) { return col.matches('^(egresos|facturas|ordenes_compra|cuentas|contratos|vencimientos|gastos_b)$'); }
+    function campoImporte(col) { return col == 'egresos' ? 'importe' : col.matches('^(facturas|gastos_b)$') ? 'total' : col.matches('^(ordenes_compra|cuentas|contratos|vencimientos)$') ? 'monto' : ''; }
     // área de cada colección de data/erp
     function areaDe(col) {
       return col.matches('^(planes_fin|plan_cuotas)$') ? 'deuda'
-        : col.matches('^(egresos|pagos_prov|cuentas|facturas|ordenes_compra)$') ? 'pagos'
+        : col.matches('^(egresos|pagos_prov|cuentas|facturas|ordenes_compra|recepciones|cobros)$') ? 'pagos'
+        : col == 'gastos_b' ? 'compb'
         : col == 'caja' ? 'teso'
         : col.matches('^(vencimientos|contratos|societaria|seguros|tramites)$') ? 'adm'
         : col.matches('^(proveedores|clientes)$') ? 'terceros'
@@ -51,7 +52,7 @@ service cloud.firestore {
     }
     // áreas que lee y que edita cada perfil por área (los generales leen todo; Administrador y Gerencia editan todo)
     function leeArea(a) {
-      return (general() && !(role() == 'consulta' && a == 'haberes'))
+      return (general() && !(role() == 'consulta' && a.matches('^(haberes|compb)$')))
         || (role() == 'administracion' && a.matches('^(deuda|pagos|teso|adm|terceros|com|cartel|docs)$'))
         || (role() == 'finanzas' && a.matches('^(deuda|pagos|teso|adm|terceros|com|cartel|docs)$'))
         || (role() == 'tesoreria' && a.matches('^(deuda|pagos|teso|ventas|cierres|cartel|adm|terceros|docs)$'))
@@ -134,15 +135,18 @@ service cloud.firestore {
         && (filaVieja() || (filaTurno(request.resource.data) && turnoAbierto(request.resource.data)));
     }
     // El cargo en cuenta corriente de una venta especial «A cuenta» (origen 'venta_especial') lo crea, lo cambia y lo anula el servidor.
-    // Desde la pantalla se registra su cobro, pero no se le cambia el importe, el cliente ni la estación, ni se anula, reactiva o descarta:
-    // es lo que respalda la cuenta corriente del cierre del turno.
+    // Desde la pantalla se le anotan gestiones (observaciones, vencimiento), pero no se le cambia el importe, el cliente ni la estación,
+    // ni el estado (cobrado, facturado, anulado), ni el comprobante que lo factura: su cobro y su factura los registra el servidor
+    // (registrarPago, guardarEmitido). Es lo que respalda la cuenta corriente del cierre del turno.
     function cargoVenta(d) { return d.get('origen', '') == 'venta_especial'; }
     function cargoOk() {
       return cargoVenta(resource.data)
-        ? !request.resource.data.diff(resource.data).affectedKeys().hasAny(['monto', 'tercero', 'tercero_id', 'tipo', 'estacion', 'imputacion', 'fecha', 'origen', 'origen_id'])
-          && anulado(request.resource.data) == anulado(resource.data)
+        ? !request.resource.data.diff(resource.data).affectedKeys().hasAny(['monto', 'tercero', 'tercero_id', 'tipo', 'estacion', 'imputacion', 'fecha', 'origen', 'origen_id', 'estado', 'comprobante_id', 'pendiente_facturar', 'saldado_con', 'fecha_cobro'])
         : !cargoVenta(request.resource.data);
     }
+    // Un plan de pago lo crea el servidor (guardarPlan), que rechaza a un banco como acreedor. Desde la pantalla se le cargan los pagos
+    // de sus cuotas; no se le cambia el tipo (un «Préstamo» saldría del libro de gastos), el capital, los intereses ni el proveedor.
+    function planFijo() { return !request.resource.data.diff(resource.data).affectedKeys().hasAny(['tipo', 'capital', 'interes_total', 'tercero_id']); }
     function tamOk()    { return request.resource.data.keys().size() < 200; }
     // Maestros de clientes y de proveedores: la ficha la guarda el servidor (guardarTercero), que revisa el dígito verificador del CUIT,
     // que no se repita en el maestro y quién cambia los datos para transferir. Desde la pantalla no se da de alta una ficha ni se le
@@ -244,7 +248,7 @@ service cloud.firestore {
           && (role() == 'admin' || (!maestro(col) && sello(request.resource.data) && (col != 'cuentas' || !cargoVenta(request.resource.data))))));
       allow update: if editaCol(col) && tamOk() && !col.matches('^(historial|config|black_historial)$') && (col == 'ventas_fisicas' && role() != 'admin' ? ventaCambio()
         : (datosOk(request.resource.data) && impOk(col, request.resource.data)
-          && (role() == 'admin' || (selloFijo() && estadoOk() && (col != 'cuentas' || cargoOk()) && (!maestro(col) || fichaFija())))));
+          && (role() == 'admin' || (selloFijo() && estadoOk() && (col != 'cuentas' || cargoOk()) && (col != 'planes_fin' || planFijo()) && (!maestro(col) || fichaFija())))));
       allow delete: if editaCol(col) && !col.matches('^(historial|config|black_historial)$')
         && (role() == 'admin' || (col == 'ventas_fisicas' ? turnoAbierto(resource.data) : ((descartable() && !(col == 'cuentas' && cargoVenta(resource.data))) || col == 'plan_cuotas')));
     }

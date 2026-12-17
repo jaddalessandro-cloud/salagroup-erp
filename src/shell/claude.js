@@ -31,9 +31,10 @@ export function instalarClaude(ctx, datos, user, role) {
     },
   };
   const adjuntos = {
-    upload: async (file) => {
+    // `opciones.b`: adjunto de un comprobante B, que va a su carpeta propia (la abren solo Gerencia y Administrador)
+    upload: async (file, opciones) => {
       if (role === 'consulta') throw new Error('Tu perfil es de consulta.');
-      const ruta = `adjuntos/${user.uid}/${Date.now()}_${limpio(file.name)}`;
+      const ruta = `${opciones && opciones.b ? 'adjuntos_b' : 'adjuntos'}/${user.uid}/${Date.now()}_${limpio(file.name)}`;
       if (file.size > 20 * 1024 * 1024) throw new Error('el archivo supera los 20 MB');
       try {
         await uploadBytes(ref(ctx.st, ruta), file, { contentType: file.type || 'application/octet-stream' });

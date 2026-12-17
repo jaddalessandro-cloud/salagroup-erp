@@ -1,0 +1,164 @@
+<h1>Compras, Pagos y Facturación</h1>
+<p class="baj">Lo que se le compra y se le paga a un proveedor, y lo que se le factura y se le cobra a un cliente. Dos menús: <strong>Compras y Pagos</strong> y <strong>Facturación</strong>.</p>
+
+<aside class="perfil">
+<p><strong>Quién ve y quién carga</strong></p>
+<ul>
+  <li><strong>Cargan:</strong> Administrador, Gerencia, Administración, Finanzas y Tesorería.</li>
+  <li><strong>Solo ve:</strong> Consulta.</li>
+  <li>Operaciones, Comercial, Recursos Humanos y Contador no tienen estos menús.</li>
+</ul>
+</aside>
+
+<h2>Cómo es una compra</h2>
+<p>Una compra son cuatro pasos encadenados. Cada uno se carga una vez y deja listo el siguiente:</p>
+<table>
+  <thead><tr><th style="width:6%">N.º</th><th style="width:24%">Paso</th><th style="width:28%">Dónde</th><th>Qué pasa</th></tr></thead>
+  <tbody>
+    <tr><td class="c">1</td><td><strong>Orden de compra</strong></td><td><samp>Órdenes de compra</samp></td><td>Se pide. <strong>Todavía no es un gasto.</strong></td></tr>
+    <tr><td class="c">2</td><td><strong>Recepción</strong></td><td><samp>Recepciones</samp></td><td>Llega la mercadería, con su remito. Tampoco es un gasto.</td></tr>
+    <tr><td class="c">3</td><td><strong>Comprobante</strong></td><td><samp>Recepciones</samp>, botón <kbd class="b">Cargar comprobante</kbd></td><td>Llega la factura. <strong>Acá nace el gasto, uno solo</strong>, y aparece en <samp>Gastos</samp>.</td></tr>
+    <tr><td class="c">4</td><td><strong>Pago</strong></td><td><samp>Pagos</samp> o <samp>Pendientes de pago</samp></td><td>Se paga el comprobante. El gasto cambia de estado: no se crea otro.</td></tr>
+  </tbody>
+</table>
+<p>La orden de compra es obligatoria para <strong>combustibles líquidos, GNC y tienda</strong>. Los demás gastos (un service, un honorario, la luz) se cargan directo en <samp>Gastos › Todos los gastos</samp> (capítulo <a href="#c4">4</a>).</p>
+
+<h2>Órdenes de compra</h2>
+<fig src="06-compras" class="w85">Órdenes de compra, con sus indicadores y la lista.</fig>
+<p>Los indicadores muestran cuántas órdenes hay <strong>en borrador</strong>, <strong>esperando mercadería</strong>, <strong>recibidas en parte</strong> y <strong>recibidas</strong>.</p>
+<h3>Cargar una orden de compra</h3>
+<fig src="06-form-oc">Ventana «Nueva orden de compra».</fig>
+<ol class="pasos">
+  <li>En <samp>Compras y Pagos › Órdenes de compra</samp>, tocá <kbd>Nueva orden de compra</kbd>.</li>
+  <li>Revisá la <var>Fecha</var>, elegí el <var>Proveedor</var> <n>1</n> de la lista y la <var>Categoría</var> <n>2</n>.</li>
+  <li>Marcá la <var>Estación de destino</var> <n>3</n>: una o más.</li>
+  <li>En cada renglón <n>4</n> cargá el <var>Producto</var>, la <var>Cantidad</var>, la <var>Unidad</var> y el <var>Precio estimado</var>. Con <kbd class="b">Agregar un renglón</kbd> sumás otro producto. El total estimado se calcula solo.</li>
+  <li>Si la sabés, cargá la <var>Entrega esperada</var>.</li>
+  <li>Tocá <kbd>Guardar y emitir</kbd> <n>5</n> si la orden ya está lista, o <kbd class="b">Guardar borrador</kbd> para terminarla después.</li>
+</ol>
+<p>El <strong>número de la orden lo pone el sistema</strong> cuando se emite: no hay que inventarlo ni puede repetirse.</p>
+<aside class="ej"><p>Orden a Distribuidora del Sur SA para la Shell, categoría Combustibles líquidos: 20.000 litros de nafta súper y 15.000 de gasoil, con el precio estimado por litro.</p></aside>
+<h3>Los estados de una orden</h3>
+<table>
+  <thead><tr><th style="width:24%">Estado</th><th>Qué significa</th><th style="width:30%">Qué se puede hacer</th></tr></thead>
+  <tbody>
+    <tr><td>Borrador</td><td>Está guardada pero no se pidió todavía.</td><td><kbd class="b">Modificar</kbd>, <kbd class="b">Emitir</kbd>, <kbd class="b">Anular</kbd></td></tr>
+    <tr><td>Emitida</td><td>Se pidió; se espera la mercadería.</td><td><kbd class="b">Recibir</kbd>, <kbd class="b">Anular</kbd></td></tr>
+    <tr><td>Recibida en parte</td><td>Llegó una parte.</td><td><kbd class="b">Recibir</kbd>, <kbd class="b">Cerrar</kbd></td></tr>
+    <tr><td>Recibida</td><td>Llegó todo.</td><td><kbd class="b">Cerrar</kbd></td></tr>
+    <tr><td>Cerrada</td><td>No se espera nada más de esa orden.</td><td>—</td></tr>
+    <tr><td>Anulada</td><td>Se dejó sin efecto, con su motivo.</td><td>—</td></tr>
+  </tbody>
+</table>
+<p>El estado lo cambia el sistema a medida que se cargan las recepciones. <kbd class="b">Cerrar</kbd> sirve para dar por terminada una orden de la que ya no va a llegar el resto.</p>
+<aside><p><strong>Las órdenes cargadas antes de este cambio</strong> siguen en la lista, con sus pagos y su saldo como estaban. No se les cargan recepciones: son de consulta.</p></aside>
+
+<h2>Recepciones</h2>
+<fig src="06-recepciones" class="w85">Recepciones: cada una con su remito, su orden y su comprobante.</fig>
+<h3>Cargar una recepción</h3>
+<fig src="06-form-recepcion">Ventana «Cargar una recepción».</fig>
+<ol class="pasos">
+  <li>En <samp>Compras y Pagos › Recepciones</samp>, tocá <kbd>Cargar una recepción</kbd> (o <kbd class="b">Recibir</kbd> en el renglón de la orden).</li>
+  <li>Elegí la <var>Orden de compra</var> <n>1</n>. Solo figuran las emitidas que esperan mercadería.</li>
+  <li>Revisá la <var>Fecha</var> y la <var>Hora</var>, y elegí la <var>Estación de descarga</var> <n>2</n>.</li>
+  <li>Escribí el <var>Número de remito</var> <n>3</n>, como figura en el papel. Un mismo remito no se puede cargar dos veces para el mismo proveedor.</li>
+  <li>En <var>Recibido ahora</var> <n>4</n> el sistema propone lo que falta de cada producto. Corregilo con lo que llegó de verdad.</li>
+  <li>Elegí quién <var>Recibió</var> <n>5</n>: la lista trae el personal activo de esa estación.</li>
+  <li>Adjuntá el remito y tocá <kbd>Guardar la recepción</kbd>.</li>
+</ol>
+<p>Una orden puede tener varias recepciones. Si llega <strong>de más</strong> y la diferencia pasa el 2 % de lo pedido, el sistema pide el <var>Motivo de la diferencia</var>. Si llega de menos, la orden queda <em>Recibida en parte</em> hasta que llegue el resto o se cierre.</p>
+<aside class="tip"><p>Si la estación no tiene legajos cargados en Recursos Humanos, en <var>Recibió</var> se escribe el nombre a mano. Conviene tener los legajos al día: así queda registrado quién recibió cada descarga.</p></aside>
+
+<h3>Cargar el comprobante de la compra</h3>
+<p>Cuando llega la factura del proveedor, se carga desde la recepción. <strong>Este es el paso que crea el gasto.</strong></p>
+<fig src="06-comp-compra">Ventana «Cargar comprobante de la compra», con el control de orden, recepción y comprobante.</fig>
+<ol class="pasos">
+  <li>En <samp>Compras y Pagos › Recepciones</samp>, buscá la recepción y tocá <kbd class="b">Cargar comprobante</kbd>.</li>
+  <li>Si la factura cubre más de un remito de la misma orden, marcá las otras <var>Recepciones que respalda este comprobante</var> <n>1</n>.</li>
+  <li>Completá el comprobante <n>2</n>: tipo, letra, punto de venta, número, fecha, vencimiento y los importes. También podés usar <kbd class="b">Completar desde una foto o PDF</kbd>.</li>
+  <li>Mirá el <strong>control</strong> <n>3</n>: el sistema compara lo pedido, lo recibido y lo facturado.</li>
+  <li>Si ya se pagó, marcá <var>Ya está pagado</var> y completá el pago.</li>
+  <li>Adjuntá la factura y tocá <kbd>Guardar el comprobante</kbd>.</li>
+</ol>
+<p>Al guardar pasan tres cosas juntas: el comprobante entra al libro de comprobantes A, se crea <strong>un</strong> gasto con origen <em>Compra</em> y el rubro de la orden, y la recepción queda marcada con su comprobante. La estación del gasto es la de la descarga; si la factura cubre descargas en varias estaciones, se reparte según lo que recibió cada una.</p>
+<aside class="ojo"><p><strong>El control avisa, no traba.</strong> Si lo facturado no coincide con lo pedido o lo recibido, el sistema lo muestra y deja guardar igual: el comprobante queda marcado <em>Con diferencia</em> para que alguien lo revise con el proveedor.</p></aside>
+<aside><p><strong>Si se corta la conexión</strong> justo al guardar y no sabés si quedó, volvé a tocar el botón: el sistema reconoce que es la misma carga y no guarda dos veces. Nunca cargues el mismo comprobante con otro número.</p></aside>
+
+<h2>Pagos</h2>
+<p><samp>Compras y Pagos › Pagos</samp> lista los pagos a proveedores del período, con lo <strong>pagado</strong> y los <strong>anticipos sin aplicar</strong>.</p>
+<fig src="06-pagos" class="w85">Pagos a proveedores del período.</fig>
+<h3>Registrar un pago</h3>
+<fig src="06-form-pago">Ventana «Registrar un pago a un proveedor».</fig>
+<ol class="pasos">
+  <li>Tocá <kbd>Registrar un pago</kbd>.</li>
+  <li>Elegí el <var>Proveedor</var> <n>1</n>. Aparecen sus comprobantes pendientes.</li>
+  <li>Revisá la <var>Fecha del pago</var> y elegí el <var>Medio</var> <n>2</n>. Transferencia, cheque y E-Cheq piden la <var>Referencia</var>: el número de la operación o del cheque.</li>
+  <li>Marcá los comprobantes que cancela el pago <n>3</n>. En <var>Se aplica</var> el sistema propone el saldo entero; para un pago parcial, escribí un importe menor.</li>
+  <li>Revisá el <var>Importe del pago</var> <n>4</n>: se completa solo con lo marcado.</li>
+  <li>Adjuntá el comprobante del pago y tocá <kbd>Registrar el pago</kbd>.</li>
+</ol>
+<table>
+  <thead><tr><th style="width:38%">Si…</th><th>El sistema…</th></tr></thead>
+  <tbody>
+    <tr><td>El pago cubre todo el comprobante</td><td>Lo deja <em>Pagado</em>, y también su gasto.</td></tr>
+    <tr><td>Cubre una parte</td><td>Lo deja <em>Pagado en parte</em> y sigue figurando en Pendientes de pago por el saldo.</td></tr>
+    <tr><td>El importe es mayor que lo marcado, o no se marca nada</td><td>Guarda la diferencia como <strong>Anticipo</strong> del proveedor. Después se aplica a un comprobante con el botón <kbd class="b">Aplicar</kbd> del pago.</td></tr>
+    <tr><td>El medio es cheque o E-Cheq</td><td>Anota el número en el pago. El seguimiento del cheque (entregado, depositado, debitado) se hace en GSala Finanzas.</td></tr>
+  </tbody>
+</table>
+<aside class="ej"><p>Transferencia de $ 12.000.000 a Distribuidora del Sur SA: cancela entera la factura 0003-00001790 y deja pagada en parte la 0003-00001842. Es un solo pago, con una sola referencia.</p></aside>
+<p>Un pago mal cargado se anula con <kbd class="b">Anular</kbd> (pide el motivo): los comprobantes vuelven a quedar pendientes por ese importe.</p>
+
+<h2>Pendientes de pago</h2>
+<p><samp>Compras y Pagos › Pendientes de pago</samp> es lo que se debe, agrupado por proveedor, para las estaciones elegidas arriba.</p>
+<fig src="06-pendientes-pago" class="w85">Pendientes de pago por proveedor, en tres tramos.</fig>
+<ul>
+  <li>Tres totales: <strong>Vencido</strong>, <strong>Vence en siete días</strong> y <strong>Vence después</strong>.</li>
+  <li>Cada proveedor es un renglón que se abre: adentro están sus comprobantes, con el vencimiento y el saldo de cada uno.</li>
+  <li>Desde el renglón del proveedor se registra el pago con sus comprobantes ya a la vista.</li>
+</ul>
+<p>El saldo de un proveedor es <strong>el mismo número</strong> acá, en su ficha y en <samp>Proveedores › Cuentas corrientes</samp> (capítulo <a href="#c8">8</a>): los tres salen de la misma cuenta.</p>
+<aside><p>Los gastos <strong>sin comprobante</strong> que están pendientes no figuran acá: se pagan desde <samp>Gastos › Todos los gastos</samp>.</p></aside>
+
+<h2>Comprobantes emitidos</h2>
+<p><samp>Facturación › Comprobantes emitidos</samp> registra las facturas <strong>que ya se le emitieron</strong> a un cliente. El sistema no emite facturas: guarda las que se hicieron, para saber qué se cobró y qué falta.</p>
+<fig src="06-facturacion" class="w85">Comprobantes emitidos del período.</fig>
+<p>Los indicadores: <strong>Emitido en el período</strong>, <strong>Cobrado</strong>, <strong>Pendiente de cobro</strong> y <strong>Pendientes de facturar</strong> (las ventas especiales a cuenta que todavía no tienen factura).</p>
+<h3>Cargar un comprobante emitido</h3>
+<fig src="06-form-factura">Ventana «Cargar un comprobante emitido».</fig>
+<ol class="pasos">
+  <li>Tocá <kbd>Cargar un comprobante emitido</kbd>.</li>
+  <li>Elegí la <var>Estación que emitió</var> <n>1</n>. Al lado aparece la sociedad que factura por esa estación.</li>
+  <li>Elegí el <var>Cliente</var> <n>2</n>. El sistema propone la letra según su condición de IVA. Sin cliente es <em>Consumidor final</em>: solo letra B y de contado.</li>
+  <li>Elegí el <var>Concepto</var>: Combustibles, GNC, Tienda, Servicios u Otro.</li>
+  <li>En <var>Cobro</var> <n>3</n> elegí <em>A cuenta</em> (se cobra después) o <em>Contado</em> (ya está cobrada).</li>
+  <li>Completá la letra, el punto de venta, el número, la fecha y los importes <n>4</n>. Si es a cuenta, el <var>Vencimiento</var> es obligatorio: el sistema lo propone con el plazo de la ficha del cliente.</li>
+  <li>Si el cliente tiene ventas especiales a cuenta sin facturar, aparecen debajo: marcá las que respalda esta factura <n>5</n>.</li>
+  <li>Adjuntá la factura y tocá <kbd>Guardar el comprobante</kbd>.</li>
+</ol>
+<aside class="ej"><p>Factura A 00010-00004521 a Transportes El Cóndor SA, emitida por la Shell, por combustibles, a cuenta: neto 6.240.000 e IVA 1.310.400. Respalda las ventas a cuenta de la quincena, que dejan de figurar como «Sin facturar».</p></aside>
+<aside class="ojo"><p><strong>Los importes de un comprobante emitido no se corrigen.</strong> Si está mal, se anula con una nota de crédito por el total y se carga de nuevo. Un número de factura no se puede repetir para la misma sociedad y letra.</p></aside>
+<aside class="tip"><p>El botón <kbd class="b">Facturar</kbd> que aparece junto a una venta a cuenta sin facturar (acá y en la ficha del cliente) abre esta misma ventana con el cliente y la venta ya marcados.</p></aside>
+
+<h2>Notas de crédito y débito</h2>
+<p><samp>Facturación › Notas de crédito y débito</samp> lleva las notas sobre comprobantes emitidos a clientes. (Las notas de los proveedores se cargan en <samp>Gastos › Comprobantes A y B</samp>.)</p>
+<fig src="06-notas" class="w85">Notas de crédito y de débito emitidas.</fig>
+<ol class="pasos">
+  <li>Tocá <kbd>Cargar una nota</kbd> (o <kbd class="b">Nota</kbd> en el renglón del comprobante).</li>
+  <li>Elegí el <var>Comprobante que corrige</var> y tocá <kbd>Continuar</kbd>.</li>
+  <li>Elegí si es de crédito o de débito y completá su número, su fecha y sus importes.</li>
+  <li>Tocá <kbd>Guardar</kbd> y aceptá el cuadro de confirmación.</li>
+</ol>
+<table>
+  <thead><tr><th style="width:30%">Nota</th><th>Qué hace</th></tr></thead>
+  <tbody>
+    <tr><td><strong>De crédito, por una parte</strong></td><td>Baja el saldo del comprobante. No puede superar lo que falta cobrar.</td></tr>
+    <tr><td><strong>De crédito, por el total</strong></td><td>Anula el comprobante. Si respaldaba ventas a cuenta, vuelven a «Pendientes de facturar».</td></tr>
+    <tr><td><strong>De débito</strong></td><td>Suma al saldo del cliente.</td></tr>
+  </tbody>
+</table>
+
+<h2>Pendientes de cobro</h2>
+<p><samp>Facturación › Pendientes de cobro</samp> es lo que deben los clientes, agrupado por cliente y en los mismos tres tramos: vencido, vence en siete días y vence después. Incluye las ventas a cuenta que todavía no se facturaron, marcadas <em>Sin facturar</em>.</p>
+<fig src="06-pendientes-cobro" class="w85">Pendientes de cobro por cliente.</fig>
+<p>El cobro se registra con <kbd class="v">Cobrar</kbd>, acá, en el comprobante o en <samp>Clientes › Cuentas corrientes</samp>. Se explica en el capítulo <a href="#c8">8</a>.</p>

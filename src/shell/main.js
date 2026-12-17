@@ -28,7 +28,10 @@ import { montarCRM } from './crm.js';
 import { montarVinculos } from './vinculos.js';
 import { montarControl } from './control.js';
 import { montarMiDia } from './midia.js';
-import { montarCircuito } from './circuito.js';
+import { instalarLibro, montarGastos } from './gastos.js';
+import { montarCompras } from './compras.js';
+import { montarCuentas } from './ctas.js';
+import { montarFacturacion } from './facturacion.js';
 import { instalarCimientos, montarCimientos } from './cimientos.js';
 import { montarVentas } from './ventas.js';
 import { instalarTerceros, montarTerceros } from './terceros.js';
@@ -219,6 +222,7 @@ async function iniciarERP(ctx, user, role) {
   await adelantar(); // si la descarga anticipada falló, cada archivo se pide de nuevo acá abajo
   instalarCimientos(); // estaciones, regla para quitar y cuadro de confirmación: el código del ERP los usa al cargar
   instalarTerceros(); // las cuentas de Clientes y Proveedores (CUIT, estaciones): las tablas del ERP las usan al cargar
+  instalarLibro(); // las cuentas del libro de comprobantes y de gastos: los cálculos del ERP las usan al cargar
   for (const u of ERP_ARCHIVOS) await cargarScript(u);
   montarPaneles(ctx, datos, user, role, { abrirCambioClave: () => abrirCambioClave(ctx, false) });
   montarLectura(ctx, role);
@@ -226,13 +230,16 @@ async function iniciarERP(ctx, user, role) {
   montarInteractivo(role);
   montarCliente(datos, role);
   montarCRM(datos);
-  montarVinculos(role);
+  montarVinculos(role, ctx);
   montarTerceros(ctx, datos, role);
   montarControl(role);
   montarMiDia(role);
-  montarCircuito();
   montarCimientos(ctx, datos, user, role);
   montarVentas(ctx, role);
+  montarGastos(ctx);
+  montarCompras(ctx);
+  montarCuentas(ctx);
+  montarFacturacion(ctx);
   ver('#erp', true);
   mostrarPantalla(null);
   dash.correr();

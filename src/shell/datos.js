@@ -18,6 +18,7 @@ export const COLECCIONES = {
   societaria: 'societaria', seguros: 'seguros', tramites: 'tramites', ventas_fisicas: 'ventas_fisicas', precios: 'precios',
   tienda: 'tienda', pagos_prov: 'pagos_prov', plan_cuotas: 'plan_cuotas',
   turnos_cierre: 'turnos_cierre', ventas_especiales: 'ventas_especiales', // los escribe el servidor (cierre de turno y ventas especiales)
+  recepciones: 'recepciones', cobros: 'cobros', gastos_b: 'gastos_b', // libro de comprobantes (fase 5): los escribe el servidor (functions/libro.js)
 };
 
 import { perfilNombre } from '../../functions/lib/permisos.js';

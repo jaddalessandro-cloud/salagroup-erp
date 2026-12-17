@@ -1,8 +1,8 @@
-<h1>Operaciones</h1>
-<p class="baj">Las tareas que hay que hacer en las estaciones: mantenimiento, servicios, reclamos, obras y controles. En el menú, esta área se llama <strong>Operativo</strong> y tiene dos secciones: Órdenes de trabajo y Flota.</p>
+<h1>Operativo</h1>
+<p class="baj">Las tareas que hay que hacer en las estaciones y los vehículos del grupo. El menú <strong>Operativo</strong> tiene dos secciones: Órdenes de trabajo y Flota.</p>
 
 <aside class="perfil">
-<p><strong>Quién ve y quién carga en Operaciones</strong></p>
+<p><strong>Quién ve y quién carga en Operativo</strong></p>
 <ul>
   <li><strong>Cargan:</strong> Administrador, Gerencia y Operaciones.</li>
   <li><strong>Solo ven:</strong> Consulta y Comercial.</li>
@@ -10,7 +10,7 @@
 </ul>
 </aside>
 
-<aside><p><strong>Las ventas ya no están acá.</strong> La carga de cada turno, las cantidades vendidas, los volúmenes por mes y las ventas de un día puntual pasaron al menú <strong>Ventas</strong> (capítulo <a href="#c5">5</a>): los turnos se cargan y se cierran en <samp>Ventas › Ventas por turno</samp> y los litros, los m³ y los pesos se miran en <samp>Ventas › Resumen de ventas</samp>. El perfil Operaciones sigue cargando y cerrando turnos, ahora desde ese menú. La <strong>Flota</strong> se explica en el capítulo <a href="#c10">10</a>.</p></aside>
+<aside><p><strong>Las ventas ya no están acá.</strong> La carga de cada turno, las cantidades vendidas, los volúmenes por mes y las ventas de un día puntual pasaron al menú <strong>Ventas</strong> (capítulo <a href="#c5">5</a>): los turnos se cargan y se cierran en <samp>Ventas › Ventas por turno</samp> y los litros, los m³ y los pesos se miran en <samp>Ventas › Resumen de ventas</samp>. El perfil Operaciones sigue cargando y cerrando turnos, ahora desde ese menú.</p></aside>
 
 <h2>Órdenes de trabajo</h2>
 <p><samp>Operativo › Órdenes de trabajo</samp> registra las tareas que hay que hacer en las estaciones: mantenimiento, servicios, reclamos, obras y controles.</p>
@@ -40,3 +40,32 @@
   </tbody>
 </table>
 <p>Las órdenes con la fecha límite vencida y sin finalizar aparecen en rojo y en la campana de avisos.</p>
+
+<h2>Flota</h2>
+<p><samp>Operativo › Flota</samp> tiene dos solapas: <strong>Tablero de Flota</strong> y <strong>Mantenimientos</strong>.</p>
+<fig src="10-flota" class="w85">Tablero de Flota: indicadores y unidades registradas.</fig>
+<p>Los indicadores muestran las <strong>unidades registradas</strong>, las <strong>VTV vencidas o por vencer</strong>, los <strong>seguros vencidos o por vencer</strong> y los <strong>mantenimientos pendientes</strong>. En la tabla, la columna <strong>Situación</strong> marca con colores el vencimiento más próximo de cada unidad.</p>
+<h3>Registrar una unidad</h3>
+<ol class="pasos">
+  <li>Desplegá <kbd class="b">Registrar una unidad</kbd>.</li>
+  <li>Escribí el <var>Dominio</var> (la patente). Es lo que identifica a la unidad en todo el sistema.</li>
+  <li>Elegí el <var>Tipo</var>: camión cisterna, utilitario, auto, autoelevador, equipo u otro.</li>
+  <li>Completá <var>Marca y modelo</var>, <var>Año</var>, a qué estación está <var>Asignada</var> y el <var>Kilometraje</var>.</li>
+  <li>Cargá las fechas de <var>Vence VTV</var> y <var>Vence seguro</var>: con eso el sistema avisa antes de que venzan.</li>
+  <li>Adjuntá la documentación (título, cédula, póliza) o pegá el enlace a Drive, y tocá <kbd>Guardar</kbd>.</li>
+</ol>
+<p>Cuando se renueva la VTV o el seguro, editá la unidad (lápiz) y cambiá la fecha. El aviso desaparece solo.</p>
+
+<h3>Registrar un mantenimiento</h3>
+<fig src="10-mantenimientos" class="w85">Mantenimientos de las unidades.</fig>
+<ol class="pasos">
+  <li>En la solapa <kbd class="b">Mantenimientos</kbd>, desplegá <kbd class="b">Registrar un mantenimiento</kbd>.</li>
+  <li>Escribí el <var>Dominio de la unidad</var>, igual que en su registro.</li>
+  <li>Elegí el <var>Tipo</var> (preventivo, correctivo, service, neumáticos o reparación) y la <var>Fecha</var>.</li>
+  <li>Completá el <var>Kilometraje</var>, el <var>Costo</var> y el <var>Taller o proveedor</var>.</li>
+  <li>Si corresponde, agendá el <var>Próximo mantenimiento</var>.</li>
+  <li>Elegí el <var>Estado</var>: <em>Realizado</em> si ya se hizo, <em>Programado</em> si está agendado.</li>
+  <li>Adjuntá la factura o el presupuesto y tocá <kbd>Guardar</kbd>.</li>
+</ol>
+<p>Un mantenimiento programado se pasa a <em>Realizado</em> con el botón <kbd class="b">Estado</kbd> cuando se hace.</p>
+<aside><p>El costo de un mantenimiento cargado acá es informativo para la flota. Para que figure entre los gastos, cargá el gasto con la factura del taller en <samp>Gastos › Todos los gastos</samp>, con el rubro Mantenimiento (capítulo <a href="#c4">4</a>).</p></aside>

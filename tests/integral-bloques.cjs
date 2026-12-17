@@ -367,27 +367,28 @@ async function cierre(h) {
 }
 
 async function circuito(h) {
-  const { S, ver, cerca, cargar, abrir, filas, foto, delta, enBase } = h; const p = S.p;
-  console.log('11-18 · circuito financiero, sin contar dos veces');
+  const { S, ver, cerca, abrir, filas, foto, delta, enBase, V } = h; const p = S.p;
+  console.log('11-18 · circuito de gastos, compras, pagos y cobros, sin contar dos veces');
   const hoy = S.hoy, mas = S.mas;
+  const PRV = S.ids.proveedores, CLIENTE = S.ids.clientes;
+  let r, e;
   let f = await foto(p);
   const paso = async (texto, esperado, punto = 18) => {
     const g = await foto(p); const d = delta(f, g); f = g;
     for (const [k, v] of Object.entries(esperado)) ver(punto, cerca(d[k], v), `${texto}: ${k} cambia ${v}`, d[k]);
     return d;
   };
-  const estado = (ds, id, nuevo, extra) => p.evaluate(async ({ ds, id, nuevo, extra }) => { const fila = window.dash.data(ds).data.find((r) => r.id === id); await window.ERP.cambiarEstado(ds, fila, nuevo, extra || {}); }, { ds, id, nuevo, extra }).then(() => p.waitForTimeout(400));
-  const pagarFactura = async (numero, medio, cheque) => {
-    await abrir(p, 'adm-fac'); await p.waitForTimeout(300);
-    await p.click(`tr:has-text("${numero}") .ci-pagar`);
-    await p.waitForSelector('dialog.ci-dlg form.ci-form');
-    const d = p.locator('dialog.ci-dlg form.ci-form');
-    await d.locator('select').selectOption(medio);
-    if (cheque) { const t = d.locator('label.ci-chq input'); await t.nth(0).fill(BANCO); await t.nth(1).fill(cheque.numero); await t.nth(2).fill(cheque.fecha); }
-    await d.locator('button[type=submit]').click();
-    await p.waitForSelector('dialog.ci-dlg', { state: 'detached', timeout: 15000 }).catch(async () => { throw new Error(`el pago de ${numero} no cerró: ${await p.locator('dialog.ci-dlg .ci-err').textContent()} · ${await p.evaluate(() => { const f = document.querySelector('dialog.ci-dlg form.ci-form'); return f ? `válido=${f.checkValidity()} botón=${f.querySelector('button[type=submit]').disabled ? 'ocupado' : 'libre'} campos=${[...f.querySelectorAll('input,select')].map((i) => `${i.value}${i.validationMessage ? `(${i.validationMessage})` : ''}`).join('|')}` : 'sin formulario'; })} · ${(h.errores || []).slice(-3).join(' / ')}`); });
-    await p.waitForTimeout(500);
-  };
+  const de = async (col, f2) => ((await enBase(`data/erp/${col}`)) || []).filter(f2);
+  /** campos del comprobante A que se tipea en una ventana */
+  const comp = (pv, nro, neto, iva, vence) => [['Letra', 'A'], ['Punto de venta', pv], ['Número', nro], ['Fecha del comprobante', hoy], ...(vence ? [['Vencimiento', vence]] : []), ['Neto gravado 21', String(neto)], ['IVA 21', String(iva)]];
+  /** Compras y Pagos › Pagos › «Registrar un pago» al proveedor de la prueba, contra el comprobante que contiene `texto` */
+  const pagar = (texto, medio, referencia) => V.pago(p, { sec: 'compras-pagos', boton: 'Registrar un pago', col: 'pagos_prov', tercero: PRV, aplicar: [[texto]], campos: [['Medio', medio], ...(referencia ? [['Referencia', referencia]] : [])] });
+  /** el libro de gastos sumado por estación y por mes: no tiene que cambiar cuando solo se paga */
+  const porEstMes = () => p.evaluate(() => { const o = {}; (window.dash.data('egresos_todos').data || []).forEach((x) => { const k = `${x.estacion}|${String(x.fecha || '').slice(0, 7)}`; o[k] = Math.round(((o[k] || 0) + Number(x.importe || 0)) * 100) / 100; }); return JSON.stringify(Object.entries(o).sort()); });
+  /** el saldo de cada proveedor en su ficha (cuenta corriente) contra el de Pendientes de pago: los que no coinciden */
+  const saldosDistintos = () => p.evaluate(() => { const L = window.ERP_LIBRO; const d = (x) => window.dash.data(x).data; const datos = { comprobantes: d('facturas'), cuentas: d('cuentas'), pagos: d('pagos_prov') }; const fichas = d('proveedores'); const gs = L.porTercero(L.pendientes('Recibida', datos, window.SP_HOY()), { anticipos: datos.pagos, fichas }); return { n: gs.length, mal: gs.filter((g) => g.tercero_id).map((g) => { const fi = fichas.find((x) => x.id === g.tercero_id); const c = L.cuentaCorriente('Recibida', fi, datos, window.SP_HOY()); return [g.tercero, g.saldo, c.saldo, g.neto, c.neto]; }).filter((x) => Math.abs(x[1] - x[2]) > 0.01 || Math.abs(x[3] - x[4]) > 0.01) }; });
+  /** lo que muestra la pantalla: el saldo del proveedor en Pendientes de pago y en su cuenta corriente (Proveedores) */
+  const saldoEnPantalla = async (sec) => { await abrir(p, sec); await p.waitForTimeout(350); return p.evaluate(({ sec, id }) => { const g = document.querySelector(`[data-subpanel="${sec}"] details.lb-grupo[data-key="${id}"]`); const s = g && g.querySelector('summary .lb-saldo'); return s ? s.textContent.replace(/\s+/g, ' ').trim() : null; }, { sec, id: PRV }); };
 
   /* caja histórica: ya no se carga por pantalla (el efectivo se rinde en el cierre de cada turno). Lo que había queda de
      consulta y sus saldos se siguen calculando igual: los movimientos de prueba entran como los históricos, por fuera de la pantalla. */
@@ -411,83 +412,139 @@ async function circuito(h) {
   await abrir(p, 'teso-caja'); await p.waitForTimeout(300);
   ver(15, (await p.locator('#tabla-caja tbody tr').count()) >= 5 && (await p.locator('#tabla-caja tbody button[title="Editar"], #tabla-caja tbody button[data-quitar]').count()) === 0, 'Caja histórica muestra los movimientos y no ofrece editar ni anular', await p.locator('#tabla-caja tbody tr').count());
 
-  /* egresos */
-  r = await cargar(p, 'fin-egresos', 'form-egr', { fecha: hoy, concepto: 'Servicio de prueba', categoria: 'Servicios', beneficiario: PROV, medio: 'Transferencia', banco: BANCO, estacion: 'Shell', estado: 'Pagado', neto: 100000, iva: 21000 });
-  ver(6, await p.evaluate(() => !document.getElementById('form-egr').elements.proyecto), 'el formulario de egresos ya no tiene el campo Proyecto');
-  ver(6, r.ok && r.id, 'egreso pagado', r.mensaje || r.invalido); S.ids.egr1 = r.id;
+  /* gastos (fase 5): se cargan por la ventana «Cargar un gasto»; con comprobante, sin comprobante (con motivo) o sumados a uno ya cargado */
+  r = await V.gasto(p, [['Rubro', 'Servicios'], ['Concepto', 'Servicio de prueba'], ['¿Tiene comprobante?', 'nuevo'], ['@tercero', PRV], ...comp('1', '100', 100000, 21000), ['Estación', 'Shell'], ['@casilla', 'Ya está pagado'], ['Medio', 'Transferencia'], ['Referencia', 'TRF-0100']]);
+  ver(6, r.rotulos.length > 3 && !r.rotulos.some((t) => /proyecto/i.test(t)), 'la ventana de gastos no tiene el campo Proyecto', r.rotulos);
+  ver(6, !r.e && r.id && r.n === 1, 'gasto con comprobante, ya pagado', r.e || r.n); S.ids.egr1 = r.id;
   const e1 = await enBase(`data/erp/egresos/${r.id}`);
-  ver(11, e1 && cerca(e1.importe, 121000) && cerca(e1.impuestos, 21000), 'total = subtotal + impuestos', e1 && [e1.importe, e1.impuestos]);
-  await paso('egreso pagado', { pagado: 121000, pendiente: 0, consolidado: 121000, consolidadoN: 1, pagar: 0, efectivo: 0 });
-  r = await cargar(p, 'fin-egresos', 'form-egr', { fecha: mas(10), concepto: 'Honorarios de prueba', categoria: 'Honorarios', medio: 'Transferencia', estacion: 'YPF', estado: 'Pendiente', neto: 50000 });
-  S.ids.egr2 = r.id;
-  await paso('egreso pendiente', { pendiente: 50000, pagado: 0, consolidado: 50000, consolidadoN: 1 });
-  r = await cargar(p, 'fin-egresos', 'form-egr', { fecha: hoy, concepto: 'Mantenimiento de prueba', categoria: 'Mantenimiento', medio: 'Efectivo', estacion: 'Tolosa', estado: 'Pagado', neto: 30000 });
-  S.ids.egr3 = r.id;
-  await paso('egreso de Tolosa', { pagado: 30000, consolidado: 30000 });
+  const c1 = e1 && e1.comprobante_id ? await enBase(`data/erp/facturas/${e1.comprobante_id}`) : null; S.ids.comp1 = c1 && c1.id;
+  ver(11, e1 && c1 && cerca(e1.importe, 121000) && cerca(c1.total, 121000) && cerca(c1.neto, 100000) && cerca(c1.iva, 21000), 'total = neto gravado + IVA, en el comprobante y en su gasto', e1 && c1 && [e1.importe, c1.total, c1.neto, c1.iva]);
+  ver(18, c1 && c1.pv === '00001' && c1.nro === '00000100' && !!c1.clave && c1.tercero_id === PRV && c1.estado === 'Pagada' && e1.estado === 'Pagado' && e1.origen === 'Carga manual', 'el comprobante queda con punto de venta y número completos, su clave única y la ficha del proveedor; el gasto, con origen «Carga manual»', c1 && [c1.pv, c1.nro, c1.clave, c1.estado, e1.estado, e1.origen]);
+  ver(18, (await de('pagos_prov', (x) => (x.aplicaciones || []).some((a) => a.comprobante_id === c1.id))).length === 1, 'el pago que acompaña al comprobante queda registrado una vez, con su referencia');
+  await paso('gasto pagado', { pagado: 121000, pendiente: 0, consolidado: 121000, consolidadoN: 1, pagar: 0, efectivo: 0 });
+  // (un gasto no puede tener fecha futura: el pendiente se carga con la fecha de hoy y su vencimiento)
+  r = await V.gasto(p, [['Rubro', 'Honorarios'], ['Concepto', 'Honorarios de prueba'], ['¿Tiene comprobante?', 'sin'], ['@tercero', PRV], ['Fecha del gasto', hoy], ['Vencimiento', mas(10)], ['Motivo', 'Todavía no llegó la factura del estudio'], ['Importe del gasto', '50000'], ['Estación', 'YPF']]);
+  ver(6, !r.e && r.id, 'gasto sin comprobante, pendiente', r.e); S.ids.egr2 = r.id;
+  const e2 = await enBase(`data/erp/egresos/${r.id}`);
+  ver(18, e2 && e2.sin_comprobante === true && /factura del estudio/.test(e2.motivo_sin_comprobante || '') && e2.estado === 'Pendiente' && !e2.comprobante_id, 'el gasto sin comprobante guarda el motivo y queda pendiente', e2 && [e2.sin_comprobante, e2.motivo_sin_comprobante, e2.estado]);
+  await paso('gasto pendiente', { pendiente: 50000, pagado: 0, consolidado: 50000, consolidadoN: 1 });
+  r = await V.gasto(p, [['Rubro', 'Mantenimiento'], ['Concepto', 'Mantenimiento de prueba'], ['¿Tiene comprobante?', 'sin'], ['@tercero', PRV], ['Fecha del gasto', hoy], ['Motivo', 'Arreglo chico pagado en el momento'], ['Importe del gasto', '30000'], ['Estación', 'Tolosa'], ['@casilla', 'Ya está pagado'], ['Medio', 'Efectivo']]);
+  ver(6, !r.e && r.id, 'gasto de Tolosa pagado en efectivo', r.e); S.ids.egr3 = r.id;
+  await paso('gasto de Tolosa', { pagado: 30000, consolidado: 30000 });
 
-  /* factura recibida → pago por transferencia → un solo egreso */
-  r = await cargar(p, 'adm-fac', 'form-fac', { tipo: 'Recibida', comprobante: 'Factura A', numero: '0001-00000101', tercero: PROV, fecha: hoy, vence: mas(5), categoria: 'Servicios', estacion: 'Shell', neto: 200000, iva: 42000 });
-  ver(6, r.ok && r.id, 'factura recibida', r.mensaje || r.invalido); S.ids.fac1 = r.id;
-  await paso('factura recibida pendiente', { pendiente: 242000, consolidado: 242000, consolidadoN: 1, pagar: 242000 });
-  await pagarFactura('0001-00000101', 'Transferencia');
-  let egresos = (await enBase('data/erp/egresos')).filter((x) => x.origen_id === S.ids.fac1);
-  ver(18, egresos.length === 1 && cerca(egresos[0].importe, 242000) && egresos[0].estado === 'Pagado', 'pagar la factura deja un solo egreso por el total', egresos.length);
-  ver(18, (await enBase(`data/erp/facturas/${S.ids.fac1}`)).estado === 'Pagada', 'la factura queda pagada');
-  await paso('pago de la factura (pasa de pendiente a pagado, no se suma otra vez)', { pendiente: -242000, pagado: 242000, consolidado: 0, consolidadoN: 0, pagar: -242000 });
-  await abrir(p, 'adm-fac'); await p.waitForTimeout(300);
-  ver(10, (await p.locator('tr:has-text("0001-00000101") .ci-pagar').count()) === 0, 'una factura pagada no ofrece pagarla otra vez');
+  /* comprobante recibido pendiente → pago por transferencia → sigue siendo un solo gasto */
+  r = await V.gasto(p, [['Rubro', 'Servicios'], ['Concepto', 'Servicio facturado de prueba'], ['¿Tiene comprobante?', 'nuevo'], ['@tercero', PRV], ...comp('1', '101', 200000, 42000, mas(5)), ['Estación', 'Shell']]);
+  ver(6, !r.e && r.id, 'comprobante recibido, pendiente de pago', r.e); S.ids.gfac1 = r.id; S.ids.fac1 = r.doc && r.doc.comprobante_id;
+  await paso('comprobante recibido pendiente', { pendiente: 242000, consolidado: 242000, consolidadoN: 1, pagar: 242000 });
+  // el mismo saldo en la ficha del proveedor y en Pendientes de pago (la cuenta es una sola)
+  let sd = await saldosDistintos();
+  ver(18, sd.n >= 1 && sd.mal.length === 0, 'cada proveedor tiene el mismo saldo en su ficha y en Pendientes de pago', sd);
+  const sp1 = await saldoEnPantalla('compras-pend'), sp2 = await saldoEnPantalla('prov-ctas');
+  ver(18, !!sp1 && sp1 === sp2 && /242\.000/.test(sp1), 'la pantalla muestra el mismo saldo del proveedor en Pendientes de pago y en su cuenta corriente', [sp1, sp2]);
+  // un comprobante repetido no se guarda (mismo emisor, letra, punto de venta y número, aunque se tipee con los ceros)
+  r = await V.gasto(p, [['Rubro', 'Servicios'], ['Concepto', 'El mismo comprobante otra vez'], ['¿Tiene comprobante?', 'nuevo'], ['@tercero', PRV], ...comp('00001', '00000101', 200000, 42000), ['Estación', 'Shell']]);
+  ver(10, /ya (está|fue) cargad/i.test(r.e) && !r.id, 'un comprobante repetido no se guarda', r.e);
+  await paso('comprobante repetido rechazado', { consolidado: 0, consolidadoN: 0, pagar: 0 }, 10);
+  // pagar: con transferencia hace falta la referencia; el pago no crea otro gasto ni cambia la suma por estación y mes
+  const libroAntes = await porEstMes();
+  e = (await pagar('00000101', 'Transferencia')).e;
+  ver(9, /referencia/i.test(e), 'un pago por transferencia sin referencia no se guarda', e);
+  r = await pagar('00000101', 'Transferencia', 'TRF-0101');
+  ver(6, !r.e && r.id, 'pago por transferencia', r.e); S.ids.pago1 = r.id;
+  let egresos = await de('egresos', (x) => x.comprobante_id === S.ids.fac1);
+  ver(18, egresos.length === 1 && cerca(egresos[0].importe, 242000) && egresos[0].estado === 'Pagado', 'pagar el comprobante deja un solo gasto por el total, ahora pagado', egresos.map((x) => [x.importe, x.estado]));
+  ver(18, (await enBase(`data/erp/facturas/${S.ids.fac1}`)).estado === 'Pagada', 'el comprobante queda pagado');
+  ver(18, (await porEstMes()) === libroAntes, 'la suma de los gastos por estación y por mes no cambia al pagar');
+  await paso('pago del comprobante (pasa de pendiente a pagado, no se suma otra vez)', { pendiente: -242000, pagado: 242000, consolidado: 0, consolidadoN: 0, pagar: -242000 });
+  await V.boton(p, 'compras-pagos', 'Registrar un pago'); await V.tercero(p, PRV);
+  ver(10, /no está/.test(await V.aplicar(p, '00000101')), 'un comprobante pagado no se ofrece para pagarlo otra vez'); await V.cerrar(p);
+  r = await V.servidor(p, 'registrarPago', { tipo: 'pago', tercero_id: PRV, fecha: hoy, medio: 'Efectivo', aplicaciones: [{ comprobante_id: S.ids.fac1, importe: 242000 }] });
+  ver(10, !r.ok, 'y el servidor rechaza un segundo pago del mismo comprobante', r);
+  ver(18, (await V.botonesDe(p, 'fin-egresos', 'Servicio facturado de prueba') || []).every((b) => b !== 'Pagar'), 'un gasto con comprobante no se paga desde Gastos: su pago es el del comprobante');
 
-  /* cuenta corriente que repite la factura: no se suma */
-  r = await cargar(p, 'fin-ctas', 'form-cuentas', { tipo: 'Pagar', tercero: PROV, comprobante: 'Factura A 0001-00000101', estacion: 'Shell', fecha: hoy, vencimiento: mas(5), neto: 242000 });
-  ver(6, r.ok && r.id, 'cuenta a pagar', r.mensaje || r.invalido); S.ids.ctaRepite = r.id;
-  await paso('cuenta a pagar que repite una factura ya cargada', { consolidado: 0, pagar: 0 }, 10);
+  /* cuenta corriente anterior a la fase 5 que repite el comprobante: no se suma (ya no se cargan por pantalla; entra como lo que quedó guardado) */
+  ver(6, (await V.sembrar('cuentas', 'CTA-REPITE-1', { tipo: 'Pagar', tercero: PROV, tercero_id: PRV, comprobante: 'Factura A 0001-00000101', estacion: 'Shell', fecha: hoy, vencimiento: mas(5), monto: 242000, estado: 'Pendiente' })) === 200, 'cuenta a pagar anterior (sembrada)'); S.ids.ctaRepite = 'CTA-REPITE-1';
+  await paso('cuenta a pagar que repite un comprobante ya cargado', { consolidado: 0, pagar: 0 }, 10);
 
-  /* factura recibida → pago con cheque → un solo egreso; el cheque queda anotado en la factura y se carga en GSala Finanzas */
-  r = await cargar(p, 'adm-fac', 'form-fac', { tipo: 'Recibida', comprobante: 'Factura A', numero: '0001-00000102', tercero: PROV, fecha: hoy, vence: mas(6), categoria: 'Compras', estacion: 'Shell', neto: 50000, iva: 10500 });
-  S.ids.fac2 = r.id;
-  await paso('segunda factura recibida', { pendiente: 60500, consolidado: 60500, pagar: 60500 });
-  await pagarFactura('0001-00000102', 'Cheque', { numero: '5001', fecha: mas(8) });
-  egresos = (await enBase('data/erp/egresos')).filter((x) => x.origen_id === S.ids.fac2);
-  const fq = await enBase(`data/erp/facturas/${S.ids.fac2}`);
-  ver(13, egresos.length === 1 && egresos[0].estado === 'Pagado' && egresos[0].medio === 'Cheque', 'pagar con cheque deja un solo egreso pagado', egresos.map((x) => [x.estado, x.medio]));
-  ver(13, fq.estado === 'Pagada' && fq.cheque_banco === BANCO && fq.cheque_numero === '5001' && fq.cheque_fecha === mas(8), 'el banco, el número y la fecha del cheque quedan anotados en la factura', [fq.estado, fq.cheque_banco, fq.cheque_numero, fq.cheque_fecha]);
+  /* comprobante recibido → pago con cheque → un solo gasto; el número del cheque queda como referencia del pago y el cheque se carga en GSala Finanzas */
+  r = await V.gasto(p, [['Rubro', 'Alquileres'], ['Concepto', 'Alquiler de prueba'], ['¿Tiene comprobante?', 'nuevo'], ['@tercero', PRV], ...comp('1', '102', 50000, 10500, mas(6)), ['Estación', 'Shell']]);
+  S.ids.gfac2 = r.id; S.ids.fac2 = r.doc && r.doc.comprobante_id;
+  await paso('segundo comprobante recibido', { pendiente: 60500, consolidado: 60500, pagar: 60500 });
+  r = await pagar('00000102', 'Cheque', '5001');
+  egresos = await de('egresos', (x) => x.comprobante_id === S.ids.fac2);
+  const fq = await enBase(`data/erp/facturas/${S.ids.fac2}`), pq = r.doc || {};
+  ver(13, !r.e && egresos.length === 1 && egresos[0].estado === 'Pagado' && egresos[0].medio === 'Cheque', 'pagar con cheque deja un solo gasto pagado', r.e || egresos.map((x) => [x.estado, x.medio]));
+  ver(13, fq.estado === 'Pagada' && pq.medio === 'Cheque' && pq.referencia === '5001' && cerca(pq.importe, 60500), 'el número del cheque queda anotado como referencia del pago', [fq.estado, pq.medio, pq.referencia, pq.importe]);
   ver(13, ((await enBase('data/erp/cheques')) || []).length === 0, 'el ERP ya no crea registros de cheques (se cargan en GSala Finanzas)');
   await paso('pago con cheque: cuenta una sola vez', { pendiente: -60500, pagado: 60500, consolidado: 0, consolidadoN: 0, pagar: -60500 });
 
-  /* orden de compra → factura → pago: una sola vez en el consolidado */
-  r = await cargar(p, 'compras-oc', 'form-oc', { numero: 'OC-INT-1', fecha: hoy, proveedor: PROV, estacion: 'Shell', categoria: 'Insumos', concepto: 'Insumos de prueba', fecha_pago: mas(12), neto: 500000 });
-  ver(6, r.ok && r.id, 'orden de compra', r.mensaje || r.invalido); S.ids.oc = r.id;
-  await paso('orden de compra pendiente', { pendiente: 500000, consolidado: 500000, consolidadoN: 1, pagar: 0 });
-  await abrir(p, 'compras-oc'); await p.waitForTimeout(300);
-  await p.click('tr:has-text("OC-INT-1") .ci-fac'); await p.waitForTimeout(600);
-  r = await cargar(p, 'adm-fac', 'form-fac', { numero: '0001-00000103', vence: mas(12) }, { editar: true });
-  ver(6, r.ok && r.id, 'factura registrada desde la orden de compra', r.mensaje || r.invalido); S.ids.fac3 = r.id;
-  const f3 = r.id ? await enBase(`data/erp/facturas/${r.id}`) : null;
-  ver(18, f3 && f3.oc_id === S.ids.oc && cerca(f3.total, 500000), 'la factura queda vinculada a la orden y con su importe', f3 && [f3.oc_id, f3.total]);
-  await paso('factura de la orden: no se suma a la orden en el consolidado', { consolidado: 0, consolidadoN: 0, pendiente: 0, pagar: 500000 });
-  await pagarFactura('0001-00000103', 'Transferencia');
-  const pagos = (await enBase('data/erp/pagos_prov')).filter((x) => x.factura_id === S.ids.fac3);
-  ver(18, pagos.length === 1 && cerca(pagos[0].importe, 500000) && pagos[0].oc_id === S.ids.oc, 'pagar la factura de una orden deja un solo pago de la orden', pagos.length);
-  ver(18, (await enBase('data/erp/egresos')).filter((x) => x.origen_id === S.ids.fac3).length === 0, 'y no genera además un egreso');
-  const oc = (await filas(p, 'oc_saldos')).find((x) => x.id === S.ids.oc) || {};
-  ver(18, oc.estado === 'Pagada' && cerca(oc.saldo, 0), 'la orden queda pagada y sin saldo', [oc.estado, oc.saldo]);
-  await paso('pago de la orden (orden + factura + pago = un solo movimiento)', { pendiente: -500000, pagado: 500000, consolidado: 0, consolidadoN: 0, pagar: -500000 });
+  /* compra: orden → recepción → comprobante → pago. La orden y la recepción no son gastos: el gasto nace del comprobante, uno solo */
+  r = await V.orden(p, { tercero: PRV, categoria: 'Lubricantes e insumos', destinos: ['Shell'], renglones: [['Insumos de prueba', 10, 50000]] });
+  ver(6, !r.e && r.id, 'orden de compra emitida', r.e); S.ids.oc = r.id;
+  let oc = await enBase(`data/erp/ordenes_compra/${r.id}`);
+  ver(18, oc && oc.estado === 'Emitida' && !!oc.numero && oc.tercero_id === PRV && cerca(oc.monto, 500000), 'la orden queda «Emitida», con el número que le da el sistema y el total estimado', oc && [oc.estado, oc.numero, oc.monto]);
+  await paso('orden de compra: todavía no es un gasto ni una deuda', { pendiente: 0, consolidado: 0, consolidadoN: 0, pagar: 0 });
+  r = await V.recepcion(p, { oc: S.ids.oc, remito: 'R-0001-00000777' });
+  ver(6, !r.e && r.id, 'recepción de la mercadería', r.e); S.ids.rec = r.id;
+  oc = await enBase(`data/erp/ordenes_compra/${S.ids.oc}`);
+  ver(18, oc.estado === 'Recibida' && r.doc && r.doc.oc_id === S.ids.oc && !r.doc.comprobante_id, 'la orden pasa a «Recibida» y la recepción queda sin comprobante', [oc.estado, r.doc && r.doc.comprobante_id]);
+  await paso('recepción: tampoco es un gasto', { pendiente: 0, consolidado: 0, consolidadoN: 0, pagar: 0 });
+  const antesC = new Set((await enBase('data/erp/egresos')).map((x) => x.id));
+  e = await V.enFila(p, 'compras-rec', '00000777', 'Cargar comprobante'); await p.waitForSelector('dialog.lb-dlg[open]');
+  e = e || await V.llenar(p, comp('1', '103', 500000, 105000, mas(12))) || await V.enviar(p);
+  ver(6, !e, 'comprobante de la compra', e);
+  let gc = await de('egresos', (x) => !antesC.has(x.id));
+  ver(18, gc.length === 1 && gc[0].origen === 'Compra' && gc[0].origen_id === S.ids.oc && gc[0].rubro === 'Lubricantes e insumos' && cerca(gc[0].importe, 605000), 'cargar el comprobante de una compra crea un gasto y solo uno, con origen «Compra» y el rubro de la orden', gc.map((x) => [x.origen, x.rubro, x.importe]));
+  S.ids.gfac3 = gc[0] && gc[0].id; S.ids.fac3 = gc[0] && gc[0].comprobante_id;
+  const f3 = S.ids.fac3 ? await enBase(`data/erp/facturas/${S.ids.fac3}`) : null;
+  ver(18, f3 && f3.oc_id === S.ids.oc && cerca(f3.total, 605000) && !f3.con_diferencia && (f3.recepciones || []).includes(S.ids.rec) && (await enBase(`data/erp/recepciones/${S.ids.rec}`)).comprobante_id === S.ids.fac3, 'el comprobante queda vinculado a la orden y a su recepción, sin diferencias', f3 && [f3.oc_id, f3.total, f3.con_diferencia]);
+  await paso('comprobante de la compra: entra una vez al libro y a lo pendiente de pago', { consolidado: 605000, consolidadoN: 1, pendiente: 605000, pagar: 605000 });
+  // se corta la conexión y la pantalla reintenta la misma operación con los mismos códigos: el servidor devuelve lo ya guardado y no crea otro
+  const mismo = { modo: 'nuevo', gasto_id: S.ids.gfac3, comprobante_id: S.ids.fac3, tercero_id: PRV, gasto: { observaciones: '' }, comprobante: { clase: 'Factura', letra: 'A', pv: '1', nro: '103', fecha: hoy, vence: mas(12), neto_21: 500000, iva_21: 105000, total: 605000 }, recepciones: [S.ids.rec] };
+  r = await V.servidor(p, 'guardarGasto', mismo);
+  ver(18, r.ok && r.r.repetido === true && r.r.gasto_id === S.ids.gfac3, 'reintentar la misma carga con los mismos códigos devuelve lo ya guardado', r);
+  r = await V.servidor(p, 'guardarGasto', { ...mismo, gasto_id: 'EGR-REINTENTO01', comprobante_id: 'FAC-REINTENTO01' });
+  ver(10, !r.ok && /ya tiene su comprobante|ya (está|fue) cargad/i.test(r.msg), 'y con códigos nuevos el mismo comprobante (o la misma recepción) no entra otra vez', r);
+  await h.espera(700);
+  gc = await de('egresos', (x) => x.origen_id === S.ids.oc);
+  ver(18, gc.length === 1 && (await de('facturas', (x) => x.oc_id === S.ids.oc)).length === 1, 'después de reintentar sigue habiendo un gasto y un comprobante de esa compra', gc.length);
+  await paso('reintento de la misma operación: no suma nada', { consolidado: 0, consolidadoN: 0, pendiente: 0, pagar: 0 });
+  r = await pagar('00000103', 'Transferencia', 'TRF-0103');
+  const pagos = await de('pagos_prov', (x) => (x.aplicaciones || []).some((a) => a.comprobante_id === S.ids.fac3));
+  ver(18, !r.e && pagos.length === 1 && cerca(pagos[0].importe, 605000), 'pagar el comprobante de la compra deja un solo pago', r.e || pagos.length);
+  gc = await de('egresos', (x) => x.origen_id === S.ids.oc);
+  ver(18, gc.length === 1 && gc[0].estado === 'Pagado' && (await enBase(`data/erp/facturas/${S.ids.fac3}`)).estado === 'Pagada', 'pagar no crea un segundo gasto: el de la compra pasa a «Pagado»', gc.map((x) => x.estado));
+  await paso('pago de la compra (orden + recepción + comprobante + pago = un solo gasto)', { pendiente: -605000, pagado: 605000, consolidado: 0, consolidadoN: 0, pagar: -605000 });
+  sd = await saldosDistintos();
+  ver(18, sd.mal.length === 0, 'después de pagar, la ficha y Pendientes de pago siguen dando el mismo saldo', sd);
+
+  /* comprobante B: solo Administrador y Gerencia; no se mezcla con los gastos A y va a un total aparte */
+  await abrir(p, 'gas-comp'); await p.locator('[data-subpanel="gas-comp"] button[data-tab="B"]').click(); await p.waitForTimeout(300);
+  await p.locator('[data-subpanel="gas-comp"] button:visible', { hasText: 'Cargar comprobante B' }).first().click(); await p.waitForSelector('dialog.lb-dlg[open]');
+  e = (await V.llenar(p, [['A quién se le pagó', 'Juan De Prueba'], ['Rubro', 'Mantenimiento'], ['Concepto', 'Arreglo de vereda de prueba'], ['Total', '80000'], ['Estación', 'Tolosa']])) || await V.enviar(p);
+  const gb = (await de('gastos_b', (x) => x.persona === 'Juan De Prueba'))[0];
+  ver(6, !e && !!gb && cerca(gb.total, 80000), 'comprobante B cargado en su colección aparte', e); S.ids.gb = gb && gb.id;
+  await paso('comprobante B: no entra al libro de gastos A ni a lo pendiente', { consolidado: 0, consolidadoN: 0, pagado: 0, pagar: 0 });
+  await abrir(p, 'gas-comp'); await p.waitForTimeout(300);
+  const tb = await p.evaluate(() => [...document.querySelectorAll('[data-subpanel="gas-comp"] .sp-tile')].map((t) => t.textContent.replace(/\s+/g, ' ').trim()));
+  ver(18, tb.some((t) => /Comprobantes B/.test(t) && /80\.000/.test(t)) && tb.some((t) => /Total general/.test(t)), 'los comprobantes B figuran en un total aparte, junto al total general', tb);
 
   /* cobros */
-  r = await cargar(p, 'fin-ctas', 'form-cuentas', { tipo: 'Cobrar', tercero: CLI, comprobante: 'Saldo inicial', estacion: 'Shell', fecha: hoy, vencimiento: mas(15), neto: 80000 });
-  S.ids.cta = r.id;
+  // (una cuenta a cobrar anterior a la fase 5: ya no se carga por pantalla)
+  await V.sembrar('cuentas', 'CTA-COBRAR-1', { tipo: 'Cobrar', tercero: CLI, tercero_id: CLIENTE, comprobante: 'Saldo inicial', estacion: 'Shell', fecha: hoy, vencimiento: mas(15), monto: 80000, estado: 'Pendiente' }); S.ids.cta = 'CTA-COBRAR-1';
   await paso('cuenta a cobrar', { cobrar: 80000, consolidado: 0 });
-  r = await cargar(p, 'adm-fac', 'form-fac', { tipo: 'Emitida', comprobante: 'Factura A', numero: '0002-00000201', tercero: CLI, fecha: hoy, vence: mas(7), categoria: 'Ventas', estacion: 'Shell', neto: 300000, iva: 63000 });
-  ver(6, r.ok && r.id, 'factura emitida', r.mensaje || r.invalido); S.ids.fac4 = r.id;
-  await paso('factura emitida pendiente', { cobrar: 363000, pagar: 0, consolidado: 0 });
-  await pagarFactura('0002-00000201', 'Cheque', { numero: '7001', fecha: mas(9) });
+  r = await V.emitido(p, [['Estación', 'Shell'], ['@tercero', CLIENTE], ['Concepto', 'Combustibles'], ['Cobro', 'A cuenta'], ['Punto de venta', '2'], ['Número', '201'], ['Vencimiento', mas(7)], ['Neto gravado 21', '300000'], ['IVA 21', '63000']]);
+  ver(6, !r.e && r.id, 'comprobante emitido a un cliente', r.e); S.ids.fac4 = r.id;
+  ver(18, r.doc && r.doc.tipo === 'Emitida' && r.doc.letra === 'A' && !!r.doc.sociedad && r.doc.tercero_id === CLIENTE && cerca(r.doc.total, 363000), 'el emitido queda con la letra que corresponde al cliente y la sociedad que lo emitió', r.doc && [r.doc.letra, r.doc.sociedad, r.doc.total]);
+  await paso('comprobante emitido pendiente', { cobrar: 363000, pagar: 0, consolidado: 0 });
+  r = await V.pago(p, { sec: 'cli-ctas', boton: 'Registrar un cobro', col: 'cobros', tercero: CLIENTE, aplicar: [['00000201']], campos: [['Medio', 'Cheque'], ['Referencia', '7001']] });
   const fc = await enBase(`data/erp/facturas/${S.ids.fac4}`);
-  ver(13, fc.estado === 'Cobrada' && fc.cheque_numero === '7001' && fc.cheque_fecha === mas(9), 'cobrar con cheque deja la factura cobrada, con el cheque anotado', [fc.estado, fc.cheque_numero, fc.cheque_fecha]);
-  ver(13, ((await enBase('data/erp/cheques')) || []).length === 0 && (await enBase('data/erp/egresos')).filter((x) => x.origen_id === S.ids.fac4).length === 0, 'un cobro no genera cheques ni egresos en el ERP');
-  await paso('cobro con cheque: la factura sale de lo pendiente (una sola vez)', { cobrar: -363000, consolidado: 0 });
-  r = await cargar(p, 'adm-fac', 'form-fac', { tipo: 'Emitida', comprobante: 'Factura B', numero: '0002-00000202', tercero: CLI, fecha: hoy, vence: mas(20), categoria: 'Ventas', estacion: 'YPF', neto: 100000 });
-  S.ids.fac5 = r.id;
-  await paso('factura emitida de YPF', { cobrar: 100000 });
+  ver(13, !r.e && fc.estado === 'Cobrada' && r.doc && r.doc.medio === 'Cheque' && r.doc.referencia === '7001', 'cobrar con cheque deja el comprobante cobrado, con el número del cheque como referencia del cobro', r.e || [fc.estado, r.doc && r.doc.referencia]);
+  ver(13, ((await enBase('data/erp/cheques')) || []).length === 0 && (await de('egresos', (x) => x.comprobante_id === S.ids.fac4 || x.origen_id === S.ids.fac4)).length === 0, 'un cobro no genera cheques ni gastos en el ERP');
+  await paso('cobro con cheque: el comprobante sale de lo pendiente (una sola vez)', { cobrar: -363000, consolidado: 0 });
+  r = await V.emitido(p, [['Estación', 'YPF'], ['@tercero', CLIENTE], ['Concepto', 'Combustibles'], ['Cobro', 'A cuenta'], ['Punto de venta', '2'], ['Número', '202'], ['Vencimiento', mas(20)], ['No gravado', '100000']]);
+  ver(6, !r.e && r.id, 'comprobante emitido de YPF', r.e); S.ids.fac5 = r.id;
+  await paso('comprobante emitido de YPF', { cobrar: 100000 });
 
   S.f = f;
 }
@@ -495,7 +552,7 @@ async function circuito(h) {
 
 /* ============ 14 · planes de pago: propios y de la planilla ============ */
 async function planes(h) {
-  const { S, ver, cerca, cargar, abrir, foto, delta, enBase } = h; const p = S.p;
+  const { S, ver, cerca, abrir, foto, delta, enBase, V } = h; const p = S.p;
   console.log('14 · planes de pago');
   const mas = S.mas;
   let f = await foto(p);
@@ -522,16 +579,50 @@ async function planes(h) {
     await p.waitForTimeout(900);
   };
 
-  let r = await cargar(p, 'fin-planes', 'form-plan', { nombre: 'Plan propio de prueba', tipo: 'Acuerdo de pago', acreedor: PROV, estacion: 'Shell', capital: 600000, cuotas_n: 6, primer_vencimiento: mas(3), frecuencia: 'Mensual' });
-  ver(14, r.ok && r.id, 'plan propio cargado', r.mensaje || r.invalido); S.ids.plan = r.id;
+  /** Crea un plan por el formulario de Gastos › Planes de pago (fase 5: lo guarda el servidor, con su acreedor del maestro o el fisco). Devuelve { ok, mensaje, id }. */
+  const cargarPlan = async (campos) => {
+    await abrir(p, 'fin-planes');
+    const antes = new Set(((await enBase('data/erp/planes_fin')) || []).map((x) => x.id));
+    const mensaje = await p.evaluate(async (campos) => {
+      const f = document.getElementById('form-plan'); if (!f || f.hidden) return 'no está el formulario de plan';
+      if (f.classList.contains('gs-plegado')) { const h3 = f.querySelector(':scope > h3'); if (h3) h3.click(); f.classList.remove('gs-plegado'); }
+      f.reset(); f.dispatchEvent(new Event('change', { bubbles: true }));
+      for (const [k, v] of Object.entries(campos)) { const x = f.elements.namedItem(k); if (!x) return `el formulario no tiene ${k}`; x.value = v; x.dispatchEvent(new Event('change', { bubbles: true })); await new Promise((ok) => setTimeout(ok, 30)); if (String(x.value) !== String(v)) return `${k} no admite ${v}`; }
+      const err = f.querySelector('.lb-err'); err.hidden = true; err.textContent = '';
+      f.requestSubmit();
+      for (let i = 0; i < 80; i++) { await new Promise((ok) => setTimeout(ok, 100)); if (!err.hidden && err.textContent) return err.textContent; if (!f.elements.namedItem('nombre').value) return ''; } // al guardar, el formulario se vacía
+      return 'el formulario no respondió';
+    }, campos);
+    await p.waitForTimeout(800);
+    const nuevos = ((await enBase('data/erp/planes_fin')) || []).filter((x) => !antes.has(x.id));
+    return { ok: !mensaje && nuevos.length === 1, mensaje, id: nuevos[0] ? nuevos[0].id : null };
+  };
+
+  // un plan con un banco como acreedor no entra al ERP: el mensaje deriva a GSala Finanzas (en la pantalla y en el servidor)
+  let r = await cargarPlan({ nombre: 'Préstamo Banco Prueba Uno', tipo: 'Acuerdo de pago', acreedor_tipo: 'Fisco', organismo: 'ARCA', estacion: 'Shell', capital: 1000000, cuotas_n: 6, primer_vencimiento: mas(3), frecuencia: 'Mensual' });
+  ver(14, !r.ok && !r.id && /GSala Finanzas/.test(r.mensaje), 'un plan con un banco como acreedor se rechaza con el mensaje que deriva a GSala Finanzas', r);
+  const base = { tipo: 'Acuerdo de pago', acreedor_tipo: 'Fisco', organismo: 'ARCA', estacion: 'Shell', capital: '1000000', cuotas_n: '6', primer_vencimiento: mas(3), frecuencia: 'Mensual' };
+  for (const [texto, datos] of [['por el nombre', { ...base, nombre: 'Refinanciación Banco Prueba Uno' }], ['por el acreedor', { ...base, nombre: 'Refinanciación de prueba', acreedor_tipo: '', acreedor: BANCO }], ['por el municipio', { ...base, nombre: 'Tasa de prueba', organismo: 'Municipio', municipio: 'Banco Municipal de Prueba' }]]) {
+    const srv = await V.servidor(p, 'guardarPlan', { id: `PLF-BANCO${String(Date.now()).slice(-7)}`, datos });
+    ver(14, !srv.ok && /GSala Finanzas/.test(srv.msg), `el servidor también rechaza un plan con un banco (${texto})`, srv);
+  }
+  ver(14, ((await enBase('data/erp/planes_fin')) || []).length === 0, 'ningún plan bancario quedó guardado');
+  await paso('plan con banco rechazado: no cambia nada', { planPend: 0, consolidado: 0, consolidadoN: 0 });
+
+  r = await cargarPlan({ nombre: 'Plan propio de prueba', tipo: 'Acuerdo de pago', acreedor_tipo: 'Proveedor', tercero_id: S.ids.proveedores, estacion: 'Shell', capital: 600000, cuotas_n: 6, primer_vencimiento: mas(3), frecuencia: 'Mensual' });
+  ver(14, r.ok && r.id, 'plan propio cargado', r.mensaje); S.ids.plan = r.id;
   let pl = await enBase(`data/erp/planes_fin/${r.id}`);
   ver(14, pl.cuotas.length === 6 && cerca(pl.cuotas.reduce((a, c) => a + c.importe, 0), 600000) && pl.cuotas[0].vence === mas(3), 'genera las seis cuotas y suman el total', pl.cuotas.map((c) => c.importe));
-  await paso('plan propio: cada cuota figura una vez como pendiente', { planPend: 600000, planPag: 0, consolidado: 0 });
+  ver(14, pl.acreedor === PROV && pl.tercero_id === S.ids.proveedores && pl.acreedor_tipo === 'Proveedor', 'el acreedor del plan es la ficha del proveedor elegido', [pl.acreedor, pl.tercero_id]);
+  // (fase 5) cada cuota de un plan propio figura una vez en el libro de gastos, con el rubro «Planes de pago», y como pendiente hasta que se paga
+  await paso('plan propio: cada cuota figura una vez como pendiente, en el calendario de planes y en el libro de gastos', { planPend: 600000, planPag: 0, consolidado: 600000, consolidadoN: 6, pendiente: 600000, pagar: 0 });
+  const enLibro = await p.evaluate((id) => (window.dash.data('egresos_todos').data || []).filter((x) => String(x.id).startsWith(`${id}-`)).map((x) => [x.rubro, x.fuente, x.estado, x.importe]), r.id);
+  ver(14, enLibro.length === 6 && enLibro.every((x) => x[0] === 'Planes de pago' && x[2] === 'Pendiente' && cerca(x[3], 100000)), 'las seis cuotas entran al libro con el rubro «Planes de pago»', enLibro);
   const cuotas = await p.evaluate((id) => window.dash.data('planes_cuotas').data.filter((c) => c.plan_id === id).map((c) => ({ id: c.id, vence: c.vence })), r.id);
   await pagarCuota(cuotas[0].id, cuotas[0].vence);
   pl = await enBase(`data/erp/planes_fin/${S.ids.plan}`);
   ver(14, cerca(pl.cuotas[0].pagado, 100000) && pl.cuotas[0].fecha_pago === S.hoy, 'el pago de la cuota queda en el plan', pl.cuotas[0]);
-  await paso('cuota del plan pagada: pasa de pendiente a pagada', { planPend: -100000, planPag: 100000 });
+  await paso('cuota del plan pagada: pasa de pendiente a pagada (y no suma otra vez al libro)', { planPend: -100000, planPag: 100000, consolidado: 0, consolidadoN: 0, pendiente: -100000, pagado: 100000 });
 
   // plan de la planilla: cinco cuotas de 10.000 pendientes
   ver(14, cerca(await resumen(), 50000), 'plan de la planilla: saldo = cuotas pendientes × cuota', await resumen());
@@ -584,7 +675,7 @@ async function empresas(h) {
   ver(5, campos.every((k) => cerca(F.tolosa[k] + F.olmos[k], F.alvemem[k])), 'Tolosa + Olmos = Alvemem');
   ver(5, cerca(F.tolosa.consolidado, 30000) && cerca(F.olmos.consolidado, 0), 'el egreso de Tolosa solo aparece en Tolosa y en Alvemem', [F.tolosa.consolidado, F.olmos.consolidado]);
   ver(5, cerca(F.ypf.cobrar, 100000) && cerca(F.shell.cobrar, 80000) && cerca(F.shell.efectivo, 120000) && cerca(F.ypf.efectivo, 0), 'cobros pendientes y caja de cada empresa', [F.ypf.cobrar, F.shell.cobrar, F.shell.efectivo, F.ypf.efectivo]);
-  const n = async (emp) => { await p.evaluate((emp) => window.dash.setParams({ emp }), emp); await abrir(p, 'fin-egresos'); await p.waitForTimeout(350); return p.evaluate(() => [...document.querySelectorAll('[data-subpanel="fin-egresos"] tbody[data-ds="egresos"] tr, [data-subpanel="fin-egresos"] tbody[data-draw="tb_store"] tr')].filter((tr) => tr.querySelector('td') && !tr.querySelector('.gs-vacio')).map((tr) => tr.textContent)); };
+  const n = async (emp) => { await p.evaluate((emp) => window.dash.setParams({ emp }), emp); await abrir(p, 'fin-egresos'); await p.waitForTimeout(350); return p.evaluate(() => [...document.querySelectorAll('[data-subpanel="fin-egresos"] tbody[data-draw="tb_egr_todos"] tr[data-key]')].map((tr) => tr.textContent)); };
   const y = await n('ypf'), t = await n('tolosa'), g = await n('grupo');
   ver(5, y.length === 1 && /Honorarios de prueba/.test(y[0]), 'la tabla de egresos con YPF elegida muestra solo los de YPF', y.length);
   ver(5, t.length === 1 && /Mantenimiento de prueba/.test(t[0]), 'con Tolosa, solo los de Tolosa', t.length);
@@ -637,7 +728,7 @@ const RETIRADAS = { teso: ['teso', 'teso-dash', 'teso-bancos', 'teso-prest', 'te
 const AVISO = { teso: /^Tesorería ahora está en GSala Finanzas\./, res: /^El estado de resultados ahora está en GSala Finanzas\./, pry: /^Proyectos ya no forma parte del ERP\.$/, opor: /^La pantalla Oportunidades se retiró\./ };
 const CONGELADAS = ['prestamos', 'lineas_credito', 'bancos', 'cuentas_banco', 'extractos', 'extracto_mov', 'conciliacion', 'cheques', 'cheques_estado', 'proyectos', 'oportunidades'];
 async function retiros(h) {
-  const { S, ver, cerca, cargar, abrir, filas, foto, delta, enBase, FS, dueño, espera, token, pedir } = h; const p = S.p;
+  const { S, ver, cerca, abrir, filas, foto, delta, enBase, FS, dueño, espera, token, pedir, V } = h; const p = S.p;
   console.log('16-17 · retiros de la fase 2 y resumen para GSala');
   const hoy = S.hoy, mas = S.mas;
   await p.evaluate(() => window.dash.setParams({ emp: 'grupo' }));
@@ -709,18 +800,20 @@ async function retiros(h) {
   const busca = async (q) => { await p.keyboard.press('Control+k'); await p.waitForSelector('.r-paleta:not([hidden])'); await p.fill('.r-paleta-inp', q); await p.waitForTimeout(120); const r = await p.evaluate(() => [...document.querySelectorAll('.r-paleta-lista li')].map((l) => l.innerText.replace(/\n/g, ' '))); await p.keyboard.press('Escape'); return r; };
   const hallados = {}; for (const q of ['tesoreria', 'cheque', 'prestamo', 'extracto', 'conciliacion', 'proyecto', 'resultados', 'flujo', 'banco']) { const r = await busca(q); if (!(r.length === 1 && /No hay resultados/.test(r[0]))) hallados[q] = r; }
   ver(16, Object.keys(hallados).length === 0, 'el buscador no devuelve menús ni acciones retiradas', hallados);
-  ver(16, (await busca('egresos')).some((t) => /Finanzas › Egresos/.test(t)), 'y sigue encontrando lo vigente');
+  ver(16, (await busca('egresos')).some((t) => /Gastos › Todos los gastos/.test(t)), 'y sigue encontrando lo vigente (los egresos ahora son «Gastos»)', await busca('egresos'));
   const textoInicio = await p.evaluate(() => { window.ERP.abrir('dash', null, true); return document.querySelector('[data-panel="dash"]').innerText; });
   ver(16, !/EBITDA|margen|resultado neto|saldo bancario|deuda (bancaria|financiera|total)|rentabilidad|cheques?/i.test(textoInicio) && /Ventas del día/.test(textoInicio) && /Turnos pendientes/.test(textoInicio) && /Gastos del mes/.test(textoInicio) && /Vencimientos/.test(textoInicio), 'Inicio muestra ventas del día, turnos pendientes, gastos del mes y vencimientos, sin resultados, deuda ni bancos', (textoInicio.match(/EBITDA|margen|resultado neto|saldo bancario|deuda (bancaria|financiera|total)|rentabilidad|cheques?/i) || [])[0]);
   ver(16, !/Diferencia|Neto/i.test(textoInicio), 'Inicio muestra lo que hay para cobrar y para pagar, cada uno con su total, sin la diferencia entre ambos');
 
-  /* el egreso que tenía proyecto: se ve y se edita sin el campo, y el dato guardado se conserva */
+  /* el egreso que tenía proyecto: se ve sin el campo y el dato guardado se conserva */
+  // (fase 5) un gasto ya no se edita: si está mal se anula y se carga de nuevo. Lo que se comprueba es que la pantalla no lo ofrece y que lo guardado no se toca.
   await abrir(p, 'fin-egresos'); await p.waitForTimeout(300);
-  ver(16, (await p.locator('[data-subpanel="fin-egresos"] tr:has-text("Obra del proyecto viejo")').count()) >= 1 && !/PRY-VIEJO-1/.test(await p.evaluate(() => document.querySelector('[data-subpanel="fin-egresos"]').innerText)), 'el egreso sigue en la lista de egresos y la pantalla no muestra el código del proyecto');
-  await p.evaluate(() => { const fila = window.dash.data('egresos').data.find((r) => r.id === 'EGR-DE-PROYECTO-1'); window.ERP.editar('egresos', fila); }); await p.waitForTimeout(200);
-  const re = await cargar(p, 'fin-egresos', 'form-egr', { concepto: 'Obra del proyecto viejo (editado)' }, { editar: true });
+  ver(16, (await p.locator('[data-subpanel="fin-egresos"] tr:has-text("Obra del proyecto viejo")').count()) >= 1 && !/PRY-VIEJO-1/.test(await p.evaluate(() => document.querySelector('[data-subpanel="fin-egresos"]').innerText)), 'el egreso sigue en la lista de gastos y la pantalla no muestra el código del proyecto');
+  const bv = (await V.botonesDe(p, 'fin-egresos', 'Obra del proyecto viejo')) || [];
   const eg = await enBase('data/erp/egresos/EGR-DE-PROYECTO-1');
-  ver(16, re.ok && eg.concepto === 'Obra del proyecto viejo (editado)' && eg.proyecto === 'PRY-VIEJO-1' && cerca(eg.importe, 250000), 'se edita y guarda sin error, y el proyecto que tenía anotado se conserva sin mostrarse', [re.mensaje || re.invalido, eg.proyecto]);
+  ver(16, bv.length > 0 && bv.every((b) => b === 'Anular') && !(await p.$('#form-egr')) && eg.concepto === 'Obra del proyecto viejo' && eg.proyecto === 'PRY-VIEJO-1' && cerca(eg.importe, 250000), 'el gasto anterior solo ofrece «Anular» (no hay formulario de edición) y el proyecto que tenía anotado se conserva sin mostrarse', [bv, eg.proyecto]);
+  const filaV = (await filas(p, 'egresos_todos')).find((x) => x.id === 'EGR-DE-PROYECTO-1') || {};
+  ver(16, filaV.rubro === 'Mantenimiento' && filaV.estado === 'Pagado' && cerca(filaV.importe, 250000), 'y entra al libro de gastos con el rubro que le corresponde por la tabla de conversión', [filaV.rubro, filaV.estado]);
 
   /* planilla de entrega de Proyectos */
   await abrir(p, 'adm-config'); await p.waitForTimeout(500);
@@ -755,11 +848,14 @@ async function retiros(h) {
   ver(17, (await res(clave, '?desde=2026-13')).st === 400, 'un mes mal escrito se rechaza con su explicación');
   r = await res(clave);
   const j = r.j || {};
-  ver(17, r.st === 200 && j.formato === 'resumen-gsala/1' && ['ventas', 'gastos', 'compras', 'planes_pago'].every((k) => Array.isArray(j[k])), 'con la clave vigente entrega ventas, gastos, compras y planes de pago', r.st);
+  ver(17, r.st === 200 && j.formato === 'resumen-gsala/2' && ['ventas', 'gastos', 'gastos_b', 'compras', 'planes_pago'].every((k) => Array.isArray(j[k])), 'con la clave vigente entrega ventas, gastos, gastos B (aparte), compras y planes de pago', [r.st, j.formato]);
   const s = (a, f) => a.reduce((t, x) => t + (Number(f(x)) || 0), 0);
   const egB = (await enBase('data/erp/egresos')).filter((x) => !/^anulad/i.test(x.estado || '') && /^\d{4}-\d\d/.test(x.fecha || ''));
   const gE = j.gastos.filter((x) => x.fuente === 'egresos');
   ver(17, cerca(s(gE, (x) => x.total), s(egB, (x) => x.importe)) && s(gE, (x) => x.registros) >= egB.length, 'gastos: los egresos cargados suman lo mismo que en la base (sin los anulados)', [s(gE, (x) => x.total), s(egB, (x) => x.importe)]);
+  // los comprobantes B van en su total aparte, nunca dentro de los gastos A
+  const gbB = ((await enBase('data/erp/gastos_b')) || []).filter((x) => !/^anulad/i.test(x.estado || ''));
+  ver(17, gbB.length > 0 && cerca(s(j.gastos_b, (x) => x.total), s(gbB, (x) => x.total)) && j.gastos_b.every((x) => x.fuente === 'b') && !j.gastos.some((x) => x.fuente === 'b'), 'gastos B: suman lo mismo que en la base, en su lista aparte', [s(j.gastos_b, (x) => x.total), s(gbB, (x) => x.total)]);
   const facB = (await enBase('data/erp/facturas')).filter((x) => x.tipo === 'Recibida' && !/^anulad/i.test(x.estado || ''));
   ver(17, cerca(s(j.compras.filter((x) => x.fuente === 'facturas'), (x) => x.total), s(facB, (x) => x.total)), 'compras: las facturas recibidas suman lo mismo que en la base', [s(j.compras.filter((x) => x.fuente === 'facturas'), (x) => x.total), s(facB, (x) => x.total)]);
   const vfB = (await enBase('data/erp/ventas_fisicas')).filter((x) => !/^anulad/i.test(x.estado || '') && !x.sin_ventas);
@@ -778,11 +874,11 @@ async function retiros(h) {
   ver(17, cerca(s(j.planes_pago.filter((x) => x.fuente === 'planes'), (x) => x.total), 600000) && cerca(s(j.planes_pago.filter((x) => x.fuente === 'planes'), (x) => x.pagado), 100000) && j.planes_pago.some((x) => x.fuente === 'planilla' && cerca(x.total, 10000)), 'planes de pago: las seis cuotas del plan cargado, lo pagado y la cuota de la planilla', j.planes_pago);
   const rep = j.gastos.filter((x) => x.fuente === 'egresos' && x.estacion === 'Tolosa' && x.rubro === 'Mantenimiento');
   ver(17, rep.length === 1 && cerca(rep[0].total, 280000), 'cada total va a su estación, rubro y mes (Tolosa · Mantenimiento: los dos egresos)', rep);
-  ver(17, !/Proveedor Integral|Cliente Integral|Servicio de prueba|Constructora Vieja|Banco Viejo|Beneficiario Viejo|PRY-VIEJO|0001-00000101/.test(r.t) && [...j.ventas, ...j.gastos, ...j.compras, ...j.planes_pago].every((x) => Object.keys(x).every((k) => ['estacion', 'rubro', 'mes', 'fuente', 'total', 'registros', 'cantidad', 'neto', 'impuestos', 'pagado', 'cuotas_pendientes'].includes(k))), 'no trae detalle: ni proveedores, ni clientes, ni conceptos, ni comprobantes, ni nada de bancos, cheques, préstamos o proyectos');
+  ver(17, !/Proveedor Integral|Cliente Integral|Servicio de prueba|Juan De Prueba|Arreglo de vereda|Constructora Vieja|Banco Viejo|Beneficiario Viejo|PRY-VIEJO|0001-00000101|00000101/.test(r.t) && [...j.ventas, ...j.gastos, ...j.gastos_b, ...j.compras, ...j.planes_pago].every((x) => Object.keys(x).every((k) => ['estacion', 'rubro', 'mes', 'fuente', 'total', 'registros', 'cantidad', 'neto', 'impuestos', 'pagado', 'cuotas_pendientes'].includes(k))), 'no trae detalle: ni proveedores, ni clientes, ni conceptos, ni comprobantes, ni nada de bancos, cheques, préstamos o proyectos');
   const mesHoy = hoy.slice(0, 7);
   const rm = (await res(clave, `?desde=${mesHoy}&hasta=${mesHoy}`)).j;
   ver(17, rm.desde === mesHoy && [...rm.ventas, ...rm.gastos, ...rm.compras, ...rm.planes_pago].every((x) => x.mes === mesHoy) && rm.gastos.length > 0 && rm.gastos.length <= j.gastos.length, 'se puede pedir un rango de meses', [rm.gastos.length, j.gastos.length]);
-  const cuentaTodo = async () => Object.fromEntries(await Promise.all(['egresos', 'facturas', 'ventas_fisicas', 'planes_fin', 'ordenes_compra'].map(async (c) => [c, ((await enBase(`data/erp/${c}`)) || []).length])));
+  const cuentaTodo = async () => Object.fromEntries(await Promise.all(['egresos', 'facturas', 'ventas_fisicas', 'planes_fin', 'ordenes_compra', 'recepciones', 'pagos_prov', 'cobros', 'gastos_b'].map(async (c) => [c, ((await enBase(`data/erp/${c}`)) || []).length])));
   const antesLeer = await cuentaTodo(); await res(clave); await res(clave, `?desde=${mesHoy}`);
   ver(17, JSON.stringify(antesLeer) === JSON.stringify(await cuentaTodo()), 'consultar el resumen no escribe nada en la base');
   // cambiar la clave deja sin efecto la anterior; apagar lo cierra

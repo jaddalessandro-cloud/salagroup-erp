@@ -11,6 +11,8 @@ service firebase.storage {
     // recibos de haberes: quién abre los archivos y quién los sube
     function leeRecibos() { return request.auth.token.get('role', '') in ['admin', 'gerencia', 'rrhh', 'contador']; }
     function subeRecibos() { return request.auth.token.get('role', '') in ['admin', 'gerencia', 'rrhh', 'contador']; }
+    // adjuntos de los comprobantes B: los abren y los suben solo quienes cargan comprobantes B
+    function veB() { return request.auth.token.get('role', '') in ['admin', 'gerencia']; }
     // <<< permisos
     function activo() { return request.auth != null && request.auth.token.get('temp', false) != true && perfilOk(); }
     function rol()    { return request.auth.token.get('role', ''); }
@@ -21,6 +23,14 @@ service firebase.storage {
       allow create: if activo() && rol() != 'consulta' && request.auth.uid == uid && request.resource.size < 20 * 1024 * 1024;
       allow update: if false;
       allow delete: if activo() && (rol() in ['admin', 'gerencia'] || (rol() != 'consulta' && request.auth.uid == uid));
+    }
+    // Adjuntos de los comprobantes B: carpeta propia. Los abren, los suben y los borran solo Gerencia y Administrador; nadie la lista.
+    match /adjuntos_b/{uid}/{archivo} {
+      allow get: if activo() && veB();
+      allow list: if false;
+      allow create: if activo() && veB() && request.auth.uid == uid && request.resource.size < 20 * 1024 * 1024;
+      allow update: if false;
+      allow delete: if activo() && veB();
     }
     // Recibos de haberes: carpeta propia. Los abren Contador, Recursos Humanos, Gerencia y Administrador; nadie la lista.
     match /recibos/{archivo=**} {

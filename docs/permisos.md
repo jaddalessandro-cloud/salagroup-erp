@@ -25,7 +25,8 @@ Qué puede ver y cargar cada perfil, dónde está definido y cómo se cambia.
 | Área | Administración | Finanzas | Tesorería | Recursos Humanos | Operaciones | Comercial | Contador |
 |---|---|---|---|---|---|---|---|
 | Planes de pago | Ve | Carga | Ve | — | — | — | — |
-| Pagos y cobros | Carga | Carga | Carga | — | — | — | — |
+| Gastos, compras, pagos y cobros | Carga | Carga | Carga | — | — | — | — |
+| Comprobantes B | — | — | — | — | — | — | — |
 | Caja histórica | Ve | Ve | Ve | — | — | — | — |
 | Vencimientos, contratos y trámites | Carga | Ve | Ve | Ve | Ve | — | — |
 | Clientes y proveedores | Carga | Carga | Carga | — | Ve | Carga | — |
@@ -56,6 +57,13 @@ retiró la pantalla Oportunidades. Ningún perfil ganó ni perdió acceso con el
 proveedores» hay dos límites nuevos, que no dependen del área sino del dato (ver «Clientes y Proveedores: la ficha la
 guarda el servidor»).
 
+Desde la fase 5 (Gastos, Compras y Pagos, Facturación) el área «Pagos y cobros» se llama **«Gastos, compras, pagos y
+cobros»**: la leen y la cargan los mismos perfiles que antes, así que Finanzas y Tesorería cargan Gastos y Compras, como
+quedó decidido. Hay un área nueva, **«Comprobantes B»** (lo que no tiene comprobante fiscal): la ven y la cargan **solo
+Administrador y Gerencia**. Ningún perfil por área la recibe, y Consulta tampoco, aunque vea el resto (decisión de la
+dueña del 17/12/2026). Ningún perfil ganó acceso a datos que antes no veía. Lo que cambió es **cómo** se carga: todo lo
+que es plata pasa por el servidor (ver «Colecciones protegidas»).
+
 El **Contador** es un perfil externo: entra solo a Recursos Humanos, lee los legajos y carga los recibos de
 haberes (la pantalla de recibos llega en una fase posterior; el permiso ya está definido y probado). Recursos Humanos
 también los carga (decisión del dueño, 17/12/2026).
@@ -83,14 +91,22 @@ Administrador.
 
 ## Colecciones protegidas: las escribe solo el servidor
 
-Desde la fase 3, tres colecciones se leen por área pero **ningún perfil las escribe**, ni desde la pantalla ni directo
-en la base. Están en `PROTEGIDAS`, en `functions/lib/permisos.js`.
+Desde la fase 3, hay colecciones que se leen por área pero **ningún perfil las escribe**, ni desde la pantalla ni directo
+en la base: las escribe el servidor a pedido de quien tiene permiso de carga. Están en `PROTEGIDAS`, en
+`functions/lib/permisos.js`. Las tres primeras son de la fase 3; el resto, de la fase 5.
 
 | Colección | Quién la lee | Quién la escribe |
 |---|---|---|
 | `turnos_cierre` (cierre de cada turno) | Quien lee Ventas | El servidor: `cerrarTurno`, `reabrirTurno`, `revisarTurno` |
 | `ventas_especiales` | Quien lee Ventas | El servidor: `guardarVentaEspecial`, `anularVentaEspecial` |
 | `caja` (caja histórica) | Quien lee Caja histórica | Nadie: quedó de consulta |
+| `egresos` (gastos) | Quien lee Gastos, compras, pagos y cobros | El servidor: `guardarGasto` (también el comprobante de una compra, que crea su gasto), `pagarGasto`, `anularGasto` |
+| `facturas` (libro de comprobantes, recibidos y emitidos) | Ídem | El servidor: `guardarGasto` (cuando trae comprobante), `guardarEmitido`, `guardarNota`, `anularComprobante` |
+| `ordenes_compra` | Ídem | El servidor: `ordenCompra` (guardar, emitir, cerrar y anular) |
+| `recepciones` | Ídem | El servidor: `guardarRecepcion`, `anularRecepcion` |
+| `pagos_prov` (pagos a proveedores) | Ídem | El servidor: `registrarPago`, `aplicarAnticipo`, `anularPago` |
+| `cobros` (cobros a clientes) | Ídem | El servidor: las mismas tres funciones, del lado del cliente |
+| `gastos_b` (comprobantes B) | Solo Administrador y Gerencia | El servidor: `guardarGastoB`, `anularGastoB` |
 
 El Administrador conserva la escritura únicamente para restaurar un respaldo. El servidor hace las cuentas (vendido,
 cobrado, diferencia), aplica la tolerancia y valida los litros de una venta especial contra el turno: por eso no se
@@ -102,6 +118,22 @@ acepta que la pantalla escriba el resultado.
 | Reabrir un turno cerrado (con motivo) | Los mismos, hasta 7 días después de la fecha del turno; después, solo Gerencia y Administrador |
 | Marcar «Revisado» un turno con diferencia | Solo Gerencia y Administrador |
 | Cambiar la tolerancia y la fecha desde la que se exige cerrar | Solo Administrador (configuración) |
+
+En la fase 5 el motivo es el mismo: el servidor es el único que puede garantizar que un comprobante no se repita (lo
+guarda bajo su clave: emisor, tipo, letra, punto de venta y número), que cada compra cree un solo gasto y que pagar no
+cree otro. Cada operación lleva un código que arma la pantalla; si la conexión se corta y se vuelve a enviar, el
+servidor devuelve lo ya guardado en vez de guardar dos veces.
+
+| Acción (fase 5) | Quién |
+|---|---|
+| Cargar, pagar o anular un gasto; cargar un comprobante A, una nota, una orden, una recepción, un pago o un cobro | Quien carga «Gastos, compras, pagos y cobros»: Administración, Finanzas, Tesorería, Gerencia y Administrador |
+| Cargar, ver o anular un comprobante B | Solo Gerencia y Administrador |
+| Dar de alta un plan de pago | Quien carga «Planes de pago»: Finanzas, Gerencia y Administrador. El servidor rechaza un banco como acreedor |
+| Pagar o reprogramar la cuota de un plan | Los mismos, desde la pantalla. El acreedor de un plan no se cambia |
+| Elegir la estación de un gasto, un comprobante o una orden anteriores que quedaron sin repartir; vincularlos con el maestro | Quien carga el área, por el servidor (`imputarRegistro`, `vincularTercero`), que cambia solo ese dato |
+
+Las cuentas corrientes cargadas a mano antes de la fase 5 (`cuentas`) siguen escribiéndose por área, para registrar su
+cobro o su pago; ya no se cargan cuentas nuevas desde ninguna pantalla (las cuentas corrientes se calculan).
 
 **Un turno cerrado traba sus filas.** Mientras el cierre esté en «Cerrado», «Con diferencia» o «Revisado», las reglas
 rechazan agregar, modificar o quitar las ventas de ese turno, y también mover una fila hacia o desde ese turno
@@ -180,7 +212,7 @@ marca no cambia nada de lo que ven hoy.
 ## Qué significa en la pantalla
 
 - **Una sección que combina áreas solo se muestra a quien ve todas.** Así nadie ve un total armado con la mitad de los
-  datos. Ejemplos: «Facturación» pide pagos y terceros; Proveedores › «Sin vincular» pide terceros, pagos y
+  datos. Ejemplos: Facturación, Pagos, Pendientes de pago y las Cuentas corrientes piden pagos y terceros; Proveedores › «Sin vincular» pide terceros, pagos y
   vencimientos (cruza órdenes de compra, egresos y pólizas). Las secciones que cruzan datos de todo el grupo («Costo laboral», «Volúmenes y día puntual») son solo de los
   perfiles que ven todas las áreas.
 - Consecuencias de la tabla actual:
@@ -198,7 +230,11 @@ marca no cambia nada de lo que ven hoy.
     Operaciones, en Ventas › Ventas por turno, que es el único lugar de carga. Tesorería no ve el resto de Operaciones
     ni la flota, ni Tienda.
   - Comercial y Operaciones ven la ficha de clientes y proveedores **sin saldos, comprobantes ni antigüedad de deuda**
-    (son del área de pagos y cobros). La pantalla lo dice en la ficha en vez de mostrar ceros.
+    (son del área de gastos, compras, pagos y cobros). La pantalla lo dice en la ficha en vez de mostrar ceros.
+  - En Gastos › Comprobantes A y B, la pestaña B y su total aparecen solo a Administrador y Gerencia. Al resto la
+    pantalla le muestra los A, sin mencionar un total B, y el servidor no le entrega esos datos.
+  - Gastos, Compras y Pagos, Facturación y las Cuentas corrientes los ven Administrador, Gerencia, Consulta,
+    Administración, Finanzas y Tesorería. Operaciones, Comercial, Recursos Humanos y Contador no.
   - Clientes y Proveedores los ven todos los perfiles que leen «Clientes y proveedores» (todos menos Recursos Humanos
     y Contador). Proveedores › «Sin vincular» la ven Administrador, Gerencia, Consulta, Administración, Finanzas y
     Tesorería; Comercial y Operaciones no, porque no leen pagos.
@@ -212,8 +248,14 @@ marca no cambia nada de lo que ven hoy.
 - Un adjunto se abre con la sesión de cualquier perfil activo que tenga su ubicación exacta (la ubicación solo figura
   en el registro al que pertenece, que sí está protegido por área). Listar carpetas de adjuntos es solo para
   Administrador, Gerencia y Consulta.
+- Los adjuntos de los comprobantes B están en una carpeta aparte: los abren, los cargan y los borran solo Gerencia y
+  Administrador, y nadie la lista. El servidor no guarda un comprobante B con el adjunto en la carpeta común.
+- El cargo en cuenta corriente de una venta especial lo cobra y lo factura el servidor: desde la pantalla se le anotan
+  observaciones y vencimiento, pero no se le cambia el estado, el importe, el cliente ni el comprobante.
+- En un plan de pago, desde la pantalla se cargan los pagos de las cuotas; el acreedor, el tipo, el capital, los
+  intereses y el proveedor no se cambian.
 - Historial de operaciones, estado del servidor y «Usuarios y sistema»: solo los perfiles que ven todas las áreas.
-- Leer documentos con IA («Subir un documento»): los perfiles que cargan pagos y cobros.
+- Leer documentos con IA («Completar desde una foto o PDF»): los perfiles que cargan gastos, compras, pagos y cobros.
 
 ## Dónde está
 
@@ -249,7 +291,7 @@ registros inventados. Para cada uno comprueba, contra la tabla:
 - qué registros y planillas llegan al navegador;
 - qué responde el servidor si se le pide el resto con la credencial de esa persona (lectura de cada colección y
   planilla, historial, auditoría, accesos, claves privadas);
-- alta, modificación y baja en todas las colecciones (las que tienen pantalla, las tres protegidas y las 11 guardadas sin pantalla; en Clientes y Proveedores, que el alta directa es solo del Administrador), más configuración, planillas y su propio usuario; borrar un
+- alta, modificación y baja en todas las colecciones (las que tienen pantalla, las protegidas y las 11 guardadas sin pantalla; en Clientes y Proveedores, que el alta directa es solo del Administrador), más configuración, planillas y su propio usuario; borrar un
   registro que no es recién cargado (solo Administrador) y descartar lo recién cargado por uno mismo;
 - las colecciones reservadas (nadie las lee sin la habilitación individual) y las fotos de datos;
 - las colecciones guardadas sin pantalla: el navegador no las pide, las leen solo los perfiles generales y las escribe
@@ -268,6 +310,10 @@ que el Inicio no le ofrece a nadie un enlace a una pantalla que no ve.
 Con Clientes y Proveedores en menú propio y la ficha guardada por el servidor (fase 4): 3.453 comprobaciones, todas
 correctas; para cada perfil se le pide además al servidor el alta de una ficha, el alta con datos para transferir y el
 cambio de razón social de un proveedor que ya tiene CBU.
+Con Gastos, Compras y Pagos, Facturación y los comprobantes B (fase 5): 3.711 comprobaciones, todas correctas; las
+colecciones de plata no las escribe ningún perfil desde el navegador, y los comprobantes B no llegan a nadie que no sea
+Gerencia o Administrador. `tests/seguridad.mjs` (47 comprobaciones) le pide además al servidor, con la sesión de
+Tesorería, lo que la pantalla no ofrece, y prueba la carpeta de adjuntos de comprobantes B con tres perfiles.
 
 ## Asignar un perfil
 
