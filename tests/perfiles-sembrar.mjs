@@ -29,6 +29,14 @@ for (const perfil of PERFILES) {
   await auth.setCustomUserClaims(u.uid, { role: perfil, temp: false });
   await db.doc(`usuarios/${u.uid}`).set({ usuario: usuarioDe(perfil), nombre: `Prueba ${NOMBRES[perfil]}`, perfil, activo: true, clave_provisoria: false });
 }
+// Black Edition: tres personas con la habilitación reservada (aparte del perfil), para tests/black.mjs y tests/black.cjs.
+// Los usuarios «prueba.<perfil>» de arriba no la tienen: el Administrador de prueba queda sin acceso al espacio reservado.
+export const RESERVADOS = [['reservado', 'tesoreria', 'Prueba Con Acceso'], ['reservado.dos', 'gerencia', 'Prueba Segundo Acceso'], ['reservado.consulta', 'consulta', 'Prueba Acceso De Consulta']];
+for (const [nombre, perfil, visible] of RESERVADOS) {
+  const u = await auth.createUser({ email: `prueba.${nombre}@${DOMINIO}`, password: CLAVE, displayName: visible });
+  await auth.setCustomUserClaims(u.uid, { role: perfil, temp: false, reservado: true });
+  await db.doc(`usuarios/${u.uid}`).set({ usuario: `prueba.${nombre}`, nombre: visible, perfil, activo: true, clave_provisoria: false, reservado: true });
+}
 
 // registros inventados: dos por colección, con la forma que espera cada pantalla
 const E = 'Shell';

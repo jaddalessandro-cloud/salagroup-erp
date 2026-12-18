@@ -46,7 +46,7 @@ const ALTA = {
     const general = P.esGeneral(perfil);
     console.log(`\n${P.NOMBRES[perfil]} (${perfil})`);
     const antes = mal;
-    const ctx = await navegador.newContext({ viewport: { width: 1400, height: 900 } });
+    const ctx = await navegador.newContext({ viewport: { width: 1400, height: 900 }, timezoneId: 'America/Argentina/Buenos_Aires' });
     const p = await ctx.newPage();
     const errores = [];
     p.on('pageerror', (e) => errores.push(e.message));
@@ -312,6 +312,20 @@ const ALTA = {
     } else { ver(servidor.foto === 'ok', 'foto de datos: el Administrador la consulta', servidor.foto); ver(servidor.resumen === 'ok', 'clave del resumen para GSala: el Administrador la consulta', servidor.resumen); }
     ver(/permission-denied/.test(servidor.leer) === !P.editaArea(perfil, 'pagos'), `lectura de comprobantes con IA ${P.editaArea(perfil, 'pagos') ? 'habilitada' : 'rechazada'}`, servidor.leer);
     ver((servidor.subir === 'ok') === (perfil !== 'consulta'), `subir un adjunto ${perfil !== 'consulta' ? 'aceptado' : 'rechazado'}`, servidor.subir);
+    /* 5b · Black Edition: ningún perfil alcanza; hace falta la habilitación reservada, que estos diez usuarios no tienen */
+    const black = await p.evaluate(async () => {
+      const cod = async (f) => { try { await f(); return 'ok'; } catch (e) { return String((e && e.code) || (e && e.message) || e); } };
+      return {
+        boton: !!document.getElementById('btn-black'), pantalla: !!document.getElementById('bk'),
+        accesos: await cod(() => window.__sg.llamar('blackAccesos')({})),
+        respaldo: await cod(() => window.__sg.llamar('blackRespaldo')({ modo: 'estado' })),
+        adjunto: await cod(() => window.__sg.llamar('blackAdjunto')({ id: 'BK-NO-EXISTE' })),
+      };
+    });
+    ver(!black.boton && !black.pantalla, 'Black Edition: sin la habilitación no se dibuja el botón ni la pantalla');
+    ver(/permission-denied/.test(black.accesos) && /permission-denied/.test(black.respaldo) && /permission-denied/.test(black.adjunto), 'Black Edition: el servidor no entrega nada sin la habilitación', JSON.stringify(black));
+    ver(await pedir('data/erp/black_cheques') === 403 && await pedir('data/erp/black_historial') === 403, 'Black Edition: la cartera y su historial no se leen directo contra la base');
+    ver(await pedir('privado/black_respaldo') === 403, 'Black Edition: el estado de su respaldo tampoco');
     const cubo = await p.evaluate(() => window.__sg.st.app.options.storageBucket);
     const uid = await p.evaluate(() => window.ERP.uid);
     const listar = (await fetch(`http://127.0.0.1:9199/v0/b/${cubo}/o?prefix=${encodeURIComponent(`adjuntos/${uid}/`)}&delimiter=%2F`, { headers: { Authorization: `Firebase ${token}` } })).status;

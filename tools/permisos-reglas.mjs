@@ -28,7 +28,7 @@ export function bloqueFirestore(sangria = '    ') {
     `${INI} (bloque generado por tools/permisos-reglas.mjs desde functions/lib/permisos.js: no editar a mano)`,
     `function perfilOk() { return ${en('role()', PERFILES)}; }`,
     `function general()  { return ${en('role()', GENERALES)}; }`,
-    '// espacio reservado: colecciones que se leen y se escriben solo con la habilitación individual',
+    '// espacio reservado: colecciones que se leen solo con la habilitación individual y que escribe solo el servidor',
     `function reservada(col) { return ${en('col', RESERVADAS)}; }`,
     '// colecciones congeladas (retiradas del ERP): las leen solo los perfiles generales y las escribe solo el Administrador, para restaurar un respaldo',
     `function congelada(col) { return ${en('col', CONGELADAS)}; }`,

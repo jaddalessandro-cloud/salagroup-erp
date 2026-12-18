@@ -235,7 +235,8 @@ test('espacio reservado: se entra con la habilitación individual, no por perfil
       assert.equal(puedeLeer(p, c), false, `${p} sin habilitación no lee ${c}`);
       assert.equal(puedeEditar(p, c), false, `${p} sin habilitación no edita ${c}`);
       assert.equal(puedeLeer(p, c, true), true, `${p} con habilitación lee ${c}`);
-      assert.equal(puedeEditar(p, c, true), p !== 'consulta', `${p} con habilitación y ${c}`);
+      // desde la pantalla no lo escribe nadie, ni con la habilitación: lo escribe solo el servidor (functions/black.js)
+      assert.equal(puedeEditar(p, c, true), false, `${p} con habilitación no escribe ${c} directo`);
     });
     assert.equal(puedeLeer('desconocido', c, true), false);
   });

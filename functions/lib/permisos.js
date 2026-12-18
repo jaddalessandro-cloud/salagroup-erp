@@ -13,7 +13,8 @@
  * lee los legajos y carga los recibos de haberes, que también puede cargar Recursos Humanos).
  *
  * Aparte de los perfiles hay una habilitación reservada, por persona (marca «reservado» en la credencial):
- * las colecciones de RESERVADAS se leen y se escriben solo con esa marca, sea cual sea el perfil.
+ * las colecciones de RESERVADAS se leen solo con esa marca, sea cual sea el perfil, y no se escriben desde la pantalla:
+ * las escribe solo el servidor (functions/black.js), que vuelve a exigir la marca.
  *
  * Lo que se retiró del ERP (bancos, préstamos, cheques, extractos, Proyectos y Oportunidades: ahora se llevan en GSala
  * Finanzas o dejaron de usarse) queda en CONGELADAS: sin pantalla, lo leen solo los perfiles generales y no se escribe
@@ -97,7 +98,7 @@ export const DE_SISTEMA = ['config', 'notif_estado', 'historial'];
 /** Áreas con datos personales que el perfil Consulta no lee, aunque sea general. */
 /** Lo B tampoco lo lee Consulta: lo ven y lo cargan solo Administrador y Gerencia (decisión de la dirección). */
 export const SIN_CONSULTA = ['haberes', 'compb'];
-/** Colecciones del espacio reservado: se leen y se escriben solo con la habilitación individual, no por perfil. */
+/** Colecciones del espacio reservado (Black Edition): se leen solo con la habilitación individual, no por perfil; las escribe solo el servidor. */
 export const RESERVADAS = ['black_cheques', 'black_historial'];
 export const esReservada = (col) => RESERVADAS.includes(col);
 /** Perfiles que abren los archivos de recibos de haberes (carpeta propia en Storage). */
@@ -155,7 +156,7 @@ export function puedeLeer(perfil, col, reservado = false) {
 /** ¿El perfil da de alta y modifica registros de esta colección? */
 export function puedeEditar(perfil, col, reservado = false) {
   if (!edita(perfil)) return false;
-  if (esReservada(col)) return reservado === true; // el historial reservado solo admite altas (lo exigen las reglas)
+  if (esReservada(col)) return false; // el espacio reservado lo escribe solo el servidor (functions/black.js)
   if (col === 'config' || esCongelada(col) || esProtegida(col)) return perfil === 'admin'; // lo congelado y lo protegido solo se escriben para restaurar un respaldo
   if (col === 'historial' || col === 'notif_estado') return true; // historial: solo agregar, a nombre propio (lo exigen las reglas)
   const area = COLECCION_AREA[col];

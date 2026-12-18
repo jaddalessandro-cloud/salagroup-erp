@@ -181,6 +181,43 @@ const EN_PAGINA = () => {
     }
   }
 
+  /* ================= 16 · Black Edition (una persona de ejemplo con la habilitación) ================= */
+  // Va antes de la sesión del Administrador de ejemplo, que no tiene acceso a Black Edition.
+  if (quiere('16-')) {
+    const B = await sesion('carla');
+    const q = B.p;
+    try {
+      await B.recorte('16-boton', '.gs-topbar', { pad: 6, fijo: true, marcas: [{ sel: '#btn-black', n: 1, pos: 's' }] });
+      await q.click('#btn-black'); await q.waitForSelector('.bk-cartera tbody tr', { timeout: 20000 }); await q.waitForTimeout(700);
+      await B.pantalla('16-cartera', { alto: 980, marcas: [{ sel: '.bk-tiles', n: 1, pos: 'nw', g: 2 }, { sel: '.bk-barra', n: 2, pos: 'ne', g: 2 }, { sel: '.bk-cartera th', txt: 'DIFERENCIA', n: 3, pos: 'n' }, { sel: '.bk-agregar', n: 4, pos: 'n' }] });
+      const campo = (t) => q.locator('dialog.bk-dlg label').filter({ hasText: t }).locator('input, select, textarea').first();
+      const rot = (t, n, pos = 'ne') => ({ sel: 'dialog.bk-dlg label', txt: t, n, pos, g: 3 });
+      await q.locator('.bk-cartera tbody tr', { hasText: '00038215' }).locator('button', { hasText: 'Modificar' }).click(); await q.waitForSelector('dialog.bk-dlg[open]');
+      await campo(/^Estado/).selectOption('Negociado'); await campo(/^DESTINO/).fill('Cambiado en financiera');
+      await campo(/^DIFERENCIA/).fill('92500'); await campo(/^Motivo/).selectOption('Descuento por cambio'); await q.waitForTimeout(300);
+      await B.recorte('16-ventana', 'dialog.bk-dlg[open]', { maxAlto: 1300, marcas: [rot('Estado', 1), rot('DESTINO', 2), rot('DIFERENCIA', 3), { sel: 'dialog.bk-dlg .bk-aplicado', n: 4, pos: 'e', g: 3 }, rot('Motivo', 5)] });
+      await q.click('dialog.bk-dlg button[type=submit]'); await q.waitForSelector('dialog.cf-dlg[open]', { timeout: 8000 }); await q.waitForTimeout(300);
+      await B.recorte('16-confirmar', 'dialog.cf-dlg', { pad: 26, marcas: [{ sel: 'dialog.cf-dlg .cf-reg', n: 1, pos: 'w' }, { sel: 'dialog.cf-dlg table', n: 2, pos: 'w' }, { sel: 'dialog.cf-dlg .cf-cons', n: 3, pos: 'w' }] });
+      await q.click('dialog.cf-dlg .cf-no'); await q.waitForTimeout(250);
+      await q.evaluate(() => document.querySelectorAll('dialog.bk-dlg[open]').forEach((d) => d.close())); await q.waitForTimeout(250);
+      await q.locator('.bk-cartera tbody tr', { hasText: '7730129' }).locator('button', { hasText: 'Anular' }).click(); await q.waitForSelector('dialog.cf-dlg[open]', { timeout: 8000 }); await q.waitForTimeout(300);
+      await B.recorte('16-anular', 'dialog.cf-dlg', { pad: 26, marcas: [{ sel: 'dialog.cf-dlg .cf-cons', n: 1, pos: 'w' }, { sel: 'dialog.cf-dlg .cf-motivo', n: 2, pos: 'w' }] });
+      await q.click('dialog.cf-dlg .cf-no'); await q.waitForTimeout(250);
+      await q.click('[data-bk-tab="historial"]'); await q.waitForSelector('.bk-lista table'); await q.waitForTimeout(400);
+      await B.pantalla('16-historial', { alto: 900 });
+      await q.click('[data-bk-tab="accesos"]'); await q.waitForSelector('.bk-lista table'); await q.waitForTimeout(700);
+      await B.pantalla('16-accesos', { alto: 820, marcas: [{ sel: '.bk-lista button', txt: 'Quitar acceso', n: 1, pos: 'w' }, { sel: '.bk-lista button', txt: 'Dar acceso', n: 2, pos: 'w' }] });
+      await q.click('[data-bk-tab="respaldo"]'); await q.waitForSelector('.bk-respaldo button'); await q.waitForTimeout(1500);
+      await B.pantalla('16-respaldo', { alto: 760, marcas: [{ sel: '.bk-respaldo button', txt: 'Bajar el último respaldo', n: 1, pos: 's' }, { sel: '.bk-respaldo button', txt: 'Hacer un respaldo ahora', n: 2, pos: 's' }, { sel: '.bk-respaldo button', txt: 'Reponer lo que falte', n: 3, pos: 's' }] });
+    } catch (e) { fallas.push(`16 · Black Edition: ${e.message.split('\n')[0]}`); }
+    await B.cerrar();
+    if (quiere('16-celular')) {
+      const M = await sesion('carla', { vp: { width: 390, height: 800 }, escala: 3, movil: true });
+      try { await M.p.tap('#btn-black'); await M.p.waitForSelector('.bk-cartera tbody tr', { timeout: 20000 }); await M.p.waitForTimeout(700); await M.pantalla('16-celular'); } catch (e) { fallas.push(`16-celular: ${e.message.split('\n')[0]}`); }
+      await M.cerrar();
+    }
+  }
+
   /* ================= sesión de la persona administradora ================= */
   const A = await sesion('laura');
   const p = A.p;
@@ -609,9 +646,19 @@ const EN_PAGINA = () => {
   await A.recorte('12-control', { sel: '#adm-config h2', txt: 'Control de datos', sig: 1 }, { maxAlto: 420 });
   await A.recorte('12-avisos', { sel: '#form-avisos' }, { maxAlto: 620 });
   await A.recorte('12-usuarios', { sel: '#adm-config h2', txt: 'Usuarios y permisos', sig: 2 }, { maxAlto: 700, marcas: [{ sel: '#us-card select', i: 0, n: 1, pos: 'n' }, { sel: '#adm-config button', txt: 'Contraseña provisoria', n: 2, pos: 'n' }, { sel: '#adm-config button', txt: 'Desactivar', n: 3, pos: 'n' }, { sel: '#us-nuevo', n: 4, pos: 'nw' }] });
+  /* ---------- otros perfiles ---------- */
+  // Van antes de generar la contraseña provisoria de Martín Paz: después de eso, su usuario entra obligado a cambiarla.
+  for (const [usuario, nombre, sec] of [['martin', '12-perfil-tesoreria', 'caja-ventas'], ['sofia', '12-perfil-rrhh', null], ['diego', '12-perfil-consulta', 'adm-fac']]) {
+    if (!quiere(nombre)) continue;
+    const T = await sesion(usuario);
+    if (sec) await T.ir(sec); else await T.inicio();
+    await T.pantalla(nombre, { alto: 760 });
+    await T.cerrar();
+  }
   if (quiere('12-provisoria')) {
     try {
-      const fila = p.locator('#us-filas tr', { hasText: 'Carla Vera' });
+      // a una persona sin acceso a Black Edition: la de alguien con acceso la genera solo otra persona con acceso
+      const fila = p.locator('#us-filas tr', { hasText: 'Martín Paz' });
       await fila.getByRole('button', { name: 'Contraseña provisoria' }).click(); await p.waitForTimeout(300);
       await p.waitForSelector('dialog.cf-dlg[open]', { timeout: 5000 }); await p.click('dialog.cf-dlg .cf-si');
       await p.waitForSelector('#us-clave-box:not([hidden])', { timeout: 20000 });
@@ -632,14 +679,6 @@ const EN_PAGINA = () => {
   // La «Auditoría del servidor» no se captura: en el emulador local figura un usuario técnico en lugar de la persona.
   await A.cerrar();
 
-  /* ================= otros perfiles ================= */
-  for (const [usuario, nombre, sec] of [['martin', '12-perfil-tesoreria', 'caja-ventas'], ['sofia', '12-perfil-rrhh', null], ['diego', '12-perfil-consulta', 'adm-fac']]) {
-    if (!quiere(nombre)) continue;
-    const T = await sesion(usuario);
-    if (sec) await T.ir(sec); else await T.inicio();
-    await T.pantalla(nombre, { alto: 760 });
-    await T.cerrar();
-  }
   if (quiere('03-celular')) {
     const M = await sesion('laura', { vp: { width: 390, height: 800 }, escala: 3, movil: true });
     await M.pantalla('03-celular');

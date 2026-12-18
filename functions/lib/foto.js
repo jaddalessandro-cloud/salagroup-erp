@@ -13,8 +13,8 @@ export const IMPORTE = {
   cobros: 'importe', gastos_b: 'total',
 };
 const GENERICOS = ['importe', 'total', 'monto', 'capital', 'autorizado'];
-/** Colecciones de funcionamiento, que cambian solas y no entran en la foto. */
-export const FUERA = ['historial', 'notif_estado', 'config', 'black_historial'];
+/** Colecciones de funcionamiento, que cambian solas, y las del espacio reservado (que tiene su respaldo aparte): no entran en la foto. */
+export const FUERA = ['historial', 'notif_estado', 'config', 'black_cheques', 'black_historial'];
 
 const r2 = (v) => Math.round(Number((Number(v) * 100).toPrecision(15))) / 100;
 const importeDe = (col, r) => {

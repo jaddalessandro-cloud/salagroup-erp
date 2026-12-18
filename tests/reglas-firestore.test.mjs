@@ -410,26 +410,54 @@ test('reparto entre estaciones: tiene que sumar 100 % y el importe del registro,
 });
 
 /* ---------- fase 1: espacio reservado y fotos de datos ---------- */
-test('espacio reservado: solo con la habilitación individual, sea cual sea el perfil', async () => {
+test('espacio reservado: se lee solo con la habilitación individual, sea cual sea el perfil, y no se escribe desde la pantalla', async () => {
   const con = (role, uid = `r-${role}`) => env.authenticatedContext(uid, { role, reservado: true }).firestore();
-  await env.withSecurityRulesDisabled((c) => setDoc(doc(c.firestore(), 'data/erp/black_cheques/B0'), { importe: 1 }));
+  await env.withSecurityRulesDisabled(async (c) => {
+    await setDoc(doc(c.firestore(), 'data/erp/black_cheques/B0'), { importe: 1 });
+    await setDoc(doc(c.firestore(), 'data/erp/black_historial/BH0'), { usuario: 'h1', accion: 'Alta' });
+    // la habilitación también está en la ficha del usuario, que escribe solo el servidor
+    for (const perfil of PERFILES) await setDoc(doc(c.firestore(), `usuarios/r-${perfil}`), { perfil, activo: true, reservado: true });
+    await setDoc(doc(c.firestore(), 'usuarios/quitada'), { perfil: 'admin', activo: true, reservado: false });
+    await setDoc(doc(c.firestore(), 'usuarios/p'), { perfil: 'admin', activo: true, reservado: true });
+    await setDoc(doc(c.firestore(), 'usuarios/baja'), { perfil: 'gerencia', activo: false, reservado: true });
+  });
   for (const perfil of PERFILES) {
     await assertFails(getDoc(doc(como(perfil), 'data/erp/black_cheques/B0')), `${perfil} sin habilitación`);
     await assertFails(getDocs(collection(como(perfil), 'data/erp/black_cheques')));
+    await assertFails(getDocs(collection(como(perfil), 'data/erp/black_historial')));
     await assertFails(setDoc(doc(como(perfil), `data/erp/black_cheques/x-${perfil}`), { importe: 1 }));
     await assertFails(setDoc(doc(como(perfil, 'u9'), `data/erp/black_historial/x-${perfil}`), { usuario: 'u9', accion: 'Alta' }));
+    // con la habilitación se lee…
     await assertSucceeds(getDoc(doc(con(perfil), 'data/erp/black_cheques/B0')));
-    await debe(perfil !== 'consulta', setDoc(doc(con(perfil), `data/erp/black_cheques/y-${perfil}`), { importe: 1 }));
+    await assertSucceeds(getDocs(collection(con(perfil), 'data/erp/black_cheques')));
+    await assertSucceeds(getDocs(collection(con(perfil), 'data/erp/black_historial')));
+    // …pero no se escribe desde la pantalla: ni cheques ni historial, ni siquiera el Administrador (lo hace el servidor, functions/black.js)
+    await assertFails(setDoc(doc(con(perfil), `data/erp/black_cheques/y-${perfil}`), { importe: 1 }));
+    await assertFails(updateDoc(doc(con(perfil), 'data/erp/black_cheques/B0'), { importe: 2 }));
+    await assertFails(deleteDoc(doc(con(perfil), 'data/erp/black_cheques/B0')));
+    await assertFails(setDoc(doc(con(perfil), `data/erp/black_historial/y-${perfil}`), { usuario: `r-${perfil}`, accion: 'Alta' }));
+    await assertFails(updateDoc(doc(con(perfil), 'data/erp/black_historial/BH0'), { accion: 'x' }));
+    await assertFails(deleteDoc(doc(con(perfil), 'data/erp/black_historial/BH0')));
   }
-  // historial reservado: solo se agrega, a nombre propio; no se edita ni se borra
-  const t = con('tesoreria', 'h1');
-  await assertSucceeds(setDoc(doc(t, 'data/erp/black_historial/BH1'), { usuario: 'h1', accion: 'Alta' }));
-  await assertFails(setDoc(doc(t, 'data/erp/black_historial/BH2'), { usuario: 'otro', accion: 'Alta' }));
-  await assertFails(updateDoc(doc(t, 'data/erp/black_historial/BH1'), { accion: 'x' }));
-  await assertFails(deleteDoc(doc(con('admin'), 'data/erp/black_historial/BH1')));
-  await assertSucceeds(getDocs(collection(t, 'data/erp/black_historial')));
+  // la marca de la credencial sola no alcanza: tiene que estar también en la ficha del usuario
+  // (una habilitación quitada deja de valer en el momento, aunque la credencial vieja siga viva)
+  await assertFails(getDoc(doc(con('admin', 'quitada'), 'data/erp/black_cheques/B0')));
+  await assertFails(getDocs(collection(con('admin', 'quitada'), 'data/erp/black_cheques')));
+  await assertFails(getDoc(doc(con('admin', 'sin-ficha'), 'data/erp/black_cheques/B0')));
+  // una persona dada de baja tampoco lee, aunque conserve la marca en la ficha y su credencial siga viva
+  await assertFails(getDoc(doc(con('gerencia', 'baja'), 'data/erp/black_cheques/B0')));
+  await assertFails(getDocs(collection(con('gerencia', 'baja'), 'data/erp/black_historial')));
+  // los testigos del servidor (primera habilitación, orden de las cargas) no se leen ni se escriben desde la pantalla
+  for (const t of ['black_inicio', 'black_testigo', 'black_respaldo']) {
+    await assertFails(getDoc(doc(con('admin'), `privado/${t}`)));
+    await assertFails(setDoc(doc(con('admin'), `privado/${t}`), { iniciado: false }));
+    await assertFails(deleteDoc(doc(con('admin'), `privado/${t}`)));
+  }
   // con contraseña provisoria la habilitación tampoco alcanza
   await assertFails(getDoc(doc(env.authenticatedContext('p', { role: 'admin', reservado: true, temp: true }).firestore(), 'data/erp/black_cheques/B0')));
+  // y nadie se pone la marca en su propia ficha
+  await assertFails(setDoc(doc(como('admin', 'quitada'), 'usuarios/quitada'), { perfil: 'admin', activo: true, reservado: true }));
+  await assertFails(updateDoc(doc(como('admin', 'quitada'), 'usuarios/quitada'), { reservado: true }));
 });
 
 test('fotos de datos: las escribe solo el servidor; las leen Administrador y Gerencia', async () => {

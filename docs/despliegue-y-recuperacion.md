@@ -84,6 +84,10 @@ Volver atrás el código no cambia los datos. Si la versión fallada llegó a gu
   por estación y por mes, y la guarda en la base (no en el repositorio). Cada respaldo guarda también la suya.
   Antes de publicar un cambio que toque datos se toma una; después de publicar, *Comparar con la base de ahora* tiene
   que decir «Idénticas» (o mostrar solo lo que se cargó en el medio). La foto no modifica ningún registro.
+- **Black Edition va aparte.** Los cheques del espacio reservado y su historial no están en ninguno de los respaldos de
+  arriba ni en la foto de datos. Tienen su propio archivo diario (`respaldos/reservado/<fecha>_<hora>.json.gz`, a la
+  misma hora, 30 días, también comprobado después de guardarlo), que ve, baja y hace a mano solo quien tiene acceso a
+  Black Edition, desde Black Edition › Respaldo. Los adjuntos de los cheques no van dentro del archivo.
 - El índice de Google Drive no entra en el respaldo: se vuelve a armar con *Sincronizar ahora*. Los originales de Drive
   nunca se modifican.
 
@@ -109,6 +113,30 @@ un registro que el respaldo también trae: en ese caso queda la versión del res
 La prueba integral ensaya este procedimiento completo: borra colecciones enteras (también de las guardadas sin
 pantalla: bancos, préstamos, cheques y proyectos), restaura el respaldo y compara que la cantidad de registros, el
 saldo de caja y los egresos den exactamente lo mismo que antes.
+
+### Cheques de Black Edition
+
+Lo hace una persona con acceso a Black Edition (no alcanza con ser Administrador):
+
+1. Black Edition › Respaldo → **Reponer lo que falte**. El sistema compara el último respaldo reservado con la base y
+   dice cuántos cheques y movimientos faltan, sin escribir nada.
+2. Si falta algo, muestra el cuadro de confirmación con la cantidad y el importe. Al confirmar, los vuelve a cargar tal
+   como estaban el día del respaldo.
+
+Nunca modifica ni pisa un cheque que existe, y no repone uno que ya se volvió a cargar a mano (mismo número, banco y
+librador). Reponer dos veces deja todo igual. Queda anotado en el historial reservado. Trabaja con los respaldos que
+guarda el servidor (30 días); un cheque anulado por error no necesita respaldo: se reactiva desde la cartera, con
+«Mostrar anulados». Si se pide un respaldo que ya no está guardado, avisa: nunca usa otro en su lugar.
+
+### Una persona con acceso a Black Edition olvidó su contraseña
+
+Su contraseña provisoria la genera **otra persona que también tenga acceso a Black Edition y sea Administrador**
+(Configuración › Usuarios, como siempre). Un Administrador sin ese acceso recibe el aviso «Esta persona tiene acceso a
+Black Edition…» y no puede: es a propósito, porque con la contraseña provisoria de alguien se entra como esa persona.
+
+Por eso conviene que haya siempre al menos dos personas habilitadas, y que una de ellas sea Administrador. Si todas
+perdieran el acceso a la vez, no hay forma de resolverlo desde la pantalla: hay que pedirlo por escrito a quien
+mantiene el sistema, que lo hace desde la consola del proyecto con autorización de la dueña y lo deja asentado.
 
 ### Un usuario que no puede entrar
 

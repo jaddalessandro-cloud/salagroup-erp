@@ -68,7 +68,7 @@ export const aliasValido = (s) => /^[A-Za-z0-9.-]{6,20}$/.test(String(s || '').t
 export const cbuCorto = (s) => { const d = soloDig(s); return d ? `… ${d.slice(-4)}` : ''; };
 
 /* «S.A.», «S. R. L.», «S.A.S.», «S.H.» y «S.C.» valen lo mismo que escritos sin puntos */
-const sinPuntosSocietarios = (t) => t.replace(/\bS\.\s?(A\.\s?S|R\.\s?L|A|H|C)\.?(?=\s|$)/g, (m) => m.replace(/[.\s]/g, ''));
+export const sinPuntosSocietarios = (t) => t.replace(/\bS\.\s?(A\.\s?S|R\.\s?L|A|H|C)\.?(?=\s|$)/g, (m) => m.replace(/[.\s]/g, ''));
 /** Razón social normalizada: sin tildes, mayúsculas, sin signos y con las palabras ordenadas. */
 export const claveNombre = (s) => sinPuntosSocietarios(String(s == null ? '' : s).normalize('NFD').replace(/[\u0300-\u036f]/g, '').toUpperCase())
   .replace(/[^A-Z0-9 ]+/g, ' ').split(/\s+/).filter(Boolean).sort().join(' ');

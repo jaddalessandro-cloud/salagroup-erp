@@ -23,8 +23,209 @@ El punto de partida está en [auditoria-inicial.md](auditoria-inicial.md); las p
 | Reingeniería · fase 3 (Ventas) | Menú Ventas en lugar de Caja: Ventas por turno con cierre contra lo cobrado (tolerancia $ 10.000, estados y revisión), Ventas especiales con tres canales, Resumen de ventas único, Precios de cartel con vigencia, Tienda y Caja histórica de solo consulta. Se retira la segunda puerta de carga de Operativo (detalle abajo) | Importes de los turnos ya cargados, saldo de la caja histórica, usuarios existentes |
 | Reingeniería · fase 4 (Proveedores y Clientes) | Menús propios Clientes y Proveedores en lugar de Comercial; fichas con condición de IVA, estaciones (una a cuatro), rubros, contacto, cuenta corriente con límite y plazo, patentes autorizadas y datos para transferir; CUIT único validado en el servidor; cambio de CBU con confirmación reforzada; cruce de órdenes de compra, egresos y pólizas contra el maestro, con lista de pendientes; se retira la pantalla Oportunidades (detalle abajo) | **Ningún dato**: las fichas existentes conservan todo lo que tenían, ningún registro perdió el texto de proveedor o cliente, y lo cargado en Oportunidades queda guardado. Ninguna fórmula ni importe |
 | Reingeniería · fase 5 (Gastos, Compras y Pagos, Facturación) | Libro único de comprobantes con marca A o B y clave única; Gastos con trece rubros, origen, comprobante y estado calculado; planes de pago con la regla de acreedor; Compras y Pagos encadenados (orden, recepción, comprobante y pago) con el gasto creado por el servidor; Facturación de emitidos, cobros y cuentas corrientes calculadas; todas las cargas de dinero pasan por el servidor (detalle abajo) | Los datos anteriores (se muestran con la tabla de conversión, sin convertirlos); bancos, cheques y deuda bancaria (GSala Finanzas) |
+| Reingeniería · fase 6 (Black Edition) | Espacio reservado con su botón propio en la barra de arriba: cartera de cheques con DESTINO, DIFERENCIA escrita a mano e importe aplicado calculado; historial y respaldo propios, aparte de los generales; pantalla para dar y quitar el acceso. Lo ven solo las personas con la habilitación individual, sea cual sea su perfil (detalle abajo) | Todo lo demás: Gastos, Compras y Pagos, Facturación, ventas y el resumen para GSala no cambian ni reciben datos de este espacio. Usuarios: no se creó ni se modificó ninguno |
 
 Cada etapa se publicó por separado, con sus pruebas, y se verificó en el sitio publicado en modo lectura.
+
+## Reingeniería · fase 6: Black Edition
+
+Black Edition es un espacio reservado dentro del ERP para llevar una cartera de cheques. No está en el menú lateral:
+se entra por un botón propio de la barra de arriba, entre la campana y el usuario. El botón no se dibuja, y el servidor
+no entrega un solo dato, a quien no tiene la **habilitación individual**; el perfil no alcanza, tampoco el de
+Administrador.
+
+No comparte datos con ningún otro módulo: no genera gastos, no modifica ventas, no entra en el resumen para GSala
+Finanzas, no figura en el buscador ni en el historial general. Los cheques que tenía la Tesorería retirada en la fase 2
+no se copian. Mientras GSala no tenga inicio de sesión, Black Edition existe solo en el ERP (decisión de la dueña).
+
+### El botón
+
+| | |
+|---|---|
+| Forma | Píldora de 36 px de alto, radio de 8 px, ancho según el texto (unos 143 px). En pantallas angostas, solo el isotipo en un cuadrado de 36 × 36 |
+| Colores | Fondo `#0B0B0C`, borde de 1 px `#2A2A2E`, texto «Black Edition» en marfil `#E8E6E1`, 12,5 px, peso 600, separación de 0,06 em |
+| Isotipo | 22 × 22, a la izquierda (`isotipo-96.webp`) |
+| Al pasar el mouse | Borde `#4A4A50` y la luz interior sube; transición de 120 ms, sin cambio de tamaño |
+| Presionado | Fondo `#050506`, con relieve hundido |
+| Activo (adentro) | Fondo `#17171A` y línea inferior de 2 px color marfil |
+| Con el teclado | Contorno de 2 px celeste del sistema, separado 2 px |
+| Nombre para lectores de pantalla | «Black Edition, espacio reservado» |
+
+Adentro, el logo completo (`marca.webp`) encabeza la pantalla y todo se ve en tema oscuro con el mismo negro del botón,
+tenga la persona el sistema en claro o en oscuro. Al salir (con el mismo botón, con «Salir de Black Edition», con Escape
+o yendo a cualquier sección del menú) vuelve el tema que tenía y no queda ningún dato de los cheques en la pantalla.
+
+### La cartera
+
+Cuatro pestañas: **Cartera**, **Historial**, **Accesos** y **Respaldo**.
+
+La lista muestra cheque (número, banco y tipo), librador, vencimiento, estado (y estación), destino, importe, importe
+aplicado y **DIFERENCIA**, que está siempre a la vista, a la derecha: en rojo si es positiva, en gris si es cero y con
+una raya (no un cero) cuando el cheque todavía no tiene diferencia. Arriba, cuatro totales: lo que está en cartera hoy
+y, de lo filtrado, importe, aplicado y diferencia. Se filtra por período (según el vencimiento), estado, estación y
+texto; los anulados no suman y se muestran solo con «Mostrar anulados».
+
+| Campo | Regla |
+|---|---|
+| Número | 1 a 12 dígitos. Número, banco y librador no se repiten (tampoco contra un cheque anulado). Para comparar no cuentan los ceros a la izquierda, las mayúsculas, los acentos, los puntos, los espacios, el orden de las palabras, las formas societarias (SA, SRL…) ni, en el banco, «Banco», «de», «la» o «Argentina»: «Y.P.F. S.A.» es «YPF», y «Banco de la Nación Argentina» escrito en «Otro» es «Banco Nación» |
+| Banco | Catálogo propio de este espacio, con «Otro» (pide el nombre) |
+| Librador | Texto; sugiere los libradores ya cargados y los clientes |
+| CUIT | Opcional; 11 dígitos con dígito verificador |
+| Tipo | Físico o E-Cheq |
+| Emisión y vencimiento | La emisión no puede ser posterior a hoy; el vencimiento no puede ser anterior a la emisión |
+| Importe | Un número mayor que cero, con dos decimales |
+| Estado | En cartera · Entregado · Depositado · Negociado · Cobrado · Rechazado. Un cheque nuevo arranca siempre «En cartera». «Anulado» no se elige: se llega con «Anular» |
+| Estación | Una, o «Sin estación». Solo sirve para filtrar |
+| DESTINO | Hasta 200 caracteres. Obligatorio en cuanto el cheque deja de estar «En cartera». Sugiere los destinos ya usados |
+| DIFERENCIA | Se escribe a mano. Obligatoria en Entregado, Negociado y Cobrado (puede ser cero); opcional en Depositado; no se carga en «En cartera» ni en Rechazado |
+| Importe aplicado | **No se escribe**: es siempre importe menos DIFERENCIA. Lo calcula el servidor y la ventana lo muestra al lado mientras se escribe la diferencia |
+| Motivo de la diferencia | Obligatorio si la diferencia no es cero: Descuento por cambio · Gastos o impuestos · Saldo a favor pendiente · Redondeo · Ajuste a favor · Otro (con texto) |
+| Observaciones y adjunto | Opcionales. El adjunto es una foto (JPG, PNG o WebP) o un PDF de hasta 5 MB. Va a una carpeta reservada del depósito que no se puede leer desde el navegador: «Ver adjunto» se lo pide al servidor, que lo entrega solo a quien tiene acceso, y lo muestra en una ventana de la misma pantalla |
+
+Reglas de la DIFERENCIA:
+
+- Positiva es plata que no se recibió. Negativa quiere decir que el cheque rindió más y exige el motivo «Ajuste a favor».
+- Una diferencia mayor que el importe no se guarda.
+- Si supera el 15 % del importe, el cuadro de confirmación lo dice en una línea aparte y no deja seguir sin tildar
+  «Revisé la diferencia». El servidor exige esa misma revisión.
+- Una diferencia distinta de cero no se guarda sin motivo.
+
+Cada alta, modificación, anulación y reactivación pasa por el cuadro de confirmación de siempre, que dice qué cheque
+es, qué cambia (antes y después) y la consecuencia: cómo queda la cartera o la diferencia del mes. Un cheque no se
+borra: se **anula** con motivo, sale de los tres totales y queda guardado; «Reactivar» lo devuelve al estado que tenía.
+No hay función del servidor que borre un cheque.
+
+### Acceso
+
+- La habilitación es una marca individual de la cuenta, independiente del perfil. La dan y la quitan solo quienes ya la
+  tienen, desde la pestaña **Accesos** (antes no había pantalla). Siempre tiene que quedar al menos una persona.
+- Quitarla corta el acceso **en el momento**: el servidor y la base la comprueban en la ficha del usuario en cada
+  pedido, además de en la credencial.
+- Quien tiene la habilitación con perfil Consulta mira la cartera y baja el respaldo; no carga, no modifica, no anula.
+- **La contraseña provisoria de una persona habilitada la genera solo otra persona habilitada** (que además sea
+  Administrador, como siempre). Con la contraseña provisoria de alguien se puede entrar como esa persona: si la pudiera
+  generar cualquier Administrador, cualquier Administrador podría entrar a Black Edition.
+- La primera habilitación la otorgó un Administrador **por única vez**. Ese camino quedó cerrado: aunque algún día no
+  quedara nadie con la marca, un Administrador no se la puede dar a sí mismo ni a otro.
+- Si a una persona le quitan el acceso (o la dan de baja) con Black Edition abierto, la pantalla se le cierra y el botón
+  desaparece en el momento.
+- El 16/12/2026, con autorización de la dueña, la tienen hernan, javier y christian. En esta fase no se otorgó ni se
+  quitó ninguna.
+
+### Historial y respaldo reservados
+
+- **Historial propio.** Cada movimiento (alta, modificación con el antes y el después, anulación con su motivo,
+  reactivación, acceso otorgado o quitado, respaldo hecho o bajado, reposición) queda en un historial que leen solo las
+  personas con acceso. El historial general del sistema y la auditoría del servidor no registran nada de este espacio.
+- **Respaldo aparte.** Los cheques y su historial **no** van en el respaldo general, ni en la foto de datos, ni en
+  «Descargar copia completa». Se guardan todos los días a las 03:17 en un archivo separado
+  (`respaldos/reservado/<fecha>_<hora>.json.gz`), que se conserva 30 días. Después de guardarlo el servidor lo vuelve a
+  abrir y comprueba que coincide con la base y que en cada cheque el aplicado es importe menos diferencia.
+- Desde la pestaña **Respaldo**, quien tiene acceso ve el estado del último, lo baja, hace uno en el momento o usa
+  **Reponer lo que falte**: trae del último respaldo los cheques y movimientos que hoy no están en la base, sin
+  modificar ni pisar ninguno que exista (y sin duplicar un cheque que ya se volvió a cargar a mano).
+
+### Dónde se aplica cada regla
+
+| Regla | Pantalla | Servidor | Base |
+|---|---|---|---|
+| Sin habilitación no se ve nada | El botón no se dibuja | Todas las funciones responden «No tenés acceso» | Las dos colecciones rechazan la lectura |
+| Nadie escribe directo | — | Único que escribe | Rechaza toda escritura, también con habilitación y también de un Administrador |
+| Importe aplicado = importe − DIFERENCIA | No es un campo | Lo calcula y descarta lo que mande la pantalla | — |
+| Diferencia ≠ 0 exige motivo; > 15 % exige revisión; no puede superar el importe | Avisa antes de confirmar | Rechaza | — |
+| Número + banco + librador no se repite | Avisa antes de confirmar | Rechaza dentro de la misma operación; dos cargas a la vez se ordenan una detrás de la otra | — |
+| El adjunto se abre solo con acceso | «Ver adjunto» se lo pide al servidor | Lo entrega solo con la habilitación; al adjuntar comprueba que el archivo exista, sea de quien lo subió, sea foto o PDF y no pase de 5 MB, le quita cualquier enlace de descarga y guarda su huella | El depósito no deja leer ni listar la carpeta reservada a nadie; subir, solo con la habilitación, a la carpeta propia |
+| Una modificación parte de lo que la persona vio | Manda la versión que tenía abierta | Rechaza si el cheque cambió mientras tanto, y también si no se dice qué versión se vio | — |
+| La contraseña provisoria de una persona habilitada | — | La genera solo otra persona habilitada | — |
+| Siempre queda una persona habilitada y activa | El botón «Quitar acceso» de la última queda apagado | Lo comprueba y hace el cambio en una sola operación | La ficha del usuario la escribe solo el servidor |
+
+### Defecto encontrado al hacer este cambio
+
+La función que da y quita la habilitación (existía desde las fases 0 y 1, sin pantalla) miraba solo la credencial de
+quien la usaba. La credencial de una persona sigue viva hasta una hora después de que se le quita la habilitación, así
+que en ese rato podía devolvérsela a sí misma. Ahora la función comprueba también la ficha del usuario, igual que el
+resto de Black Edition. No había datos en riesgo: el espacio todavía no tenía contenido.
+
+### Revisión independiente antes de publicar
+
+Antes de publicar, una revisión de seguridad hecha aparte (solo lectura, buscando cómo entrar sin la habilitación o
+cómo dejar datos inconsistentes) encontró lo que sigue. Todo se corrigió y se cubrió con pruebas **antes** de publicar:
+nada de esto llegó al sistema real.
+
+| Qué se encontró | Qué se hizo |
+|---|---|
+| **Grave.** Un Administrador sin acceso podía generarle una contraseña provisoria a una persona habilitada, entrar como ella y ver todo (o darse el acceso) | La contraseña provisoria de una persona habilitada la genera solo otra persona habilitada |
+| Los adjuntos se abrían con un enlace de descarga del depósito, que no vence y funciona sin sesión: quien lo tuviera copiado seguía viendo el archivo aunque le quitaran el acceso | No hay más enlaces: el adjunto lo entrega el servidor a quien tiene acceso. El depósito no deja leer la carpeta reservada desde el navegador y al adjuntar se elimina cualquier enlace de descarga |
+| La carpeta reservada del depósito aceptaba cualquier tipo de archivo, en cualquier subcarpeta | Solo fotos (JPG, PNG, WebP) o PDF de hasta 5 MB, en la carpeta de quien sube. Nada que un navegador pueda ejecutar |
+| El camino de «la primera habilitación la da un Administrador» seguía abierto si alguna vez nadie tenía la marca, y dos pedidos simultáneos podían dejar el espacio sin nadie | El camino se cierra para siempre con la primera habilitación; el control de «tiene que quedar una persona» y el cambio se hacen en una sola operación, contando solo personas activas |
+| La base comprobaba la marca en la ficha, pero no que la persona siguiera activa | Una persona dada de baja deja de leer en el momento, aunque su credencial siga viva |
+| El freno a los duplicados se esquivaba con puntos o espacios («Y.P.F.» / «YPF») o escribiendo el banco en «Otro» | La comparación ya no depende de puntos, espacios, orden ni de cómo se escribió el banco |
+| Dos personas cargando el mismo cheque en el mismo instante podían dejarlo dos veces | Las cargas se ordenan una detrás de la otra con un testigo del servidor |
+| Una modificación armada a mano podía no decir qué versión del cheque había visto y pisar el cambio de otra persona | Decirlo es obligatorio |
+| El importe aceptaba valores que no eran un número (y una fracción de centavo quedaba en cero) | Solo un número mayor que cero, con dos decimales |
+| «Reponer lo que falte», si se le pedía un respaldo por nombre y no estaba, usaba el último sin avisar; y confiaba en los datos del archivo | Avisa si el respaldo pedido no está; recalcula la clave de cada cheque, no repone uno cuyos datos no cierran y deja constancia en el historial aunque la reposición quede por la mitad |
+| Al salir de Black Edition con un cuadro de confirmación abierto, el cuadro quedaba a la vista; lo escrito en los buscadores se conservaba | Se cierran los cuadros y se limpian los buscadores |
+| Con Black Edition abierto, a quien le quitaban el acceso le podía seguir llegando lo que ya tenía en pantalla | La pantalla escucha su propia ficha: se cierra y saca el botón en el momento |
+
+Al probar la corrección de los adjuntos apareció una diferencia propia del emulador local: la pantalla y el servidor
+usaban depósitos con nombre distinto (en el sitio publicado es uno solo, se comprobó). Se alineó el emulador.
+
+Al repetir la regresión aparecieron tres fallas que eran de las pruebas y no del sistema (la fecha del navegador de
+prueba después de las 21, y dos esperas que faltaban al cambiar de usuario). Se corrigieron las pruebas; el detalle
+está en [pruebas.md](pruebas.md). La prueba de perfiles suma, para cada uno de los diez perfiles, que sin la
+habilitación no hay botón, que el servidor no entrega nada y que la cartera no se lee directo contra la base. En el
+manual, el ejemplo de la contraseña provisoria pasa a ser una persona sin acceso a Black Edition.
+
+Al revisar las capturas del manual apareció un defecto de presentación: en la tabla de cheques, un destino largo no
+bajaba de renglón y se montaba sobre el importe. Se corrigió (el destino ahora ocupa hasta tres renglones) y se
+repitieron las dos pruebas de Black Edition. No cambia datos ni cálculos.
+
+### Decisiones tomadas al construirlo
+
+- **Catálogo de bancos propio**, sin leer el de otros módulos: este espacio no comparte datos con nada.
+- **Rechazado** no lleva diferencia (el cheque no se cobró: no hay importe aplicado). **Depositado** la admite pero no
+  la exige, porque al depositar todavía no se sabe si el banco descuenta algo.
+- **El período filtra por vencimiento**, y «la diferencia del mes» de los cuadros de confirmación es la del mes de
+  vencimiento del cheque.
+- **Las escrituras pasan todas por el servidor.** Las reglas que se habían dejado preparadas en las fases 0 y 1
+  permitían escribir desde la pantalla a quien tuviera la habilitación; se cerraron, porque el importe aplicado y el
+  historial no se pueden garantizar si la pantalla escribe sola.
+- **La habilitación se comprueba también en la ficha del usuario**, no solo en la credencial, para que quitarla valga
+  en el acto y no una hora después.
+
+### Límites conocidos
+
+- Los **adjuntos** no van dentro del archivo de respaldo: quedan en el depósito del proyecto. Un adjunto subido no se
+  reemplaza ni se borra desde la pantalla (para cambiarlo se adjunta otro desde «Modificar»; el anterior queda
+  guardado). Si el archivo de un adjunto cambiara en el depósito después de cargado, el servidor no lo entrega.
+- Subir un archivo a la carpeta reservada depende solo de la credencial: una persona a la que se le quitó el acceso
+  puede, hasta que su credencial venza (una hora como mucho), subir un archivo a su propia carpeta. No lo puede leer ni
+  adjuntar a ningún cheque, y no ve nada.
+- **Quién tiene acceso no es secreto dentro del sistema.** La marca está en la ficha de cada usuario, que leen todos
+  los usuarios activos, y el registro de accesos (que ve el Administrador) anota cuándo se otorga o se quita. Lo
+  reservado es el contenido: cheques, historial, adjuntos y respaldo.
+- Un Administrador sin acceso no entra, pero sí puede dar de baja o cambiarle el perfil a una persona habilitada (es su
+  tarea de siempre). Eso puede dejarla sin poder cargar, nunca darle acceso a él. Queda en el registro de accesos.
+- **Si todas las personas habilitadas olvidaran su contraseña a la vez**, ningún Administrador sin acceso podría
+  generarles una nueva. Por eso conviene que haya siempre al menos dos personas habilitadas (hoy son tres). La salida
+  de emergencia está en [despliegue-y-recuperacion.md](despliegue-y-recuperacion.md).
+- El freno a los duplicados compara número, banco y librador sin puntos, espacios ni orden; no detecta un librador
+  escrito con otra ortografía («Peres» / «Pérez»).
+- El historial de la pantalla muestra los últimos 300 movimientos; el respaldo los trae todos.
+- «Reponer lo que falte» trabaja con los respaldos que guarda el servidor (30 días). Un archivo bajado más viejo no se
+  puede volver a cargar desde la pantalla.
+- La estación es un dato del cheque para filtrar: el selector de empresa de la barra de arriba no filtra la cartera.
+- El botón lo tiene que aprobar Hernán viéndolo en su pantalla y en su celular: eso no lo puede dar por cumplido una
+  prueba automática.
+
+### Cómo volver atrás
+
+Volver a la versión anterior del código (ver [despliegue-y-recuperacion.md](despliegue-y-recuperacion.md)) hace
+desaparecer el botón. Los cheques cargados quedan guardados en sus dos colecciones (`black_cheques` y
+`black_historial`), que la versión anterior no muestra ni borra. **Cuidado:** la versión anterior no los separa del
+respaldo general (los incluiría en el archivo que baja un Administrador) y sus reglas dejan escribir en esas
+colecciones a quien tiene la habilitación. Si hay cheques cargados, antes de volver atrás hay que bajar el respaldo
+reservado desde la pestaña Respaldo y avisar a la dueña; lo correcto es corregir hacia adelante y no volver atrás.
 
 ## Reingeniería · fase 5: Gastos, Compras y Pagos, Facturación
 
@@ -1149,3 +1350,4 @@ reemplazaron por el circuito del ERP.
 | Reingeniería · fase 3 | Nuevos: `functions/lib/cierre.js` (reglas del cierre y de las ventas especiales, compartidas por el servidor y la pantalla), `functions/test/cierre.test.js`, `src/shell/ventas.js` (cierre, ventas especiales, Resumen de ventas). Cambian `functions/index.js` (seis funciones nuevas del servidor), `functions/lib/permisos.js`, `quitar.js`, `foto.js`, `resumen.js`, `firestore.rules`, `tools/permisos-reglas.mjs`, `src/erp/index.html`, `turnos.js`, `erp.js`, `erp2.js`, `erp5.js`, `calc.js`, `src/shell/midia.js` (Inicio), `datos.js`, `main.js`, `sistema.css`, `oscuro.css`, `tests/integral-bloques*.cjs`, `tests/perfiles*.{cjs,mjs}`, `tests/reglas-firestore.test.mjs`, `tools/manual/` |
 | Reingeniería · fase 4 | Nuevos: `functions/lib/terceros.js` (reglas de las fichas, CUIT, CBU, cruce y lista de pendientes, compartidas por el servidor y la pantalla), `functions/test/terceros.test.js`, `src/shell/terceros.js` (formularios de Clientes y Proveedores, confirmación reforzada, «Agregar proveedor», Sin vincular). Cambian `functions/index.js` (`guardarTercero`, importación desde Excel), `functions/lib/permisos.js`, `functions/lib/planillas.js`, `tools/permisos-reglas.mjs`, `firestore.rules`, `src/erp/index.html`, `app.js`, `erp.js`, `erp2.js`, `src/shell/main.js`, `cimientos.js` (tilde obligatoria en el cuadro), `cliente.js`, `crm.js`, `vinculos.js`, `lectura.js`, `ventas.js`, `control.js`, `datos.js`, `paneles.js`, `rediseno.css`, `oscuro.css`, las pruebas (`tests/`) y el manual (`tools/manual/`, `docs/manual/`) |
 | Reingeniería · fase 5 | Nuevos: `functions/lib/libro.js` (reglas del libro: rubros, comprobantes, clave única, desglose, órdenes, recepciones, control de orden, recepción y comprobante, pagos y cobros, cuentas corrientes y planes, compartidas por el servidor y la pantalla), `functions/libro.js` (las funciones del servidor que escriben lo que es plata), `functions/test/libro.test.js`, `src/shell/libro-ui.js` (piezas de las ventanas), `gastos.js`, `compras.js`, `facturacion.js` y `ctas.js`. Se quita `src/shell/circuito.js`. Cambian `functions/index.js`, `functions/lib/permisos.js`, `resumen.js` (formato 2), `foto.js`, `quitar.js`, `estaciones.js`, `firestore.rules`, `src/erp/index.html`, `app.js`, `calc.js`, `erp.js`, `erp2.js`, `src/shell/main.js`, `cliente.js`, `lectura.js`, `interactivo.js`, `midia.js` (Inicio), `vinculos.js`, `terceros.js`, `control.js`, `datos.js`, `cimientos.js`, `sistema.css`, las pruebas (`tests/`, `functions/test/`) y el manual (`tools/manual/`, con `ventanas.cjs` nuevo, y `docs/manual/`) |
+| Reingeniería · fase 6 | Nuevos: `functions/lib/black.js` (reglas de la cartera: campos, diferencia, importe aplicado, clave única, totales; compartidas por el servidor y la pantalla), `functions/black.js` (funciones del servidor `blackGuardar`, `blackAnular`, `blackReactivar`, `blackAccesos`, `blackRespaldo` y el respaldo reservado diario), `functions/test/black.test.js`, `src/shell/black.js` (botón, cartera, ventana del cheque, historial, accesos y respaldo), `tests/black.mjs` y `tests/black.cjs`. Cambian `functions/index.js` (el respaldo general, la foto de datos y la auditoría saltean las colecciones reservadas; `habilitarReservado` anota en el historial reservado), `functions/lib/permisos.js`, `functions/lib/foto.js`, `firestore.rules`, `tools/permisos-reglas.mjs`, `src/shell/main.js`, `src/shell/sistema.css`, `src/shell/oscuro.css`, `tests/perfiles-sembrar.mjs`, `tests/reglas-firestore.test.mjs` |

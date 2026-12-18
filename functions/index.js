@@ -19,7 +19,7 @@ import { onSchedule } from 'firebase-functions/v2/scheduler';
 import { logger } from 'firebase-functions';
 import { randomInt, randomBytes, createHash, timingSafeEqual } from 'node:crypto';
 import { DOMINIO, PERFILES, normalizarUsuario, errorUsuario, validarClave, claveProvisoria, perfilNombre } from './lib/reglas.js';
-import { editaArea } from './lib/permisos.js';
+import { editaArea, RESERVADAS } from './lib/permisos.js';
 import { recorrerCarpeta, partirFilas } from './lib/drive.js';
 import { leerPlanesDePago, leerListaTerceros, claveNombre, repartirTerceros } from './lib/planillas.js';
 import { leerComprobante, TIPOS_ADMITIDOS, MODELO } from './lib/lectura.js';
@@ -30,6 +30,7 @@ import * as CI from './lib/cierre.js';
 import * as TE from './lib/terceros.js';
 import { IDS as TE_IDS } from './lib/estaciones.js';
 import { crearLibro } from './libro.js';
+import { crearBlack } from './black.js';
 
 initializeApp();
 setGlobalOptions({ region: 'southamerica-east1', maxInstances: 5 });
@@ -56,6 +57,12 @@ const origen = (req) => ({
 });
 /** Marcas de la credencial: el perfil, la contraseña provisoria y la habilitación reservada (que no depende del perfil). */
 const marcas = (u, perfil, temp) => ({ role: perfil, temp: !!temp, ...(u && u.get('reservado') === true ? { reservado: true } : {}) });
+/** La habilitación reservada vale si está en la credencial y, además, sigue en la ficha de una persona activa. */
+const tieneMarca = async (a) => {
+  if (a.token.reservado !== true || a.token.temp === true) return false;
+  const u = await db.doc(`usuarios/${a.uid}`).get();
+  return u.exists && u.get('activo') !== false && u.get('reservado') === true;
+};
 const contarAdmins = async () => (await db.collection('usuarios').where('perfil', '==', 'admin').where('activo', '==', true).count().get()).data().count;
 
 /* ---------- usuarios (solo Administrador) ---------- */
@@ -86,6 +93,9 @@ export const restablecerClave = onCall(async (req) => {
   const uid = String((req.data && req.data.uid) || '');
   const u = await db.doc(`usuarios/${uid}`).get();
   if (!u.exists) throw new HttpsError('not-found', 'Usuario inexistente.');
+  // Con la contraseña provisoria de una persona se puede entrar como ella. Si esa persona tiene la habilitación reservada,
+  // generarla equivale a entrar a Black Edition: por eso solo la genera otra persona que también la tiene.
+  if (u.get('reservado') === true && !(await tieneMarca(admin))) throw new HttpsError('permission-denied', 'Esta persona tiene acceso a Black Edition: su contraseña provisoria la genera solo otra persona que también lo tiene.');
   const clave = claveProvisoria(randomInt);
   await auth.updateUser(uid, { password: clave });
   await auth.setCustomUserClaims(uid, marcas(u, u.get('perfil'), true));
@@ -132,18 +142,36 @@ export const habilitarReservado = onCall(async (req) => {
   const a = exigirSesion(req);
   if (a.token.temp === true) throw new HttpsError('permission-denied', 'Primero cambiá tu contraseña provisoria.');
   const uid = String((req.data && req.data.uid) || '');
+  if (!/^[A-Za-z0-9_-]{1,128}$/.test(uid)) throw new HttpsError('invalid-argument', 'Falta indicar la persona.');
   const activo = !!(req.data && req.data.activo);
-  const conMarca = await db.collection('usuarios').where('reservado', '==', true).count().get();
-  const hay = conMarca.data().count;
-  const puede = a.token.reservado === true || (hay === 0 && a.token.role === 'admin');
-  if (!puede) throw new HttpsError('permission-denied', 'La habilitación reservada la otorga solo quien ya la tiene.');
-  const u = await db.doc(`usuarios/${uid}`).get();
-  if (!u.exists || u.get('activo') === false) throw new HttpsError('not-found', 'Usuario inexistente o inactivo.');
-  if (!activo && hay <= 1 && u.get('reservado') === true) throw new HttpsError('failed-precondition', 'Tiene que quedar al menos una persona habilitada.');
-  await auth.setCustomUserClaims(uid, { role: u.get('perfil'), temp: !!u.get('clave_provisoria'), ...(activo ? { reservado: true } : {}) });
+  const INICIO = db.doc('privado/black_inicio');
+  // La primera habilitación la otorgó un Administrador una sola vez. Ese camino queda cerrado para siempre en cuanto hubo
+  // una: lo dicen el testigo, cualquier ficha con la marca o el registro de accesos (que el navegador no puede escribir).
+  const yaHubo = !(await db.collection('accesos').where('evento', '==', 'Habilitación reservada otorgada').limit(1).get()).empty;
+  // Todo en una sola operación: quién la tiene, si queda alguien y el cambio en la ficha. Dos pedidos a la vez no pueden
+  // dejar el espacio sin nadie. La ficha manda: la credencial se cambia después, y sin la ficha no vale.
+  const r = await db.runTransaction(async (tx) => {
+    const quien = await tx.get(db.doc(`usuarios/${a.uid}`));
+    const inicio = await tx.get(INICIO);
+    const con = (await tx.get(db.collection('usuarios').where('reservado', '==', true))).docs;
+    const vivo = quien.exists && quien.get('activo') !== false;
+    // La credencial sola no alcanza: la marca tiene que seguir en la ficha de quien la otorga. Así, a quien se le quitó
+    // la habilitación no puede devolvérsela con la credencial vieja, que sigue viva hasta una hora.
+    const laTiene = a.token.reservado === true && vivo && quien.get('reservado') === true;
+    const primera = !inicio.exists && !yaHubo && con.length === 0 && activo && vivo && a.token.role === 'admin' && quien.get('perfil') === 'admin';
+    if (!laTiene && !primera) throw new HttpsError('permission-denied', 'La habilitación reservada la otorga solo quien ya la tiene.');
+    const u = await tx.get(db.doc(`usuarios/${uid}`));
+    if (!u.exists || u.get('activo') === false) throw new HttpsError('not-found', 'Usuario inexistente o inactivo.');
+    const activas = con.filter((x) => x.get('activo') !== false && x.id !== uid).length;
+    if (!activo && u.get('reservado') === true && activas < 1) throw new HttpsError('failed-precondition', 'Tiene que quedar al menos una persona habilitada.');
+    tx.update(u.ref, { reservado: activo, modificado: FieldValue.serverTimestamp(), modificado_por: a.uid });
+    tx.set(INICIO, { iniciado: true, ultimo: new Date().toISOString() }, { merge: true });
+    tx.set(db.collection('data/erp/black_historial').doc(), { fecha: new Date().toISOString(), usuario: a.uid, usuario_nombre: String(quien.get('nombre') || quien.get('usuario') || '').slice(0, 80), cheque: '', numero: '', accion: activo ? 'Acceso otorgado' : 'Acceso quitado', detalle: `${activo ? 'Se otorgó' : 'Se quitó'} el acceso a Black Edition a ${u.get('nombre') || u.get('usuario')} (${u.get('usuario')})`, cambios: [] });
+    return { perfil: u.get('perfil'), temp: !!u.get('clave_provisoria'), usuario: u.get('usuario') };
+  });
+  await auth.setCustomUserClaims(uid, { role: r.perfil, temp: r.temp, ...(activo ? { reservado: true } : {}) });
   await auth.revokeRefreshTokens(uid);
-  await u.ref.update({ reservado: activo, modificado: FieldValue.serverTimestamp(), modificado_por: a.uid });
-  await registrarAcceso({ uid: a.uid, evento: activo ? 'Habilitación reservada otorgada' : 'Habilitación reservada quitada', detalle: u.get('usuario'), ...origen(req) });
+  await registrarAcceso({ uid: a.uid, evento: activo ? 'Habilitación reservada otorgada' : 'Habilitación reservada quitada', detalle: r.usuario, ...origen(req) });
   return { ok: true };
 });
 
@@ -180,6 +208,7 @@ export const auditar = onDocumentWrittenWithAuthContext('data/erp/{col}/{id}', a
   const antes = ev.data && ev.data.before && ev.data.before.exists ? ev.data.before.data() : null;
   const despues = ev.data && ev.data.after && ev.data.after.exists ? ev.data.after.data() : null;
   if (ev.params.col === 'historial' && antes === null) return; // el historial ya es un registro
+  if (RESERVADAS.includes(ev.params.col)) return; // el espacio reservado lleva su historial aparte: nada de él va a la auditoría general
   const accion = !antes ? 'Alta' : !despues ? 'Baja' : 'Modificación';
   const campos = [...new Set([...Object.keys(antes || {}), ...Object.keys(despues || {})])]
     .filter((k) => JSON.stringify((antes || {})[k]) !== JSON.stringify((despues || {})[k]));
@@ -213,7 +242,8 @@ const json = (v) => JSON.stringify(v, (k, x) => (x && typeof x === 'object' && t
 // Se guarda en la base (colección «fotos»), fuera del repositorio. Las celdas van como texto para no multiplicar índices.
 const leerRegistros = async () => {
   const registros = {};
-  for (const col of await db.doc('data/erp').listCollections()) registros[col.id] = (await col.get()).docs.map((d) => ({ ...d.data(), id: d.id }));
+  // el espacio reservado no entra en las fotos de datos: tiene su respaldo aparte
+  for (const col of await db.doc('data/erp').listCollections()) { if (!RESERVADAS.includes(col.id)) registros[col.id] = (await col.get()).docs.map((d) => ({ ...d.data(), id: d.id })); }
   return registros;
 };
 const guardarFoto = async (foto, extra) => {
@@ -272,6 +302,7 @@ const respaldar = async (origen) => {
     Object.entries(grupos).forEach(([id, partes]) => { partes.sort((a, b) => (a.parte || 1) - (b.parte || 1)); paquete.datasets[id] = { rows: partes.flatMap((p) => p.rows || []), columns: partes[0].columns || [], fuente: partes[0].fuente || '' }; });
     let registros = 0;
     for (const col of await db.doc('data/erp').listCollections()) {
+      if (RESERVADAS.includes(col.id)) continue; // los cheques de Black Edition y su historial van en un archivo aparte (functions/black.js)
       const snap = await col.get();
       paquete.registros[col.id] = snap.docs.map((d) => ({ ...d.data(), id: d.id }));
       registros += snap.size;
@@ -323,6 +354,7 @@ export const bajarRespaldo = onCall({ timeoutSeconds: 120, memory: '512MiB' }, a
 });
 export const respaldoDiario = onSchedule({ schedule: 'every day 03:17', timeZone: ZONA, timeoutSeconds: 540 }, async () => {
   try { await respaldar('automático'); } catch (e) { logger.error('Respaldo', e.message); }
+  try { await black.respaldarReservado('automático'); } catch (e) { logger.error('Respaldo reservado', e.message); }
 });
 export const respaldarAhora = onCall({ timeoutSeconds: 540 }, async (req) => {
   const a = exigirAdmin(req);
@@ -875,6 +907,13 @@ export const guardarTercero = onCall(async (req) => {
  */
 export const { guardarGasto, anularGasto, pagarGasto, guardarNota, anularComprobante, registrarPago, anularPago, aplicarAnticipo, guardarEmitido, ordenCompra, personalRecepcion, guardarRecepcion, anularRecepcion, guardarPlan, guardarGastoB, anularGastoB, completarRegistro, imputarRegistro, vincularTercero } =
   crearLibro({ db, onCall, HttpsError, FieldValue, exigirSesion, PERFILES, editaArea, hoyLocal, legajosActivos, nombreLegajo, randomBytes });
+
+/* ---------- Black Edition: cartera de cheques del espacio reservado (reingeniería, fase 6) ----------
+ * Las funciones están en black.js; las reglas de cada dato, en lib/black.js. Son la única vía de escritura de
+ * black_cheques y black_historial, y exigen la habilitación individual (no dependen del perfil).
+ */
+const black = crearBlack({ db, onCall, HttpsError, FieldValue, exigirSesion, PERFILES, hoyLocal, randomBytes, bucketRespaldos, logger, ZONA });
+export const { blackGuardar, blackAnular, blackReactivar, blackAdjunto, blackAccesos, blackRespaldo } = black;
 
 /* ---------- resumen de solo lectura para GSala Finanzas ----------
  * El ERP no calcula resultados: GSala arma el estado de resultados y para eso le pide al ERP este resumen

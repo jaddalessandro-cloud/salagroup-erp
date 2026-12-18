@@ -15,7 +15,7 @@ const CUADRO = require('./cuadro.cjs');
 const errores = [];
 (async () => {
   const b = await chromium.launch({ args: ['--no-proxy-server'] });
-  const ctx = await b.newContext({ viewport: { width: 1400, height: 950 }, acceptDownloads: true });
+  const ctx = await b.newContext({ viewport: { width: 1400, height: 950 }, acceptDownloads: true, timezoneId: 'America/Argentina/Buenos_Aires' });
   await CUADRO.instalar(ctx); // confirma el cuadro único de confirmación, como haría una persona
   const p = await ctx.newPage();
   CUADRO.sinNativos(p, errores); // no tiene que quedar ningún cuadro del navegador
@@ -34,7 +34,7 @@ const errores = [];
   await p.click('#ac-login .ac-ojo'); assert.equal(await p.getAttribute('#l-clave', 'type'), 'text'); await p.click('#ac-login .ac-ojo');
   // ingreso con contraseña provisoria → cambio obligatorio
   await p.fill('#l-clave', INI); await p.click('#l-btn');
-  await p.waitForSelector('#ac-clave:not([hidden])');
+  await p.waitForSelector('#ac-clave:not([hidden])'); await p.waitForTimeout(400); // la pantalla lleva el cursor al primer campo apenas aparece: se espera para no escribir encima
   await p.fill('#c-actual', INI); await p.fill('#c-nueva', 'hernan2026abc'); await p.fill('#c-otra', 'hernan2026abc'); await p.click('#c-btn');
   await p.waitForSelector('#c-error:not([hidden])'); assert.match(await p.textContent('#c-error'), /usuario/);
   await foto('2_clave');
@@ -78,12 +78,14 @@ const errores = [];
   // un registro nuevo, con historial
   const r = await p.evaluate(async () => { const db = await claude.use('db'); await db.doc('data/erp/vencimientos/VEN-PRUEBA').set({ concepto: 'Prueba', fecha: '2026-12-01', estado: 'Pendiente', estacion: 'Shell' }); return 'ok'; });
   assert.equal(r, 'ok');
-  await p.click('#btn-salir');
-  await p.waitForSelector('#ac-login:not([hidden])');
+  // Al cerrar la sesión el sistema vuelve a cargar la página: hay que esperar esa recarga antes de escribir en el
+  // ingreso, o lo escrito se pierde (la prueba fallaba de a ratos por eso).
+  await Promise.all([p.waitForNavigation({ waitUntil: 'load', timeout: 30000 }), p.click('#btn-salir')]);
+  await p.waitForSelector('#ac-login:not([hidden])'); await p.waitForTimeout(600);
 
   // Gerencia: no administra usuarios ni configuración (lo frena el servidor)
   await p.fill('#l-usuario', 'prueba.gerencia'); await p.fill('#l-clave', tmp); await p.click('#l-btn');
-  await p.waitForSelector('#ac-clave:not([hidden])');
+  await p.waitForSelector('#ac-clave:not([hidden])'); await p.waitForTimeout(400); // la pantalla lleva el cursor al primer campo apenas aparece: se espera para no escribir encima
   await p.fill('#c-actual', tmp); await p.fill('#c-nueva', 'Gerencia2026xyz'); await p.fill('#c-otra', 'Gerencia2026xyz'); await p.click('#c-btn');
   await p.waitForSelector('#erp:not([hidden])', { timeout: 30000 });
   if (await p.isVisible('#btn-ingresar')) await p.click('#btn-ingresar');

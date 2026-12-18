@@ -131,3 +131,18 @@
 [data-tema="oscuro"] .te-aviso, [data-tema="oscuro"] .te-incompletas { background: var(--osc-av-s); border-color: transparent; color: var(--osc-av-t); }
 [data-tema="oscuro"] .te-vuelve { background: var(--osc-chip); }
 [data-tema="oscuro"] .cf-chip.pend { background: var(--osc-av-s); color: var(--osc-av-t); }
+
+/* =====================================================================================
+   Black Edition: dentro del espacio reservado la pantalla usa el modo oscuro con el negro
+   del botón como fondo y el marfil como tinta (se activa con <html data-bk>, al entrar).
+   ===================================================================================== */
+:root[data-tema="oscuro"][data-bk] {
+  --su-fondo: #0B0B0C; --su-tarjeta: #141416; --su-tarjeta2: #1B1B1F; --su-linea: #2A2A2E;
+  --su-tinta: #E8E6E1; --su-suave: #A3A099;
+  --su-celeste-s: #1E1E22; --su-sombra-borde: rgba(232, 230, 225, .18);
+  --color-fg: #E8E6E1; --color-fg-muted: #A3A099; --color-bg: #141416; --color-panel: #141416; --color-border-line: #2A2A2E;
+  --cds-text-secondary: #A3A099; --cds-surface-popover: #1B1B1F; --cds-border: #2A2A2E;
+  --r-ink: #E8E6E1; --r-borde: #2A2A2E; --r-suave: #1E1E22;
+  --osc-chip: #1E1E22; --osc-chip-h: #2A2A2E; --osc-sel: #17171A;
+}
+:root[data-bk] #btn-tema { display: none; }

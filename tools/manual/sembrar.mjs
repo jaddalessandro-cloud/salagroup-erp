@@ -31,8 +31,10 @@ const USUARIOS = [
 ];
 for (const [usuario, nombre, perfil, provisoria] of USUARIOS) {
   const u = await auth.createUser({ email: `${usuario}@${DOMINIO}`, password: CLAVE, displayName: nombre });
-  await auth.setCustomUserClaims(u.uid, { role: perfil, temp: provisoria });
-  await db.doc(`usuarios/${u.uid}`).set({ usuario, nombre, perfil, activo: true, clave_provisoria: provisoria, creado: '2026-11-02T13:00:00.000Z' });
+  // dos personas de ejemplo tienen la habilitación de Black Edition (va en la credencial y en la ficha)
+  const reservado = ['carla', 'pablo'].includes(usuario);
+  await auth.setCustomUserClaims(u.uid, { role: perfil, temp: provisoria, ...(reservado ? { reservado: true } : {}) });
+  await db.doc(`usuarios/${u.uid}`).set({ usuario, nombre, perfil, activo: true, clave_provisoria: provisoria, creado: '2026-11-02T13:00:00.000Z', ...(reservado ? { reservado: true } : {}) });
 }
 
 /* ---------- números repetibles ---------- */

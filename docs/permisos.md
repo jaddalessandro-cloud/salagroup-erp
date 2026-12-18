@@ -198,16 +198,50 @@ del dueño; `proyectos` y `oportunidades` quedan congeladas.
 
 ## Habilitación reservada
 
-Además del perfil, una cuenta puede tener la marca «reservado», que da acceso a las colecciones del espacio reservado
-(fase siguiente). No depende del perfil: sin la marca, ni un Administrador las lee. La otorga o la quita solo quien
-ya la tiene (función `habilitarReservado` del servidor); la primera vez, cuando todavía no la tiene nadie, la puede
-otorgar un Administrador. Siempre tiene que quedar al menos una persona habilitada y cada cambio queda en el registro
-de accesos. Todavía no hay pantalla para asignarla.
+Además del perfil, una cuenta puede tener la marca «reservado», que da acceso a **Black Edition** (la cartera de
+cheques reservada; ver [modificaciones.md](modificaciones.md)). No depende del perfil: sin la marca, ni un
+Administrador ve el botón ni lee las colecciones.
+
+| | Sin la marca (cualquier perfil) | Con la marca | Con la marca y perfil Consulta |
+|---|---|---|---|
+| Botón «Black Edition» en la barra | No se dibuja | Sí | Sí |
+| Leer la cartera y el historial reservado | No | Sí | Sí |
+| Ver el adjunto de un cheque | No | Sí | Sí |
+| Subir un adjunto (foto o PDF, hasta 5 MB) | No | Sí, a su propia carpeta | No |
+| Agregar, modificar, anular o reactivar un cheque | No | Sí | No |
+| Dar o quitar el acceso a otra persona | No | Sí | Sí |
+| Bajar el respaldo reservado | No | Sí | Sí |
+| Hacer un respaldo o reponer desde el respaldo | No | Sí | No |
+| Generar la contraseña provisoria de una persona habilitada | No, aunque sea Administrador | Sí, si además es Administrador | No |
+
+Cómo se aplica:
+
+- **En el servidor.** Las seis funciones de Black Edition (`blackGuardar`, `blackAnular`, `blackReactivar`,
+  `blackAdjunto`, `blackAccesos` y `blackRespaldo`) exigen la marca en la credencial **y** en la ficha de un usuario
+  activo. Por eso una habilitación quitada (o una baja) deja de valer en el momento, aunque la credencial vieja siga
+  viva hasta una hora.
+- **En la base.** `black_cheques` y `black_historial` solo se leen con la marca (credencial y ficha de un usuario
+  activo) y **nadie las escribe desde la pantalla**: ni con la marca, ni un Administrador. Todo cambio pasa por el
+  servidor, que es el que calcula el importe aplicado y anota el historial en la misma operación.
+- **En el depósito.** Los adjuntos van a la carpeta `reservado/<usuario>/`. Desde el navegador **nadie la lee ni la
+  lista**, tampoco con la marca: un adjunto se abre pidiéndoselo al servidor (`blackAdjunto`). Subir: solo con la marca
+  en la credencial, sin perfil Consulta, a la carpeta propia, una foto (JPG, PNG, WebP) o un PDF de hasta 5 MB. No se
+  reemplaza ni se borra.
+- **La contraseña provisoria.** `restablecerClave` sigue siendo del Administrador, pero si la persona tiene la marca
+  la tiene que tener también quien la genera. Si no, cualquier Administrador entraría a Black Edition con la
+  contraseña provisoria de otro.
+- **Fuera de lo general.** Las dos colecciones no entran en el respaldo general, en la foto de datos, en la copia
+  completa, en el historial general ni en la auditoría del servidor. Tienen su propio historial y su propio respaldo.
+
+La otorga o la quita solo quien ya la tiene, desde Black Edition › Accesos (función `habilitarReservado` del
+servidor); la primera vez, cuando todavía no la tenía nadie, la pudo otorgar un Administrador, y ese camino quedó
+cerrado para siempre con esa primera habilitación. Siempre tiene que quedar al menos una persona habilitada y activa
+(el control y el cambio se hacen en una sola operación). Cada cambio queda en el registro de accesos y en el historial reservado, y a la
+persona se le cierra la sesión abierta, como hace el sistema cada vez que cambia una credencial.
 
 El 16/12/2026, con autorización expresa de la dueña, se otorgó a las tres cuentas iniciales (hernan, javier y
-christian) con la función del servidor. No se tocaron perfiles ni contraseñas; a cada una se le cerró la sesión
-abierta, como hace el sistema cada vez que cambia una credencial. El espacio reservado todavía no tiene pantalla: la
-marca no cambia nada de lo que ven hoy.
+christian) con la función del servidor. No se tocaron perfiles ni contraseñas. Desde la fase 6 esas tres cuentas ven el
+botón «Black Edition».
 
 ## Qué significa en la pantalla
 
@@ -314,6 +348,9 @@ Con Gastos, Compras y Pagos, Facturación y los comprobantes B (fase 5): 3.711 c
 colecciones de plata no las escribe ningún perfil desde el navegador, y los comprobantes B no llegan a nadie que no sea
 Gerencia o Administrador. `tests/seguridad.mjs` (47 comprobaciones) le pide además al servidor, con la sesión de
 Tesorería, lo que la pantalla no ofrece, y prueba la carpeta de adjuntos de comprobantes B con tres perfiles.
+Con Black Edition (fase 6): 3.751 comprobaciones, todas correctas; a cada uno de los diez perfiles, sin la
+habilitación, no se le dibuja el botón, el servidor no le entrega nada y la cartera no se lee directo contra la base.
+`tests/black.mjs` (136 comprobaciones) y `tests/black.cjs` (78) prueban el espacio con y sin la habilitación.
 
 ## Asignar un perfil
 

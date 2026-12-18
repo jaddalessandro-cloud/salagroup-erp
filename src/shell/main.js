@@ -32,6 +32,7 @@ import { instalarLibro, montarGastos } from './gastos.js';
 import { montarCompras } from './compras.js';
 import { montarCuentas } from './ctas.js';
 import { montarFacturacion } from './facturacion.js';
+import { montarBlack } from './black.js';
 import { instalarCimientos, montarCimientos } from './cimientos.js';
 import { montarVentas } from './ventas.js';
 import { instalarTerceros, montarTerceros } from './terceros.js';
@@ -63,6 +64,8 @@ const arrancar = async () => {
     return;
   }
   if (!config.storageBucket && config.projectId) config.storageBucket = `${config.projectId}.firebasestorage.app`;
+  // En el emulador, el depósito de archivos lleva el mismo nombre que usa el servidor (como en el sitio publicado, donde es uno solo).
+  if (local && config.projectId) config.storageBucket = `${config.projectId}.firebasestorage.app`;
   const app = initializeApp(config);
   const auth = getAuth(app);
   const fs = initializeFirestore(app, { ignoreUndefinedProperties: true });
@@ -98,7 +101,7 @@ const arrancar = async () => {
     iniciado = true;
     mostrarPantalla('cargando');
     try {
-      await iniciarERP(ctx, user, role);
+      await iniciarERP(ctx, user, role, tok.claims.reservado === true);
     } catch (e) {
       console.error(e);
       mostrarPantalla('error');
@@ -210,7 +213,7 @@ const cargarScript = (src) => new Promise((ok, mal) => {
   document.body.appendChild(s);
 });
 
-async function iniciarERP(ctx, user, role) {
+async function iniciarERP(ctx, user, role, reservado) {
   const permisos = crearPermisos(role, COLECCIONES); // qué lee y qué edita el perfil; lo usan los datos y toda la pantalla
   const datos = crearDatos(ctx.fs, permisos);
   window.ERP_AMPLIAR = (id) => datos.ampliar(id); // «traer anteriores» del historial
@@ -240,6 +243,7 @@ async function iniciarERP(ctx, user, role) {
   montarCompras(ctx);
   montarCuentas(ctx);
   montarFacturacion(ctx);
+  montarBlack(ctx, user, role, reservado); // espacio reservado: solo dibuja su botón si la persona tiene la habilitación individual
   ver('#erp', true);
   mostrarPantalla(null);
   dash.correr();

@@ -1,0 +1,112 @@
+<h1>Black Edition</h1>
+<p class="baj">El espacio reservado: una cartera de cheques con destino, diferencia e importe aplicado, que ven solo las personas habilitadas. Cómo se entra, cómo se carga un cheque y cómo se dan los accesos.</p>
+
+<aside class="perfil">
+<p><strong>Quién lo ve</strong></p>
+<ul>
+  <li><strong>Solo las personas con la habilitación de Black Edition.</strong> No depende del perfil: un Administrador sin la habilitación no ve el botón ni puede leer los cheques.</li>
+  <li><strong>Con la habilitación y perfil Consulta:</strong> mira la cartera, el historial y los accesos, y baja el respaldo. No carga, no modifica y no anula.</li>
+  <li>Si no tenés el botón en la barra de arriba, este capítulo no es para vos.</li>
+</ul>
+</aside>
+
+<h2>Cómo se entra</h2>
+<p>Black Edition no está en el menú de la izquierda. Tiene un botón propio en la barra de arriba, entre la campana y tu nombre <n>1</n>. En el celular, el botón muestra solo el dibujo.</p>
+<fig src="16-boton" class="bajo">El botón de Black Edition, en la barra de arriba.</fig>
+<p>Al tocarlo, la pantalla pasa a negro y aparece la cartera. Se sale con el mismo botón, con <kbd class="b">Salir de Black Edition</kbd>, con la tecla <kbd class="t">Esc</kbd> o yendo a cualquier sección del menú. Al salir no queda ningún dato de los cheques en la pantalla.</p>
+<aside class="ojo"><p><strong>Es información reservada.</strong> No dejes la pantalla abierta ni la muestres a quien no tiene acceso. Lo que se carga acá no aparece en Gastos, en Compras y Pagos, en los tableros, en el buscador ni en GSala Finanzas.</p></aside>
+
+<h2>La cartera</h2>
+<fig src="16-cartera">La cartera de cheques.</fig>
+<table>
+  <thead><tr><th style="width:26%">Parte</th><th>Qué muestra</th></tr></thead>
+  <tbody>
+    <tr><td><strong>Totales</strong> <n>1</n></td><td>Lo que está <em>En cartera</em> hoy y, de los cheques que se ven en la lista, el <strong>importe</strong>, el <strong>aplicado</strong> y la <strong>diferencia</strong>. Los anulados no suman.</td></tr>
+    <tr><td><strong>Filtros</strong> <n>2</n></td><td>Período (según la fecha de vencimiento), estado, estación y búsqueda por número, librador, banco o destino. <var>Mostrar anulados</var> los agrega a la lista, tachados.</td></tr>
+    <tr><td><strong>DIFERENCIA</strong> <n>3</n></td><td>Siempre a la vista, a la derecha. En rojo si es positiva (plata que no se recibió), en gris si es cero y con una raya si el cheque todavía no tiene diferencia.</td></tr>
+    <tr><td><strong>Agregar cheque</strong> <n>4</n></td><td>Abre la ventana para cargar uno nuevo.</td></tr>
+  </tbody>
+</table>
+
+<h2>Agregar un cheque</h2>
+<ol class="pasos">
+  <li>Tocá <kbd class="b">Agregar cheque</kbd>.</li>
+  <li>Completá <var>Número</var>, <var>Banco</var>, <var>Librador</var>, <var>Tipo</var> (Físico o E-Cheq), las fechas de <var>Emisión</var> y <var>Vencimiento</var> y el <var>Importe</var>.</li>
+  <li>Si corresponde, elegí la <var>Estación</var> (sirve solo para filtrar) y adjuntá la foto del cheque (JPG, PNG o WebP) o un PDF, de hasta 5 MB.</li>
+  <li>Tocá <kbd class="b">Agregar cheque</kbd>. El cuadro de confirmación dice qué se agrega y cómo queda la cartera.</li>
+  <li>Confirmá.</li>
+</ol>
+<p>Un cheque nuevo entra siempre como <em>En cartera</em>, sin diferencia. El mismo número, del mismo banco y del mismo librador no se puede cargar dos veces: el sistema avisa antes de guardar, aunque el librador esté escrito con puntos, con otro orden o en mayúsculas.</p>
+<p>Si el cheque tiene adjunto, en su renglón aparece <kbd class="b">Ver adjunto</kbd>. La foto se abre en una ventana de Black Edition (un PDF se descarga). El adjunto no tiene enlace para copiar ni compartir: solo lo abre una persona con acceso, desde acá.</p>
+
+<h2>Cuando el cheque sale de la cartera</h2>
+<p>Al entregarlo, depositarlo, negociarlo o cobrarlo, se modifica el cheque: se cambia el estado, se escribe a dónde fue y, si hubo, la diferencia.</p>
+<ol class="pasos">
+  <li>En el renglón del cheque, tocá <kbd class="b">Modificar</kbd>.</li>
+  <li>Elegí el <var>Estado</var> nuevo <n>1</n>.</li>
+  <li>Escribí el <var>DESTINO</var> <n>2</n>: a quién se entregó, dónde se depositó o con quién se cambió. Es obligatorio en cuanto el cheque deja de estar en cartera.</li>
+  <li>Escribí la <var>DIFERENCIA</var> <n>3</n>: la plata del cheque que no se recibió. Si no hubo, poné cero.</li>
+  <li>Mirá el <strong>Importe aplicado</strong> <n>4</n>. No se escribe: el sistema lo calcula como importe menos diferencia.</li>
+  <li>Si la diferencia no es cero, elegí el <var>Motivo</var> <n>5</n>.</li>
+  <li>Tocá <kbd class="b">Guardar cambios</kbd> y revisá el cuadro de confirmación.</li>
+</ol>
+<fig src="16-ventana">La ventana de un cheque que pasa a «Negociado».</fig>
+<table>
+  <thead><tr><th style="width:22%">Estado</th><th style="width:26%">DESTINO</th><th>DIFERENCIA</th></tr></thead>
+  <tbody>
+    <tr><td><strong>En cartera</strong></td><td>Optativo</td><td>No lleva</td></tr>
+    <tr><td><strong>Entregado</strong>, <strong>Negociado</strong> o <strong>Cobrado</strong></td><td>Obligatorio</td><td>Obligatoria (puede ser cero)</td></tr>
+    <tr><td><strong>Depositado</strong></td><td>Obligatorio</td><td>Optativa: se completa si el banco descontó algo</td></tr>
+    <tr><td><strong>Rechazado</strong></td><td>Obligatorio</td><td>No lleva: el cheque no se cobró</td></tr>
+  </tbody>
+</table>
+<h3>Reglas de la diferencia</h3>
+<ul>
+  <li><strong>Positiva</strong> es plata que no se recibió. <strong>Negativa</strong> quiere decir que el cheque rindió más, y pide el motivo <em>Ajuste a favor</em>.</li>
+  <li>Motivos: Descuento por cambio, Gastos o impuestos, Saldo a favor pendiente, Redondeo, Ajuste a favor y Otro (hay que escribir cuál).</li>
+  <li>No puede ser mayor que el importe del cheque.</li>
+  <li>Si supera el <strong>15 %</strong> del importe, el cuadro de confirmación lo avisa en una línea aparte y pide tildar <var>Revisé la diferencia</var> para seguir.</li>
+</ul>
+<fig src="16-confirmar" class="w70">El cuadro de confirmación: el cheque <n>1</n>, qué cambia <n>2</n> y la consecuencia <n>3</n>.</fig>
+<aside class="ej"><p>Cheque 00038215 del Banco Galicia por $ 1.850.000,00, cambiado en una financiera que descontó $ 92.500,00: estado <em>Negociado</em>, destino «Cambiado en financiera», diferencia 92.500 con motivo <em>Descuento por cambio</em>. El importe aplicado queda en $ 1.757.500,00.</p></aside>
+
+<h2>Anular y reactivar</h2>
+<p>Un cheque no se borra. Si se cargó mal, se anula:</p>
+<ol class="pasos">
+  <li>En el renglón del cheque, tocá <kbd class="b">Anular</kbd>.</li>
+  <li>Leé la consecuencia <n>1</n> y escribí el <var>Motivo</var> <n>2</n> (es obligatorio).</li>
+  <li>Tocá <kbd class="b">Anular cheque</kbd>.</li>
+</ol>
+<fig src="16-anular" class="w70">Anular un cheque.</fig>
+<p>El cheque anulado sale de los totales y queda guardado. Para verlo, tildá <var>Mostrar anulados</var>; con <kbd class="b">Reactivar</kbd> vuelve al estado que tenía.</p>
+
+<h2>Historial</h2>
+<p>La pestaña <samp>Historial</samp> muestra cada movimiento: quién lo hizo, cuándo, sobre qué cheque y cómo estaba antes. También quedan los accesos otorgados o quitados y los respaldos. Este historial es propio de Black Edition: no aparece en el historial general del sistema.</p>
+<fig src="16-historial">El historial reservado.</fig>
+
+<h2>Accesos</h2>
+<p>La pestaña <samp>Accesos</samp> muestra quién tiene la habilitación. Solo una persona que ya la tiene puede darla o quitarla.</p>
+<fig src="16-accesos">Quién tiene acceso a Black Edition.</fig>
+<ol class="pasos">
+  <li>Para sacarle el acceso a alguien, tocá <kbd class="b">Quitar acceso</kbd> <n>1</n> en su renglón. Deja de ver Black Edition en el momento.</li>
+  <li>Para dárselo a otra persona, tocá <kbd class="b">Dar acceso</kbd> <n>2</n>. La persona tiene que volver a ingresar al sistema para ver el botón.</li>
+</ol>
+<aside class="ojo"><p><strong>El acceso no depende del perfil.</strong> Quien lo recibe ve todos los cheques, sus importes y sus diferencias, sea cual sea su perfil. Siempre tiene que quedar al menos una persona con acceso.</p></aside>
+<aside class="ojo"><p><strong>Si una persona con acceso olvida su contraseña,</strong> la contraseña provisoria se la tiene que generar otra persona que también tenga acceso a Black Edition y sea Administrador. Un Administrador sin acceso no puede: es a propósito, para que nadie entre a Black Edition usando la cuenta de otro. Por eso conviene que siempre haya al menos dos personas con acceso.</p></aside>
+
+<h2>Respaldo</h2>
+<p>Los cheques de Black Edition <strong>no van en el respaldo general</strong> del sistema. Tienen el suyo, aparte, que se hace solo todas las madrugadas y se conserva 30 días.</p>
+<fig src="16-respaldo">El respaldo reservado.</fig>
+<table>
+  <thead><tr><th style="width:32%">Botón</th><th>Qué hace</th></tr></thead>
+  <tbody>
+    <tr><td><kbd class="b">Bajar el último respaldo</kbd> <n>1</n></td><td>Descarga el archivo. Guardalo donde solo lo abran las personas con acceso.</td></tr>
+    <tr><td><kbd class="b">Hacer un respaldo ahora</kbd> <n>2</n></td><td>Hace uno en el momento y comprueba que quedó bien.</td></tr>
+    <tr><td><kbd class="b">Reponer lo que falte</kbd> <n>3</n></td><td>Compara el último respaldo con la base. Si falta algún cheque, lo dice y, al confirmar, lo vuelve a cargar tal como estaba. No toca los cheques que existen.</td></tr>
+  </tbody>
+</table>
+<p class="nota">Las fotos y los PDF adjuntos no van dentro del archivo de respaldo.</p>
+
+<h2>En el celular</h2>
+<p>La cartera se ve en tarjetas, una por cheque, con la diferencia siempre a la vista. Las ventanas y los cuadros de confirmación son los mismos.</p>
+<fig src="16-celular" class="w40">Black Edition en el celular.</fig>

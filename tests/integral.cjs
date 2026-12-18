@@ -42,7 +42,9 @@ const espera = (ms) => new Promise((ok) => setTimeout(ok, ms));
   const navegador = await chromium.launch({ args: ['--no-proxy-server'] });
   const errores = [];
   const sesion = async () => {
-    const ctx = await navegador.newContext({ viewport: { width: 1400, height: 900 }, acceptDownloads: true });
+    // El navegador de la prueba usa la hora de la Argentina, como el de quien usa el sistema: el servidor fecha con esa
+    // hora, y con otra la prueba fallaba cada noche entre las 21 y las 24 (la máquina de prueba ya estaba en «mañana»).
+    const ctx = await navegador.newContext({ viewport: { width: 1400, height: 900 }, acceptDownloads: true, timezoneId: 'America/Argentina/Buenos_Aires' });
     await CUADRO.instalar(ctx); // confirma el cuadro único y anota lo que mostró
     const p = await ctx.newPage();
     p.on('pageerror', (e) => errores.push(e.message));
@@ -274,12 +276,15 @@ const espera = (ms) => new Promise((ok) => setTimeout(ok, ms));
   // cambio voluntario
   await p.click('#btn-clave'); await p.waitForSelector('#ac-clave:not([hidden])');
   await cambio('Definitiva2026abc', 'Voluntaria2026xyz');
-  await p.waitForSelector('#c-ok:not([hidden]), #erp:not([hidden])', { timeout: 15000 }).catch(() => {});
-  await p.waitForTimeout(1500);
+  // se espera el aviso de «contraseña cambiada»: el sistema sigue visible detrás de la ventana, así que mirar solo eso
+  // dejaba seguir (y cerrar la sesión) antes de que el cambio terminara cuando el servidor tardaba más de un segundo
+  await p.waitForSelector('#c-ok:not([hidden])', { timeout: 20000 }).catch(() => {});
+  await p.waitForTimeout(1700);
   if (await p.isVisible('#c-cancelar')) await p.click('#c-cancelar').catch(() => {});
   // cierre de sesión
   await p.waitForSelector('#erp:not([hidden])', { timeout: 15000 }).catch(() => {});
-  await p.click('#btn-salir'); await p.waitForSelector('#ac-login:not([hidden])');
+  // al salir el sistema recarga la página: se espera esa recarga antes de escribir en el ingreso (si no, lo escrito se pierde)
+  await Promise.all([p.waitForNavigation({ waitUntil: 'load', timeout: 30000 }), p.click('#btn-salir')]); await p.waitForSelector('#ac-login:not([hidden])'); await p.waitForTimeout(600);
   ver(1, !(await p.isVisible('#erp')), 'al salir se oculta el sistema');
   ver(1, (await p.evaluate(() => window.__sg && window.__sg.auth.currentUser)) == null, 'al salir no queda sesión en el navegador');
   for (const [clave, texto] of [[CLAVE_INI, 'la provisoria'], ['Definitiva2026abc', 'la anterior']]) {

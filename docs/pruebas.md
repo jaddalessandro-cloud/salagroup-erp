@@ -6,8 +6,8 @@ Este documento no contiene datos de la empresa: todas las cifras de las pruebas 
 ## Resumen
 
 - **25 puntos, 562 comprobaciones automáticas, todas bien**, sin errores en la página.
-  (Fue el resultado de la etapa 6. La cifra de cada publicación posterior está en «Regresión»; la última, de la fase 5
-  de la reingeniería, es de 762 comprobaciones, todas bien.)
+  (Fue el resultado de la etapa 6. La cifra de cada publicación posterior está en «Regresión»; la última, de la fase 6
+  de la reingeniería, es de 762 comprobaciones, todas bien, más las 214 propias de Black Edition.)
 - La prueba encontró **ocho defectos**; los ocho se corrigieron y la prueba ahora los vigila
   ([modificaciones.md](modificaciones.md)). Cinco eran de doble cómputo o de importes que seguían contando después de anulados.
 - Quedan **cinco observaciones** que no son errores de programa sino decisiones de criterio; se dejan anotadas sin cambiar nada.
@@ -418,6 +418,56 @@ a punta sin errores.
 que nombran los rubros nuevos, las secciones nuevas del menú y las cuentas corrientes, que ahora salen del libro. La
 suma de egresos por estación y mes es la misma.
 
+### Fase 6 — Black Edition
+
+La fase suma la cartera de cheques reservada, con su botón, su historial y su respaldo, y no toca ningún cálculo del
+resto del sistema. Se repitió todo en emuladores limpios: `npm test` 207 de 207 (16 son de Black Edition), reglas 63
+de 63, reglas al día, perfiles 3.751 comprobaciones sin problemas con los diez perfiles (40 más que antes: las de Black Edition), `npm run seguridad` 47
+bien, punta a punta bien y la integral con 762 comprobaciones bien y sin errores en la página: las mismas 762 de la
+fase 5, porque la fase no cambia nada de lo que la integral mira.
+
+Black Edition tiene dos pruebas propias, que corren con los usuarios de `npm run perfiles:sembrar` (los diez perfiles
+sin habilitación y tres usuarios habilitados, uno de ellos con perfil Consulta):
+
+- **`npm run black`** (`tests/black.mjs`): 136 comprobaciones, todas bien. Llama al servidor y a la base a mano, sin
+  pasar por la pantalla, con la sesión de cada usuario.
+- **`npm run black:pantalla`** (`tests/black.cjs`): 78 comprobaciones, todas bien. Recorre la pantalla en computadora
+  y en celular: el botón y sus estados, la cartera, el formulario, los cuadros de confirmación, el adjunto, el
+  historial, los accesos y el respaldo.
+
+Los criterios de aceptación de la fase, y cómo se comprueba cada uno:
+
+| Criterio de aceptación | Cómo se comprueba |
+|---|---|
+| Un Administrador sin habilitación no ve el botón ni puede leer la colección directo contra la base | Con el Administrador de prueba, que no tiene la habilitación: el botón y la pantalla no existen en la página; pedir la cartera, el historial o el estado del respaldo directo a la base contesta «sin permiso»; las seis funciones de Black Edition lo rechazan; y la carpeta de adjuntos no se lee ni se lista. La prueba de perfiles repite lo mismo con cada uno de los diez perfiles |
+| La diferencia se escribe a mano | El formulario no la propone ni la calcula: en «Entregado», «Negociado» y «Cobrado» no deja guardar con el campo vacío, y acepta el cero escrito |
+| El importe aplicado no se puede escribir y siempre es importe menos diferencia | En la pantalla el campo es de solo lectura y cambia al escribir la diferencia. Al servidor se le manda a mano un importe aplicado distinto: lo ignora y guarda importe menos diferencia |
+| Una diferencia distinta de cero no se guarda sin motivo | Rechazado en la pantalla y llamando directo al servidor. También: la negativa exige «Ajuste a favor», la mayor al 15 % exige tildar «Revisé la diferencia», y una mayor que el importe no se guarda |
+| El respaldo general no contiene los cheques de Black Edition | Se hace un respaldo general y una foto de datos con cheques cargados y se revisa el archivo: no están la cartera ni su historial. El respaldo reservado va en un archivo aparte que solo baja quien tiene la habilitación |
+| Cheque duplicado | El mismo número, banco y librador no se guarda dos veces, aunque se escriba con otras mayúsculas, acentos, puntos o «S.A.», ni cuando dos personas lo cargan a la vez |
+| Hernán aprobó el botón visto en su pantalla y en su celular | **Pendiente: lo tiene que mirar él.** La prueba comprueba las medidas y los cinco estados contra la especificación (36 px de alto, isotipo de 22 px, versión angosta de 36 × 36, nombre accesible), en computadora y en un celular simulado |
+
+**Revisión independiente.** Antes de publicar, una revisión hecha por separado buscó cómo llegar a la cartera sin la
+habilitación. Encontró doce cosas, corregidas antes de publicar y vigiladas por las pruebas
+([modificaciones.md](modificaciones.md)). Las principales: un Administrador sin habilitación podía generarle una
+contraseña provisoria a una persona habilitada y entrar con su usuario (ahora solo lo hace otra persona habilitada);
+la primera habilitación se podía volver a pedir si alguna vez no quedaba nadie habilitado (ahora se da una sola vez
+en la vida del sistema); los adjuntos se abrían con un enlace que servía fuera del sistema (ahora los entrega el
+servidor, solo a quien tiene la habilitación); y a quien se le quitaba la habilitación le quedaba la pantalla abierta
+hasta recargar (ahora se cierra en el momento).
+
+**Ajustes en las pruebas, no en el sistema.** Tres fallas que aparecieron al repetir la regresión eran de las pruebas:
+
+- La integral, la de punta a punta y la de perfiles usaban la fecha del navegador de prueba, que está en hora
+  universal. Entre las 21 y las 24 de Argentina ese navegador ya está en «mañana» y el servidor, con razón, rechaza la
+  fecha. Ahora el navegador de prueba usa la hora de Argentina.
+- Al cerrar la sesión el sistema recarga la página. La integral y la de punta a punta escribían el usuario siguiente
+  antes de que terminara la recarga y lo escrito se perdía. Ahora esperan la recarga.
+- La pantalla de cambio de contraseña lleva el cursor al primer campo apenas aparece. La de punta a punta escribía en
+  ese mismo instante y a veces un campo quedaba vacío. Ahora espera un momento, como una persona.
+
+La prueba de punta a punta se repitió cuatro veces seguidas después de los ajustes, todas bien.
+
 ## Verificación en el sitio publicado
 
 Solo lectura, con el perfil Administrador.
@@ -600,6 +650,7 @@ BLOQUES=circuito,planes npm run integral                                        
 INFORME=resultado.json npm run integral                                         # guarda el resultado por punto
 SITIO=https://… USUARIO=… CL=… npm run integridad                               # control de solo lectura sobre los datos reales
 npm run perfiles:sembrar && npm run perfiles && npm run seguridad               # perfiles y seguridad del libro (con el emulador levantado)
+npm run black && npm run black:pantalla                                         # Black Edition, contra el servidor y en pantalla (después de perfiles:sembrar)
 ```
 
 La prueba integral no corre en cada publicación porque tarda; corre a pedido y antes de cambios que toquen cálculos.

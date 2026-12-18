@@ -9,7 +9,8 @@ rules_version = '2';
 //   consulta  → Consulta: solo lectura.
 // Siete perfiles por área (administracion, finanzas, tesoreria, rrhh, operaciones, comercial, contador) leen y editan
 // solo las colecciones de sus áreas. La tabla está en functions/lib/permisos.js y se documenta en docs/permisos.md.
-// El espacio reservado no depende del perfil: se abre con una habilitación individual (claim "reservado").
+// El espacio reservado (Black Edition) no depende del perfil: se lee con una habilitación individual (claim "reservado"
+// y la misma marca en la ficha del usuario) y no se escribe desde la pantalla: lo escribe solo el servidor (functions/black.js).
 // Mientras la persona tenga una contraseña provisoria (claim "temp") no accede a ningún dato.
 service cloud.firestore {
   match /databases/{database}/documents {
@@ -20,7 +21,7 @@ service cloud.firestore {
     // >>> permisos (bloque generado por tools/permisos-reglas.mjs desde functions/lib/permisos.js: no editar a mano)
     function perfilOk() { return role().matches('^(admin|gerencia|consulta|administracion|finanzas|tesoreria|rrhh|operaciones|comercial|contador)$'); }
     function general()  { return role().matches('^(admin|gerencia|consulta)$'); }
-    // espacio reservado: colecciones que se leen y se escriben solo con la habilitación individual
+    // espacio reservado: colecciones que se leen solo con la habilitación individual y que escribe solo el servidor
     function reservada(col) { return col.matches('^(black_cheques|black_historial)$'); }
     // colecciones congeladas (retiradas del ERP): las leen solo los perfiles generales y las escribe solo el Administrador, para restaurar un respaldo
     function congelada(col) { return col.matches('^(prestamos|lineas_credito|bancos|cuentas_banco|extractos|extracto_mov|conciliacion|cheques|cheques_estado|proyectos|oportunidades)$'); }
@@ -90,7 +91,16 @@ service cloud.firestore {
     // Registros de data/erp/<colección>. Configuración y avisos los leen todos; el historial, solo los perfiles generales.
     // Una colección que no está en la tabla queda para los perfiles generales.
     // Las congeladas (retiradas del ERP) no tienen área: las leen los generales y solo el Administrador las escribe.
-    function marca()    { return request.auth.token.get('reservado', false) == true; }
+    // Habilitación reservada: la marca de la credencial y, además, la de la ficha del usuario (que escribe solo el servidor),
+    // que tiene que seguir activo. Así, cuando se quita una habilitación o se da de baja a la persona, deja de valer en
+    // el momento aunque la credencial vieja siga viva un rato.
+    function fichaConMarca() {
+      let u = get(/databases/$(database)/documents/usuarios/$(request.auth.uid)).data;
+      return u.get('reservado', false) == true && u.get('activo', true) != false;
+    }
+    function marca() {
+      return request.auth.token.get('reservado', false) == true && fichaConMarca();
+    }
     // Cada evaluación de reglas tiene un tope de 1000 expresiones: por eso el área se resuelve una sola vez (let) y las
     // comprobaciones de abajo están escritas en su forma más corta. tests/reglas-firestore.test.mjs vigila los casos más pesados.
     function leeCol(col) {
@@ -100,8 +110,8 @@ service cloud.firestore {
     }
     function editaCol(col) {
       let a = areaDe(col);
-      return activo() && role() != 'consulta' && (reservada(col) ? marca() : (col == 'notif_estado'
-        || (protegida(col) ? role() == 'admin' : (a != '' ? editaArea(a) : (role() == 'admin' || (role() == 'gerencia' && !congelada(col)))))));
+      return activo() && role() != 'consulta' && !reservada(col) && (col == 'notif_estado'
+        || (protegida(col) ? role() == 'admin' : (a != '' ? editaArea(a) : (role() == 'admin' || (role() == 'gerencia' && !congelada(col))))));
     }
     // Ventas por turno: una fila de un turno cerrado no se toca hasta que el turno se reabra (lo hace el servidor, con motivo).
     // El cierre vive en turnos_cierre/<fecha>-<estación en minúsculas>-<inicial del turno>; sin cierre, o en «Borrador», el turno está abierto.
@@ -243,19 +253,14 @@ service cloud.firestore {
     // Registros del sistema: data/erp/<colección>/<id>
     match /data/erp/{col}/{id} {
       allow read: if leeCol(col);
-      allow create: if editaCol(col) && tamOk() && !col.matches('^(historial|config|black_historial)$') && (col == 'ventas_fisicas' && role() != 'admin' ? ventaAlta()
+      allow create: if editaCol(col) && tamOk() && !col.matches('^(historial|config)$') && (col == 'ventas_fisicas' && role() != 'admin' ? ventaAlta()
         : (datosOk(request.resource.data) && altaOk(col, request.resource.data) && impOk(col, request.resource.data)
           && (role() == 'admin' || (!maestro(col) && sello(request.resource.data) && (col != 'cuentas' || !cargoVenta(request.resource.data))))));
-      allow update: if editaCol(col) && tamOk() && !col.matches('^(historial|config|black_historial)$') && (col == 'ventas_fisicas' && role() != 'admin' ? ventaCambio()
+      allow update: if editaCol(col) && tamOk() && !col.matches('^(historial|config)$') && (col == 'ventas_fisicas' && role() != 'admin' ? ventaCambio()
         : (datosOk(request.resource.data) && impOk(col, request.resource.data)
           && (role() == 'admin' || (selloFijo() && estadoOk() && (col != 'cuentas' || cargoOk()) && (col != 'planes_fin' || planFijo()) && (!maestro(col) || fichaFija())))));
-      allow delete: if editaCol(col) && !col.matches('^(historial|config|black_historial)$')
+      allow delete: if editaCol(col) && !col.matches('^(historial|config)$')
         && (role() == 'admin' || (col == 'ventas_fisicas' ? turnoAbierto(resource.data) : ((descartable() && !(col == 'cuentas' && cargoVenta(resource.data))) || col == 'plan_cuotas')));
-    }
-
-    // Historial del espacio reservado: solo se agrega, a nombre propio y con la habilitación; nunca se edita ni se borra.
-    match /data/erp/black_historial/{id} {
-      allow create: if activo() && marca() && role() != 'consulta' && request.resource.data.usuario == request.auth.uid;
     }
 
     // Historial de operaciones: solo se agrega, a nombre de quien opera; nunca se edita ni se borra.

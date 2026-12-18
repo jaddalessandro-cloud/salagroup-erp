@@ -186,8 +186,26 @@ Lo entregó la dueña el 17/12/2026 y es el único elemento con identidad propia
 | `isotipo.webp` | La H con las dos flechas, sola (372 × 372) | Botón de entrada, en la barra superior |
 | `isotipo-96.webp` | El isotipo reducido | Botón en pantallas angostas |
 
-Se usa siempre sobre negro, sin redibujar ni cambiar de color. Todavía no aparece en ninguna pantalla: el espacio
-Black Edition se construye en la fase 6 de la reingeniería.
+Se usa siempre sobre negro, sin redibujar ni cambiar de color.
+
+### Botón y pantalla de Black Edition
+
+El botón va en la barra superior, entre la campana y el usuario, y solo se dibuja para quien tiene la habilitación.
+
+| Estado | Cómo se ve |
+|---|---|
+| Normal | Píldora de 36 px de alto, radio 8 px; fondo `#0B0B0C`, borde 1 px `#2A2A2E`; isotipo de 22 × 22 y «Black Edition» en marfil `#E8E6E1`, 12,5 px, peso 600, separación 0,06 em |
+| Al pasar el mouse | Borde `#4A4A50`, la luz interior sube al 26 %; 120 ms; no cambia de tamaño |
+| Presionado | Fondo `#050506`, relieve hundido |
+| Activo | Fondo `#17171A` y línea inferior de 2 px marfil |
+| Foco con teclado | Contorno de 2 px celeste del sistema, separado 2 px |
+| Angosto (hasta 760 px) | Solo el isotipo, en un cuadrado de 36 × 36 |
+
+La pantalla usa el tema oscuro del sistema con cinco valores propios mientras está abierta (`:root[data-bk]` en
+`oscuro.css`): fondo `#0B0B0C`, tarjetas `#141416` y `#1B1B1F`, líneas `#2A2A2E`, texto marfil `#E8E6E1`. No define
+componentes nuevos: tablas, ventanas, campos y el cuadro de confirmación son los del sistema. La columna DIFERENCIA usa
+el rojo de «vencido» cuando es positiva y el gris de texto secundario cuando es cero. Mientras está abierta se oculta
+el botón de claro/oscuro; al salir vuelve el tema que tenía la persona.
 
 ## Etapa 3 · deuda bancaria unificada (diciembre 2026)
 

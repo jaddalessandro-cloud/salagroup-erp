@@ -39,11 +39,13 @@ service firebase.storage {
       allow create: if activo() && subeRecibos() && request.resource.size < 20 * 1024 * 1024;
       allow update, delete: if false;
     }
-    // Espacio reservado: solo con la habilitación individual (claim "reservado"), sea cual sea el perfil.
-    match /reservado/{archivo=**} {
-      allow get: if activo() && request.auth.token.get('reservado', false) == true;
-      allow list: if false;
-      allow create: if activo() && rol() != 'consulta' && request.auth.token.get('reservado', false) == true && request.resource.size < 20 * 1024 * 1024;
+    // Espacio reservado (adjuntos de los cheques de Black Edition). Desde el navegador no se abre ni se lista nada: los
+    // adjuntos los entrega solo el servidor (blackAdjunto), que exige la habilitación en la credencial y en la ficha.
+    // Subir: con la habilitación, en la carpeta propia, una foto o un PDF de hasta 5 MB. No se reemplaza ni se borra.
+    match /reservado/{uid}/{archivo} {
+      allow get, list: if false;
+      allow create: if activo() && rol() != 'consulta' && request.auth.token.get('reservado', false) == true && request.auth.uid == uid
+        && request.resource.size < 5 * 1024 * 1024 && request.resource.contentType in ['image/jpeg', 'image/png', 'image/webp', 'application/pdf'];
       allow update, delete: if false;
     }
     match /{otros=**} {

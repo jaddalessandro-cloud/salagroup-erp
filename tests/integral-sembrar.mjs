@@ -32,7 +32,7 @@ await db.doc('datasets/drive_archivos').set({ origen: 'drive', parte_de: 'drive_
 await db.doc('datasets/drive_archivos__2').set({ origen: 'drive', parte_de: 'drive_archivos', parte: 2, partes: 2, rows: [archivo(3, 'Planilla de caja de prueba.pdf')] });
 
 // planilla de planes de pago: un plan con cinco cuotas pendientes que debita el día 20
-const hoy = new Date().toISOString().slice(0, 10);
+const hoy = new Intl.DateTimeFormat('en-CA', { timeZone: 'America/Argentina/Buenos_Aires' }).format(new Date()); // la fecha de la Argentina, que es la que usa el servidor
 await db.doc('datasets/planes_pago').set({ fuente: 'Prueba', columns: [], rows: [
   { tipo: 'Plan', empresa: 'Shell (DSB)', organismo: 'ARCA', plan: 'T900001', cuotas_total: 12, cuota_actual: 8, cuotas_pendientes: 5, importe_cuota: 10000, fecha_debito: `${hoy.slice(0, 8)}20`, estado: 'Vigente', nota: '', obligaciones: 'IVA', banco_debito: 'Banco Prueba Uno', ref: hoy },
 ] });
