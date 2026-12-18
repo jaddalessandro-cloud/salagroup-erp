@@ -589,16 +589,23 @@ test('al editar, una fecha o un importe pueden quedar vacíos, pero no con el ti
   await assertFails(setDoc(doc(db, 'data/erp/cuentas/RV2'), { tercero: 'X', monto: 100, imputacion: { tolosa: { p: 50, m: -50 }, olmos: { p: 50, m: 150 } } }), 'importe negativo en una parte');
 });
 
-test('recibos de haberes: los cargan Contador y Recursos Humanos; el resto de los perfiles por área ni los lee', async () => {
-  const recibo = { legajo: 'L-1', periodo: '2026-11', neto: 1000 };
-  await assertSucceeds(setDoc(doc(como('contador'), 'data/erp/recibos/RH1'), recibo));
-  await assertSucceeds(setDoc(doc(como('rrhh'), 'data/erp/recibos/RH2'), recibo));
-  await assertSucceeds(getDoc(doc(como('rrhh'), 'data/erp/recibos/RH1')));
-  await assertSucceeds(setDoc(doc(como('gerencia'), 'data/erp/recibos/RH3'), recibo));
-  for (const perfil of ['administracion', 'finanzas', 'tesoreria', 'operaciones', 'comercial', 'consulta']) {
-    await assertFails(setDoc(doc(como(perfil), `data/erp/recibos/RH-${perfil}`), recibo), `${perfil} no carga recibos`);
-    await assertFails(getDoc(doc(como(perfil), 'data/erp/recibos/RH1')), `${perfil} no lee recibos`);
+test('recibos de haberes (fase 8): los lee RRHH, el Contador, Gerencia y el Administrador; no los escribe nadie directo; el Contador no ve otras áreas', async () => {
+  const recibo = { legajo_id: 'L-1', periodo: '2026-11', tipo: 'Mensual', neto: 1000 };
+  // los escribe solo el servidor (guardarRecibo): ningún perfil, tampoco quien los carga, los escribe directo en la base
+  for (const perfil of ['contador', 'rrhh', 'gerencia', 'administracion', 'finanzas', 'tesoreria', 'operaciones', 'comercial', 'consulta']) {
+    await assertFails(setDoc(doc(como(perfil), `data/erp/recibos/RH-${perfil}`), recibo), `${perfil} no escribe recibos directo`);
+    await assertFails(setDoc(doc(como(perfil), `data/erp/haberes_totales/202611_shell-${perfil}`), { netos: 1 }), `${perfil} no escribe totales`);
+    await assertFails(setDoc(doc(como(perfil), `data/erp/haberes_periodos/2026-11-${perfil}`), { estado: 'Cerrado' }), `${perfil} no cierra períodos directo`);
   }
+  await env.withSecurityRulesDisabled(async (c) => {
+    await setDoc(doc(c.firestore(), 'data/erp/recibos/RH1'), recibo);
+    await setDoc(doc(c.firestore(), 'data/erp/haberes_totales/202611_shell'), { netos: 1000 });
+  });
+  for (const perfil of ['contador', 'rrhh', 'gerencia', 'admin']) await assertSucceeds(getDoc(doc(como(perfil), 'data/erp/recibos/RH1')));
+  for (const perfil of ['administracion', 'finanzas', 'tesoreria', 'operaciones', 'comercial', 'consulta']) await assertFails(getDoc(doc(como(perfil), 'data/erp/recibos/RH1')), `${perfil} no lee recibos`);
+  // los totales sin nombres los lee quien lee Gastos; RRHH y el Contador no
+  for (const perfil of ['finanzas', 'tesoreria', 'administracion', 'consulta', 'gerencia']) await assertSucceeds(getDoc(doc(como(perfil), 'data/erp/haberes_totales/202611_shell')));
+  for (const perfil of ['contador', 'rrhh', 'operaciones', 'comercial']) await assertFails(getDoc(doc(como(perfil), 'data/erp/haberes_totales/202611_shell')), `${perfil} no lee los totales`);
   // el Contador entra solo a RRHH: lee legajos, no los modifica, y no ve nada de otras áreas
   await env.withSecurityRulesDisabled((c) => setDoc(doc(c.firestore(), 'data/erp/legajos/LG1'), { nombre: 'Persona de prueba' }));
   await assertSucceeds(getDoc(doc(como('contador'), 'data/erp/legajos/LG1')));

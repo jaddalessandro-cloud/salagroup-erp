@@ -34,6 +34,9 @@ export function crearPermisos(role, colecciones) {
     leeArea: (a) => P.leeArea(role, a),
     /** ¿ve esta sección de la pantalla? */
     ve: (sub) => P.veSeccion(role, alias(sub)),
+    /** fase 8: el Contador entra directo a RRHH (sin Inicio ni otros menús) y no abre los adjuntos comunes */
+    soloRrhh: P.SOLO_RRHH.includes(role),
+    sinAdjuntos: P.SIN_ADJUNTOS.includes(role),
     areas: P.AREAS,
     tabla: P.tabla,
   };

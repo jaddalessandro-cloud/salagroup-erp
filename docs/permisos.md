@@ -18,7 +18,7 @@ Qué puede ver y cargar cada perfil, dónde está definido y cómo se cambia.
 |---|---|
 | Administrador | Todo: registros, configuración, usuarios, importación, Drive, accesos y auditoría. Único que borra un registro ajeno o viejo (mantenimiento) y que restaura respaldos |
 | Gerencia | Ve todo; da de alta y modifica registros; reactiva lo anulado. No administra usuarios ni configuración |
-| Consulta | Solo lectura de todo, salvo los recibos de haberes |
+| Consulta | Solo lectura de todo, salvo los recibos de haberes (y por eso tampoco ve Recursos Humanos › Costo laboral, que sale de ellos) |
 
 **Por área** — «Carga» incluye ver; «Ve» es solo consulta; «—» es que el servidor no entrega esos datos:
 
@@ -72,8 +72,13 @@ Pólizas, permisos, órdenes, vehículos y vencimientos pasan a escribirse solo 
 protegidas»), y los mantenimientos cargados antes quedan congelados (ver «Colecciones guardadas sin pantalla»).
 
 El **Contador** es un perfil externo: entra solo a Recursos Humanos, lee los legajos y carga los recibos de
-haberes (la pantalla de recibos llega en una fase posterior; el permiso ya está definido y probado). Recursos Humanos
-también los carga (decisión del dueño, 17/12/2026).
+haberes. Recursos Humanos también los carga (decisión del dueño, 17/12/2026). Desde la fase 8 (Recursos Humanos y
+perfil Contador): el Contador entra directo a Recursos Humanos › Tablero y ve solo sus cuatro submenús (Tablero,
+Legajos, Costo laboral, Cumpleaños), ningún otro menú, botón ni aviso salvo el de recibos faltantes (`SOLO_RRHH`); no
+abre ningún adjunto de la carpeta general aunque tenga la dirección exacta (`SIN_ADJUNTOS`, en las reglas del depósito);
+en el legajo ve la remuneración pero no los documentos personales. Los PDF de los recibos van a una carpeta propia
+(`recibos/`) que solo leen Administrador, Gerencia, Recursos Humanos y Contador: ningún otro perfil abre un recibo, ni
+con la dirección exacta. Ningún otro perfil ganó ni perdió acceso.
 
 Esta distribución es la propuesta inicial, armada con el criterio de dar a cada área lo mínimo que necesita para
 trabajar. La define quien dirige la empresa: se ajusta cambiando una línea (ver «Cómo se cambia»).
@@ -119,6 +124,9 @@ en la base: las escribe el servidor a pedido de quien tiene permiso de carga. Es
 | `vencimientos` (cargados a mano antes de la fase 7) | Quien lee Administración | El servidor: `revisarVencimiento` (vincular o explicar). Ya no se cargan nuevos |
 | `ordenes_trabajo` | Quien lee Órdenes de trabajo y flota | El servidor: `guardarOrden` (alta, modificar, estados, finalizar con su gasto, cerrar, reabrir) |
 | `flota` (vehículos, con su VTV, trámites y asignaciones) | Ídem | El servidor: `guardarVehiculo` |
+| `recibos` (recibos de haberes) | Administrador, Gerencia, Recursos Humanos y Contador | El servidor: `guardarRecibo` (alta, modificar, reemplazar con versión, anular con motivo) |
+| `haberes_periodos` (cierre de cada mes y día del aviso) | Los mismos | El servidor: `periodoHaberes` (cerrar sin faltantes; reabrir solo Gerencia o Administrador, con motivo; día del aviso) |
+| `haberes_totales` (netos y cargas sociales por estación y mes, sin nombres) | Quien lee Gastos, compras, pagos y cobros | El servidor: lo recalcula `guardarRecibo` en la misma operación |
 
 El Administrador conserva la escritura únicamente para restaurar un respaldo. El servidor hace las cuentas (vendido,
 cobrado, diferencia), aplica la tolerancia y valida los litros de una venta especial contra el turno: por eso no se

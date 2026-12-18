@@ -24,7 +24,8 @@ lenguaje llano. Explicar qué cambió en pantalla y qué tiene que hacer ella, n
   `functions/` (servidor; `functions/lib/permisos.js` es la fuente única de permisos; lo que es plata —gastos,
   comprobantes, órdenes, recepciones, pagos y cobros— lo escribe solo el servidor, `functions/libro.js`; pólizas, permisos,
   órdenes de trabajo y vehículos, también solo el servidor, `functions/operativo.js`; Black Edition,
-  también solo el servidor, `functions/black.js`),
+  también solo el servidor, `functions/black.js`; recibos de haberes y sus totales, también solo el servidor,
+  `functions/haberes.js`),
   `tools/build.mjs` arma `public/`. `firestore.rules` se genera desde los permisos
   (`node tools/permisos-reglas.mjs --revisar`); no se edita a mano.
 - **Documentación:** `docs/` — `modificaciones.md` (registro de cada cambio), `pruebas.md`,
@@ -63,6 +64,8 @@ npm run black            # Black Edition: acceso reservado y reglas de la carter
 npm run black:pantalla   # Black Edition en pantalla: botón, cartera, confirmaciones y celular (después de perfiles:sembrar)
 npm run operativo        # Seguros, habilitaciones, órdenes de trabajo y flota, llamando al servidor (después de perfiles:sembrar)
 npm run operativo:pantalla # lo mismo en pantalla: menús, ficha del vehículo, póliza, agendas y perfiles (después de operativo)
+npm run haberes          # recibos de haberes, carpeta restringida y perfil Contador, llamando al servidor (después de perfiles:sembrar)
+npm run haberes:pantalla # lo mismo en pantalla: Contador, grilla del mes, matriz, campana y Gastos (después de haberes)
 ```
 
 El detalle de qué cubre cada prueba y los últimos resultados está en `docs/pruebas.md`.

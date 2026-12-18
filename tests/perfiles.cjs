@@ -74,8 +74,6 @@ const ALTA = {
     ver(estados.quien.includes(P.NOMBRES[perfil]), 'el pie del menú nombra el perfil', estados.quien);
     for (const c of colecciones) {
       const lee = P.puedeLeer(perfil, c), e = estados.col[c];
-      // los recibos de haberes tienen el permiso definido pero todavía no tienen pantalla: el navegador no los pide (se prueban abajo, contra el servidor)
-      if (c === 'recibos') { ver(e.st === 'missing', 'recibos de haberes: el navegador todavía no los pide', JSON.stringify(e)); continue; }
       // las colecciones guardadas sin pantalla no viajan al navegador de nadie, ni siquiera de quien podría leerlas
       if (P.esCongelada(c)) { ver(e.st === 'missing' && e.n === 0, `${c} (guardada, sin pantalla): el navegador no la pide`, JSON.stringify(e)); continue; }
       ver(lee ? e.st === 'ok' && e.n === 2 : e.st === 'restringido' && e.n === 0, `registros de ${c}: ${lee ? 'llegan' : 'no llegan'}`, JSON.stringify(e));
@@ -311,7 +309,9 @@ const ALTA = {
       ver(/permission-denied/.test(servidor.reservado), 'darse la habilitación reservada: rechazado', servidor.reservado);
     } else { ver(servidor.foto === 'ok', 'foto de datos: el Administrador la consulta', servidor.foto); ver(servidor.resumen === 'ok', 'clave del resumen para GSala: el Administrador la consulta', servidor.resumen); }
     ver(/permission-denied/.test(servidor.leer) === !P.editaArea(perfil, 'pagos'), `lectura de comprobantes con IA ${P.editaArea(perfil, 'pagos') ? 'habilitada' : 'rechazada'}`, servidor.leer);
-    ver((servidor.subir === 'ok') === (perfil !== 'consulta'), `subir un adjunto ${perfil !== 'consulta' ? 'aceptado' : 'rechazado'}`, servidor.subir);
+    // Consulta no sube nada; el Contador sube solo a la carpeta de recibos, no a la general (fase 8)
+    const subeGeneral = perfil !== 'consulta' && !P.SIN_ADJUNTOS.includes(perfil);
+    ver((servidor.subir === 'ok') === subeGeneral, `subir un adjunto a la carpeta general ${subeGeneral ? 'aceptado' : 'rechazado'}`, servidor.subir);
     /* 5b · Black Edition: ningún perfil alcanza; hace falta la habilitación reservada, que estos diez usuarios no tienen */
     const black = await p.evaluate(async () => {
       const cod = async (f) => { try { await f(); return 'ok'; } catch (e) { return String((e && e.code) || (e && e.message) || e); } };

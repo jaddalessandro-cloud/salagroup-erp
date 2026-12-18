@@ -458,6 +458,7 @@ window.ERP_CFG_DEF = {
     mant: { activo: true, prioridad: 'Automática', destinatarios: ['Operaciones'], obligatoria: false },
     ordenes: { activo: true, prioridad: 'Automática', destinatarios: ['Operaciones', 'Gerencia'], obligatoria: false },
     compras: { activo: true, prioridad: 'Automática', destinatarios: ['Administración', 'Finanzas'], obligatoria: false },
+    recibos: { activo: true, prioridad: 'Automática', destinatarios: ['Recursos Humanos', 'Contador', 'Gerencia'], obligatoria: false },
     turnos: { activo: true, prioridad: 'Automática', destinatarios: ['Tesorería', 'Operaciones', 'Gerencia'], obligatoria: true },
   },
 };
@@ -511,8 +512,8 @@ const ERP_HASH = (s) => { let h = 5381; for (let i = 0; i < s.length; i++) h = (
 dash.calc('notificaciones', {
   title: 'Centro de notificaciones',
   description: 'Avisos de todos los módulos (planes de pago, vencimientos, cuentas, flota, órdenes, compras, carga diaria de ventas por turno y cumpleaños) con su prioridad, fecha límite y estado de gestión. Los anticipos y eventos activos salen de la configuración de avisos.',
-  inputs: ['alertas', 'cumpleanos', 'config', 'notif_estado', 'ordenes_trabajo', 'ordenes_compra', 'ventas_fisicas'],
-  fn: (alertas, cumple, config, estados, ot, oc, vf) => {
+  inputs: ['alertas', 'cumpleanos', 'config', 'notif_estado', 'ordenes_trabajo', 'ordenes_compra', 'ventas_fisicas', 'legajos', 'recibos', 'haberes_periodos'],
+  fn: (alertas, cumple, config, estados, ot, oc, vf, legajos, recibos, perHab) => {
     const C = window.ERP_CFG(config), hoy = window.SP_HOY();
     const est = Object.fromEntries((estados || []).map((r) => [r.id, r]));
     const f = (iso) => (iso ? `${iso.slice(8, 10)}/${iso.slice(5, 7)}/${iso.slice(0, 4)}` : '');
@@ -556,6 +557,13 @@ dash.calc('notificaciones', {
         const dias = TU.porDia(mios), viejo = mios[0].fecha, ultimo = mios[mios.length - 1];
         push('turnos', { titulo: `Falta cargar ventas por turno: ${e}`, descripcion: `${mios.length} turno(s) sin cargar${viejo < hoy ? ` desde el ${f(viejo)}` : ' de hoy'} · ${dias.slice(-3).map((x) => `${f(x.fecha).slice(0, 5)}: ${x.turnos.join(', ')}`).join(' · ')}`, modulo: 'Ventas', ir: 'caja-ventas', fecha: viejo, limite: viejo, prioridad: viejo < hoy ? 'Crítica' : 'Alta', clave: `${e}|${ultimo.fecha}|${ultimo.turno}` });
       });
+    }
+    /* recibos de haberes (fase 8): desde el día configurado de cada mes, si faltan recibos del mes anterior (para quien los carga o los controla) */
+    const HB = window.HABERES;
+    if (HB && PT && PT.lee('recibos') && PT.lee('legajos')) {
+      const aj = (perHab || []).find((r) => r.id === 'ajustes') || {};
+      const a = HB.aviso(legajos || [], recibos || [], hoy, Number(aj.dia_aviso) || HB.DIA_AVISO);
+      if (a) push('recibos', { titulo: `Faltan ${a.cantidad} recibo${a.cantidad === 1 ? '' : 's'} de haberes de ${HB.periodoTexto(a.periodo)}`, descripcion: `${a.personas.slice(0, 6).join(' · ')}${a.personas.length > 6 ? ' …' : ''}`, modulo: 'RRHH', ir: 'rrhh-costo', fecha: hoy, limite: '', prioridad: 'Alta', clave: `${a.periodo}|${a.cantidad}` });
     }
     const pr = { 'Crítica': 0, Alta: 1, Media: 2, Baja: 3, Informativa: 4 };
     return out.sort((a, b) => (pr[a.prioridad] - pr[b.prioridad]) || String(a.limite || '9').localeCompare(String(b.limite || '9')));

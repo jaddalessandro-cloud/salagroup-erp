@@ -25,8 +25,75 @@ El punto de partida está en [auditoria-inicial.md](auditoria-inicial.md); las p
 | Reingeniería · fase 5 (Gastos, Compras y Pagos, Facturación) | Libro único de comprobantes con marca A o B y clave única; Gastos con trece rubros, origen, comprobante y estado calculado; planes de pago con la regla de acreedor; Compras y Pagos encadenados (orden, recepción, comprobante y pago) con el gasto creado por el servidor; Facturación de emitidos, cobros y cuentas corrientes calculadas; todas las cargas de dinero pasan por el servidor (detalle abajo) | Los datos anteriores (se muestran con la tabla de conversión, sin convertirlos); bancos, cheques y deuda bancaria (GSala Finanzas) |
 | Reingeniería · fase 6 (Black Edition) | Espacio reservado con su botón propio en la barra de arriba: cartera de cheques con DESTINO, DIFERENCIA escrita a mano e importe aplicado calculado; historial y respaldo propios, aparte de los generales; pantalla para dar y quitar el acceso. Lo ven solo las personas con la habilitación individual, sea cual sea su perfil (detalle abajo) | Todo lo demás: Gastos, Compras y Pagos, Facturación, ventas y el resumen para GSala no cambian ni reciben datos de este espacio. Usuarios: no se creó ni se modificó ninguno |
 | Reingeniería · fase 7 (Administración, Órdenes de Trabajo y Flota) | Administración con cinco submenús (Trámites y Societario, Contratos, Seguros, Habilitaciones y Normativa, Vencimientos legales). Seguros es la única fuente de una póliza: sus cuotas pasan solas a Gastos. Vencimientos legales y de la flota se calculan solos. Órdenes de Trabajo y Flota y Vehículos son menús propios: la orden finalizada con costo crea un gasto (uno solo); ficha del vehículo con seis solapas. Mantenimientos se convierten en órdenes (detalle abajo) | **Ningún dato**: los vencimientos cargados a mano y los mantenimientos quedan guardados (congelados), con la herramienta para revisarlos o convertirlos. Fórmulas de Gastos, Compras, Facturación y ventas. Usuarios: no se creó ni se modificó ninguno |
+| Reingeniería · fase 8 (Recursos Humanos y perfil Contador) | Recibos de haberes en Recursos Humanos › Costo laboral: grilla del mes, carga uno por uno o en lote, reemplazo con versiones, anulación con motivo, cierre del período; matriz anual con faltantes; solapa de recibos en el legajo; aviso de faltantes en la campana desde el día 10. Costo laboral calculado desde los recibos. Totales de haberes por estación en Gastos, sin nombres. Perfil Contador con entrada directa a Recursos Humanos y solo cuatro submenús; no abre adjuntos ajenos (detalle abajo) | Legajos y datos ya cargados; fórmulas de Gastos, Compras, Facturación y ventas (los haberes no se suman a los gastos). Usuarios: no se creó ni se modificó ninguno; el usuario real del Contador espera la autorización expresa del dueño |
 
 Cada etapa se publicó por separado, con sus pruebas, y se verificó en el sitio publicado en modo lectura.
+
+## Reingeniería · fase 8: Recursos Humanos y perfil Contador
+
+### Qué cambia en la pantalla
+
+- **Recursos Humanos tiene exactamente cuatro submenús:** Tablero, Legajos, Costo laboral y Cumpleaños.
+- **Tablero.** Cuatro números: dotación (activos y en licencia), altas del mes, bajas del mes y recibos que faltan del
+  mes anterior (al tocarlo abre la grilla con solo los faltantes). Debajo, la dotación por sector y estación y la lista
+  de períodos con recibos faltantes.
+- **Costo laboral › Recibos del mes.** Una fila por persona que trabajó ese mes (activa, en licencia o dada de baja en
+  ese mes), con su estado: Falta, Cargado o Reemplazado. Filtros por mes, tipo, estación y «solo faltantes». Desde cada
+  fila: Subir, Modificar, Reemplazar el archivo, Quitar (anula con motivo; la fila vuelve a «Falta») y, para el
+  Administrador, Versiones. «Carga en lote» toma varios PDF juntos y propone la persona por el CUIL del nombre del
+  archivo; cada uno se confirma uno por uno.
+- **El recibo.** Período (no posterior al mes actual), tipo (Mensual, Primera quincena, Segunda quincena, Aguinaldo,
+  Vacaciones, Liquidación final), persona (solo legajos activos en ese período; la estación sale del legajo), PDF
+  obligatorio de hasta 5 MB, bruto, descuentos, neto (bruto − descuentos = neto, con $ 1 de tolerancia), aportes del
+  empleador, fecha de pago y observaciones. No se pueden cargar dos recibos de la misma persona, período y tipo: el
+  sistema ofrece reemplazar el archivo. Si el neto difiere más de 30 % del recibo mensual anterior, avisa pero deja
+  guardar.
+- **Cerrar el período.** Solo si no falta ningún recibo. Cerrado, no se carga ni se cambia nada. Lo reabren Gerencia o
+  el Administrador, con motivo.
+- **Matriz anual.** Personas × meses del año: ✓ cargado, «Falta» (tocándolo se abre la carga), «—» si no trabajaba
+  ese mes o «en curso» en el mes actual, que todavía no se liquidó.
+- **Costo laboral.** Costo por mes y estación, y por persona, calculado desde los recibos (ver abajo).
+- **Legajo.** Campo nuevo «Fecha de baja» (obligatorio para dar de baja; no puede ser anterior al ingreso) y columna
+  «Baja» en la lista. Tarjeta «Recibos del legajo» con el historial de cada persona.
+- **Campana.** «Faltan N recibos de haberes de <mes>» desde el día 10 del mes siguiente (el día se cambia en Costo
+  laboral, entre 1 y 28). Lo reciben Recursos Humanos, el Contador y Gerencia.
+- **Gastos › Resumen.** Tarjeta «Haberes por estación»: total de netos y de cargas sociales (descuentos retenidos +
+  aportes del empleador) por estación y mes, sin nombres. No se suma a los gastos de arriba.
+- **Perfil Contador.** Al entrar va directo a Recursos Humanos › Tablero; ve el selector de estaciones y los cuatro
+  submenús, ningún otro menú, botón ni aviso (solo el de recibos), sin Black Edition, Configuración ni Historial. En el
+  legajo ve la remuneración pero no los documentos personales.
+
+### Cambio de fórmula (regla 3): costo laboral
+
+| Cálculo | Antes | Ahora |
+|---|---|---|
+| Costo laboral por estación y mes | Estimado: cargas sociales pagadas según las planillas de gastos × un factor fijo para estimar los sueldos (cuadro «Costo laboral por unidad y período»), solo en los meses con ventas cargadas | Desde los recibos cargados: **costo = bruto + aportes del empleador** de cada recibo vigente (no anulado). Las cargas sociales de la tarjeta de Gastos son **descuentos retenidos + aportes del empleador** |
+| Imputación a estaciones | Las cargas comunes de Alvemem se repartían entre Tolosa y Olmos según las cajas diarias | Cada recibo va a la estación del legajo. Un legajo de Alvemem se reparte 50 % Tolosa y 50 % Olmos; uno de Grupo (o sin estación), en partes iguales entre las cuatro |
+
+El cuadro estimado anterior deja de mostrarse; su cálculo queda en el código (`costo_laboral_rangos`) sin borrar
+nada. Los totales por estación los calcula el servidor en cada alta, cambio, reemplazo o anulación
+(`haberes_totales/<AAAAMM>_<estación>`), dentro de la misma operación que guarda el recibo.
+
+### Reglas y seguridad
+
+- Los recibos (`recibos`), los períodos (`haberes_periodos`) y los totales (`haberes_totales`) los escribe solo el
+  servidor (`functions/haberes.js`: `guardarRecibo` y `periodoHaberes`). Nadie los escribe directo en la base.
+- Los PDF van a una carpeta aparte (`recibos/`) que solo leen quienes leen los recibos (Administrador, Gerencia,
+  Recursos Humanos y Contador). Ningún otro perfil abre un recibo, aunque tenga la dirección exacta. Solo se aceptan PDF
+  de hasta 5 MB, no se pueden pisar ni borrar.
+- El Contador no lee ninguna otra colección ni abre adjuntos de la carpeta general, aunque tenga la dirección exacta.
+- Los totales de haberes los leen quienes leen Gastos (no tienen nombres).
+- **Consulta deja de ver Recursos Humanos › Costo laboral**: ahora sale de los recibos, que Consulta no lee (ya era así
+  antes de esta fase). Los demás submenús de Recursos Humanos los sigue viendo. Es el único cambio de lo que ve un
+  perfil existente; lo encontró la prueba de perfiles.
+- Cada alta, cambio, reemplazo, anulación, cierre y reapertura queda en el historial. Reemplazar guarda el archivo
+  anterior como versión con fecha y autor; quitar anula, no borra.
+
+### Lo que no se hizo
+
+- La estación de cada recibo es la que tiene el legajo al cargarlo; el legajo no guarda un historial de cambios de
+  estación.
+- El usuario real del Contador no se creó: se crea solo con la autorización expresa del dueño.
 
 ## Reingeniería · fase 7: Administración, Órdenes de Trabajo y Flota y Vehículos
 
@@ -1440,3 +1507,4 @@ reemplazaron por el circuito del ERP.
 | Reingeniería · fase 5 | Nuevos: `functions/lib/libro.js` (reglas del libro: rubros, comprobantes, clave única, desglose, órdenes, recepciones, control de orden, recepción y comprobante, pagos y cobros, cuentas corrientes y planes, compartidas por el servidor y la pantalla), `functions/libro.js` (las funciones del servidor que escriben lo que es plata), `functions/test/libro.test.js`, `src/shell/libro-ui.js` (piezas de las ventanas), `gastos.js`, `compras.js`, `facturacion.js` y `ctas.js`. Se quita `src/shell/circuito.js`. Cambian `functions/index.js`, `functions/lib/permisos.js`, `resumen.js` (formato 2), `foto.js`, `quitar.js`, `estaciones.js`, `firestore.rules`, `src/erp/index.html`, `app.js`, `calc.js`, `erp.js`, `erp2.js`, `src/shell/main.js`, `cliente.js`, `lectura.js`, `interactivo.js`, `midia.js` (Inicio), `vinculos.js`, `terceros.js`, `control.js`, `datos.js`, `cimientos.js`, `sistema.css`, las pruebas (`tests/`, `functions/test/`) y el manual (`tools/manual/`, con `ventanas.cjs` nuevo, y `docs/manual/`) |
 | Reingeniería · fase 6 | Nuevos: `functions/lib/black.js` (reglas de la cartera: campos, diferencia, importe aplicado, clave única, totales; compartidas por el servidor y la pantalla), `functions/black.js` (funciones del servidor `blackGuardar`, `blackAnular`, `blackReactivar`, `blackAccesos`, `blackRespaldo` y el respaldo reservado diario), `functions/test/black.test.js`, `src/shell/black.js` (botón, cartera, ventana del cheque, historial, accesos y respaldo), `tests/black.mjs` y `tests/black.cjs`. Cambian `functions/index.js` (el respaldo general, la foto de datos y la auditoría saltean las colecciones reservadas; `habilitarReservado` anota en el historial reservado), `functions/lib/permisos.js`, `functions/lib/foto.js`, `firestore.rules`, `tools/permisos-reglas.mjs`, `src/shell/main.js`, `src/shell/sistema.css`, `src/shell/oscuro.css`, `tests/perfiles-sembrar.mjs`, `tests/reglas-firestore.test.mjs` |
 | Reingeniería · fase 7 | Nuevos: `functions/lib/operativo.js` (reglas de documentos, trámites, contratos, pólizas, habilitaciones, agendas, órdenes y flota; compartidas por el servidor y la pantalla), `functions/operativo.js` (`guardarPoliza`, `guardarHabilitacion`, `revisarVencimiento`, `guardarOrden`, `guardarVehiculo`, `convertirMantenimientos`), `functions/test/operativo.test.js`, `src/shell/administracion.js`, `src/shell/operativo.js`, `tests/operativo.mjs` y `tests/operativo.cjs`. Cambian `functions/libro.js` (el gasto se arma en dos pasos para que otro módulo lo cree dentro de su transacción; gastos de otro lado), `functions/lib/libro.js`, `functions/lib/permisos.js`, `functions/index.js`, `firestore.rules`, `src/erp/index.html`, `src/erp/erp.js`, `src/erp/calc.js`, `src/erp/erp2.js`, `src/shell/main.js`, `src/shell/datos.js`, `src/shell/midia.js`, `src/shell/interactivo.js`, `src/shell/cliente.js`, `src/shell/terceros.js`, `src/shell/sistema.css` y `package.json` (las pruebas `operativo` y `operativo:pantalla`). Pruebas ajustadas a lo nuevo: `tests/perfiles-sembrar.mjs` (forma de `habilitaciones`), `tests/e2e.cjs`, `tests/perfiles.cjs`, `tests/integral.cjs`, `tests/integral-bloques.cjs`, `tests/integral-bloques2.cjs`, `tests/integral-bloques3.cjs` y `tests/reglas-firestore.test.mjs` (los formularios retirados, los trece menús, los campos nuevos obligatorios y los vencimientos que ahora escribe solo el servidor). Manual: capítulos 1, 3, 7 y 10, `tools/manual/cargar.cjs` y `tools/manual/capturar.cjs`. Documentos: `docs/permisos.md`, `docs/despliegue-y-recuperacion.md`, `docs/pruebas.md` y `CLAUDE.md` |
+| Reingeniería · fase 8 | Nuevos: `functions/lib/haberes.js` (reglas de los recibos, períodos, faltantes, matriz, imputación, totales y costo laboral; compartidas por el servidor y la pantalla), `functions/haberes.js` (`guardarRecibo`, `periodoHaberes`), `functions/test/haberes.test.js`, `src/shell/rrhh.js` (tablero, recibos del mes, matriz, costo laboral, carga en lote, recibos del legajo, tarjeta de Gastos, perfil Contador), `tests/haberes.mjs` y `tests/haberes.cjs`. Cambian `functions/index.js`, `functions/lib/permisos.js` (`SIN_ADJUNTOS`, `SOLO_RRHH`), `tools/permisos-reglas.mjs`, `firestore.rules`, `storage.rules`, `src/erp/index.html`, `src/erp/erp.js`, `src/erp/erp2.js`, `src/erp/calc.js`, `src/shell/main.js`, `src/shell/datos.js`, `src/shell/permisos.js`, `src/shell/claude.js`, `src/shell/sistema.css`, `package.json`, `functions/test/permisos.test.js` y `tests/perfiles-sembrar.mjs` |

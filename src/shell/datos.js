@@ -19,6 +19,7 @@ export const COLECCIONES = {
   tienda: 'tienda', pagos_prov: 'pagos_prov', plan_cuotas: 'plan_cuotas',
   turnos_cierre: 'turnos_cierre', ventas_especiales: 'ventas_especiales', // los escribe el servidor (cierre de turno y ventas especiales)
   recepciones: 'recepciones', cobros: 'cobros', gastos_b: 'gastos_b', // libro de comprobantes (fase 5): los escribe el servidor (functions/libro.js)
+  recibos: 'recibos', haberes_periodos: 'haberes_periodos', haberes_totales: 'haberes_totales', // recibos de haberes (fase 8): los escribe el servidor (functions/haberes.js)
 };
 
 import { perfilNombre } from '../../functions/lib/permisos.js';

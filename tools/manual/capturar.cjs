@@ -637,7 +637,21 @@ const EN_PAGINA = () => {
 
   /* ---------- 9 · Recursos humanos ---------- */
   await A.ir('rrhh-tablero'); await A.pantalla('09-tablero', { alto: 800 });
-  await A.ir('rrhh-costo'); await A.pantalla('09-costo', { alto: 640 });
+  await A.ir('rrhh-costo'); await A.pantalla('09-recibos', { alto: 1000, marcas: [{ sel: '#rrhh-costo .rh-vistas', n: 1, pos: 'nw' }, { sel: '#rrhh-costo .lb-barra', n: 2, pos: 'ne' }, { sel: '#rrhh-costo button', txt: 'Carga en lote', n: 3, pos: 'n' }, { sel: '#rrhh-costo button', txt: 'Subir', n: 4, pos: 'w' }] });
+  await ventana('09-form-recibo', async () => {
+    await p.locator('#rrhh-costo button', { hasText: 'Subir recibo' }).first().click(); await p.waitForTimeout(400);
+    const d = 'dialog.lb-dlg[open]';
+    await p.locator(`${d} input[type=file]`).setInputFiles({ name: 'recibo_ejemplo.pdf', mimeType: 'application/pdf', buffer: Buffer.from('%PDF-1.4\n%%EOF\n') });
+    const num = async (rot, v) => p.locator(`${d} label`, { hasText: rot }).locator('input').fill(String(v));
+    await num('Remuneración bruta', 1250000); await num('Descuentos', 212500); await num('Neto a pagar', 1037500); await num('Aportes y contribuciones', 300000);
+    await A.recorte('09-form-recibo', d, { maxAlto: 1100, marcas: [rot('Período (mes y año)', 1), rot('Tipo de liquidación', 2), rot('Empleado', 3), rot('Archivo del recibo', 4), rot('Neto a pagar', 5)] });
+  });
+  await p.locator('#rrhh-costo .rh-vistas button', { hasText: 'Matriz anual' }).click(); await p.waitForTimeout(400);
+  await A.pantalla('09-matriz', { alto: 900 });
+  await p.locator('#rrhh-costo .rh-vistas button', { hasText: 'Costo laboral' }).click(); await p.waitForTimeout(400);
+  await A.pantalla('09-costo', { alto: 900 });
+  await p.locator('#rrhh-costo .rh-vistas button', { hasText: 'Recibos del mes' }).click(); await p.waitForTimeout(200);
+  await A.ir('gas-res'); await A.recorte('09-gastos-haberes', '#gas-haberes', { maxAlto: 520 });
   await A.ir('rrhh-leg'); await A.pantalla('09-legajos', { alto: 900 });
   await A.form('form-legajo', { nombre: 'Agustina', apellido: 'Moreno', dni: '38450112', fecha_nac: '1995-04-22', fecha_ingreso: hoy, puesto: 'Playera', sector: 'Playa', estacion: 'Shell', contratacion: 'Tiempo indeterminado', remuneracion: 1150000, estado: 'Activo', telefono: '221 555 0412' });
   await A.recorte('09-form-legajo', '#form-legajo', { maxAlto: 620, marcas: [campo('form-legajo', 'Nombre', 1), campo('form-legajo', 'Fecha de nacimiento', 2), campo('form-legajo', 'Estación', 3), campo('form-legajo', 'Tipo de contratación', 4), campo('form-legajo', 'Estado laboral', 5)] });
@@ -673,7 +687,7 @@ const EN_PAGINA = () => {
   await A.recorte('12-usuarios', { sel: '#adm-config h2', txt: 'Usuarios y permisos', sig: 2 }, { maxAlto: 700, marcas: [{ sel: '#us-card select', i: 0, n: 1, pos: 'n' }, { sel: '#adm-config button', txt: 'Contraseña provisoria', n: 2, pos: 'n' }, { sel: '#adm-config button', txt: 'Desactivar', n: 3, pos: 'n' }, { sel: '#us-nuevo', n: 4, pos: 'nw' }] });
   /* ---------- otros perfiles ---------- */
   // Van antes de generar la contraseña provisoria de Martín Paz: después de eso, su usuario entra obligado a cambiarla.
-  for (const [usuario, nombre, sec] of [['martin', '12-perfil-tesoreria', 'caja-ventas'], ['sofia', '12-perfil-rrhh', null], ['diego', '12-perfil-consulta', 'adm-fac']]) {
+  for (const [usuario, nombre, sec] of [['martin', '12-perfil-tesoreria', 'caja-ventas'], ['sofia', '12-perfil-rrhh', null], ['diego', '12-perfil-consulta', 'adm-fac'], ['gabriel', '09-contador', null]]) {
     if (!quiere(nombre)) continue;
     const T = await sesion(usuario);
     if (sec) await T.ir(sec); else await T.inicio();

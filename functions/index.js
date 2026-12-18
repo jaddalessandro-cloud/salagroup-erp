@@ -32,6 +32,7 @@ import { IDS as TE_IDS } from './lib/estaciones.js';
 import { crearLibro } from './libro.js';
 import { crearBlack } from './black.js';
 import { crearOperativo } from './operativo.js';
+import { crearHaberes } from './haberes.js';
 
 initializeApp();
 setGlobalOptions({ region: 'southamerica-east1', maxInstances: 5 });
@@ -914,6 +915,12 @@ export const { guardarGasto, anularGasto, pagarGasto, guardarNota, anularComprob
  * seguros, habilitaciones, ordenes_trabajo y flota; los gastos que nacen ahí se escriben con las piezas del libro.
  */
 export const { guardarPoliza, guardarHabilitacion, revisarVencimiento, guardarOrden, guardarVehiculo, convertirMantenimientos } = crearOperativo({ db, onCall, HttpsError, FieldValue, hoyLocal, libro });
+
+/* ---------- Recibos de haberes y costo laboral (reingeniería, fase 8) ----------
+ * Las funciones están en haberes.js; las reglas, en lib/haberes.js. Son la única vía de escritura de recibos,
+ * haberes_periodos y haberes_totales (los totales por estación, sin nombres, que ve Gastos).
+ */
+export const { guardarRecibo, periodoHaberes } = crearHaberes({ db, onCall, HttpsError, FieldValue, hoyLocal, libro });
 
 /* ---------- Black Edition: cartera de cheques del espacio reservado (reingeniería, fase 6) ----------
  * Las funciones están en black.js; las reglas de cada dato, en lib/black.js. Son la única vía de escritura de

@@ -39,6 +39,7 @@ import { instalarTerceros, montarTerceros } from './terceros.js';
 import * as OPE from '../../functions/lib/operativo.js';
 import { montarAdministracion } from './administracion.js';
 import { montarOperativo } from './operativo.js';
+import { montarRrhh } from './rrhh.js';
 
 export const DOMINIO = 'usuarios.salagroup-erp.web.app';
 const INACTIVIDAD_MIN = 30;
@@ -249,6 +250,7 @@ async function iniciarERP(ctx, user, role, reservado) {
   montarFacturacion(ctx);
   montarAdministracion(ctx);
   montarOperativo(ctx);
+  montarRrhh(ctx);
   montarBlack(ctx, user, role, reservado); // espacio reservado: solo dibuja su botón si la persona tiene la habilitación individual
   ver('#erp', true);
   mostrarPantalla(null);

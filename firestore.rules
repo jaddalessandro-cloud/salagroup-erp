@@ -26,7 +26,7 @@ service cloud.firestore {
     // colecciones congeladas (retiradas del ERP): las leen solo los perfiles generales y las escribe solo el Administrador, para restaurar un respaldo
     function congelada(col) { return col.matches('^(prestamos|lineas_credito|bancos|cuentas_banco|extractos|extracto_mov|conciliacion|cheques|cheques_estado|proyectos|oportunidades|mantenimientos)$'); }
     // colecciones protegidas: se leen por área; desde la pantalla solo las escribe el Administrador (para restaurar un respaldo). Las cargas pasan por el servidor
-    function protegida(col) { return col.matches('^(caja|turnos_cierre|ventas_especiales|facturas|egresos|pagos_prov|cobros|ordenes_compra|recepciones|gastos_b|seguros|habilitaciones|ordenes_trabajo|flota|vencimientos)$'); }
+    function protegida(col) { return col.matches('^(caja|turnos_cierre|ventas_especiales|facturas|egresos|pagos_prov|cobros|ordenes_compra|recepciones|gastos_b|seguros|habilitaciones|ordenes_trabajo|flota|vencimientos|recibos|haberes_periodos|haberes_totales)$'); }
     // maestros de clientes y de proveedores: el alta y estos campos de la ficha los escribe el servidor (guardarTercero), que revisa el CUIT y que no se repita
     function maestro(col) { return col.matches('^(clientes|proveedores|planes_fin)$'); }
     function camposFicha() { return ['razon_social', 'cuit', 'cuit_n', 'condicion_iva', 'cbu', 'alias', 'titular', 'cbu_historial', 'datos_bancarios', 'acreedor', 'acreedor_tipo', 'banco']; }
@@ -37,7 +37,7 @@ service cloud.firestore {
     // área de cada colección de data/erp
     function areaDe(col) {
       return col.matches('^(planes_fin|plan_cuotas)$') ? 'deuda'
-        : col.matches('^(egresos|pagos_prov|cuentas|facturas|ordenes_compra|recepciones|cobros)$') ? 'pagos'
+        : col.matches('^(egresos|pagos_prov|cuentas|facturas|ordenes_compra|recepciones|cobros|haberes_totales)$') ? 'pagos'
         : col == 'gastos_b' ? 'compb'
         : col == 'caja' ? 'teso'
         : col.matches('^(vencimientos|contratos|societaria|seguros|tramites|habilitaciones)$') ? 'adm'
@@ -48,7 +48,7 @@ service cloud.firestore {
         : col == 'turnos_cierre' ? 'cierres'
         : col.matches('^(flota|ordenes_trabajo)$') ? 'ope'
         : col == 'legajos' ? 'rrhh'
-        : col == 'recibos' ? 'haberes'
+        : col.matches('^(recibos|haberes_periodos)$') ? 'haberes'
         : '';
     }
     // áreas que lee y que edita cada perfil por área (los generales leen todo; Administrador y Gerencia editan todo)

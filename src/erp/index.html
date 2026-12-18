@@ -57,6 +57,7 @@
 <div id="gas-res" data-subpanel="gas-res" data-fechas>
 <h2>Resumen de gastos</h2>
 <div class="sp-tiles gs-tiles-plata" data-draw="ga_tiles" data-source="egresos_todos"></div>
+<div class="sp-card sp-tw sp-gap" id="gas-haberes" data-lee="haberes_totales"><h3>Haberes por estación</h3><div class="lb" data-draw="gas_haberes" data-source="haberes_totales"></div></div>
 <div class="sp-grid2">
 <div class="sp-card sp-tw"><h3>Gastos por rubro</h3><table class="sp-table gs-left" data-source="egresos_resumen" data-row-key="categoria"><thead><tr><th data-field="categoria">Rubro</th><th class="gs-num" data-field="total">Total</th><th class="gs-num" data-field="pagado">Pagado</th><th class="gs-num" data-field="pendiente">Pendiente</th><th class="gs-num" data-field="participacion">% del total</th></tr></thead><tbody data-draw="tb_egr_cat"></tbody></table></div>
 <div class="sp-card sp-tw"><h3>Gastos por proveedor</h3><table class="sp-table gs-left" data-source="egresos_prov" data-row-key="beneficiario"><thead><tr><th data-field="beneficiario">Proveedor</th><th class="gs-num" data-field="n">Operaciones</th><th class="gs-num" data-field="total">Total</th></tr></thead><tbody data-draw="tb_egr_prov"></tbody></table></div>
@@ -650,24 +651,13 @@
 <div class="gs-subtabs" role="tablist" aria-label="Submódulos de Recursos humanos"><button class="gs-subtab" role="tab" data-sub="rrhh-tablero" aria-selected="true">Tablero</button><button class="gs-subtab" role="tab" data-sub="rrhh-costo" aria-selected="false">Costo laboral</button><button class="gs-subtab" role="tab" data-sub="rrhh-leg" aria-selected="false">Legajos</button><button class="gs-subtab" role="tab" data-sub="rrhh-cumple" aria-selected="false">Cumpleaños</button></div>
 <div id="rrhh-tablero" data-subpanel="rrhh-tablero">
 <h2>Tablero de RRHH</h2>
-<div class="sp-tiles gs-tiles4 gs-kpis" data-draw="kpi_area" data-area="rrhh" data-source="kpis"></div>
+<div class="lb" data-draw="rh_tablero" data-source="legajos"></div>
 <div class="sp-card sp-tw sp-gap"><h3>Empleados por tipo de contratación y estación</h3><table class="sp-table gs-left" data-source="legajos_contr" data-row-key="contratacion"><thead><tr><th data-field="contratacion">Tipo de contratación</th><th class="gs-num" data-field="Shell">Shell</th><th class="gs-num" data-field="YPF">YPF</th><th class="gs-num" data-field="Tolosa">Tolosa</th><th class="gs-num" data-field="Olmos">Olmos</th><th class="gs-num" data-field="Grupo">Grupo (sin estación)</th><th class="gs-num" data-field="total">Total</th></tr></thead><tbody data-draw="tb_contr"></tbody></table></div>
 <div class="sp-card sp-tw sp-gap gs-drive-mod" data-draw="drive_mod" data-lee="drive_archivos" data-cat="Recursos humanos" data-tit="Documentación de empleados en Google Drive" data-source="drive_docs"></div>
 </div>
-<div id="rrhh-costo" data-subpanel="rrhh-costo" data-fechas hidden>
-<h2>Costo laboral del período</h2>
-<div class="sp-card sp-tw" id="tabla-personal">
-<table class="sp-table">
-<thead><tr><th>Concepto</th><th>Shell</th><th>YPF</th><th>Tolosa</th><th>Olmos</th><th>Grupo</th></tr></thead>
-<tbody>
-<tr><td>Sueldos (estimados)</td><td data-draw="ek" data-source="costo_laboral_rangos" data-empresa="shell" data-field="sueldos" data-fmt="m">—</td><td data-draw="ek" data-source="costo_laboral_rangos" data-empresa="ypf" data-field="sueldos" data-fmt="m">—</td><td data-draw="ek" data-source="costo_laboral_rangos" data-empresa="tolosa" data-field="sueldos" data-fmt="m">—</td><td data-draw="ek" data-source="costo_laboral_rangos" data-empresa="olmos" data-field="sueldos" data-fmt="m">—</td><td data-draw="ek" data-source="costo_laboral_rangos" data-empresa="grupo" data-field="sueldos" data-fmt="m">—</td></tr>
-<tr><td>Cargas sociales</td><td data-draw="ek" data-source="costo_laboral_rangos" data-empresa="shell" data-field="cargas_sociales" data-fmt="m">—</td><td data-draw="ek" data-source="costo_laboral_rangos" data-empresa="ypf" data-field="cargas_sociales" data-fmt="m">—</td><td data-draw="ek" data-source="costo_laboral_rangos" data-empresa="tolosa" data-field="cargas_sociales" data-fmt="m">—</td><td data-draw="ek" data-source="costo_laboral_rangos" data-empresa="olmos" data-field="cargas_sociales" data-fmt="m">—</td><td data-draw="ek" data-source="costo_laboral_rangos" data-empresa="grupo" data-field="cargas_sociales" data-fmt="m">—</td></tr>
-<tr class="sp-tot"><td>Costo laboral total</td><td data-draw="ek" data-source="costo_laboral_rangos" data-empresa="shell" data-field="personal" data-fmt="m">—</td><td data-draw="ek" data-source="costo_laboral_rangos" data-empresa="ypf" data-field="personal" data-fmt="m">—</td><td data-draw="ek" data-source="costo_laboral_rangos" data-empresa="tolosa" data-field="personal" data-fmt="m">—</td><td data-draw="ek" data-source="costo_laboral_rangos" data-empresa="olmos" data-field="personal" data-fmt="m">—</td><td data-draw="ek" data-source="costo_laboral_rangos" data-empresa="grupo" data-field="personal" data-fmt="m">—</td></tr>
-</tbody>
-</table>
-<p class="sp-note">Las cargas sociales son las pagadas según la planilla de gastos de 2026; los sueldos se estiman como cargas × 2,25 (relación del cierre de agosto de la Shell). No hay nómina cargada: el costo real va a salir de los recibos de haberes.</p>
-</div>
-<div class="gs-pend sp-gap"><p class="gs-pend-k">Pendiente de información</p><p>Asistencia, horas, licencias, vacaciones y capacitación: hacen falta los recibos o la planilla de personal de Drive. Los legajos se cargan en la solapa Legajos.</p></div>
+<div id="rrhh-costo" data-subpanel="rrhh-costo" hidden>
+<h2>Costo laboral y recibos de haberes</h2>
+<div class="lb" data-draw="rh_costo" data-source="recibos"></div>
 </div>
 <div id="rrhh-leg" data-subpanel="rrhh-leg" hidden>
 <h2>Legajos del personal</h2>
@@ -684,6 +674,7 @@
 <label>Correo electrónico<input type="email" name="email" maxlength="80"></label>
 <label class="gs-wide">Domicilio<input name="domicilio" maxlength="140"></label>
 <label>Fecha de ingreso<input type="date" name="fecha_ingreso"></label>
+<label>Fecha de baja<input type="date" name="fecha_baja"></label>
 <label>Puesto y función<input name="puesto" maxlength="80"></label>
 <label>Sector<select class="dash-select" name="sector"><option>Playa</option><option>Tienda</option><option>GNC</option><option>Administración</option><option>Lubricentro</option><option>Mantenimiento</option><option>Gerencia</option><option>Otro</option></select></label>
 <label>Estación<select class="dash-select" name="estacion"><option>Grupo</option><option>Shell</option><option>YPF</option><option>Tolosa</option><option>Olmos</option></select></label>
@@ -699,10 +690,11 @@
 <div class="sp-card sp-tw sp-gap" id="tabla-legajos">
 <div class="gs-tools" data-draw="tools" data-for="legajos" data-col="0"></div>
 <table class="sp-table gs-left" data-source="legajos" data-row-key="id">
-<thead><tr><th data-field="id">Legajo</th><th data-field="apellido">Apellido</th><th data-field="nombre">Nombre</th><th data-field="dni">DNI</th><th data-field="puesto">Puesto</th><th data-field="sector">Sector</th><th data-field="estacion">Estación</th><th data-field="contratacion">Contratación</th><th data-field="fecha_ingreso">Ingreso</th><th data-field="fecha_nac">Nacimiento</th><th data-field="estado">Estado</th><th>Documentos</th><th></th></tr></thead>
-<tbody data-draw="tb_store" data-ds="legajos" data-path="data/erp/legajos" data-cols="id:t,apellido:t,nombre:t,dni:t,puesto:t,sector:t,estacion:t,contratacion:t,fecha_ingreso:d,fecha_nac:d,estado:t,adjuntos:adj" data-orden="apellido"></tbody>
+<thead><tr><th data-field="id">Legajo</th><th data-field="apellido">Apellido</th><th data-field="nombre">Nombre</th><th data-field="dni">DNI</th><th data-field="puesto">Puesto</th><th data-field="sector">Sector</th><th data-field="estacion">Estación</th><th data-field="contratacion">Contratación</th><th data-field="fecha_ingreso">Ingreso</th><th data-field="fecha_baja">Baja</th><th data-field="fecha_nac">Nacimiento</th><th data-field="estado">Estado</th><th>Documentos</th><th></th></tr></thead>
+<tbody data-draw="tb_store" data-ds="legajos" data-path="data/erp/legajos" data-cols="id:t,apellido:t,nombre:t,dni:t,puesto:t,sector:t,estacion:t,contratacion:t,fecha_ingreso:d,fecha_baja:d,fecha_nac:d,estado:t,adjuntos:adj" data-orden="apellido"></tbody>
 </table>
 </div>
+<div class="sp-card sp-tw sp-gap" id="rh-leg-recibos"><h3>Recibos del legajo</h3><div class="lb" data-draw="rh_leg_recibos" data-source="recibos"></div></div>
 </div>
 <div id="rrhh-cumple" data-subpanel="rrhh-cumple" hidden>
 <h2>Cumpleaños</h2>

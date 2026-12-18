@@ -590,6 +590,8 @@ const notifVisibles = () => {
   const d = dash.data('notificaciones');
   if (d.status !== 'ok' || !Array.isArray(d.data)) return null;
   const p = ERP.perfil;
+  // el Contador ve en la campana solo los avisos de recibos (fase 8)
+  if (window.ERP_PERMISOS && window.ERP_PERMISOS.soloRrhh) return d.data.filter((n) => n.evento === 'recibos');
   return d.data.filter((n) => ERP.ve(n.ir) && (!p || ['Administrador', 'Gerencia'].includes(p) || n.obligatoria || (n.destinatarios || []).includes(p)));
 };
 const abiertas = (n) => ['Pendiente', 'Vencida', 'Leída', 'En proceso'].includes(n.estado);
@@ -792,6 +794,8 @@ dash.draw('migas', (nav) => {
     if (sub && ALIAS[sub]) { parte = sub; sub = ALIAS[sub]; mod = modDe(sub) || mod; }
     if (sub) mod = modDe(sub) || mod; // el módulo sale de la sección: quien llama no necesita saber dónde está
     if (mod === 'compras') mod = 'comp';
+    // el Contador no tiene Inicio: entra directo a RRHH › Tablero (fase 8)
+    if (mod === 'dash' && window.ERP_PERMISOS && window.ERP_PERMISOS.soloRrhh) { mod = 'rrhh'; sub = 'rrhh-tablero'; parte = null; }
     if (!sub) sub = subActual(mod);
     // una sección que el perfil no ve no se abre: se va a la primera permitida del módulo o al inicio
     if (mod !== 'dash') { const ok = seccionesDe(mod); if (!ok.length) { mod = 'dash'; sub = null; parte = null; } else if (!ok.includes(sub)) { sub = ok[0]; parte = null; } }
@@ -1012,6 +1016,7 @@ dash.draw('migas', (nav) => {
       document.querySelectorAll('[data-general]').forEach((x) => fuera(x, !P.general)); // partes que leen planillas reservadas a los perfiles generales
       // si la sección abierta no corresponde al perfil (por ejemplo, un enlace guardado), se va a una permitida
       if (ERP.nav.mod !== 'dash' && !(ERP.nav.sub && P.ve(ERP.nav.sub))) ERP.abrir(ERP.nav.mod, null, true);
+      if (ERP.nav.mod === 'dash' && P.soloRrhh) ERP.abrir('rrhh', 'rrhh-tablero', true); // el Contador no tiene Inicio (fase 8)
     }
     document.querySelectorAll('form.gs-form[data-ds], .gs-solo-form').forEach((f) => setH(f, !ERP.puedeEditar(f.dataset.ds)));
     document.querySelectorAll('.gs-solo-editor').forEach((x) => setH(x, !ERP.canEdit));

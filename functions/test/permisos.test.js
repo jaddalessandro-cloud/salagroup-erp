@@ -4,7 +4,7 @@ import {
   PERFILES, NOMBRES, GENERALES, AREAS, COLECCION_AREA, DE_SISTEMA, PLANILLA_AREAS, LEE, EDITA, SECCION_AREAS,
   puedeLeer, puedeEditar, puedeLeerPlanilla, planillasDe, leeArea, editaArea, edita, veSeccion, tabla, perfilNombre,
   RESERVADAS, SIN_CONSULTA, esReservada, leenRecibos, CONGELADAS, esCongelada, PROTEGIDAS, esProtegida,
-  MAESTROS_SERVIDOR, FICHA_SERVIDOR, esMaestroServidor, puedeCrear, POR_SERVIDOR,
+  MAESTROS_SERVIDOR, FICHA_SERVIDOR, esMaestroServidor, puedeCrear, POR_SERVIDOR, SIN_ADJUNTOS, SOLO_RRHH,
 } from '../lib/permisos.js';
 
 const POR_AREA = PERFILES.filter((p) => !GENERALES.includes(p));
@@ -41,7 +41,8 @@ test('los perfiles generales conservan lo que tenían', () => {
   });
   GENERALES.forEach((p) => {
     assert.equal(puedeLeerPlanilla(p, 'cualquier_planilla_nueva'), true);
-    Object.keys(SECCION_AREAS).concat('adm-config', 'adm-hist').forEach((s) => assert.equal(veSeccion(p, s), true));
+    // todas las secciones, salvo Costo laboral para Consulta (sale de los recibos, que Consulta no lee; fase 8)
+    Object.keys(SECCION_AREAS).concat('adm-config', 'adm-hist').forEach((s) => assert.equal(veSeccion(p, s), !(p === 'consulta' && s === 'rrhh-costo'), `${p} ve ${s}`));
   });
 });
 
@@ -113,7 +114,9 @@ test('planillas: cada perfil lee solo las de sus áreas, también cuando vienen 
 
 test('secciones: hacen falta todas las áreas que mezcla', () => {
   assert.equal(veSeccion('rrhh', 'rrhh-leg'), true);
-  assert.equal(veSeccion('rrhh', 'rrhh-costo'), false);   // usa planillas reservadas a los perfiles generales
+  assert.equal(veSeccion('rrhh', 'rrhh-costo'), true);    // fase 8: sale de los recibos (rrhh + haberes)
+  assert.equal(veSeccion('consulta', 'rrhh-costo'), false); // Consulta no lee los recibos, de donde sale el costo laboral (fase 8)
+  assert.equal(veSeccion('administracion', 'rrhh-costo'), false);
   assert.equal(veSeccion('rrhh', 'teso-prest'), false);
   assert.equal(veSeccion('rrhh', 'adm-venc'), true);
   assert.equal(veSeccion('rrhh', 'adm-fac'), false);
@@ -137,7 +140,7 @@ test('secciones: hacen falta todas las áreas que mezcla', () => {
   // lo que se unió en Ventas ya no es una sección propia (las direcciones viejas llevan a la nueva: src/erp/erp.js)
   ['ope-per', 'ope-res', 'ope-tablero', 'com-ventas'].forEach((s) => assert.equal(s in SECCION_AREAS, false, s));
   POR_AREA.forEach((p) => {
-    assert.equal(veSeccion(p, 'adm-notif'), true);
+    assert.equal(veSeccion(p, 'adm-notif'), p !== 'contador'); // el Contador ve solo RRHH (fase 8)
     assert.equal(veSeccion(p, 'adm-config'), false);
     assert.equal(veSeccion(p, 'adm-hist'), false);
     assert.ok(Object.keys(SECCION_AREAS).some((s) => s !== 'adm-notif' && veSeccion(p, s)), `${p} ve al menos una sección`);
@@ -207,7 +210,10 @@ test('Contador: entra solo a RRHH, lee los legajos y carga los recibos de habere
   assert.equal(puedeLeer('contador', 'legajos'), true);
   assert.equal(puedeEditar('contador', 'legajos'), false, 'no modifica legajos');
   assert.equal(puedeLeer('contador', 'recibos'), true);
-  assert.equal(puedeEditar('contador', 'recibos'), true);
+  assert.equal(puedeEditar('contador', 'recibos'), false, 'los recibos los escribe el servidor (guardarRecibo)');
+  assert.equal(editaArea('contador', 'haberes'), true, 'el servidor le deja cargar recibos');
+  assert.deepEqual(SIN_ADJUNTOS, ['contador'], 'no abre los adjuntos comunes');
+  assert.deepEqual(SOLO_RRHH, ['contador'], 'entra directo a RRHH');
   // fuera de RRHH no ve nada: ni pagos, ni deuda, ni caja, ni terceros, ni vencimientos, ni documentos
   Object.keys(COLECCION_AREA).filter((c) => !['rrhh', 'haberes'].includes(COLECCION_AREA[c])).forEach((c) => {
     assert.equal(puedeLeer('contador', c), false, `contador no lee ${c}`);
@@ -216,14 +222,20 @@ test('Contador: entra solo a RRHH, lee los legajos y carga los recibos de habere
   assert.equal(puedeLeer('contador', 'historial'), false);
   assert.equal(puedeEditar('contador', 'config'), false);
   assert.deepEqual(planillasDe('contador'), [], 'ninguna planilla, tampoco Drive');
-  assert.deepEqual(Object.keys(SECCION_AREAS).filter((s) => veSeccion('contador', s)).sort(), ['adm-notif', 'rrhh-cumple', 'rrhh-leg', 'rrhh-tablero']);
+  assert.deepEqual(Object.keys(SECCION_AREAS).filter((s) => veSeccion('contador', s)).sort(), ['rrhh-costo', 'rrhh-cumple', 'rrhh-leg', 'rrhh-tablero']);
 });
 
 test('haberes: los recibos los leen Contador, Recursos Humanos, Gerencia y Administrador; Consulta no', () => {
   assert.equal(COLECCION_AREA.recibos, 'haberes');
   assert.deepEqual(PERFILES.filter((p) => puedeLeer(p, 'recibos')), ['admin', 'gerencia', 'rrhh', 'contador']);
   assert.deepEqual(leenRecibos(), ['admin', 'gerencia', 'rrhh', 'contador']);
-  assert.deepEqual(PERFILES.filter((p) => puedeEditar(p, 'recibos')), ['admin', 'gerencia', 'rrhh', 'contador'], 'los cargan el Contador y Recursos Humanos (decisión del dueño, 17/12/2026)');
+  assert.deepEqual(PERFILES.filter((p) => editaArea(p, 'haberes')), ['admin', 'gerencia', 'rrhh', 'contador'], 'los cargan el Contador y Recursos Humanos (decisión del dueño, 17/12/2026), por el servidor');
+  assert.deepEqual(PERFILES.filter((p) => puedeEditar(p, 'recibos')), ['admin'], 'desde la pantalla no se escriben (fase 8)');
+  // los totales sin nombres los ve quien ve Gastos; el período (cerrado o abierto) quien ve los recibos
+  assert.deepEqual(PERFILES.filter((p) => puedeLeer(p, 'haberes_totales')), PERFILES.filter((p) => puedeLeer(p, 'egresos')));
+  assert.deepEqual(PERFILES.filter((p) => puedeLeer(p, 'haberes_periodos')), leenRecibos());
+  assert.equal(tabla().find((f) => f.perfil === 'contador').areas.haberes, 'edita');
+  assert.equal(tabla().find((f) => f.perfil === 'rrhh').areas.haberes, 'edita');
   assert.equal(leeArea('consulta', 'haberes'), false);
   assert.equal(leeArea('consulta', 'rrhh'), true, 'Consulta sigue leyendo los legajos');
 });
@@ -292,7 +304,7 @@ test('precios de cartel: los carga Comercial; los lee quien carga los turnos', (
 });
 
 test('colecciones protegidas: se leen por área y desde la pantalla no se escriben', () => {
-  assert.deepEqual(PROTEGIDAS, ['caja', 'turnos_cierre', 'ventas_especiales', 'facturas', 'egresos', 'pagos_prov', 'cobros', 'ordenes_compra', 'recepciones', 'gastos_b', 'seguros', 'habilitaciones', 'ordenes_trabajo', 'flota', 'vencimientos']);
+  assert.deepEqual(PROTEGIDAS, ['caja', 'turnos_cierre', 'ventas_especiales', 'facturas', 'egresos', 'pagos_prov', 'cobros', 'ordenes_compra', 'recepciones', 'gastos_b', 'seguros', 'habilitaciones', 'ordenes_trabajo', 'flota', 'vencimientos', 'recibos', 'haberes_periodos', 'haberes_totales']);
   assert.equal(new Set(PROTEGIDAS).size, PROTEGIDAS.length);
   PROTEGIDAS.forEach((c) => {
     assert.equal(esProtegida(c), true);
@@ -312,7 +324,7 @@ test('colecciones protegidas: se leen por área y desde la pantalla no se escrib
   assert.equal(PROTEGIDAS.some(esReservada), false);
   assert.equal(PROTEGIDAS.some(esMaestroServidor), false);
   // lo que se sigue cargando directo desde la pantalla, por área
-  ['cuentas', 'contratos', 'societaria', 'tramites', 'planes_fin', 'plan_cuotas', 'clientes', 'proveedores', 'tienda', 'precios', 'legajos', 'recibos'].forEach((c) => assert.equal(esProtegida(c), false, c));
+  ['cuentas', 'contratos', 'societaria', 'tramites', 'planes_fin', 'plan_cuotas', 'clientes', 'proveedores', 'tienda', 'precios', 'legajos'].forEach((c) => assert.equal(esProtegida(c), false, c));
 });
 
 /* ---------- fase 7: Administración, Órdenes de Trabajo y Flota por el servidor ---------- */
@@ -349,7 +361,7 @@ const FASE5 = ['facturas', 'egresos', 'pagos_prov', 'cobros', 'ordenes_compra', 
 const LEEN_PAGOS = ['admin', 'gerencia', 'consulta', 'administracion', 'finanzas', 'tesoreria'];
 
 test('fase 5: comprobantes, gastos, pagos, cobros, órdenes y recepciones se leen por el área de pagos; desde la pantalla solo los escribe el Administrador', () => {
-  assert.equal(PROTEGIDAS.filter((c) => !['caja', 'turnos_cierre', 'ventas_especiales', ...FASE7].includes(c)).length, 7, 'son siete colecciones protegidas nuevas');
+  assert.equal(PROTEGIDAS.filter((c) => !['caja', 'turnos_cierre', 'ventas_especiales', ...FASE7, 'recibos', 'haberes_periodos', 'haberes_totales'].includes(c)).length, 7, 'son siete colecciones protegidas nuevas de la fase 5');
   FASE5.forEach((c) => {
     assert.equal(COLECCION_AREA[c], 'pagos', c);
     assert.equal(esProtegida(c), true, c);

@@ -11,18 +11,21 @@ service firebase.storage {
     // recibos de haberes: quién abre los archivos y quién los sube
     function leeRecibos() { return request.auth.token.get('role', '') in ['admin', 'gerencia', 'rrhh', 'contador']; }
     function subeRecibos() { return request.auth.token.get('role', '') in ['admin', 'gerencia', 'rrhh', 'contador']; }
+    // perfiles que no abren ni suben los adjuntos comunes (el Contador: solo sus recibos)
+    function sinAdjuntos() { return request.auth.token.get('role', '') in ['contador']; }
     // adjuntos de los comprobantes B: los abren y los suben solo quienes cargan comprobantes B
     function veB() { return request.auth.token.get('role', '') in ['admin', 'gerencia']; }
     // <<< permisos
     function activo() { return request.auth != null && request.auth.token.get('temp', false) != true && perfilOk(); }
     function rol()    { return request.auth.token.get('role', ''); }
 
+    // El Contador (sinAdjuntos) no abre ni sube adjuntos comunes, ni con la dirección exacta: solo los recibos de su carpeta.
     match /adjuntos/{uid}/{archivo} {
-      allow get: if activo();
+      allow get: if activo() && !sinAdjuntos();
       allow list: if activo() && general();
-      allow create: if activo() && rol() != 'consulta' && request.auth.uid == uid && request.resource.size < 20 * 1024 * 1024;
+      allow create: if activo() && rol() != 'consulta' && !sinAdjuntos() && request.auth.uid == uid && request.resource.size < 20 * 1024 * 1024;
       allow update: if false;
-      allow delete: if activo() && (rol() in ['admin', 'gerencia'] || (rol() != 'consulta' && request.auth.uid == uid));
+      allow delete: if activo() && (rol() in ['admin', 'gerencia'] || (rol() != 'consulta' && !sinAdjuntos() && request.auth.uid == uid));
     }
     // Adjuntos de los comprobantes B: carpeta propia. Los abren, los suben y los borran solo Gerencia y Administrador; nadie la lista.
     match /adjuntos_b/{uid}/{archivo} {
@@ -33,10 +36,12 @@ service firebase.storage {
       allow delete: if activo() && veB();
     }
     // Recibos de haberes: carpeta propia. Los abren Contador, Recursos Humanos, Gerencia y Administrador; nadie la lista.
-    match /recibos/{archivo=**} {
+    // Se suben en la carpeta propia, en PDF de hasta 5 MB. No se reemplazan ni se borran: un recibo reemplazado guarda el
+    // archivo anterior como versión (fase 8).
+    match /recibos/{uid}/{archivo} {
       allow get: if activo() && leeRecibos();
       allow list: if false;
-      allow create: if activo() && subeRecibos() && request.resource.size < 20 * 1024 * 1024;
+      allow create: if activo() && subeRecibos() && request.auth.uid == uid && request.resource.size < 5 * 1024 * 1024 && request.resource.contentType == 'application/pdf';
       allow update, delete: if false;
     }
     // Espacio reservado (adjuntos de los cheques de Black Edition). Desde el navegador no se abre ni se lista nada: los

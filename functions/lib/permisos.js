@@ -62,7 +62,9 @@ export const COLECCION_AREA = {
   turnos_cierre: 'cierres', // cierre de cada turno (responsable, cobros por medio, efectivo, diferencia y estado): lo escribe el servidor. Área propia: Comercial ve las ventas pero no los cierres
   ventas_especiales: 'ventas', // ventas a precio distinto del de cartel: las escribe el servidor
   legajos: 'rrhh',
-  recibos: 'haberes', // recibos de haberes: los cargan el Contador y Recursos Humanos (el módulo llega en una fase posterior; el permiso ya queda definido)
+  recibos: 'haberes', // recibos de haberes (fase 8): los cargan el Contador y Recursos Humanos, y los escribe el servidor (functions/haberes.js)
+  haberes_periodos: 'haberes', // período de haberes cerrado o reabierto, y el día del aviso de faltantes: lo escribe el servidor
+  haberes_totales: 'pagos', // totales de haberes por estación y mes, sin nombres: los calcula el servidor; los ve quien ve Gastos
 };
 /**
  * Colecciones congeladas: las nueve bancarias, que pasan a GSala Finanzas, y Proyectos (fase 2 de la reingeniería), y
@@ -85,7 +87,7 @@ export const esCongelada = (col) => CONGELADAS.includes(col);
  *                      historial de asignaciones; los vencimientos cargados a mano quedan de consulta y solo se revisan (vincular o explicar)
  * El Administrador conserva la escritura únicamente para restaurar un respaldo.
  */
-export const PROTEGIDAS = ['caja', 'turnos_cierre', 'ventas_especiales', 'facturas', 'egresos', 'pagos_prov', 'cobros', 'ordenes_compra', 'recepciones', 'gastos_b', 'seguros', 'habilitaciones', 'ordenes_trabajo', 'flota', 'vencimientos'];
+export const PROTEGIDAS = ['caja', 'turnos_cierre', 'ventas_especiales', 'facturas', 'egresos', 'pagos_prov', 'cobros', 'ordenes_compra', 'recepciones', 'gastos_b', 'seguros', 'habilitaciones', 'ordenes_trabajo', 'flota', 'vencimientos', 'recibos', 'haberes_periodos', 'haberes_totales'];
 export const esProtegida = (col) => PROTEGIDAS.includes(col);
 /**
  * Maestros de clientes y de proveedores (fase 4 de la reingeniería): la ficha la guarda el servidor (guardarTercero), que revisa el
@@ -106,6 +108,14 @@ export const SIN_CONSULTA = ['haberes', 'compb'];
 /** Colecciones del espacio reservado (Black Edition): se leen solo con la habilitación individual, no por perfil; las escribe solo el servidor. */
 export const RESERVADAS = ['black_cheques', 'black_historial'];
 export const esReservada = (col) => RESERVADAS.includes(col);
+/**
+ * Perfiles que no abren ni suben los adjuntos comunes (carpeta «adjuntos» de Storage), ni siquiera con la dirección exacta.
+ * El Contador ve solo RRHH: los legajos (sin los adjuntos personales, como el DNI o los exámenes médicos) y los recibos,
+ * que tienen su carpeta propia.
+ */
+export const SIN_ADJUNTOS = ['contador'];
+/** Perfiles que entran directo a RRHH, sin Inicio (el tablero general) ni otros menús. */
+export const SOLO_RRHH = ['contador'];
 /** Perfiles que abren los archivos de recibos de haberes (carpeta propia en Storage). */
 export const leenRecibos = () => PERFILES.filter((p) => leeArea(p, 'haberes'));
 
@@ -182,7 +192,7 @@ export const planillasDe = (perfil) => Object.keys(PLANILLA_AREAS).filter((id) =
 /**
  * Qué áreas hay que leer para ver cada sección de la pantalla (hacen falta todas: una sección que mezcla
  * datos de varias áreas mostraría totales incompletos si faltara alguna). Las secciones que no figuran
- * acá las ven solo los perfiles generales (RRHH › Costo laboral, que lee planillas reservadas a esos perfiles).
+ * acá las ven solo los perfiles generales.
  * Ventas reúne lo que antes estaba en Caja, Operativo › Operación del período, Comercial › Ventas, Precios y Tienda.
  * Clientes y Proveedores son menús propios desde la fase 4 (antes, Comercial › Clientes y Administración › Proveedores).
  */
@@ -198,22 +208,24 @@ export const SECCION_AREAS = {
   'flota-unid': ['ope'], 'flota-venc': ['ope'], 'flota-mant': ['ope'], // Flota y Vehículos
   'adm-cli': ['terceros'], // Clientes, con el tablero comercial arriba de la lista (la cartera por segmentos)
   'prov-pend': ['terceros', 'pagos', 'adm'], // «Sin vincular»: cruza órdenes de compra y egresos (pagos) y pólizas (adm) contra los proveedores
-  'rrhh-tablero': ['rrhh'], 'rrhh-leg': ['rrhh'], 'rrhh-cumple': ['rrhh'],
+  'rrhh-tablero': ['rrhh'], 'rrhh-leg': ['rrhh'], 'rrhh-cumple': ['rrhh'], 'rrhh-costo': ['rrhh', 'haberes'], // Costo laboral (fase 8): sale de los recibos
   'docs-drive': ['docs'],
   'adm-notif': [],
 };
 /** ¿El perfil ve esta sección? */
 export function veSeccion(perfil, sub) {
   if (!PERFILES.includes(perfil)) return false;
-  if (esGeneral(perfil)) return true;
+  if (SOLO_RRHH.includes(perfil)) return String(sub).startsWith('rrhh-') && (SECCION_AREAS[sub] || ['x']).every((a) => leeArea(perfil, a)); // el Contador: solo RRHH (ni la Configuración de avisos)
   const areas = SECCION_AREAS[sub];
+  // los perfiles generales ven todo salvo una sección armada con un área que no leen (Consulta no ve Costo laboral: sale de los recibos)
+  if (esGeneral(perfil)) return !areas || areas.every((a) => leeArea(perfil, a));
   return !!areas && areas.every((a) => leeArea(perfil, a));
 }
 
 /** Un área cuyas colecciones escribe solo el servidor (la caja histórica) no la carga nadie: en la tabla figura como «Ve». */
 const soloServidor = (a) => { const cols = Object.keys(COLECCION_AREA).filter((c) => COLECCION_AREA[c] === a); return cols.length > 0 && cols.every(esProtegida); };
 /** Áreas que escribe el servidor a pedido de quien carga otra: los turnos los cierra quien carga las ventas por turno (cerrarTurno lo exige). */
-export const POR_SERVIDOR = { cierres: 'ventas', compb: 'compb', ope: 'ope' }; // órdenes y flota (fase 7): las escribe el servidor a pedido de quien edita el área // lo B lo carga el servidor a pedido de quien lo edita (Administrador y Gerencia)
+export const POR_SERVIDOR = { cierres: 'ventas', compb: 'compb', ope: 'ope', haberes: 'haberes' }; // recibos (fase 8): los escribe el servidor a pedido de quien edita haberes // // órdenes y flota (fase 7): las escribe el servidor a pedido de quien edita el área // lo B lo carga el servidor a pedido de quien lo edita (Administrador y Gerencia)
 const cargaArea = (p, a) => (POR_SERVIDOR[a] ? leeArea(p, a) && editaArea(p, POR_SERVIDOR[a]) : editaArea(p, a) && a !== 'docs' && !soloServidor(a));
 /** Tabla perfil × área para mostrar y documentar: 'edita', 'lee' o ''. */
 export const tabla = () => PERFILES.map((p) => ({

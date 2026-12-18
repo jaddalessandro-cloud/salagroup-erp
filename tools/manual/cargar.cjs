@@ -329,6 +329,34 @@ const cumple = (n, anio) => `${anio}${dia(n).slice(4)}`;
   for (const [nombre, apellido, sector, puesto, estacion, c, anio, ingreso] of LEGAJOS) {
     await cargar('rrhh-leg', 'form-legajo', { nombre, apellido, dni: String(20000000 + (anio - 1970) * 400000 + n * 137), fecha_nac: cumple(c, anio), fecha_ingreso: ingreso, puesto, sector, estacion, contratacion: 'Tiempo indeterminado', remuneracion: 1150000 + (2026 - Number(ingreso.slice(0, 4))) * 42000, estado: nombre === 'Noelia' ? 'Vacaciones' : 'Activo', telefono: `221 555 0${300 + n}` });
   }
+  /* recibos de haberes (inventados): los dos meses anteriores completos menos dos del mes pasado, para que se vean
+     los faltantes, la matriz y el aviso. Cada uno pasa por la ventana «Subir recibo» y su confirmación. */
+  const mesMenos = (k) => { const [a, m] = hoy.slice(0, 7).split('-').map(Number); const d = new Date(Date.UTC(a, m - 1 - k, 1)); return d.toISOString().slice(0, 7); };
+  const legs = await filas('legajos');
+  await abrir('rrhh-costo');
+  for (const [k, faltan] of [[2, []], [1, ['Castro', 'Peralta']]]) {
+    for (const l of legs.filter((x) => !faltan.includes(x.apellido))) {
+      const bruto = Number(l.remuneracion) + (k === 1 ? 38000 : 0);
+      const desc = Math.round(bruto * 0.17); const aport = Math.round(bruto * 0.24);
+      const r = await p.evaluate(async ({ id, periodo, bruto, desc, aport, nombre }) => {
+        const espera = (ms) => new Promise((s) => setTimeout(s, ms));
+        window.ERP.cargarRecibo({ legajo_id: id, periodo, tipo: 'Mensual', archivo: new File([`%PDF-1.4\n% recibo de ejemplo\n%%EOF\n`], nombre, { type: 'application/pdf' }) });
+        await espera(150);
+        const d = document.querySelector('dialog.lb-dlg[open]'); if (!d) return { ok: false, mensaje: 'no abrió la ventana' };
+        const pon = (rot, v) => { const lab = [...d.querySelectorAll('label')].find((x) => x.textContent.trim().startsWith(rot)); const i = lab.querySelector('input'); i.value = String(v); i.dispatchEvent(new Event('input', { bubbles: true })); };
+        pon('Remuneración bruta', bruto); pon('Descuentos', desc); pon('Neto a pagar', bruto - desc); pon('Aportes y contribuciones', aport);
+        d.querySelector('form').requestSubmit();
+        for (let i = 0; i < 100; i++) {
+          await espera(100);
+          if (!d.isConnected || !d.open) return { ok: true };
+          const e = d.querySelector('.ci-err'); if (e && e.textContent.trim()) return { ok: false, mensaje: e.textContent };
+        }
+        return { ok: false, mensaje: 'el formulario no respondió' };
+      }, { id: l.id, periodo: mesMenos(k), bruto, desc, aport, nombre: `recibo_${l.apellido.toLowerCase()}_${mesMenos(k)}.pdf` });
+      if (!r.ok) throw new Error(`recibo ${l.apellido} ${mesMenos(k)} → ${r.mensaje}`);
+      await p.waitForTimeout(150); n += 1;
+    }
+  }
   /* gastos, compras, pagos, facturación y cobros: todo por las ventanas, después de los legajos (la recepción pide quién recibió,
      de la lista del personal de la estación). El gasto de una compra nace solo, al cargar el comprobante del proveedor. */
   const F = (pv, nro, f, v, neto) => ({ pv, nro, fecha: dia(f), ...(v === null ? {} : { vence: dia(v) }), neto });

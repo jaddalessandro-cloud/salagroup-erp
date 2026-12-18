@@ -826,3 +826,14 @@ td.vr-fuerte { font-weight: 700; }
 .fl-sin { font-weight: 700; color: var(--su-mal); }
 textarea.lb-largo { width: 100%; min-height: 64px; padding: 8px 10px; border-radius: 9px; border: 1px solid var(--su-linea); background: var(--su-tarjeta); color: var(--su-tinta); font: inherit; }
 @media (max-width: 760px) { .adm-matriz td { min-width: 104px; } }
+
+/* ---------- RRHH: recibos de haberes (fase 8) ---------- */
+.rh-vistas { display: flex; gap: 4px; border-bottom: 1px solid var(--color-border-line); margin: 0 0 12px; overflow-x: auto; }
+.rh-matriz td.rh-celda { text-align: center; white-space: nowrap; font-size: 13px; }
+.rh-matriz td.rh-cargado { color: #067647; font-weight: 600; }
+.rh-matriz td.rh-falta { color: #B42318; font-weight: 600; cursor: pointer; }
+.rh-matriz td.rh-falta[role="button"]:hover { background: #FEF3F2; }
+.rh-matriz td.rh-encurso[role="button"] { cursor: pointer; font-style: italic; }
+.rh-matriz td.rh-nc, .rh-matriz td.rh-futuro, .rh-matriz td.rh-encurso { color: var(--color-muted, #98A2B3); }
+/* el Contador no abre los adjuntos personales de los legajos (el DNI, los exámenes): ni el enlace ni la columna */
+body.erp-sin-adj #tabla-legajos th:nth-child(13), body.erp-sin-adj #tabla-legajos td:nth-child(13) { display: none; }

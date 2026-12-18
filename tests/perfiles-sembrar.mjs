@@ -76,7 +76,10 @@ const FORMA = {
   mantenimientos: { dominio: 'AB123CD', tipo: 'Service', proximo: '2027-01-20', taller: 'Taller Prueba', estacion: E, estado: 'Programado' },
   ventas_fisicas: { desde: '2026-12-01', hasta: '2026-12-07', producto: 'Nafta súper', cantidad: 12000, unidad: 'Litros', estacion: E, estado: 'Registrado' },
   legajos: { nombre: 'Persona De Prueba', sector: 'Playa', puesto: 'Playero', fecha_nac: '1990-12-20', ingreso: '2020-03-01', contratacion: 'RRHH A', estacion: E, estado: 'Activo' },
-  recibos: { legajo: 'base-1', persona: 'Persona De Prueba', periodo: '2026-11', concepto: 'Haberes del mes', estacion: E, estado: 'Cargado' },
+  recibos: { legajo_id: 'base-1', legajo: 'De Prueba, Persona', periodo: '2026-11', tipo: 'Mensual', bruto: 1000000, descuentos: 170000, neto: 830000, aportes: 250000, costo: 1250000, estacion: E, estado: 'Cargado' },
+  // fase 8: período de haberes y totales por estación sin nombres (los ve quien ve Gastos)
+  haberes_periodos: { periodo: '2026-10', estado: 'Abierto' },
+  haberes_totales: { periodo: '2026-11', estacion_id: 'shell', estacion: 'Shell', netos: 830000, descuentos: 170000, contribuciones: 250000, cargas_sociales: 420000, bruto: 1000000, costo: 1250000, recibos: 1 },
   // fase 5: recepciones de mercadería, cobros a clientes y comprobantes B (los B los leen solo Administrador y Gerencia)
   recepciones: { fecha: '2026-12-03', hora: '10:30', oc_id: 'base-1', oc_numero: 'OC-1', proveedor: 'Proveedor Prueba SA', remito: 'R-0001-00000001', estacion: E, renglones: [{ producto: 'Aceite', cantidad: 10, unidad: 'Unidades', precio: 9000 }], recibio: 'Persona De Prueba', estado: 'Registrada' },
   cobros: { fecha: '2026-12-07', cliente: 'Cliente Prueba SRL', importe: 40000, medio: 'Transferencia', referencia: 'TR-1', estacion: E, estado: 'Registrado', aplicaciones: [] },

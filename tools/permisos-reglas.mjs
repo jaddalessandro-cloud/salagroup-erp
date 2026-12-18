@@ -10,7 +10,7 @@
 import { readFileSync, writeFileSync } from 'node:fs';
 import { fileURLToPath } from 'node:url';
 import { IDS as ESTACIONES, CAMPO_IMPORTE } from '../functions/lib/estaciones.js';
-import { PERFILES, GENERALES, AREAS, COLECCION_AREA, PLANILLA_AREAS, LEE, EDITA, SIN_CONSULTA, RESERVADAS, CONGELADAS, PROTEGIDAS, MAESTROS_SERVIDOR, FICHA_SERVIDOR, leenRecibos, editaArea } from '../functions/lib/permisos.js';
+import { PERFILES, GENERALES, AREAS, COLECCION_AREA, PLANILLA_AREAS, LEE, EDITA, SIN_CONSULTA, RESERVADAS, CONGELADAS, PROTEGIDAS, MAESTROS_SERVIDOR, FICHA_SERVIDOR, leenRecibos, editaArea, SIN_ADJUNTOS } from '../functions/lib/permisos.js';
 
 const lista = (a) => `[${a.map((x) => `'${x}'`).join(', ')}]`;
 /* «v está en la lista», en la forma más corta para el motor de reglas: cada evaluación tiene un tope de 1000 expresiones y una lista
@@ -71,6 +71,8 @@ export function bloqueStorage(sangria = '    ') {
     '// recibos de haberes: quién abre los archivos y quién los sube',
     `function leeRecibos() { return request.auth.token.get('role', '') in ${lista(leenRecibos())}; }`,
     `function subeRecibos() { return request.auth.token.get('role', '') in ${lista(PERFILES.filter((p) => editaArea(p, 'haberes')))}; }`,
+    '// perfiles que no abren ni suben los adjuntos comunes (el Contador: solo sus recibos)',
+    `function sinAdjuntos() { return request.auth.token.get('role', '') in ${lista(SIN_ADJUNTOS)}; }`,
     '// adjuntos de los comprobantes B: los abren y los suben solo quienes cargan comprobantes B',
     `function veB() { return request.auth.token.get('role', '') in ${lista(PERFILES.filter((p) => editaArea(p, 'compb')))}; }`,
     FIN,

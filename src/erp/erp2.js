@@ -612,7 +612,7 @@ montar('estado_sel', (box) => {
   form.addEventListener('gs-cargado', () => { sync(); const si = ok.includes(inp.value); pago.hidden = !si; fp.required = si; });
   sync(); syncPago();
 });
-const EVS = [['cumple', 'Cumpleaños'], ['venc', 'Vencimientos administrativos'], ['cuentas', 'Cobros y pagos pendientes'], ['planes', 'Planes de pago ARCA/ARBA'], ['flota', 'VTV y seguros de flota'], ['mant', 'Mantenimientos de flota'], ['ordenes', 'Órdenes de trabajo'], ['turnos', 'Carga diaria de ventas por turno'], ['compras', 'Pagos a proveedores']];
+const EVS = [['cumple', 'Cumpleaños'], ['venc', 'Vencimientos administrativos'], ['cuentas', 'Cobros y pagos pendientes'], ['planes', 'Planes de pago ARCA/ARBA'], ['flota', 'VTV y seguros de flota'], ['mant', 'Mantenimientos de flota'], ['ordenes', 'Órdenes de trabajo'], ['turnos', 'Carga diaria de ventas por turno'], ['compras', 'Pagos a proveedores'], ['recibos', 'Recibos de haberes faltantes']];
 const PERFS = ['Administración', 'Finanzas', 'Tesorería', 'Recursos Humanos', 'Operaciones', 'Comercial', 'Gerencia'];
 montar('cfg_filas', (tb) => {
   const C = window.ERP_CFG(rows2('config'));

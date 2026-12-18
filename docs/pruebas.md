@@ -511,6 +511,46 @@ Documentos). Dos comprobaciones de la integral miraban la base antes de que el s
 esperaba la auditoría del volumen solo cuatro minutos: ahora esperan a que el cambio llegue (hasta quince segundos y
 seis minutos).
 
+### Fase 8 — Recursos Humanos y perfil Contador
+
+La fase suma los recibos de haberes (carga, reemplazo con versiones, anulación con motivo y cierre del período), la
+matriz anual, el aviso de faltantes, el costo laboral calculado desde los recibos, los totales de haberes por estación
+para Gastos y el perfil Contador con su entrada directa a Recursos Humanos. Se repitió todo en emuladores limpios:
+`npm test` 232 de 232 (10 son de la fase), reglas 63 de 63, reglas al día, perfiles 3.983 comprobaciones sin problemas
+con los diez perfiles, `npm run seguridad` 47 bien, Black Edition 136 y 78 bien, órdenes y flota 71 y 36 bien, punta a
+punta bien y la integral con 734 comprobaciones bien y sin errores en la página.
+
+La fase tiene dos pruebas propias, que corren con los usuarios de `npm run perfiles:sembrar`:
+
+- **`npm run haberes`** (`tests/haberes.mjs`): 85 comprobaciones, todas bien. Llama al servidor y al depósito de
+  archivos con la sesión de cada perfil: la carpeta de recibos (quién lee, quién sube, solo PDF de hasta 5 MB, sin
+  pisar ni borrar), el Contador contra la carpeta general y contra las demás colecciones, las validaciones del recibo,
+  el alta repetida, los totales por estación, el aviso de variación, modificar, reemplazar, anular, cerrar y reabrir el
+  período, el día del aviso y el historial.
+- **`npm run haberes:pantalla`** (`tests/haberes.cjs`): 32 comprobaciones, todas bien. Entra como Contador, Recursos
+  Humanos y Finanzas: menús, entrada directa, direcciones bloqueadas, carga desde la grilla, recibo repetido, matriz,
+  costo laboral, campana, celular, baja sin fecha y la tarjeta de Gastos.
+
+| Criterio de aceptación | Cómo se comprueba |
+|---|---|
+| El Contador ve los cuatro submenús de RRHH y ningún otro menú, botón ni aviso | Al entrar cae en Recursos Humanos › Tablero (no en Inicio); el menú tiene solo Recursos Humanos con Tablero, Legajos, Costo laboral y Cumpleaños; las direcciones de otras secciones no abren; la campana muestra solo el aviso de recibos |
+| El Contador no lee otra colección ni abre un adjunto ajeno, ni con la dirección exacta | Contra el servidor y las reglas: facturas, gastos y demás colecciones le dan «permiso denegado»; un archivo de la carpeta general con su dirección exacta, también. No puede subir a la carpeta general |
+| Un perfil sin acceso a RRHH no abre un recibo con su dirección exacta | Finanzas, Administración y Consulta piden el PDF de un recibo con su dirección exacta y el depósito lo niega (la regla es la misma para todo perfil que no lee los recibos); nadie, tampoco quien los lee, puede listar la carpeta |
+| No se cargan dos recibos para la misma persona, período y tipo | El servidor rechaza el segundo alta (salvo el reintento idéntico de la misma persona); la pantalla ofrece «Reemplazar el archivo» |
+| La matriz anual marca faltantes y «no corresponde» | Prueba unitaria: una persona dada de baja en junio figura con «Falta» hasta junio y «No corresponde» desde julio; una que ingresó en marzo, «No corresponde» en enero y febrero; los meses que todavía no pasaron, «Futuro». En pantalla, la prueba comprueba ✓, «Falta» y «—» en la fila de una persona |
+| Gastos muestra el total de haberes por estación sin nombres | Finanzas ve la tarjeta «Haberes por estación» con netos y cargas sociales por mes y estación; los totales no tienen nombres y Finanzas no puede leer los recibos |
+| RRHH tiene exactamente cuatro submenús | La prueba cuenta los submenús en el menú lateral |
+
+**Lo que se corrigió durante las pruebas.** La prueba de perfiles encontró que Consulta veía Recursos Humanos › Costo
+laboral, que ahora sale de los recibos y Consulta no los lee: la pantalla quedaba vacía. Ahora Consulta no ve esa
+sección (los otros tres submenús, sí). La prueba de pantalla encontró que el Contador alcanzaba a ver Inicio un
+instante antes de que llegaran sus permisos: ahora va directo a Recursos Humanos.
+
+**Ajustes en las pruebas, no en el sistema.** La de perfiles esperaba que el navegador todavía no pidiera los recibos y
+que todos los perfiles menos Consulta subieran a la carpeta general; la de reglas esperaba que Recursos Humanos y el
+Contador escribieran los recibos directo en la base. Ahora los recibos los escribe solo el servidor y el Contador sube
+únicamente a la carpeta de recibos: las pruebas comprueban eso.
+
 ## Verificación en el sitio publicado
 
 Solo lectura, con el perfil Administrador.

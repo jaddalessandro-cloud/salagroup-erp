@@ -28,6 +28,7 @@ const auth = getAuth(), db = getFirestore();
 const USUARIOS = [
   ['laura', 'Laura Giménez', 'admin', false], ['carla', 'Carla Vera', 'gerencia', false], ['martin', 'Martín Paz', 'tesoreria', false],
   ['sofia', 'Sofía Ruiz', 'rrhh', false], ['diego', 'Diego Luna', 'consulta', false], ['pablo', 'Pablo Sosa', 'administracion', true],
+  ['gabriel', 'Gabriel Ferraro', 'contador', false],
 ];
 for (const [usuario, nombre, perfil, provisoria] of USUARIOS) {
   const u = await auth.createUser({ email: `${usuario}@${DOMINIO}`, password: CLAVE, displayName: nombre });

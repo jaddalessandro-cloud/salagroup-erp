@@ -4,17 +4,18 @@
 <aside class="perfil">
 <p><strong>Quién ve y quién carga en Recursos Humanos</strong></p>
 <ul>
-  <li><strong>Cargan:</strong> Administrador, Gerencia y Recursos Humanos.</li>
-  <li><strong>Solo ve:</strong> Consulta.</li>
+  <li><strong>Cargan legajos:</strong> Administrador, Gerencia y Recursos Humanos. <strong>Solo ve los legajos:</strong> Consulta (no ve Costo laboral, que sale de los recibos).</li>
+  <li><strong>Cargan recibos de haberes:</strong> Administrador, Gerencia, Recursos Humanos y Contador. Nadie más los ve ni abre sus PDF, aunque tenga la dirección exacta.</li>
+  <li>El <strong>Contador</strong> entra directo a Recursos Humanos y ve solo sus cuatro submenús (ver al final del capítulo).</li>
   <li>Los demás perfiles no tienen esta área en el menú, y el servidor no les entrega los legajos.</li>
-  <li><strong>Costo laboral</strong> se arma con la planilla de gastos de todo el grupo: lo ven Administrador, Gerencia y Consulta.</li>
 </ul>
 </aside>
 <aside class="ojo"><p><strong>Datos personales.</strong> Los legajos guardan DNI, CUIL, domicilio y remuneración. Quien tiene acceso a esta área puede leerlos: no compartas pantallas ni exportaciones con quien no corresponda.</p></aside>
 
 <h2>Tablero de RRHH</h2>
+<p>Recursos Humanos tiene cuatro submenús: <samp>Tablero</samp>, <samp>Legajos</samp>, <samp>Costo laboral</samp> y <samp>Cumpleaños</samp>.</p>
 <fig src="09-tablero" class="w85">Tablero de Recursos Humanos.</fig>
-<p>Muestra los <strong>empleados activos</strong>, cuántos están en <strong>licencia o vacaciones</strong> y el cuadro de <strong>empleados por tipo de contratación y estación</strong>. Al pie se lista la documentación de empleados que está en Google Drive.</p>
+<p>Arriba, cuatro números: la <strong>dotación</strong> (activos y en licencia o vacaciones), las <strong>altas</strong> y las <strong>bajas</strong> del mes, y los <strong>recibos que faltan del mes anterior</strong>. Tocando ese último se abre la grilla con solo los faltantes. Debajo, la dotación por sector y estación y la lista de meses con recibos faltantes.</p>
 
 <h2>Legajos</h2>
 <p><samp>Recursos humanos › Legajos</samp> tiene un legajo por persona.</p>
@@ -35,14 +36,47 @@
 <h3>Mantener los legajos al día</h3>
 <ul>
   <li><strong>Licencias y vacaciones:</strong> editá el legajo (lápiz) y cambiá el <var>Estado laboral</var>. Al reintegrarse, volvelo a <em>Activo</em>.</li>
-  <li><strong>Bajas:</strong> no borres el legajo. Pasalo a <em>Baja</em>: deja de contar como empleado activo y se conserva la historia.</li>
+  <li><strong>Bajas:</strong> no borres el legajo. Pasalo a <em>Baja</em> y cargá la <var>Fecha de baja</var> (es obligatoria y no puede ser anterior al ingreso): deja de contar como empleado activo, se conserva la historia y se le sigue pidiendo el recibo del mes en que se fue.</li>
   <li><strong>Cambios de puesto, estación o remuneración:</strong> editá el legajo. El valor anterior queda en el historial de cambios de su ficha.</li>
+  <li><strong>Recibos de la persona:</strong> la tarjeta <strong>Recibos del legajo</strong>, debajo de la lista, muestra el historial de recibos de quien elijas, con los mismos botones que la grilla.</li>
 </ul>
 
-<h2>Costos laborales</h2>
-<p><samp>Recursos humanos › Costo laboral</samp> muestra, para el período elegido y por estación, los sueldos, las cargas sociales y el costo laboral total, en pesos.</p>
-<fig src="09-costo" class="w85">Costo laboral del período por estación.</fig>
-<aside><p><strong>De dónde sale.</strong> Las cargas sociales son las pagadas según la planilla de gastos fijos. Los sueldos son una estimación a partir de esas cargas, y la pantalla lo indica al pie. La pantalla muestra importes: no los compara con las ventas.</p></aside>
+<h2>Recibos de haberes</h2>
+<p><samp>Recursos humanos › Costo laboral</samp> tiene tres vistas <n>1</n>: <strong>Recibos del mes</strong>, <strong>Matriz anual</strong> y <strong>Costo laboral</strong>.</p>
+<fig src="09-recibos" class="w85">Recibos del mes: una fila por persona que trabajó ese mes.</fig>
+<p><strong>Recibos del mes</strong> muestra una fila por cada persona que trabajó en el mes elegido (activa, de licencia o dada de baja en ese mes) con su estado: <em>Falta</em>, <em>Cargado</em> o <em>Reemplazado</em>. Arriba <n>2</n> se elige el mes, el tipo de liquidación y la estación, y se puede pedir «solo faltantes».</p>
+<h3>Subir un recibo</h3>
+<fig src="09-form-recibo">Ventana «Subir recibo».</fig>
+<ol class="pasos">
+  <li>En la fila de la persona tocá <kbd class="b">Subir recibo</kbd> <n>4</n>.</li>
+  <li>Revisá el <var>Período</var> <n>1</n> (no puede ser posterior al mes actual) y el <var>Tipo de liquidación</var> <n>2</n>: Mensual, Primera o Segunda quincena, Aguinaldo, Vacaciones o Liquidación final.</li>
+  <li>La persona <n>3</n> ya viene elegida; la estación sale sola de su legajo.</li>
+  <li>Adjuntá el <var>PDF</var> del recibo <n>4</n>: es obligatorio y puede pesar hasta 5 MB.</li>
+  <li>Cargá la remuneración bruta, los descuentos y el <var>Neto a pagar</var> <n>5</n>: bruto menos descuentos tiene que dar el neto (se admite $ 1 de diferencia). Cargá los aportes y contribuciones del empleador (pueden ser 0). La fecha de pago y las observaciones son opcionales.</li>
+  <li>Tocá <kbd>Guardar recibo</kbd> y revisá el cuadro de confirmación.</li>
+</ol>
+<aside class="ej"><p>Noelia Castro, recibo mensual del mes pasado: bruto $ 1.250.000, descuentos $ 212.500, neto $ 1.037.500, contribuciones $ 300.000.</p></aside>
+<ul>
+  <li><strong>No se carga dos veces.</strong> Si la persona ya tiene el recibo de ese mes y tipo, el sistema lo dice y ofrece <kbd class="b">Reemplazar el archivo</kbd>.</li>
+  <li><strong>Aviso de variación.</strong> Si el neto difiere más de 30 % del recibo mensual anterior, el cuadro lo advierte. Revisalo; no impide guardar.</li>
+  <li><strong>Modificar</strong> cambia importes, fecha de pago u observaciones y conserva el archivo. <strong>Reemplazar</strong> cambia el archivo y guarda el anterior como versión, con fecha y autor (el Administrador lo ve en <kbd class="b">Versiones</kbd>). <strong>Quitar</strong> anula el recibo con un motivo: no se borra y la fila vuelve a <em>Falta</em>.</li>
+  <li><strong>Carga en lote</strong> <n>3</n>: elegí varios PDF juntos. Si el nombre del archivo trae el CUIL, el sistema propone la persona. Cada uno se confirma con <kbd class="b">Cargar</kbd>, que abre la misma ventana con la persona y el archivo.</li>
+</ul>
+<h3>Cerrar el mes</h3>
+<p>Cuando no falta ningún recibo, <kbd class="b">Cerrar período</kbd> lo deja cerrado: ya no se carga ni se cambia nada. Solo Gerencia o el Administrador pueden reabrirlo, con un motivo.</p>
+<h3>Matriz anual</h3>
+<fig src="09-matriz" class="w85">Matriz anual: personas por meses.</fig>
+<p>Una fila por persona y una columna por mes: <strong>✓</strong> cargado, <strong>Falta</strong> (tocándolo se abre la carga), <strong>—</strong> si ese mes no trabajaba (todavía no había ingresado o ya se había ido) o <em>en curso</em> en el mes actual, que todavía no se liquidó.</p>
+<h3>Aviso en la campana</h3>
+<p>Desde el día 10 de cada mes, si faltan recibos del mes anterior, la campana muestra «Faltan N recibos de haberes de &lt;mes&gt;». Lo reciben Recursos Humanos, el Contador y Gerencia. El día se cambia en la misma pantalla (entre 1 y 28).</p>
+
+<h2>Costo laboral</h2>
+<fig src="09-costo" class="w85">Costo laboral por mes, estación y persona.</fig>
+<p>La vista <strong>Costo laboral</strong> suma los recibos cargados: <strong>costo laboral = remuneración bruta + aportes y contribuciones del empleador</strong>, por mes y estación y por persona. Un legajo de Alvemem se reparte mitad Tolosa y mitad Olmos; uno de Grupo, en partes iguales entre las cuatro estaciones.</p>
+<aside><p><strong>Si falta un recibo, falta en el costo.</strong> El costo laboral sale solo de lo cargado: un mes con faltantes da un costo menor al real hasta completarlo.</p></aside>
+<h3>Lo que ve Gastos</h3>
+<fig src="09-gastos-haberes" class="w85">Gastos › Resumen: haberes por estación, sin nombres.</fig>
+<p>En <samp>Gastos › Resumen</samp>, la tarjeta <strong>Haberes por estación</strong> muestra, por mes y estación, el total de netos y el de cargas sociales (descuentos retenidos más contribuciones del empleador). No muestra nombres ni sueldos individuales y no se suma a los gastos de arriba.</p>
 
 <h2>Cumpleaños</h2>
 <p><samp>Recursos humanos › Cumpleaños</samp> arma solo el calendario con las fechas de nacimiento de los legajos activos, de licencia o de vacaciones.</p>
@@ -56,3 +90,12 @@
 <h2>Notificaciones</h2>
 <p>El sistema avisa los cumpleaños con anticipación (por defecto 7, 3 y 1 día antes, y el mismo día). Los avisos aparecen en la campana de la barra superior y en <samp>Configuración › Notificaciones</samp>, para los perfiles que tengan asignado ese tipo de aviso.</p>
 <p>El Administrador define cuántos días antes se avisa y a qué perfiles, en <samp>Configuración › Usuarios y sistema</samp>, dentro de <strong>Configuración de avisos</strong> (capítulo 12).</p>
+
+<h2>El perfil Contador</h2>
+<fig src="09-contador" class="w85">Lo que ve el Contador al entrar.</fig>
+<p>El Contador es un perfil externo. Al entrar va directo a <samp>Recursos humanos › Tablero</samp>, con el selector de estaciones arriba y solo los cuatro submenús de Recursos Humanos: ningún otro menú ni botón. En la campana recibe únicamente el aviso de recibos faltantes. No tiene Black Edition, Configuración ni Historial.</p>
+<ul>
+  <li>Carga y corrige recibos como Recursos Humanos.</li>
+  <li>En los legajos ve la remuneración, pero no la documentación personal adjunta.</li>
+  <li>No puede leer datos de otras áreas ni abrir adjuntos ajenos, aunque tenga la dirección exacta: el servidor y las reglas de la base se lo niegan.</li>
+</ul>
