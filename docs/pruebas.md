@@ -699,6 +699,24 @@ usuarios inventados (`npm run black`, `npm run black:pantalla` y la prueba de pe
 crean usuarios de prueba. Queda pendiente el único criterio que no depende de una prueba: que Hernán mire el botón en
 su pantalla y en su celular y lo apruebe.
 
+### Fase 7 — Administración, Órdenes de Trabajo y Flota
+
+Versión publicada: `e81e544`. Se revisó el sitio antes y después de publicar, con un Administrador, y solo mirando.
+
+| Control | Resultado |
+|---|---|
+| Registros por colección y huella del contenido, antes y después | Iguales en todas las colecciones. Lo único que crece es el historial general, por los ingresos de esta verificación |
+| Menú | Trece módulos: se suman Órdenes de Trabajo y Flota y Vehículos, y sale Operativo |
+| Foto de resultados antes y después (`tests/resultados.cjs`) | 120 cálculos comparados. Todos los de plata, ventas, caja, cuentas y deuda, iguales. Cambian dos, como se esperaba: los indicadores de Administración y Flota (pasan de 14 a 9: los cinco que salen —vencimientos y documentación, unidades, VTV, seguros y mantenimientos— estaban en cero y ahora los muestran los tableros propios de Seguros, Vencimientos legales, Órdenes de Trabajo y Flota) y la lista de archivos de Drive (552 en las dos fotos; solo cambia el nombre del módulo al que lleva cada archivo: «Operativo» pasa a «Órdenes de Trabajo» y «Flota» a «Flota y Vehículos»). Las secciones nuevas abren y las de Administración cambian su texto por la pantalla nueva |
+| Datos de Administración, órdenes, flota y mantenimientos | Vacíos antes y después (0 vencimientos, contratos, documentos, pólizas, trámites, vehículos, órdenes y mantenimientos): no había nada que convertir ni revisar, y no se corrió ninguna conversión ni revisión |
+| Las seis funciones nuevas | Publicadas. A quien no inició sesión le contestan «Tenés que ingresar al sistema». No se llamó a ninguna con sesión |
+| Integridad de los datos (`tests/integridad.cjs`) | Bien: ningún movimiento registrado dos veces, ningún vínculo roto; respaldo automático y Drive al día |
+| Errores en la página | Ninguno |
+
+No se cargó, modificó ni anuló nada en el sitio publicado. Lo que exige guardar (pólizas con cuotas, permisos, órdenes,
+vehículos, la revisión de vencimientos y la conversión) se probó en el emulador con datos inventados
+(`npm run operativo`, `npm run operativo:pantalla` y la integral).
+
 ## Límites de la prueba
 
 Lo que la prueba local no puede cubrir, y cómo se cubrió:
