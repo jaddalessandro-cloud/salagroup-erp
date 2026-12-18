@@ -627,6 +627,35 @@ exige guardar: cargar un gasto, una orden, una recepción, un comprobante, un pa
 en el emulador con datos inventados (prueba integral, perfiles y `npm run seguridad`). En el sitio real todavía no
 hay gastos, órdenes ni pagos cargados por pantalla: los gastos que se ven vienen de la planilla histórica.
 
+### Fase 6 — Black Edition
+
+Versión publicada: `411bb27`. Se revisó el sitio antes y después de publicar, con un Administrador que tiene la
+habilitación de Black Edition, y solo mirando.
+
+| Control | Resultado |
+|---|---|
+| Registros por colección y huella del contenido, antes y después | Iguales en todas las colecciones. Lo único que crece es el historial general, por los ingresos al sistema de esta verificación |
+| Foto de resultados antes y después (`tests/resultados.cjs`) | 120 cálculos comparados, los 120 iguales. De las 38 secciones cambian dos, y solo por la hora del último ingreso |
+| Menú | Los mismos doce módulos. Black Edition no agrega nada al menú: entra por su botón |
+| El botón | Está en la barra de arriba, después de la campana: 36 px de alto, con el isotipo y el texto «Black Edition», y su nombre accesible. En celular queda el isotipo solo, de 36 × 36, y entra en la pantalla |
+| La pantalla | Abre con el logo, el tema oscuro y las cuatro pestañas (Cartera, Historial, Accesos, Respaldo). Al salir vuelve el tema que tenía la persona. En celular no se desborda |
+| Cartera e historial | Vacíos, como se esperaba: todavía no se cargó ningún cheque |
+| Ventana «Agregar cheque» | Abre con todos sus campos. Se cerró sin escribir nada |
+| Accesos | Tres personas con acceso, las tres habilitadas el 16/12/2026. No se dio ni se quitó ninguno |
+| Respaldo | «Todavía no hay»: el primero se hace solo en la madrugada. No se hizo ni se bajó ninguno a mano |
+| El resto del sistema no pide los cheques | Las dos colecciones reservadas no están entre los datos que carga el sistema general |
+| Las seis funciones de Black Edition | Publicadas. A quien no inició sesión le contestan «no autorizado». No se llamó a ninguna de las que escriben |
+| Integridad de los datos (`tests/integridad.cjs`) | Bien: ningún movimiento registrado dos veces, ningún vínculo roto |
+| Resumen para GSala | Sigue apagado: el servicio contesta 503 y no hay clave generada |
+| Errores en la página | Ninguno |
+
+No se cargó, modificó ni anuló ningún cheque en el sitio publicado, ni se tocó ningún acceso. Queda sin verificar en
+el sitio real lo que exige guardar (cargar, modificar, anular, adjuntar, respaldar y reponer) y lo que exige un usuario
+sin la habilitación (que no vea el botón y que la base le niegue la cartera): eso se probó en el emulador con datos y
+usuarios inventados (`npm run black`, `npm run black:pantalla` y la prueba de perfiles), porque en el sitio real no se
+crean usuarios de prueba. Queda pendiente el único criterio que no depende de una prueba: que Hernán mire el botón en
+su pantalla y en su celular y lo apruebe.
+
 ## Límites de la prueba
 
 Lo que la prueba local no puede cubrir, y cómo se cubrió:
