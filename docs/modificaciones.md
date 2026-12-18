@@ -89,6 +89,12 @@ nada. Los totales por estación los calcula el servidor en cada alta, cambio, re
 - Cada alta, cambio, reemplazo, anulación, cierre y reapertura queda en el historial. Reemplazar guarda el archivo
   anterior como versión con fecha y autor; quitar anula, no borra.
 
+### Corrección después de publicar
+
+- **Configuración › Usuarios › Nuevo usuario no ofrecía el perfil Contador** (sí lo aceptaba el servidor y figuraba
+  en la lista para cambiar el perfil). Se agregó, en un grupo «Externo». Se probó en el emulador: un Administrador crea
+  el usuario, queda con perfil Contador y contraseña provisoria.
+
 ### Lo que no se hizo
 
 - La estación de cada recibo es la que tiene el legajo al cargarlo; el legajo no guarda un historial de cambios de
