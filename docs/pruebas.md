@@ -757,6 +757,23 @@ No se cargó, modificó ni anuló nada en el sitio publicado. Lo que exige guard
 vehículos, la revisión de vencimientos y la conversión) se probó en el emulador con datos inventados
 (`npm run operativo`, `npm run operativo:pantalla` y la integral).
 
+### Fase 8 — Recursos Humanos y perfil Contador
+
+Versión publicada: `6695472`. Se revisó el sitio después de publicar, con un Administrador, y solo mirando.
+
+| Control | Resultado |
+|---|---|
+| Registros por colección y huella del contenido, contra la foto de la fase 7 | Iguales en todas las colecciones. Lo único que crece es el historial general, por los ingresos de esta verificación |
+| Menú | Los mismos trece módulos; Recursos Humanos con sus cuatro submenús |
+| Foto de resultados (`tests/resultados.cjs`) | 120 cálculos comparados, todos iguales. Cambian seis pantallas, como se esperaba: el Tablero y Costo laboral de RRHH (la pantalla nueva; el cuadro estimado anterior ya no se muestra), la columna «Baja» y la tarjeta de recibos en Legajos, la tarjeta «Haberes por estación» en Gastos › Resumen (vacía), el aviso nuevo en la configuración de avisos y el historial |
+| Datos de RRHH | 0 legajos y 0 recibos antes y después: no había nada que convertir |
+| Las dos funciones nuevas (`guardarRecibo`, `periodoHaberes`) | Publicadas. A quien no inició sesión le contestan 401. No se llamó a ninguna con sesión |
+| Integridad de los datos (`tests/integridad.cjs`) | Bien: ningún vínculo roto; respaldo automático y Drive al día |
+| Errores en la página | Ninguno |
+
+No se cargó, modificó ni anuló nada en el sitio publicado, y no se creó el usuario del Contador (espera la autorización
+expresa del dueño). Lo que exige guardar se probó en el emulador con datos inventados.
+
 ## Límites de la prueba
 
 Lo que la prueba local no puede cubrir, y cómo se cubrió:
