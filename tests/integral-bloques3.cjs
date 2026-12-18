@@ -144,9 +144,13 @@ async function maestros(h) {
   ver(19, /sin vincular/.test(tabla.cab) && tabla.filas.some((t) => /2 egresos/.test(t) && /Razón social igual/.test(t)) && tabla.filas.some((t) => /Banco de Prueba/.test(t) && /Proveedor sin vincular/.test(t)) && tabla.botones.some((b) => /coinciden por CUIT/.test(b)) && tabla.botones.some((b) => /Descargar la lista/.test(b)),
     'la pantalla Sin vincular agrupa por nombre, propone el proveedor y ofrece vincular por CUIT y descargar la lista', tabla);
   await p.evaluate(() => [...document.querySelectorAll('#te-pend .te-pend-cab button')].find((b) => /coinciden por CUIT/.test(b.textContent)).click()); await espera(1800);
+  // el servidor vincula de a uno: se espera a que el cambio llegue a la base (con el emulador cargado puede tardar)
+  const hasta = async (fn) => { for (let i = 0; i < 30; i++) { if (await fn()) return; await espera(500); } };
+  await hasta(async () => ((await enBase('data/erp/ordenes_compra/OC-VIEJA-2')) || {}).tercero_id);
   const oc2 = await enBase('data/erp/ordenes_compra/OC-VIEJA-2');
   ver(18, oc2.tercero_id === 'PRV-VIEJO' && oc2.proveedor === 'Ferretería (nombre mal escrito)' && oc2.monto === 90000, 'vincular por CUIT agrega el código del proveedor y no toca el texto ni el importe', oc2);
   await p.evaluate(() => { const tr = [...document.querySelectorAll('#te-pend tbody tr')].find((t) => /2 egresos/.test(t.innerText)); [...tr.querySelectorAll('button')].find((b) => /Vincular los 2/.test(b.textContent)).click(); }); await espera(2200);
+  await hasta(async () => ((await enBase('data/erp/egresos/EG-VIEJO-1')) || {}).tercero_id && ((await enBase('data/erp/egresos/EG-VIEJO-2')) || {}).tercero_id);
   const e1 = await enBase('data/erp/egresos/EG-VIEJO-1'), e2 = await enBase('data/erp/egresos/EG-VIEJO-2'), e3 = await enBase('data/erp/egresos/EG-VIEJO-3');
   ver(18, e1.tercero_id === 'PRV-VIEJO' && e2.tercero_id === 'PRV-VIEJO' && e1.beneficiario === 'Ferretería Anterior SRL' && e2.beneficiario === 'ferretería anterior srl' && !e3.tercero_id && e3.beneficiario === 'Banco de Prueba',
     'vincular un grupo une todos sus registros; cada uno conserva el texto tal cual estaba, y lo que no es proveedor queda como estaba', [e1.tercero_id, e2.beneficiario, e3.tercero_id || null]);

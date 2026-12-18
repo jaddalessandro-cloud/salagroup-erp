@@ -17,7 +17,6 @@ const NUEVOS = [
   ['Comprobante emitido a un cliente', 'adm-fac', 'facturas', 'M7 3h10v18l-2-1.5L13 21l-2-1.5L9 21l-2-1.5zM9 8h6M9 12h6', 'emitido'],
   ['Orden de compra', 'compras-oc', 'ordenes_compra', 'M4 5h2l2 10h10l2-7H7M9 19a1 1 0 100 .1M17 19a1 1 0 100 .1', 'orden'],
   ['Pago a proveedor', 'compras-pagos', 'pagos_prov', 'M3 7h18v10H3zM12 9v6M9.5 10.5A2 2 0 0112 9.5h.5a1.5 1.5 0 010 3h-1a1.5 1.5 0 000 3h.5a2 2 0 002.5-1', 'pago'],
-  ['Vencimiento', 'adm-venc', 'vencimientos', 'M4 6h16v14H4zM4 10h16M8 3v5M16 3v5'],
   ['Proveedor', 'adm-prov', 'proveedores', 'M4 21v-2a4 4 0 014-4h4a4 4 0 014 4v2M10 11a4 4 0 100-8 4 4 0 000 8M19 8v6M16 11h6'],
   ['Cliente', 'adm-cli', 'clientes', 'M4 21v-2a4 4 0 014-4h4a4 4 0 014 4v2M10 11a4 4 0 100-8 4 4 0 000 8'],
 ];

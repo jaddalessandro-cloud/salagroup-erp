@@ -83,6 +83,7 @@ const cumple = (n, anio) => `${anio}${dia(n).slice(4)}`;
           cs.forEach((c) => { c.checked = campos[k].includes(c.value); c.dispatchEvent(new Event('change', { bubbles: true })); }); continue;
         }
         const x = form.elements[k]; if (!x) return { ok: false, mensaje: `el formulario no tiene el campo ${k}` };
+        if (x.type === 'file') { const dt = new DataTransfer(); dt.items.add(new File([`%PDF-1.4 ${campos[k]}`], `${campos[k]}.pdf`, { type: 'application/pdf' })); x.files = dt.files; x.dispatchEvent(new Event('change', { bubbles: true })); continue; } // un PDF inventado
         // lo que es de todo el grupo ya no se carga a «Grupo»: se reparte entre las cuatro estaciones en partes iguales
         let v = campos[k]; if (k === 'estacion' && v === 'Grupo' && x.tagName === 'SELECT' && ![...x.options].some((o) => o.value === 'Grupo') && [...x.options].some((o) => o.value === '__varias')) v = '__varias';
         if (x.tagName === 'SELECT' && ![...x.options].some((o) => o.value === String(v))) return { ok: false, mensaje: `${k}=${v} no es una opción (${[...x.options].map((o) => o.value).slice(0, 8).join('|')})` };
@@ -167,7 +168,9 @@ const cumple = (n, anio) => `${anio}${dia(n).slice(4)}`;
   const TODAS = ['shell', 'ypf', 'tolosa', 'olmos'];
   const estacionesDe = (e) => (e === 'Grupo' ? TODAS : [e.toLowerCase()]);
   const ALIAS = { 'Distribuidora del Sur SA': 'DISTRI.SUR.PAGOS', 'Limpieza Integral Plata SA': 'LIMPIEZA.PLATA.SA' };
-  const ASEGURADORAS = [['Aseguradora del Centro SA', '3070512121', 'Seguros', 'Grupo', 'Mesa de productores', '221 555 0301', 'productores@aseguradoradelcentro.example'], ['Seguros Río de la Plata SA', '3070623232', 'Seguros', 'Grupo', 'Gabriela Sosa', '221 555 0312', 'empresas@segurosriodelaplata.example']];
+  const ASEGURADORAS = [['Aseguradora del Centro SA', '3070512121', 'Seguros', 'Grupo', 'Mesa de productores', '221 555 0301', 'productores@aseguradoradelcentro.example'], ['Seguros Río de la Plata SA', '3070623232', 'Seguros', 'Grupo', 'Gabriela Sosa', '221 555 0312', 'empresas@segurosriodelaplata.example'],
+    // la contraparte de un contrato se elige del maestro (fase 7): el alquiler del predio es con esta inmobiliaria
+    ['Inmobiliaria del Parque SA', '3070634343', 'Otro', 'Olmos', 'Lucía Ferreyra', '221 555 0320', 'administracion@inmobiliariadelparque.example']];
   for (const [razon_social, base, rubro, estacion, contacto, telefono, email] of [...PROVEEDORES, ...ASEGURADORAS]) {
     await cargar('adm-prov', 'form-prv', { razon_social, condicion_iva: /\bSH$/.test(razon_social) ? 'Monotributo' : 'Responsable inscripto', cuit: cuit(base), rubros: [rubro], estaciones: estacionesDe(estacion), contacto, telefono, email,
       plazo_pago: 30, medio_pago: 'Transferencia', ...(ALIAS[razon_social] ? { alias: ALIAS[razon_social], titular: razon_social } : {}), condiciones: '30 días fecha de factura' });
@@ -211,34 +214,70 @@ const cumple = (n, anio) => `${anio}${dia(n).slice(4)}`;
     }
   }
 
-  /* administración */
-  for (const [titulo, tipo, estacion, f, monto, prioridad] of [['Tasa de seguridad e higiene', 'Impuesto', 'Shell', 2, 1840000, 'Alta'], ['Renovación de habilitación de GNC', 'Habilitación', 'Tolosa', 12, 0, 'Alta'], ['Vencimiento de póliza integral', 'Seguro', 'YPF', 21, 0, 'Media'],
-    ['Patente de utilitario', 'Impuesto', 'Grupo', 5, 310000, 'Media'], ['Presentación de DDJJ de Ingresos Brutos', 'Impuesto', 'Shell', -1, 0, 'Alta'], ['Matrícula de instalador de gas', 'Trámite', 'Olmos', 40, 95000, 'Baja']]) {
-    await cargar('adm-venc', 'form-venc', { titulo, tipo, estacion, fecha: dia(f), ...(monto ? { monto } : {}), prioridad, responsable: 'Pablo Sosa' });
+  /* administración (fase 7): documentos, trámites y contratos por sus formularios; pólizas, permisos, vehículos y órdenes por las
+     mismas funciones del servidor que usan sus ventanas (con el PDF inventado que piden). Dos vencimientos «cargados a mano antes
+     del cambio» van directo a la base, como quedaron en el sistema: en la pantalla figuran para revisar. */
+  const srv = (fn, datos, pdf) => p.evaluate(async ({ fn, datos, pdf }) => {
+    try {
+      if (pdf) datos.adjunto = await window.ERP.subirAdjunto(new File([`%PDF-1.4\n% ${pdf} (documento inventado)\n%%EOF\n`], `${pdf}.pdf`, { type: 'application/pdf' }));
+      const r = await window.__sg.llamar(fn)(datos); return { ok: true, r: r && r.data !== undefined ? r.data : r };
+    } catch (e) { return { ok: false, mensaje: String((e && e.message) || e) }; }
+  }, { fn, datos, pdf });
+  const deben = async (fn, datos, pdf) => { const r = await srv(fn, datos, pdf); if (!r.ok) throw new Error(`${fn}: ${r.mensaje}`); return r.r || {}; };
+  const nid = (pre) => `${pre}-${Date.now().toString(36).toUpperCase()}${Math.random().toString(36).slice(2, 6).toUpperCase()}`;
+  for (const [sociedad, estacion, tipo, descripcion, f, v] of [['DSB Asociados', 'Shell', 'Balance presentado', 'Balance del ejercicio 2025', -230, 135], ['DSB Asociados', 'Shell', 'Acta', 'Acta de asamblea ordinaria', -200, 165], ['Combustibles Magdalena', 'YPF', 'Constancia', 'Constancia de inscripción en Ingresos Brutos', -500, 48], ['Alvemem', 'Alvemem', 'Estatuto', 'Estatuto social', -2000, 0]]) {
+    await cargar('adm-soc', 'form-soc', { sociedad, estacion, tipo, descripcion, fecha: dia(f), ...(v ? { vence: dia(v) } : {}), responsable: 'Estudio Ríos y Asociados', _adjunto: descripcion });
   }
-  for (const [objeto, contraparte, i, f, monto, estacion, renovacion] of [['Alquiler del predio', 'Inmobiliaria del Parque SA', -400, 330, 4600000, 'Olmos', 'Manual'], ['Monitoreo y alarmas', 'Seguridad Austral SA', -200, 165, 3120000, 'Grupo', 'Automática'], ['Mantenimiento de surtidores', 'Mantenimiento Industrial Tandil SRL', -340, 25, 1450000, 'Shell', 'Manual']]) {
-    await cargar('adm-con', 'form-con', { objeto, contraparte, partes: `Empresa de ejemplo y ${contraparte}`, inicio: dia(i), fin: dia(f), monto, estacion, renovacion, responsable: 'Pablo Sosa' });
+  for (const [titulo, sociedad, organismo, f, v, estacion, estado] of [['Renovación de habilitación de GNC', 'DSB Asociados', 'Ente regulador del gas', -20, 12, 'Tolosa', 'En curso'], ['Inscripción de bocas de expendio', 'Combustibles Magdalena', 'Secretaría de Energía', -35, 30, 'YPF', 'Iniciado'], ['Certificado de aptitud ambiental', 'DSB Asociados', 'Organismo provincial', -60, 75, 'Shell', 'En curso']]) {
+    await cargar('adm-soc', 'form-tra', { titulo, sociedad, organismo, fecha: dia(f), vence: dia(v), estacion, estado, responsable: 'Pablo Sosa' });
   }
-  for (const [compania, poliza, ramo, d, h, prima, estacion] of [['Aseguradora del Centro SA', 'IC-204518', 'Integral de comercio', -300, 65, 2850000, 'Shell'], ['Aseguradora del Centro SA', 'IC-204519', 'Integral de comercio', -300, 65, 2100000, 'YPF'], ['Seguros Río de la Plata SA', 'AMB-88120', 'Ambiental', -120, 245, 1640000, 'Grupo'], ['Seguros Río de la Plata SA', 'AU-551207', 'Automotor', -350, 15, 780000, 'Grupo']]) {
-    await cargar('adm-con', 'form-seg', { compania, poliza, ramo, vigencia_desde: dia(d), vigencia_hasta: dia(h), prima, estacion, responsable: 'Pablo Sosa' });
+  for (const [tipo, objeto, contraparte, i, f, monto, estacion, renovacion] of [['Alquiler', 'Alquiler del predio', 'Inmobiliaria del Parque SA', -400, 330, 4600000, 'Olmos', 'Manual'], ['Servicios', 'Monitoreo y alarmas', 'Seguridad Austral SA', -200, 165, 3120000, 'Grupo', 'Automática'], ['Servicios', 'Mantenimiento de surtidores', 'Mantenimiento Industrial Tandil SRL', -340, 25, 1450000, 'Shell', 'Manual']]) {
+    await cargar('adm-con', 'form-con', { tipo, objeto, contraparte, partes: `Empresa de ejemplo y ${contraparte}`, inicio: dia(i), fin: dia(f), monto, estacion, renovacion, responsable: 'Pablo Sosa' });
   }
-  for (const [estacion, tipo, descripcion, f, v] of [['Shell', 'Balance', 'Balance del ejercicio 2025', -230, 135], ['Shell', 'Acta', 'Acta de asamblea ordinaria', -200, 165], ['YPF', 'Habilitación', 'Habilitación municipal', -500, 48], ['Alvemem', 'Estatuto', 'Estatuto social', -2000, 0]]) {
-    await cargar('adm-soc', 'form-soc', { estacion, tipo, descripcion, fecha: dia(f), ...(v ? { vence: dia(v) } : {}), responsable: 'Estudio Ríos y Asociados' });
+  /* flota: cuatro vehículos inventados; dos con VTV y uno con su patente anual */
+  const VEH = {};
+  for (const [dominio, tipo, marca, modelo, anio, titular, estacion_id, km] of [['AE418KD', 'Utilitario', 'Furgón', '1.6 carga', 2021, 'DSB Asociados', 'shell', 84200], ['AC902LM', 'Camión cisterna', 'Cisterna', '15.000 L', 2018, 'DSB Asociados', 'shell', 212500], ['AF127QT', 'Auto', 'Sedán', '1.4', 2023, 'Combustibles Magdalena', 'ypf', 31800], ['AB655RS', 'Autoelevador', 'Autoelevador', '2,5 t', 2017, 'Combustibles Magdalena', 'ypf', 0]]) {
+    VEH[dominio] = nid('UNI');
+    await deben('guardarVehiculo', { accion: 'alta', id: VEH[dominio], datos: { dominio, tipo, marca, modelo, anio, titular, km, responsable: 'Sergio Maldonado', estacion_id, desde: dia(-400) } });
   }
-  for (const [titulo, organismo, f, v, estacion, estado] of [['Renovación de habilitación de GNC', 'Ente regulador del gas', -20, 12, 'Tolosa', 'En curso'], ['Inscripción de bocas de expendio', 'Secretaría de Energía', -35, 30, 'YPF', 'Iniciado'], ['Certificado de aptitud ambiental', 'Organismo provincial', -60, 75, 'Shell', 'En curso']]) {
-    await cargar('adm-soc', 'form-tra', { titulo, organismo, fecha: dia(f), vence: dia(v), estacion, estado, responsable: 'Pablo Sosa' });
+  await deben('guardarVehiculo', { accion: 'vtv', id: VEH.AC902LM, datos: { fecha: dia(-356), resultado: 'Aprobada', vence: dia(9), planta: 'Planta verificadora de ejemplo', oblea: 'OB-552107' } }, 'vtv-AC902LM');
+  await deben('guardarVehiculo', { accion: 'vtv', id: VEH.AE418KD, datos: { fecha: dia(-303), resultado: 'Aprobada', vence: dia(62), planta: 'Planta verificadora de ejemplo', oblea: 'OB-551944' } }, 'vtv-AE418KD');
+  await deben('guardarVehiculo', { accion: 'tramite', id: VEH.AF127QT, datos: { tipo: 'Patente anual', organismo: 'Agencia de recaudación', fecha: dia(-20), vence: dia(40), estado: 'En curso', detalle: 'Cuota anual de la patente' } });
+  /* seguros: la compañía es un proveedor del maestro; cada póliza lleva su PDF y sus cuotas van solas a Gastos */
+  const prov = async (nombre) => p.evaluate((n) => ((window.dash.data('proveedores').data || []).find((x) => x.razon_social === n) || {}).id, nombre);
+  const CENTRO = await prov('Aseguradora del Centro SA'), RIO = await prov('Seguros Río de la Plata SA');
+  for (const [compania_id, poliza, ramo, bien, cubre, d, h, prima, cuotas] of [[CENTRO, 'IC-204518', 'Integral de comercio', 'Estación', ['shell'], -300, 65, 2850000, 3], [CENTRO, 'IC-204519', 'Integral de comercio', 'Estación', ['ypf'], -300, 65, 2100000, 3], [RIO, 'AMB-88120', 'Ambiental', 'Estación', ['shell', 'ypf', 'tolosa', 'olmos'], -120, 245, 1640000, 4],
+    [RIO, 'AU-551207', 'Automotor', 'Vehículo', [VEH.AC902LM, VEH.AE418KD], -350, 15, 780000, 2], [RIO, 'AU-551390', 'Automotor', 'Vehículo', [VEH.AF127QT], -30, 335, 420000, 3]]) {
+    await deben('guardarPoliza', { accion: 'alta', id: nid('SEG'), datos: { compania_id, poliza, ramo, bien, ...(bien === 'Vehículo' ? { vehiculos: cubre } : { estaciones: cubre }), desde: dia(d), hasta: dia(h), prima, cuotas_cantidad: cuotas, primer_vence: dia(d + 10), responsable: 'Pablo Sosa', detalle: '' } }, `poliza-${poliza}`);
   }
-
-  /* operaciones, flota y comercial */
-  for (const [titulo, tipo, estacion, f, v, prioridad, estado] of [['Cambio de manguera en surtidor 4', 'Mantenimiento de estación', 'Shell', -3, 1, 'Alta', 'En proceso'], ['Pintura de cordones y sendas', 'Obra', 'YPF', -6, 9, 'Media', 'Pendiente'], ['Calibración de surtidores', 'Control', 'Shell', -1, 14, 'Media', 'Pendiente'],
-    ['Reclamo de cliente por carga de GNC', 'Reclamo', 'Tolosa', -2, -1, 'Alta', 'Pendiente'], ['Limpieza de tanque de agua', 'Servicio', 'Olmos', -10, 20, 'Baja', 'Pendiente']]) {
-    await cargar('ope-ot', 'form-ot', { titulo, tipo, estacion, fecha: dia(f), vence: dia(v), prioridad, estado, responsable: 'Sergio Maldonado' });
+  /* habilitaciones y normativa: algunas celdas quedan vacías a propósito, para que la matriz muestre lo que falta */
+  for (const [estacion, tipo, organismo, o, v, extra] of [['shell', 'Habilitación municipal', 'Municipalidad', -700, 395], ['shell', 'Bomberos', 'Bomberos de la provincia', -330, 35], ['shell', 'Ambiental', 'Organismo provincial', -500, 230], ['ypf', 'Habilitación municipal', 'Municipalidad', -900, 190],
+    ['ypf', 'Surtidores y metrología', 'Secretaría de Comercio', -340, 25], ['tolosa', 'GNC', 'Ente regulador del gas', -360, 5, { en_renovacion: true }], ['olmos', 'Habilitación municipal', 'Municipalidad', -1200, 0, { sin_vencimiento: true, motivo_sin_vencimiento: 'La ordenanza la otorga por tiempo indeterminado' }]]) {
+    const ext = { ...(extra || {}) };
+    if (ext.en_renovacion) ext.tramite_id = await p.evaluate(() => ((window.dash.data('tramites').data || []).find((x) => /GNC/.test(x.titulo || '')) || {}).id);
+    await deben('guardarHabilitacion', { accion: 'alta', id: nid('HAB'), datos: { estacion, tipo, organismo, otorgada: dia(o), ...(v ? { vence: dia(v) } : {}), numero: `EXP-${Math.abs(o)}`, responsable: 'Pablo Sosa', ...ext } }, `permiso-${estacion}-${tipo}`);
   }
-  for (const [dominio, tipo, modelo, anio, estacion, km, vtv, seg] of [['AE418KD', 'Utilitario', 'Furgón 1.6', 2021, 'Grupo', 84200, 62, 15], ['AC902LM', 'Camión cisterna', 'Cisterna 15.000 L', 2018, 'Shell', 212500, 9, 110], ['AF127QT', 'Auto', 'Sedán 1.4', 2023, 'Grupo', 31800, 180, 200], ['AB655RS', 'Autoelevador', 'Autoelevador 2,5 t', 2017, 'YPF', 0, -4, 90]]) {
-    await cargar('flota-unid', 'form-flota', { dominio, tipo, modelo, anio, estacion, ...(km ? { km } : {}), vto_vtv: dia(vtv), vto_seguro: dia(seg) });
+  /* órdenes de trabajo: de estaciones y de vehículos, en distintos estados; una finalizada con costo crea su gasto */
+  const OT = {};
+  for (const [k, datos] of [['manguera', { titulo: 'Cambio de manguera en surtidor 4', tipo: 'Mantenimiento correctivo', objeto: 'Estación', estacion_id: 'shell', sector: 'Surtidor', surtidor: '4', prioridad: 'Alta', fecha: dia(-3), limite: dia(1), descripcion: 'La manguera del surtidor 4 pierde en el acople', afecta_ventas: true }],
+    ['cordones', { titulo: 'Pintura de cordones y sendas', tipo: 'Obra menor', objeto: 'Estación', estacion_id: 'ypf', sector: 'Playa', prioridad: 'Media', fecha: dia(-6), limite: dia(9), descripcion: 'Repintar cordones y sendas peatonales de la playa', costo_estimado: 650000 }],
+    ['calibracion', { titulo: 'Calibración de surtidores', tipo: 'Control o inspección', objeto: 'Estación', estacion_id: 'ypf', sector: 'Surtidor', surtidor: '1 a 6', prioridad: 'Media', fecha: dia(-1), limite: dia(14), descripcion: 'Control anual de metrología antes de la inspección' }],
+    ['compresor', { titulo: 'Ruido en el compresor de GNC', tipo: 'Reclamo', objeto: 'Estación', estacion_id: 'tolosa', sector: 'Compresor de GNC', prioridad: 'Alta', fecha: dia(-4), limite: dia(-1), descripcion: 'Los clientes avisan un ruido fuerte al cargar' }],
+    ['service', { titulo: 'Service de los 85.000 km', tipo: 'Mantenimiento preventivo', objeto: 'Vehículo', vehiculo_id: VEH.AE418KD, km: 84900, prioridad: 'Media', fecha: dia(-12), descripcion: 'Aceite, filtros y revisión general', proximo_km: 95000, proximo_fecha: dia(170) }],
+    ['cubiertas', { titulo: 'Cambio de cubiertas traseras', tipo: 'Mantenimiento correctivo', objeto: 'Vehículo', vehiculo_id: VEH.AC902LM, km: 212800, prioridad: 'Alta', fecha: dia(-2), descripcion: 'Desgaste irregular en el eje trasero' }]]) {
+    OT[k] = nid('OT');
+    await deben('guardarOrden', { accion: 'alta', id: OT[k], datos: { responsable: 'Sergio Maldonado', ...datos } });
   }
-  for (const [dominio, tipo, f, km, costo, taller, prox, estado] of [['AE418KD', 'Service', -40, 80000, 385000, 'Taller del Sur', 50, 'Realizado'], ['AC902LM', 'Neumáticos', -15, 210000, 1240000, 'Gomería Ruta 36', 0, 'Realizado'], ['AC902LM', 'Preventivo', 7, 0, 0, 'Taller del Sur', 0, 'Programado'], ['AF127QT', 'Service', 20, 0, 0, 'Concesionario oficial', 0, 'Programado']]) {
-    await cargar('flota-unid', 'form-mant', { dominio, tipo, fecha: dia(f), ...(km ? { km } : {}), ...(costo ? { costo } : {}), taller, ...(prox ? { proximo: dia(prox) } : {}), estado });
+  await deben('guardarOrden', { accion: 'estado', id: OT.manguera, estado: 'En proceso' });
+  await deben('guardarOrden', { accion: 'estado', id: OT.cubiertas, estado: 'En proceso' });
+  await deben('guardarOrden', { accion: 'estado', id: OT.cordones, estado: 'En proceso' }); // a «En espera» se llega desde «En proceso»
+  await deben('guardarOrden', { accion: 'estado', id: OT.cordones, estado: 'En espera', motivo: 'Esperando el presupuesto de la pintura' });
+  await deben('guardarOrden', { accion: 'estado', id: OT.service, estado: 'En proceso' });
+  const TALLER = await prov('Mantenimiento Industrial Tandil SRL');
+  await deben('guardarOrden', { accion: 'finalizar', id: OT.service, fin: { fecha_fin: dia(-10), trabajo: 'Cambio de aceite y filtros, revisión de frenos', costo_real: 385000, km: 84950 }, modo: 'nuevo', proveedor_id: TALLER, comprobante_id: nid('FAC'), gasto_id: nid('EGR'), comprobante: { clase: 'Factura', letra: 'A', pv: '00003', nro: '00001877', fecha: dia(-10), neto_21: 318181.82, iva_21: 66818.18, total: 385000 }, observaciones: '' }, 'factura-taller');
+  for (const [titulo, tipo, f, monto] of [['Patente de utilitario', 'Impuesto', 5, 310000], ['Vencimiento de póliza integral', 'Seguro', 21, 0]]) {
+    const ts = `${dia(-90)}T13:00:00.000Z`;
+    await directo('vencimientos', `VEN-${titulo.length}${tipo.length}EJ`, { titulo, tipo, estacion: 'Grupo', fecha: dia(f), ...(monto ? { monto } : {}), prioridad: 'Media', responsable: 'Pablo Sosa', estado: 'Pendiente', creado: ts, modificado: ts });
   }
   for (const [estacion, producto, precio] of [['Shell', 'Nafta Súper', 1805], ['Shell', 'Nafta V-Power', 2222], ['Shell', 'Gasoil Evolux / Diesel 500', 1869], ['Shell', 'Gasoil V-Power / Infinia Diesel', 2286], ['YPF', 'Nafta Súper', 1793], ['YPF', 'Nafta Infinia', 2210], ['Tolosa', 'GNC', 640], ['Olmos', 'GNC', 640]]) {
     await cargar('com-precios', 'form-pre', { fecha_vigencia: dia(-9), estacion, producto, precio });

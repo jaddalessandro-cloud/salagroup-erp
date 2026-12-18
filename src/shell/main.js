@@ -36,6 +36,9 @@ import { montarBlack } from './black.js';
 import { instalarCimientos, montarCimientos } from './cimientos.js';
 import { montarVentas } from './ventas.js';
 import { instalarTerceros, montarTerceros } from './terceros.js';
+import * as OPE from '../../functions/lib/operativo.js';
+import { montarAdministracion } from './administracion.js';
+import { montarOperativo } from './operativo.js';
 
 export const DOMINIO = 'usuarios.salagroup-erp.web.app';
 const INACTIVIDAD_MIN = 30;
@@ -226,6 +229,7 @@ async function iniciarERP(ctx, user, role, reservado) {
   instalarCimientos(); // estaciones, regla para quitar y cuadro de confirmación: el código del ERP los usa al cargar
   instalarTerceros(); // las cuentas de Clientes y Proveedores (CUIT, estaciones): las tablas del ERP las usan al cargar
   instalarLibro(); // las cuentas del libro de comprobantes y de gastos: los cálculos del ERP las usan al cargar
+  window.ERP_OPE = OPE; // (fase 7) las agendas de vencimientos legales y de la flota: los avisos del ERP las usan al cargar
   for (const u of ERP_ARCHIVOS) await cargarScript(u);
   montarPaneles(ctx, datos, user, role, { abrirCambioClave: () => abrirCambioClave(ctx, false) });
   montarLectura(ctx, role);
@@ -243,6 +247,8 @@ async function iniciarERP(ctx, user, role, reservado) {
   montarCompras(ctx);
   montarCuentas(ctx);
   montarFacturacion(ctx);
+  montarAdministracion(ctx);
+  montarOperativo(ctx);
   montarBlack(ctx, user, role, reservado); // espacio reservado: solo dibuja su botón si la persona tiene la habilitación individual
   ver('#erp', true);
   mostrarPantalla(null);

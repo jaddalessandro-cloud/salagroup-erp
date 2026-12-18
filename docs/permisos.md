@@ -28,13 +28,13 @@ Qué puede ver y cargar cada perfil, dónde está definido y cómo se cambia.
 | Gastos, compras, pagos y cobros | Carga | Carga | Carga | — | — | — | — |
 | Comprobantes B | — | — | — | — | — | — | — |
 | Caja histórica | Ve | Ve | Ve | — | — | — | — |
-| Vencimientos, contratos y trámites | Carga | Ve | Ve | Ve | Ve | — | — |
+| Administración (trámites y societario, contratos, seguros, habilitaciones, vencimientos legales) | Carga | Ve | Ve | Ve | Ve | — | — |
 | Clientes y proveedores | Carga | Carga | Carga | — | Ve | Carga | — |
 | Tienda y planillas de ventas | Ve | Ve | — | — | Ve | Carga | — |
 | Precios de cartel | Ve | Ve | Ve | — | Ve | Carga | — |
 | Ventas por turno y ventas especiales | — | — | Carga | — | Carga | Ve | — |
 | Cierres de turno | — | — | Carga | — | Carga | — | — |
-| Operaciones y flota | — | — | — | — | Carga | Ve | — |
+| Órdenes de trabajo y flota | — | — | — | — | Carga | Ve | — |
 | Recursos humanos | — | — | — | Carga | — | — | Ve |
 | Recibos de haberes | — | — | — | Carga | — | — | Carga |
 | Documentos de Drive | Ve | Ve | Ve | Ve | Ve | Ve | — |
@@ -63,6 +63,13 @@ quedó decidido. Hay un área nueva, **«Comprobantes B»** (lo que no tiene com
 Administrador y Gerencia**. Ningún perfil por área la recibe, y Consulta tampoco, aunque vea el resto (decisión de la
 dueña del 17/12/2026). Ningún perfil ganó acceso a datos que antes no veía. Lo que cambió es **cómo** se carga: todo lo
 que es plata pasa por el servidor (ver «Colecciones protegidas»).
+
+Desde la fase 7 (Administración, Órdenes de Trabajo y Flota y Vehículos) las áreas siguen siendo las mismas, con
+secciones nuevas: Administración tiene cinco (Trámites y Societario, Contratos, Seguros, Habilitaciones y Normativa,
+Vencimientos legales) y «Órdenes de trabajo y flota» se muestra en dos menús propios (Órdenes de Trabajo, y Flota y
+Vehículos). Ningún perfil ganó ni perdió acceso. Hay una colección nueva, `habilitaciones`, en el área Administración.
+Pólizas, permisos, órdenes, vehículos y vencimientos pasan a escribirse solo por el servidor (ver «Colecciones
+protegidas»), y los mantenimientos cargados antes quedan congelados (ver «Colecciones guardadas sin pantalla»).
 
 El **Contador** es un perfil externo: entra solo a Recursos Humanos, lee los legajos y carga los recibos de
 haberes (la pantalla de recibos llega en una fase posterior; el permiso ya está definido y probado). Recursos Humanos
@@ -107,6 +114,11 @@ en la base: las escribe el servidor a pedido de quien tiene permiso de carga. Es
 | `pagos_prov` (pagos a proveedores) | Ídem | El servidor: `registrarPago`, `aplicarAnticipo`, `anularPago` |
 | `cobros` (cobros a clientes) | Ídem | El servidor: las mismas tres funciones, del lado del cliente |
 | `gastos_b` (comprobantes B) | Solo Administrador y Gerencia | El servidor: `guardarGastoB`, `anularGastoB` |
+| `seguros` (pólizas) | Quien lee Administración | El servidor: `guardarPoliza` (alta, modificar, renovar, anular). Cada cuota es un gasto del rubro Seguros que crea el mismo servidor |
+| `habilitaciones` (permisos de cada estación) | Quien lee Administración | El servidor: `guardarHabilitacion` |
+| `vencimientos` (cargados a mano antes de la fase 7) | Quien lee Administración | El servidor: `revisarVencimiento` (vincular o explicar). Ya no se cargan nuevos |
+| `ordenes_trabajo` | Quien lee Órdenes de trabajo y flota | El servidor: `guardarOrden` (alta, modificar, estados, finalizar con su gasto, cerrar, reabrir) |
+| `flota` (vehículos, con su VTV, trámites y asignaciones) | Ídem | El servidor: `guardarVehiculo` |
 
 El Administrador conserva la escritura únicamente para restaurar un respaldo. El servidor hace las cuentas (vendido,
 cobrado, diferencia), aplica la tolerancia y valida los litros de una venta especial contra el turno: por eso no se
@@ -131,6 +143,15 @@ servidor devuelve lo ya guardado en vez de guardar dos veces.
 | Dar de alta un plan de pago | Quien carga «Planes de pago»: Finanzas, Gerencia y Administrador. El servidor rechaza un banco como acreedor |
 | Pagar o reprogramar la cuota de un plan | Los mismos, desde la pantalla. El acreedor de un plan no se cambia |
 | Elegir la estación de un gasto, un comprobante o una orden anteriores que quedaron sin repartir; vincularlos con el maestro | Quien carga el área, por el servidor (`imputarRegistro`, `vincularTercero`), que cambia solo ese dato |
+
+| Acción (fase 7) | Quién |
+|---|---|
+| Cargar, modificar, renovar o anular una póliza; cargar o anular un permiso; revisar un vencimiento cargado a mano | Quien carga Administración: Administración, Gerencia y Administrador |
+| Cargar una orden de trabajo, pasarla de estado, finalizarla (con su gasto si tuvo costo), cerrarla o reabrirla; cargar un vehículo, su VTV, sus trámites, su asignación y su baja | Quien carga Órdenes de trabajo y flota: Operaciones, Gerencia y Administrador |
+| Convertir los mantenimientos cargados antes en órdenes de trabajo | Solo Administrador (`convertirMantenimientos`) |
+
+Los gastos que nacen de una póliza, de una orden o de un vehículo (VTV o trámite con costo) no se anulan desde Gastos:
+se corrigen desde su origen. Un gasto del rubro Seguros no se carga a mano.
 
 Las cuentas corrientes cargadas a mano antes de la fase 5 (`cuentas`) siguen escribiéndose por área, para registrar su
 cobro o su pago; ya no se cargan cuentas nuevas desde ninguna pantalla (las cuentas corrientes se calculan).
@@ -183,7 +204,8 @@ datos bancarios (`PERFILES_BANCO`), en `functions/lib/terceros.js`.
 Diez colecciones dejaron de tener pantalla en la fase 2 y quedan guardadas tal cual estaban: las nueve bancarias
 (`prestamos`, `lineas_credito`, `bancos`, `cuentas_banco`, `extractos`, `extracto_mov`, `conciliacion`, `cheques`,
 `cheques_estado`) y `proyectos`. En la fase 4 se sumó `oportunidades` (la pantalla Oportunidades se retiró por decisión
-de la dueña; lo cargado se conserva). Las once están en `CONGELADAS`, en `functions/lib/permisos.js`.
+de la dueña; lo cargado se conserva). En la fase 7 se sumó `mantenimientos`: los de antes se convierten en órdenes de
+trabajo y quedan guardados tal cual, sin pantalla. Las doce están en `CONGELADAS`, en `functions/lib/permisos.js`.
 
 | Quién | Qué puede |
 |---|---|
@@ -194,7 +216,7 @@ de la dueña; lo cargado se conserva). Las once están en `CONGELADAS`, en `func
 El navegador no las pide para ningún perfil: no suman en ningún total, aviso ni indicador. Entran en el respaldo
 diario, en la foto de datos y en «Exportar / Importar datos». Las nueve bancarias se borran del ERP recién cuando estén
 cargadas y verificadas en GSala Finanzas, con un respaldo probado guardado fuera del sistema y la conformidad escrita
-del dueño; `proyectos` y `oportunidades` quedan congeladas.
+del dueño; `proyectos`, `oportunidades` y `mantenimientos` quedan congeladas.
 
 ## Habilitación reservada
 

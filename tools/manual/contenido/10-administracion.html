@@ -1,72 +1,85 @@
 <h1>Administración</h1>
-<p class="baj">La agenda administrativa: vencimientos, contratos y seguros, documentación societaria y trámites.</p>
+<p class="baj">La documentación de las sociedades y las estaciones: trámites y documentos societarios, contratos, seguros, habilitaciones y la agenda de vencimientos legales.</p>
 
 <aside class="perfil">
 <p><strong>Quién ve y quién carga en Administración</strong></p>
 <ul>
-  <li><strong>Vencimientos, contratos, seguros, societario y trámites:</strong> cargan Administrador, Gerencia y Administración. Consulta, Finanzas, Tesorería, Recursos Humanos y Operaciones solo los ven.</li>
+  <li><strong>Cargan:</strong> Administrador, Gerencia y Administración.</li>
+  <li><strong>Solo ven:</strong> Consulta, Finanzas, Tesorería, Recursos Humanos y Operaciones.</li>
 </ul>
 </aside>
 
-<h2>Tablero de Administración</h2>
-<fig src="06-tablero" class="w85">Tablero de Administración.</fig>
-<p>Tres indicadores resumen lo pendiente: <strong>Comprobantes por cobrar</strong> (los emitidos a clientes que tienen saldo, con cuántos están vencidos y cuántos por vencer), <strong>Proveedores registrados</strong> y <strong>Contratos por vencer o vencidos</strong>. Cada uno abre su sección.</p>
+<aside><p><strong>Qué cambió.</strong> Administración tiene cinco secciones. Una póliza se carga una sola vez, en <em>Seguros</em>, y de ahí la leen la ficha del vehículo, las dos agendas y Gastos. Los permisos de cada estación tienen su sección, <em>Habilitaciones y Normativa</em>. Los vencimientos ya no se cargan a mano: la agenda se arma sola con lo que vence en cada documento. Los comprobantes emitidos están en <strong>Facturación</strong> (capítulo <a href="#c6">6</a>) y los proveedores tienen menú propio (capítulo <a href="#c8">8</a>).</p></aside>
 
-<aside><p><strong>Qué ya no está en Administración.</strong> Los comprobantes emitidos pasaron al menú <strong>Facturación</strong> y las órdenes de compra y los pagos, al menú <strong>Compras y Pagos</strong> (capítulo <a href="#c6">6</a>). Los proveedores tienen menú propio (capítulo <a href="#c8">8</a>).</p></aside>
+<h2>Trámites y Societario</h2>
+<p><samp>Administración › Trámites y Societario</samp> tiene dos partes.</p>
+<fig src="06-societario" class="w85">Documentos societarios y trámites.</fig>
+<ul>
+  <li><strong>Documentos:</strong> estatutos, actas, poderes, cesiones de cuotas, balances presentados, declaraciones juradas, constancias y escrituras de cada sociedad (DSB Asociados, Combustibles Magdalena, Alvemem), con su fecha, su vencimiento si tiene, y el archivo o el enlace a Drive. Estados: Vigente, Vencido, Reemplazado.</li>
+  <li><strong>Trámites:</strong> las gestiones en curso ante organismos, con la sociedad, el organismo, la fecha de inicio, el vencimiento, el responsable y el estado (Iniciado, En curso, Observado, Terminado).</li>
+</ul>
+<p>Debajo se listan los documentos relacionados que están en Google Drive.</p>
 
-<h2>Vencimientos</h2>
-<p><samp>Administración › Vencimientos</samp> es la agenda de todo lo que tiene fecha límite y no es una factura: impuestos, habilitaciones, seguros, trámites, pagos varios.</p>
-<fig src="06-vencimientos" class="w85">Vencimientos y documentación.</fig>
-<h3>Cargar un vencimiento</h3>
+<h2>Contratos</h2>
+<p><samp>Administración › Contratos</samp>: alquileres, bandera y suministro, servicios y comodatos, con el objeto, las partes, la contraparte principal, las fechas de firma, inicio y fin, los días de aviso antes del fin, el monto, la estación y el tipo de renovación.</p>
+<fig src="06-contratos" class="w85">Contratos.</fig>
+<p>Conviene adjuntar el contrato firmado. El sistema avisa cuando se acerca el fin, con la anticipación que se haya escrito en <var>Aviso de renovación (días antes)</var>; si se deja vacío, avisa con 60 días.</p>
+
+<h2>Seguros</h2>
+<p><samp>Administración › Seguros</samp> es la única fuente de las pólizas. Cada póliza se carga una vez y aparece sola en la ficha del vehículo, en <em>Vencimientos legales</em>, en <samp>Flota y Vehículos › Vencimientos</samp> y, cuota por cuota, en <samp>Gastos</samp>.</p>
+<fig src="06-seguros" class="w85">Pólizas, con su estado y sus cuotas.</fig>
+<h3>Cargar una póliza</h3>
+<fig src="06-form-poliza">Ventana «Cargar póliza».</fig>
 <ol class="pasos">
-  <li>Desplegá <kbd class="b">Cargar un vencimiento</kbd>.</li>
-  <li>Escribí la <var>Descripción</var>: qué vence.</li>
-  <li>Elegí el <var>Tipo</var> (pago, impuesto, préstamo, contrato, seguro, habilitación, trámite u otro) y la <var>Estación</var>.</li>
-  <li>Completá la fecha en <var>Vence</var> y, si corresponde, el <var>Monto</var>.</li>
-  <li>Indicá el <var>Responsable</var> y la <var>Prioridad</var>.</li>
-  <li>Si el documento está en Drive, pegá el enlace en <var>Link al documento en Drive</var>, o adjuntá el archivo.</li>
-  <li>Tocá <kbd>Guardar</kbd>.</li>
+  <li>Tocá <kbd class="b">Cargar póliza</kbd>.</li>
+  <li>Elegí la <var>Compañía de seguros</var> <n>1</n> del registro de proveedores (si no está, dala de alta en <samp>Proveedores</samp>) y escribí el <var>Número de póliza</var>.</li>
+  <li>Elegí el <var>Ramo</var> <n>2</n> y qué asegura: <em>Estación</em> (marcá cuáles), <em>Vehículo</em> (marcá cuáles) o <em>Personal</em>.</li>
+  <li>Completá la vigencia <n>3</n>: <var>desde</var> y <var>hasta</var>.</li>
+  <li>Escribí la <var>Prima total</var> <n>4</n>, la <var>Cantidad de cuotas</var> y cuándo vence la primera. Abajo <n>5</n> se ve el plan de cuotas antes de guardar.</li>
+  <li>Adjuntá la póliza en PDF: es obligatoria.</li>
+  <li>Tocá <kbd>Guardar</kbd> y confirmá. Cada cuota queda como un gasto del rubro <em>Seguros</em>, repartido entre las estaciones que cubre.</li>
 </ol>
-<h3>Revisar vencimientos</h3>
+<aside><p><strong>Una póliza no se carga dos veces.</strong> El mismo número de la misma compañía no se repite, y un vehículo no puede tener dos pólizas del mismo ramo vigentes el mismo día. Para el período siguiente, usá <kbd class="b">Renovar</kbd>: la renovación empieza el día que termina la anterior. Los gastos del rubro Seguros no se cargan a mano: nacen de la póliza.</p></aside>
+<p>Una póliza se <kbd class="b">Anula</kbd> desde una fecha y con el motivo: las cuotas que vencen después quedan anuladas en Gastos y las anteriores se mantienen. La ventana <kbd class="b">Cuotas</kbd> muestra cada cuota y si está pagada, leída de su gasto.</p>
+
+<h2>Habilitaciones y Normativa</h2>
+<p><samp>Administración › Habilitaciones y Normativa</samp> muestra una matriz: una fila por estación y una columna por tipo de permiso (habilitación municipal, bomberos, ambiental, tanques y cañerías, GNC, surtidores y metrología, seguridad e higiene). Cada celda tiene el permiso vigente con su color; la celda vacía muestra lo que falta.</p>
+<fig src="06-habilitaciones" class="w85">Matriz de habilitaciones por estación.</fig>
+<ol class="pasos">
+  <li>Tocá <kbd class="b">Cargar permiso</kbd>, o <kbd class="b">Falta · cargar</kbd> en una celda vacía.</li>
+  <li>Elegí la <var>Estación</var> (una sola) y el <var>Tipo de permiso</var>, y escribí el <var>Organismo</var> y el <var>Número</var>.</li>
+  <li>Completá la fecha en que se otorgó y la de vencimiento. Si el permiso no vence, marcá <var>Sin vencimiento</var> y escribí el motivo.</li>
+  <li>Si se está renovando, marcá <var>En renovación</var> y elegí el trámite de la renovación (cargado en <em>Trámites</em>).</li>
+  <li>Adjuntá el permiso y tocá <kbd>Guardar</kbd>.</li>
+</ol>
+<p>El sistema avisa 60 días antes de que venza un permiso.</p>
+
+<h2>Vencimientos legales</h2>
+<p><samp>Administración › Vencimientos legales</samp> es una agenda que se arma sola: junta lo que vence en documentos societarios, trámites, contratos, pólizas y habilitaciones, ordenado por fecha y con color. No tiene formulario: para que algo figure, se carga donde corresponde y su fecha aparece acá.</p>
+<fig src="06-vencimientos" class="w85">Vencimientos legales.</fig>
 <table>
-  <thead><tr><th style="width:26%">Etiqueta</th><th>Qué significa</th></tr></thead>
+  <thead><tr><th style="width:26%">Color</th><th>Qué significa</th></tr></thead>
   <tbody>
-    <tr><td><span class="est ro">VENCIDO</span></td><td>La fecha ya pasó y no está marcado como cumplido.</td></tr>
-    <tr><td><span class="est am">POR VENCER</span></td><td>Vence dentro de los días de aviso (los define el Administrador en <samp>Configuración</samp>).</td></tr>
-    <tr><td><span class="est am">VENCE HOY</span></td><td>La fecha límite es hoy.</td></tr>
-    <tr><td><span class="est az">PROGRAMADO</span></td><td>Todavía falta.</td></tr>
-    <tr><td><span class="est na">PENDIENTE</span></td><td>No tiene fecha cargada, o está marcado como <em>Pendiente de gestión</em>.</td></tr>
-    <tr><td><span class="est ve">CUMPLIDO</span></td><td>Ya se resolvió.</td></tr>
-    <tr><td><span class="est gr">ANULADO</span></td><td>Se dejó sin efecto.</td></tr>
+    <tr><td><span class="est ro">VENCIDO</span></td><td>La fecha ya pasó.</td></tr>
+    <tr><td><span class="est am">POR VENCER</span></td><td>Vence dentro de los días de aviso.</td></tr>
+    <tr><td><span class="est ve">AL DÍA</span></td><td>Todavía falta.</td></tr>
   </tbody>
 </table>
-<p>Cuando un vencimiento se resuelve, cambiale el estado a <em>Cumplido</em> con el botón <kbd class="b">Estado</kbd>. Los vencidos y los próximos también aparecen en la campana de avisos y en la tarjeta <em>Vencimientos · 7 días</em> del Inicio.</p>
-
-<h2>Contratos y seguros</h2>
-<p><samp>Administración › Contratos y seguros</samp> tiene dos solapas: <strong>Contratos</strong> y <strong>Seguros</strong>.</p>
-<fig src="06-contratos" class="w85">Contratos y seguros.</fig>
+<p>Tocá un renglón para ir al registro de origen. Lo cerrado (un documento reemplazado, un trámite terminado, una póliza renovada o anulada) sale de la agenda.</p>
+<h3>Vencimientos cargados a mano antes del cambio</h3>
+<p>Los vencimientos que se cargaron a mano antes de este cambio figuran abajo, en <strong>Vencimientos cargados a mano antes de la fase 7</strong>, con la columna <em>Va en</em> que dice dónde corresponde ahora cada tipo. Mientras no se revisan, siguen avisando. Cada uno se revisa una vez con <kbd class="b">Revisar</kbd>:</p>
 <ul>
-  <li><strong>Contrato:</strong> objeto, partes, contraparte principal, fechas de firma, inicio y finalización, monto, estación, responsable y tipo de renovación (manual, automática o sin renovación). Estados: Vigente, Pendiente de gestión, Renovado, Finalizado, Cancelado.</li>
-  <li><strong>Póliza:</strong> compañía (se elige del registro de proveedores; si no figura, <kbd class="b">Agregar proveedor</kbd> la da de alta sin salir del formulario), número, ramo (integral de comercio, incendio, responsabilidad civil, ambiental, automotor, ART, vida), bien o cobertura, vigencia desde y hasta, prima, estación y responsable. Estados: Vigente, Pendiente de gestión, Renovada, Anulada.</li>
+  <li>En <var>Sale de</var> elegí dónde está ahora (contratos, seguros, habilitaciones, trámites, documentos) y en <var>Registro de origen</var> el registro concreto. Desde ahí, la fecha sale de ese registro.</li>
+  <li>Si no corresponde a ningún registro, elegí <em>Sin origen: lo explico</em> y escribí la explicación.</li>
 </ul>
-<p>En los dos casos conviene adjuntar el documento firmado. El sistema avisa cuando se acerca la finalización de un contrato o el fin de vigencia de una póliza.</p>
-
-<h2>Societario y trámites</h2>
-<p><samp>Administración › Societario y trámites</samp> también tiene dos solapas.</p>
-<fig src="06-societario" class="w85">Documentación societaria y trámites.</fig>
-<ul>
-  <li><strong>Documentación societaria:</strong> estatutos, actas, cesiones de cuotas, balances, declaraciones juradas, constancias de ARCA y ARBA, poderes, escrituras y habilitaciones de cada empresa, con su fecha, su vencimiento y el enlace o el archivo.</li>
-  <li><strong>Trámites:</strong> las gestiones en curso ante organismos, con fecha de inicio, próximo paso o vencimiento, responsable y estado (Iniciado, En curso, Pendiente de gestión).</li>
-</ul>
-<p>Debajo de cada solapa se listan los documentos relacionados que están en Google Drive: balances, declaraciones juradas, estatutos y escrituras, y la documentación de Secretaría de Energía, seguridad y ambiente.</p>
+<p>Al guardar deja de avisar. No se borra nada: la revisión queda en el historial y se puede cambiar con <kbd class="b">Cambiar</kbd>.</p>
 
 <h2>Cambiar el estado de un registro</h2>
-<p>Vencimientos, contratos, pólizas, trámites, órdenes de trabajo y mantenimientos tienen un estado que se cambia a mano, siempre de la misma manera. (Los gastos, los comprobantes y las órdenes de compra no: su estado lo calcula el sistema.)</p>
-<fig src="06-estado" class="w70">Menú de estados de un vencimiento.</fig>
+<p>Documentos, trámites y contratos tienen un estado que se cambia a mano, siempre de la misma manera. (Las pólizas, los permisos, los gastos, los comprobantes y las órdenes tienen su propio circuito.)</p>
+<fig src="06-estado" class="w70">Menú de estados de un contrato.</fig>
 <ol class="pasos">
   <li>Tocá el botón <kbd class="b">Estado</kbd> <n>1</n> del renglón, o su etiqueta de color.</li>
   <li>Elegí el estado nuevo en la lista <n>2</n>. La ventana muestra el estado actual y quién hizo el último cambio.</li>
-  <li>Tocá <kbd>Confirmar</kbd> y aceptá el cuadro de confirmación. Volver atrás un registro que ya estaba cumplido pide el motivo.</li>
+  <li>Tocá <kbd>Confirmar</kbd> y aceptá el cuadro de confirmación. Volver atrás un registro cerrado pide el motivo.</li>
 </ol>
-<p><em>Pendiente de gestión</em> sirve para marcar algo que alguien ya está tratando pero todavía no se resolvió. Cada cambio de estado queda en el historial, con fecha, hora y usuario.</p>
-
+<p>Cada cambio de estado queda en el historial, con fecha, hora y usuario.</p>

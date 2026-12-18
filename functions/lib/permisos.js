@@ -33,13 +33,13 @@ export const AREAS = {
   pagos: 'Gastos, compras, pagos y cobros',
   compb: 'Comprobantes B',
   teso: 'Caja histórica',
-  adm: 'Vencimientos, contratos y trámites',
+  adm: 'Administración: seguros, contratos, trámites y habilitaciones',
   terceros: 'Clientes y proveedores',
   com: 'Tienda y planillas de ventas',
   cartel: 'Precios de cartel',
   ventas: 'Ventas por turno y ventas especiales',
   cierres: 'Cierres de turno',
-  ope: 'Operaciones y flota',
+  ope: 'Órdenes de trabajo y flota',
   rrhh: 'Recursos humanos',
   haberes: 'Recibos de haberes',
   docs: 'Documentos de Drive',
@@ -48,6 +48,7 @@ export const AREAS = {
 /** Colección de la base (data/erp/<colección>) → área. */
 export const COLECCION_AREA = {
   vencimientos: 'adm', contratos: 'adm', societaria: 'adm', seguros: 'adm', tramites: 'adm',
+  habilitaciones: 'adm', // habilitaciones y normativa, un permiso por estación (fase 7): las escribe el servidor
   egresos: 'pagos', pagos_prov: 'pagos', cuentas: 'pagos', facturas: 'pagos', ordenes_compra: 'pagos',
   recepciones: 'pagos', cobros: 'pagos', // recepciones de mercadería y cobros a clientes (fase 5): los escribe el servidor
   gastos_b: 'compb', // lo B (sin comprobante fiscal): solo Administrador y Gerencia, y lo escribe el servidor
@@ -56,7 +57,7 @@ export const COLECCION_AREA = {
   caja: 'teso',
   tienda: 'com',
   precios: 'cartel', // precio de cartel por estación y producto: lo carga Comercial; lo leen también quienes cargan los turnos
-  flota: 'ope', ordenes_trabajo: 'ope', mantenimientos: 'ope',
+  flota: 'ope', ordenes_trabajo: 'ope', // las escribe el servidor (fase 7: functions/operativo.js); mantenimientos quedó congelada (cada uno pasó a ser una orden)
   ventas_fisicas: 'ventas', // cantidades vendidas y carga por turno: la cargan Tesorería y Operaciones
   turnos_cierre: 'cierres', // cierre de cada turno (responsable, cobros por medio, efectivo, diferencia y estado): lo escribe el servidor. Área propia: Comercial ve las ventas pero no los cierres
   ventas_especiales: 'ventas', // ventas a precio distinto del de cartel: las escribe el servidor
@@ -65,10 +66,11 @@ export const COLECCION_AREA = {
 };
 /**
  * Colecciones congeladas: las nueve bancarias, que pasan a GSala Finanzas, y Proyectos (fase 2 de la reingeniería), y
- * Oportunidades, cuya pantalla se retiró en la fase 4 (lo cargado se conserva).
+ * Oportunidades, cuya pantalla se retiró en la fase 4 (lo cargado se conserva), y Mantenimientos (fase 7): cada uno pasó a ser
+ * una orden de trabajo con el mismo código; el original queda congelado, marcado con la orden que lo reemplaza.
  * No tienen área: las leen solo los perfiles generales y ninguna pantalla las escribe. Siguen en el respaldo diario.
  */
-export const CONGELADAS = ['prestamos', 'lineas_credito', 'bancos', 'cuentas_banco', 'extractos', 'extracto_mov', 'conciliacion', 'cheques', 'cheques_estado', 'proyectos', 'oportunidades'];
+export const CONGELADAS = ['prestamos', 'lineas_credito', 'bancos', 'cuentas_banco', 'extractos', 'extracto_mov', 'conciliacion', 'cheques', 'cheques_estado', 'proyectos', 'oportunidades', 'mantenimientos'];
 export const esCongelada = (col) => CONGELADAS.includes(col);
 /**
  * Colecciones protegidas (fase 3 de la reingeniería): se leen por área, pero desde la pantalla no se escriben.
@@ -78,9 +80,12 @@ export const esCongelada = (col) => CONGELADAS.includes(col);
  *   facturas, egresos, pagos_prov, cobros, ordenes_compra, recepciones y gastos_b (fase 5): el libro de comprobantes, los gastos, los pagos,
  *                      los cobros y las compras los escribe el servidor (functions/libro.js), que controla que un comprobante no se repita,
  *                      que cada compra cree un solo gasto y que pagar no cree otro
+ *   seguros, habilitaciones, ordenes_trabajo, flota y vencimientos (fase 7): los escribe el servidor (functions/operativo.js), que crea las
+ *                      cuotas de cada póliza y el gasto de una orden terminada, controla que un dominio o una póliza no se repitan y lleva el
+ *                      historial de asignaciones; los vencimientos cargados a mano quedan de consulta y solo se revisan (vincular o explicar)
  * El Administrador conserva la escritura únicamente para restaurar un respaldo.
  */
-export const PROTEGIDAS = ['caja', 'turnos_cierre', 'ventas_especiales', 'facturas', 'egresos', 'pagos_prov', 'cobros', 'ordenes_compra', 'recepciones', 'gastos_b'];
+export const PROTEGIDAS = ['caja', 'turnos_cierre', 'ventas_especiales', 'facturas', 'egresos', 'pagos_prov', 'cobros', 'ordenes_compra', 'recepciones', 'gastos_b', 'seguros', 'habilitaciones', 'ordenes_trabajo', 'flota', 'vencimientos'];
 export const esProtegida = (col) => PROTEGIDAS.includes(col);
 /**
  * Maestros de clientes y de proveedores (fase 4 de la reingeniería): la ficha la guarda el servidor (guardarTercero), que revisa el
@@ -187,8 +192,10 @@ export const SECCION_AREAS = {
   'adm-fac': ['pagos', 'terceros'], 'fac-notas': ['pagos', 'terceros'], 'fac-pend': ['pagos', 'terceros'], // Facturación (comprobantes emitidos)
   'cli-ctas': ['pagos', 'terceros'], 'prov-ctas': ['pagos', 'terceros'], // cuentas corrientes de clientes y de proveedores
   'caja-ventas': ['ventas', 'cierres'], 'ven-esp': ['ventas', 'terceros'], 'ven-res': ['ventas'], 'com-precios': ['cartel'], 'com-tienda': ['com'], 'teso-caja': ['teso'],
-  'adm-tablero': ['adm'], 'adm-prov': ['terceros'], 'adm-con': ['adm'], 'adm-soc': ['adm'], 'adm-venc': ['adm'],
-  'ope-ot': ['ope'], 'flota-unid': ['ope'],
+  'adm-prov': ['terceros'],
+  'adm-soc': ['adm'], 'adm-con': ['adm'], 'adm-seg': ['adm', 'terceros'], 'adm-hab': ['adm'], 'adm-venc': ['adm'], // Administración (fase 7): Seguros elige la compañía del maestro de proveedores
+  'ot-tablero': ['ope'], 'ot-ordenes': ['ope'], // Órdenes de Trabajo
+  'flota-unid': ['ope'], 'flota-venc': ['ope'], 'flota-mant': ['ope'], // Flota y Vehículos
   'adm-cli': ['terceros'], // Clientes, con el tablero comercial arriba de la lista (la cartera por segmentos)
   'prov-pend': ['terceros', 'pagos', 'adm'], // «Sin vincular»: cruza órdenes de compra y egresos (pagos) y pólizas (adm) contra los proveedores
   'rrhh-tablero': ['rrhh'], 'rrhh-leg': ['rrhh'], 'rrhh-cumple': ['rrhh'],
@@ -206,7 +213,7 @@ export function veSeccion(perfil, sub) {
 /** Un área cuyas colecciones escribe solo el servidor (la caja histórica) no la carga nadie: en la tabla figura como «Ve». */
 const soloServidor = (a) => { const cols = Object.keys(COLECCION_AREA).filter((c) => COLECCION_AREA[c] === a); return cols.length > 0 && cols.every(esProtegida); };
 /** Áreas que escribe el servidor a pedido de quien carga otra: los turnos los cierra quien carga las ventas por turno (cerrarTurno lo exige). */
-export const POR_SERVIDOR = { cierres: 'ventas', compb: 'compb' }; // lo B lo carga el servidor a pedido de quien lo edita (Administrador y Gerencia)
+export const POR_SERVIDOR = { cierres: 'ventas', compb: 'compb', ope: 'ope' }; // órdenes y flota (fase 7): las escribe el servidor a pedido de quien edita el área // lo B lo carga el servidor a pedido de quien lo edita (Administrador y Gerencia)
 const cargaArea = (p, a) => (POR_SERVIDOR[a] ? leeArea(p, a) && editaArea(p, POR_SERVIDOR[a]) : editaArea(p, a) && a !== 'docs' && !soloServidor(a));
 /** Tabla perfil × área para mostrar y documentar: 'edita', 'lee' o ''. */
 export const tabla = () => PERFILES.map((p) => ({

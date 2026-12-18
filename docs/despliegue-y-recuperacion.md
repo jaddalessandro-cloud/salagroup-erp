@@ -128,6 +128,21 @@ librador). Reponer dos veces deja todo igual. Queda anotado en el historial rese
 guarda el servidor (30 días); un cheque anulado por error no necesita respaldo: se reactiva desde la cartera, con
 «Mostrar anulados». Si se pide un respaldo que ya no está guardado, avisa: nunca usa otro en su lugar.
 
+### Pólizas, órdenes de trabajo, vehículos y permisos (fase 7)
+
+No se borran: se **anulan** con motivo. Una póliza anulada desde una fecha deja anuladas en Gastos solo las cuotas que
+vencen después; las anteriores se mantienen. Una orden finalizada por error se **reabre** con motivo; su gasto no se
+duplica al volver a finalizarla. Un vehículo dado de baja conserva toda su historia.
+
+Si hay que volver atrás la versión de la fase 7 entera:
+
+1. `git revert` del cambio de la fase 7 y subirlo a `main` (vuelven la pantalla, las reglas y las funciones anteriores).
+2. Lo cargado con la fase 7 (pólizas, permisos, órdenes, vehículos, sus gastos) queda en la base: la versión anterior no
+   lo muestra, pero no lo borra. Los gastos de las cuotas y de las órdenes siguen en Gastos con su origen.
+3. Los mantenimientos cargados antes (`mantenimientos`) nunca se tocan: la conversión crea órdenes nuevas y deja los
+   originales tal cual, con una marca de a qué orden pasaron. Volver atrás los vuelve a mostrar en la pantalla vieja.
+4. Los vencimientos cargados a mano no se borran: la revisión solo les agrega el vínculo o la explicación.
+
 ### Una persona con acceso a Black Edition olvidó su contraseña
 
 Su contraseña provisoria la genera **otra persona que también tenga acceso a Black Edition y sea Administrador**

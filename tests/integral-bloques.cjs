@@ -13,22 +13,17 @@ async function carga(h) {
   const FORMAS = [
     ['adm-prov', 'form-prv', { razon_social: PROV, condicion_iva: 'Responsable inscripto', cuit: cuit('3071234567'), rubros: ['Servicios'], estaciones: ['shell'], contacto: 'Contacto de prueba', telefono: '221 555 0101' }, 'proveedores', 'Activo'],
     ['adm-cli', 'form-cli', { razon_social: CLI, condicion_iva: 'Responsable inscripto', cuit: cuit('3070000002'), estaciones: ['shell'], contacto: 'Contacto de prueba', cta_cte: 'Sí', limite_credito: 5000000, plazo_pago: 30, email: 'cliente@prueba.example' }, 'clientes', 'Activo'],
-    ['adm-con', 'form-con', { objeto: 'Alquiler de prueba', contraparte: 'Inmobiliaria Prueba', fin: mas(200), monto: 1000 }, 'contratos', 'Vigente'],
-    ['adm-con', 'form-seg', { compania: PROV, vigencia_hasta: mas(120) }, 'seguros', 'Vigente'], // la compañía de una póliza es un proveedor del maestro
-    ['adm-soc', 'form-soc', { descripcion: 'Acta de prueba' }, 'societaria', 'Vigente'],
-    ['adm-soc', 'form-tra', { titulo: 'Trámite de prueba', vence: mas(40) }, 'tramites', 'Iniciado'],
-    ['adm-venc', 'form-venc', { titulo: 'Vencimiento de prueba', fecha: mas(9), monto: 15000, estacion: 'Shell', tipo: 'Impuesto' }, 'vencimientos', 'Pendiente'],
-    ['ope-ot', 'form-ot', { titulo: 'Orden de prueba', fecha: hoy, vence: mas(6) }, 'ordenes_trabajo', 'Pendiente'],
-    ['flota-unid', 'form-flota', { dominio: 'AB123CD', vto_vtv: mas(60) }, 'flota', 'Pendiente'],
-    ['flota-unid', 'form-mant', { dominio: 'AB123CD', fecha: hoy, estado: 'Programado' }, 'mantenimientos', 'Programado'],
+    ['adm-con', 'form-con', { tipo: 'Alquiler', objeto: 'Alquiler de prueba', contraparte: PROV, fin: mas(200), monto: 1000 }, 'contratos', 'Vigente'],
+    ['adm-soc', 'form-soc', { descripcion: 'Acta de prueba', sociedad: 'DSB Asociados', tipo: 'Acta', _adjunto: 'Acta de prueba' }, 'societaria', 'Vigente'],
+    ['adm-soc', 'form-tra', { titulo: 'Trámite de prueba', vence: mas(9), sociedad: 'DSB Asociados', organismo: 'Organismo de prueba' }, 'tramites', 'Iniciado'],
     ['com-precios', 'form-pre', { fecha_vigencia: hoy, precio: 1500 }, 'precios', 'Vigente'],
     ['com-tienda', 'form-tie', { fecha: hoy, importe: 70000 }, 'tienda', 'Registrado'],
     ['rrhh-leg', 'form-legajo', { nombre: 'Persona', apellido: 'De Prueba', fecha_nac: '1990-12-20' }, 'legajos', 'Activo'],
   ];
   S.ids = {};
   // lo retirado en la fase 2 no tiene formulario ni sección: bancos, líneas, extractos, cheques, préstamos y proyectos
-  const retirados = await p.evaluate(() => ['form-ban', 'form-bco', 'form-lin', 'form-ext', 'form-cheque', 'form-pmo', 'form-pry', 'form-importar', 'form-opor'].filter((f) => document.getElementById(f)));
-  ver(6, retirados.length === 0, 'los formularios de lo retirado ya no existen (bancos, líneas, extractos, cheques, préstamos, proyectos, oportunidades)', retirados);
+  const retirados = await p.evaluate(() => ['form-ban', 'form-bco', 'form-lin', 'form-ext', 'form-cheque', 'form-pmo', 'form-pry', 'form-importar', 'form-opor', 'form-seg', 'form-venc', 'form-ot', 'form-flota', 'form-mant'].filter((f) => document.getElementById(f)));
+  ver(6, retirados.length === 0, 'los formularios de lo retirado ya no existen (bancos, líneas, extractos, cheques, préstamos, proyectos, oportunidades; y desde la fase 7 seguros, vencimientos, órdenes, flota y mantenimientos, que se cargan con sus propias ventanas)', retirados);
   for (const [sec, form, campos, col, estado] of FORMAS) {
     const r = await cargar(p, sec, form, campos);
     ver(6, r.ok && r.id, `${col}: el formulario guarda`, r.mensaje || r.invalido);
@@ -660,9 +655,9 @@ async function calendario(h) {
   await abrir(p, 'teso-cal'); await p.waitForTimeout(250);
   ver(12, (await p.evaluate(() => window.ERP.nav.mod)) === 'dash' && /GSala Finanzas/.test(await p.textContent('#aviso-retiro')), 'el calendario financiero (cheques y préstamos) ya no está: su dirección abre Inicio con el aviso');
   await abrir(p, 'adm-venc'); await p.waitForTimeout(300);
-  ver(12, (await p.locator('[data-subpanel="adm-venc"] tr:has-text("Vencimiento de prueba")').count()) >= 1, 'el vencimiento figura en la lista de Vencimientos');
+  ver(12, (await p.locator('#adm-venc tr:has-text("Trámite de prueba")').count()) >= 1, 'el vencimiento del trámite figura solo en Vencimientos legales (la agenda no se carga: sale de cada documento)');
   const al = await filas(p, 'alertas');
-  ver(12, al.some((x) => /Vencimiento de prueba/.test(x.texto)), 'el vencimiento próximo genera su alerta', al.length);
+  ver(12, al.some((x) => /Trámite de prueba/.test(x.texto)), 'el trámite que vence en 9 días genera su alerta', al.length);
 }
 
 /* ============ 5 · filtros por empresa ============ */

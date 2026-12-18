@@ -67,7 +67,6 @@ export function montarCliente(datos, role) {
   const P = window.ERP_PERMISOS;
   const editaFicha = (ds) => P.edita(ds);
   const editaPagos = P.edita('facturas') && P.edita('pagos_prov');
-  const editaVenc = P.edita('vencimientos');
   let abierto = null; // { ds, id }
   const fondo = el('div', 'cf-fondo'); fondo.hidden = true;
   const panel = el('aside', 'cf-panel'); panel.setAttribute('role', 'dialog'); panel.setAttribute('aria-modal', 'true'); panel.hidden = true;
@@ -277,32 +276,25 @@ export function montarCliente(datos, role) {
     const lt = el('label', null, 'Tipo de gestión'); const tipo = el('select', 'dash-select'); GESTIONES.forEach((g) => tipo.add(new Option(g, g))); if (!cli) tipo.value = 'Nota'; lt.append(tipo);
     const ta = el('textarea'); ta.rows = 3; ta.maxLength = 600; ta.required = true; ta.placeholder = 'Ej.: llamé, se comprometió a pagar el viernes';
     const lr = el('label', null, cli ? 'Próximo contacto (opcional)' : 'Recordar el (opcional)'); const rec = el('input'); rec.type = 'date'; rec.min = hoy(); lr.append(rec);
-    if (!cli && !editaVenc) lr.hidden = true; // el recordatorio de un proveedor se guarda como vencimiento: solo si el perfil los carga
     const lm = el('label', null, 'Para qué (opcional)'); const mot = el('input'); mot.maxLength = 100; mot.placeholder = 'Ej.: confirmar el pago'; lm.append(mot);
     const ok = el('button', 'gs-btn', 'Guardar gestión'); ok.type = 'submit';
     const no = el('button', 'gs-act', 'Cancelar'); no.type = 'button'; no.onclick = () => { f.remove(); dibujar(); };
-    f.append(lt, ta, lr, ...(cli ? [lm] : []), ok, no);
+    f.append(lt, ta, lr, lm, ok, no);
     f.addEventListener('submit', async (e) => {
       e.preventDefault();
       if (!(await window.ERP.confirmar({ tipo: 'agregar', titulo: cli && tipo.value !== 'Nota' ? 'Agregar gestión' : 'Agregar nota', accion: `Vas a **agregar** una ${cli && tipo.value !== 'Nota' ? 'gestión' : 'nota'} a la ficha de ${t.razon_social}.`, registro: [['Ficha', `${t.id} · ${t.razon_social}`], ['Tipo', tipo.value], ['Texto', ta.value.trim().slice(0, 600)], [cli ? 'Próximo contacto' : 'Recordar el', rec.value ? fecha(rec.value) : ''], ['Estación', window.ERP.estacionDe(t)]],
-        consecuencias: ['Queda en el historial de gestiones de la ficha, con tu usuario y la fecha.', rec.value ? (cli ? 'Se agenda el próximo contacto: va a aparecer en los avisos ese día.' : 'Se agrega un vencimiento de seguimiento para esa fecha.') : 'No cambia ningún importe.', 'Las gestiones no se borran: si hay un error, se aclara con otra nota.'], boton: 'Agregar' }))) return;
+        consecuencias: ['Queda en el historial de gestiones de la ficha, con tu usuario y la fecha.', rec.value ? (cli ? 'Se agenda el próximo contacto: va a aparecer en los avisos ese día.' : 'Se agenda el seguimiento: va a aparecer en los avisos ese día.') : 'No cambia ningún importe.', 'Las gestiones no se borran: si hay un error, se aclara con otra nota.'], boton: 'Agregar' }))) return;
       ok.disabled = true;
       const nota = { texto: ta.value.trim().slice(0, 600), tipo: tipo.value, fecha: new Date().toISOString(), usuario: window.ERP.uid || '', ...(rec.value ? { recordar: rec.value } : {}) };
       const cambios = { notas: [...(Array.isArray(t.notas) ? t.notas : []), nota].slice(-60) };
-      if (cli) {
-        const contacto = tipo.value !== 'Nota';
-        if (contacto) { cambios.ultimo_contacto = hoy(); cambios.ultimo_contacto_tipo = tipo.value; }
-        if (rec.value) { cambios.proximo_contacto = rec.value; cambios.proximo_motivo = mot.value.trim().slice(0, 100); }
-        else if (contacto && t.proximo_contacto && String(t.proximo_contacto).slice(0, 10) <= hoy()) { cambios.proximo_contacto = ''; cambios.proximo_motivo = ''; } // el contacto agendado ya se hizo
-      }
+      const contacto = cli && tipo.value !== 'Nota';
+      if (contacto) { cambios.ultimo_contacto = hoy(); cambios.ultimo_contacto_tipo = tipo.value; }
+      // (fase 7) el seguimiento de un proveedor queda en su ficha, como el de un cliente (antes se cargaba como vencimiento a mano)
+      if (rec.value) { cambios.proximo_contacto = rec.value; cambios.proximo_motivo = mot.value.trim().slice(0, 100); }
+      else if (contacto && t.proximo_contacto && String(t.proximo_contacto).slice(0, 10) <= hoy()) { cambios.proximo_contacto = ''; cambios.proximo_motivo = ''; } // el contacto agendado ya se hizo
       try {
         await actualizar(ds, t, cambios, cli && tipo.value !== 'Nota' ? `Gestión: ${tipo.value}` : 'Nota', nota.texto);
-        if (rec.value && !cli) {
-          const db = await window.ERP.db();
-          const idv = `VEN-${Date.now().toString(36).toUpperCase()}`;
-          await db.doc(`data/erp/vencimientos/${idv}`).set({ titulo: `Seguimiento ${t.razon_social}: ${nota.texto}`.slice(0, 140), tipo: 'Otro', fecha: rec.value, estacion: t.estacion || '', prioridad: 'Media', responsable: window.ERP.nombre(nota.usuario) || '', estado: 'Pendiente', creado: nota.fecha, creado_por: nota.usuario, creado_ts: db.ahora(), modificado: nota.fecha, modificado_por: nota.usuario });
-        }
-        f.remove(); avisar(rec.value ? (cli ? `Gestión guardada. Próximo contacto: ${fecha(rec.value)}.` : `Nota guardada. Te lo recuerda el ${fecha(rec.value)} en Vencimientos.`) : 'Gestión guardada.'); dibujar();
+        f.remove(); avisar(rec.value ? (cli ? `Gestión guardada. Próximo contacto: ${fecha(rec.value)}.` : `Nota guardada. Te lo recuerda el ${fecha(rec.value)} en los avisos.`) : 'Gestión guardada.'); dibujar();
       } catch (er) { avisar(motivo(er), true); ok.disabled = false; }
     });
     sec.querySelector('h3').after(f); ta.focus();

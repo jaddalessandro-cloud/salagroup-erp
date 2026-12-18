@@ -271,7 +271,7 @@ const ALTA = {
     ver(inicio.flujo === P.leeArea(perfil, 'pagos'), 'flujo de 14 días en el inicio según perfil');
     ver(!inicio.parciales.length, 'ninguna sección a la vista muestra totales armados con datos que el perfil no lee', JSON.stringify(inicio.parciales.slice(0, 4)));
     // gastos, comprobantes emitidos, órdenes y pagos los escribe el servidor (fase 5): el atajo es de quien carga Gastos y Compras (área «pagos»), no de quien escribe la colección
-    const NUEVOS = { Gasto: ['fin-egresos', 'egresos', 'pagos'], 'Comprobante emitido a un cliente': ['adm-fac', 'facturas', 'pagos'], 'Orden de compra': ['compras-oc', 'ordenes_compra', 'pagos'], 'Pago a proveedor': ['compras-pagos', 'pagos_prov', 'pagos'], Vencimiento: ['adm-venc', 'vencimientos'], Proveedor: ['adm-prov', 'proveedores'], Cliente: ['adm-cli', 'clientes'] };
+    const NUEVOS = { Gasto: ['fin-egresos', 'egresos', 'pagos'], 'Comprobante emitido a un cliente': ['adm-fac', 'facturas', 'pagos'], 'Orden de compra': ['compras-oc', 'ordenes_compra', 'pagos'], 'Pago a proveedor': ['compras-pagos', 'pagos_prov', 'pagos'], Proveedor: ['adm-prov', 'proveedores'], Cliente: ['adm-cli', 'clientes'] };
     const nuevosEsperados = Object.entries(NUEVOS).filter(([, [s, c, area]]) => ve(s) && (area ? P.editaArea(perfil, area) : P.puedeEditar(perfil, c))).map(([t]) => t);
     ver(igual(inicio.nuevo.filter((t) => NUEVOS[t]).sort(), nuevosEsperados.sort()), '«Nueva operación» ofrece solo lo que el perfil carga', `${inicio.nuevo.join(', ')} · esperado: ${nuevosEsperados.join(', ')}`);
     // indicadores y avisos: solo de secciones que el perfil ve

@@ -92,7 +92,7 @@ const errores = [];
   const g = await p.evaluate(async () => {
     const db = await claude.use('db'); const out = {};
     try { await db.doc('data/erp/config/avisos').set({ x: 1 }); out.config = 'escribió'; } catch (e) { out.config = e.code; }
-    try { await db.doc('data/erp/vencimientos/VEN-G').set({ concepto: 'Gerencia', estado: 'Pendiente' }); out.registro = 'ok'; } catch (e) { out.registro = e.code; }
+    try { await db.doc('data/erp/contratos/CON-G').set({ objeto: 'Gerencia', estado: 'Vigente' }); out.registro = 'ok'; } catch (e) { out.registro = e.code; }
     try { await db.collection('data/erp/historial').add({ usuario: 'otro', accion: 'x' }); out.historialAjeno = 'escribió'; } catch (e) { out.historialAjeno = e.code; }
     try { await __sg.llamar('crearUsuario')({ usuario: 'intruso', nombre: 'X', perfil: 'admin' }); out.crear = 'creó'; } catch (e) { out.crear = e.code; }
     out.panelUsuarios = !document.querySelector('#us-nuevo').hidden;

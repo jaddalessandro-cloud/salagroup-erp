@@ -45,6 +45,7 @@ const FORMA = {
   contratos: { titulo: 'Alquiler del depósito', contraparte: 'Inmobiliaria Prueba', inicio: '2026-01-01', fin: '2027-01-01', estacion: E, estado: 'Vigente' },
   societaria: { titulo: 'Acta de asamblea', tipo: 'Acta', vence: '2027-03-31', estacion: E, estado: 'Vigente' },
   seguros: { compania: 'Seguros Prueba', poliza: 'P-1001', ramo: 'Incendio', vigencia_hasta: '2027-02-28', estacion: E, estado: 'Vigente' },
+  habilitaciones: { estacion_id: 'shell', estacion: E, tipo: 'Bomberos', organismo: 'Organismo Prueba', otorgada: '2026-01-10', vence: '2027-01-10', responsable: 'Persona De Prueba', estado: 'Vigente' },
   tramites: { titulo: 'Renovación de matrícula', organismo: 'Organismo Prueba', vence: '2027-01-15', estacion: E, estado: 'Iniciado' },
   egresos: { fecha: '2026-12-05', concepto: 'Servicio de limpieza', categoria: 'Servicios', importe: 120000, estacion: E, estado: 'Pagado', medio: 'Transferencia' },
   pagos_prov: { fecha: '2026-12-06', proveedor: 'Proveedor Prueba SA', importe: 50000, estacion: E, estado: 'Registrado', medio: 'Transferencia' },

@@ -1,71 +1,100 @@
-<h1>Operativo</h1>
-<p class="baj">Las tareas que hay que hacer en las estaciones y los vehículos del grupo. El menú <strong>Operativo</strong> tiene dos secciones: Órdenes de trabajo y Flota.</p>
+<h1>Órdenes de Trabajo y Flota</h1>
+<p class="baj">Los trabajos que hay que hacer en las estaciones y en los vehículos, y la ficha de cada vehículo con su seguro, su VTV y sus trámites. Son dos menús propios: <strong>Órdenes de Trabajo</strong> y <strong>Flota y Vehículos</strong>.</p>
 
 <aside class="perfil">
-<p><strong>Quién ve y quién carga en Operativo</strong></p>
+<p><strong>Quién ve y quién carga</strong></p>
 <ul>
   <li><strong>Cargan:</strong> Administrador, Gerencia y Operaciones.</li>
   <li><strong>Solo ven:</strong> Consulta y Comercial.</li>
-  <li>Los demás perfiles no tienen esta área en el menú.</li>
+  <li>Los demás perfiles no tienen estos menús.</li>
 </ul>
 </aside>
 
-<aside><p><strong>Las ventas ya no están acá.</strong> La carga de cada turno, las cantidades vendidas, los volúmenes por mes y las ventas de un día puntual pasaron al menú <strong>Ventas</strong> (capítulo <a href="#c5">5</a>): los turnos se cargan y se cierran en <samp>Ventas › Ventas por turno</samp> y los litros, los m³ y los pesos se miran en <samp>Ventas › Resumen de ventas</samp>. El perfil Operaciones sigue cargando y cerrando turnos, ahora desde ese menú.</p></aside>
+<aside><p><strong>Qué cambió.</strong> El menú <em>Operativo</em> se partió en dos menús propios. Las órdenes tienen número correlativo y un circuito de estados; al finalizar una orden con costo, el sistema crea su gasto. La flota tiene una ficha por vehículo: el seguro se lee de la póliza cargada en <samp>Administración › Seguros</samp> (no se escribe dos veces), la VTV y los trámites quedan con su historial y los mantenimientos son las órdenes de trabajo del vehículo. Las direcciones viejas de <em>Operativo</em> abren las secciones nuevas.</p></aside>
 
-<h2>Órdenes de trabajo</h2>
-<p><samp>Operativo › Órdenes de trabajo</samp> registra las tareas que hay que hacer en las estaciones: mantenimiento, servicios, reclamos, obras y controles.</p>
-<fig src="07-ordenes" class="w85">Órdenes de trabajo.</fig>
-<h3>Cargar una orden de trabajo</h3>
-<fig src="07-form-ot">Formulario «Nueva orden de trabajo».</fig>
+<h2>Órdenes de Trabajo</h2>
+<h3>Tablero</h3>
+<p><samp>Órdenes de Trabajo › Tablero</samp> muestra arriba cuántas órdenes hay abiertas, en espera, vencidas (pasaron su fecha límite), de prioridad alta y cuántas afectan las ventas. Debajo, un cuadro por estación con las abiertas, en proceso, en espera, vencidas y la más vieja.</p>
+<fig src="07-ot-tablero" class="w85">Tablero de órdenes de trabajo.</fig>
+
+<h3>Las órdenes</h3>
+<p><samp>Órdenes de Trabajo › Órdenes</samp> es la lista completa. Cada orden tiene un número (<em>OT 0001</em>, <em>OT 0002</em>…) que da el sistema y no se repite. Los botones de cada renglón son los pasos que corresponden a su estado.</p>
+<fig src="07-ordenes" class="w85">Lista de órdenes de trabajo.</fig>
+
+<h3>Cargar una orden</h3>
+<fig src="07-form-ot">Ventana «Nueva orden».</fig>
 <ol class="pasos">
-  <li>Desplegá <kbd class="b">Nueva orden de trabajo</kbd>.</li>
-  <li>Escribí un <var>Título</var> que diga qué hay que hacer y dónde.</li>
-  <li>Elegí el <var>Tipo</var> y la <var>Estación</var>.</li>
-  <li>Indicá el <var>Responsable</var>, la <var>Fecha</var> y la <var>Fecha límite</var>.</li>
-  <li>Elegí la <var>Prioridad</var> (alta, media o baja) y el <var>Estado</var> inicial.</li>
-  <li>Completá la <var>Descripción</var> con el detalle y adjuntá fotos o presupuestos si los hay.</li>
-  <li>Tocá <kbd>Guardar</kbd>.</li>
+  <li>Tocá <kbd class="b">Nueva orden</kbd>.</li>
+  <li>Escribí un <var>Título</var> que diga qué hay que hacer.</li>
+  <li>Elegí el <var>Tipo</var> <n>1</n>: mantenimiento correctivo o preventivo, reclamo, obra menor, control o inspección.</li>
+  <li>En <var>Es de</var> <n>2</n> elegí si la orden es de una <em>Estación</em> o de un <em>Vehículo</em>. Si es de una estación, elegí la estación y el <var>Sector o equipo</var> <n>3</n> (si es un surtidor, el sistema pide su número). Si es de un vehículo, elegilo y escribí el kilometraje: no puede ser menor que el último registrado.</li>
+  <li>Elegí la <var>Prioridad</var> <n>4</n>, el <var>Responsable</var> y, si hay, la <var>Fecha límite</var>.</li>
+  <li>Escribí la <var>Descripción</var>. Si la falla no deja vender (un surtidor parado, el compresor de GNC fuera de servicio), marcá <var>Afecta las ventas</var>: la orden aparece en la campana de avisos hasta que se resuelve.</li>
+  <li>Tocá <kbd>Guardar</kbd> y confirmá.</li>
 </ol>
-<aside class="ej"><p>«Reparar la iluminación de la isla 2», mantenimiento de estación, YPF, responsable Sergio Maldonado, prioridad alta, con fecha límite a cinco días.</p></aside>
+<aside class="ej"><p>«Reparar la iluminación de la isla 2», mantenimiento correctivo, estación YPF, instalación eléctrica, prioridad alta, con fecha límite a cinco días.</p></aside>
+
 <h3>Seguir una orden</h3>
-<p>A medida que avanza el trabajo, cambiá el estado con el botón <kbd class="b">Estado</kbd>:</p>
 <table>
   <thead><tr><th style="width:26%">Estado</th><th>Cuándo corresponde</th></tr></thead>
   <tbody>
-    <tr><td>Pendiente</td><td>Todavía no se empezó.</td></tr>
-    <tr><td>En proceso</td><td>Se está haciendo.</td></tr>
-    <tr><td>Pendiente de gestión</td><td>Está trabada: falta una decisión, un repuesto o un presupuesto.</td></tr>
-    <tr><td>Finalizada</td><td>El trabajo se terminó.</td></tr>
-    <tr><td>Anulada</td><td>Se dejó sin efecto.</td></tr>
+    <tr><td>Pendiente</td><td>Recién cargada; todavía no se empezó.</td></tr>
+    <tr><td>En proceso</td><td>Se está haciendo. Si es de un vehículo, el vehículo figura «En taller».</td></tr>
+    <tr><td>En espera</td><td>Está trabada: falta un repuesto, un presupuesto o una decisión. Pide el motivo.</td></tr>
+    <tr><td>Finalizada</td><td>El trabajo se terminó: lleva la fecha de fin, el trabajo realizado y el costo real.</td></tr>
+    <tr><td>Cerrada</td><td>Se revisó y se archivó. Ya no se modifica.</td></tr>
+    <tr><td>Anulada</td><td>Se dejó sin efecto. Pide el motivo; no se borra.</td></tr>
   </tbody>
 </table>
-<p>Las órdenes con la fecha límite vencida y sin finalizar aparecen en rojo y en la campana de avisos.</p>
+<p>Los estados siguen un orden: una orden «Pendiente» pasa a «En proceso» (o se anula); «En proceso» pasa a «En espera» o a «Finalizada»; «En espera» vuelve a «En proceso» (o se anula), y «Finalizada» pasa a «Cerrada». Para dejar en espera una orden que todavía no se empezó, primero se la pone «En proceso».</p>
+<p>Una orden finalizada se puede <kbd class="b">Reabrir</kbd> (con el motivo) si el trabajo quedó mal. Las órdenes con la fecha límite vencida aparecen en rojo y en la campana de avisos.</p>
 
-<h2>Flota</h2>
-<p><samp>Operativo › Flota</samp> tiene dos solapas: <strong>Tablero de Flota</strong> y <strong>Mantenimientos</strong>.</p>
-<fig src="10-flota" class="w85">Tablero de Flota: indicadores y unidades registradas.</fig>
-<p>Los indicadores muestran las <strong>unidades registradas</strong>, las <strong>VTV vencidas o por vencer</strong>, los <strong>seguros vencidos o por vencer</strong> y los <strong>mantenimientos pendientes</strong>. En la tabla, la columna <strong>Situación</strong> marca con colores el vencimiento más próximo de cada unidad.</p>
-<h3>Registrar una unidad</h3>
+<h3>Finalizar una orden</h3>
+<fig src="07-finalizar">Ventana «Finalizar la orden».</fig>
 <ol class="pasos">
-  <li>Desplegá <kbd class="b">Registrar una unidad</kbd>.</li>
-  <li>Escribí el <var>Dominio</var> (la patente). Es lo que identifica a la unidad en todo el sistema.</li>
-  <li>Elegí el <var>Tipo</var>: camión cisterna, utilitario, auto, autoelevador, equipo u otro.</li>
-  <li>Completá <var>Marca y modelo</var>, <var>Año</var>, a qué estación está <var>Asignada</var> y el <var>Kilometraje</var>.</li>
-  <li>Cargá las fechas de <var>Vence VTV</var> y <var>Vence seguro</var>: con eso el sistema avisa antes de que venzan.</li>
-  <li>Adjuntá la documentación (título, cédula, póliza) o pegá el enlace a Drive, y tocá <kbd>Guardar</kbd>.</li>
+  <li>Tocá <kbd class="b">Finalizar</kbd> en el renglón.</li>
+  <li>Completá la <var>Fecha de fin</var>, el <var>Trabajo realizado</var> y el <var>Costo real</var>. Si no costó nada, poné 0.</li>
+  <li>Si hubo costo, la ventana pide el comprobante del taller o del proveedor: cargalo ahí mismo o elegí uno que ya esté en el libro de comprobantes. Al guardar, el sistema crea <strong>un gasto</strong> en <samp>Gastos</samp> (rubro Mantenimiento), vinculado a la orden. Aunque se reintente o se reabra la orden, no se crea un segundo gasto.</li>
 </ol>
-<p>Cuando se renueva la VTV o el seguro, editá la unidad (lápiz) y cambiá la fecha. El aviso desaparece solo.</p>
+<aside><p>Ese gasto no se anula desde Gastos: nace de la orden. Si hay que corregirlo, se corrige desde la orden.</p></aside>
 
-<h3>Registrar un mantenimiento</h3>
-<fig src="10-mantenimientos" class="w85">Mantenimientos de las unidades.</fig>
+<h2>Flota y Vehículos</h2>
+<h3>Vehículos</h3>
+<p><samp>Flota y Vehículos › Vehículos</samp> lista cada unidad con su dominio, su estación asignada, el seguro, la VTV y su estado (en servicio, en taller, fuera de servicio, dado de baja).</p>
+<fig src="10-flota" class="w85">Lista de vehículos.</fig>
+<h3>Agregar un vehículo</h3>
 <ol class="pasos">
-  <li>En la solapa <kbd class="b">Mantenimientos</kbd>, desplegá <kbd class="b">Registrar un mantenimiento</kbd>.</li>
-  <li>Escribí el <var>Dominio de la unidad</var>, igual que en su registro.</li>
-  <li>Elegí el <var>Tipo</var> (preventivo, correctivo, service, neumáticos o reparación) y la <var>Fecha</var>.</li>
-  <li>Completá el <var>Kilometraje</var>, el <var>Costo</var> y el <var>Taller o proveedor</var>.</li>
-  <li>Si corresponde, agendá el <var>Próximo mantenimiento</var>.</li>
-  <li>Elegí el <var>Estado</var>: <em>Realizado</em> si ya se hizo, <em>Programado</em> si está agendado.</li>
-  <li>Adjuntá la factura o el presupuesto y tocá <kbd>Guardar</kbd>.</li>
+  <li>Tocá <kbd class="b">Agregar vehículo</kbd>.</li>
+  <li>Escribí el <var>Dominio</var>: el sistema acepta el formato argentino (AB123CD o ABC123) y no deja cargar el mismo dominio dos veces.</li>
+  <li>Elegí el <var>Tipo</var>, escribí la <var>Marca</var>, el <var>Modelo</var> y el <var>Año</var>, y elegí el <var>Titular</var> (la sociedad a nombre de la que está).</li>
+  <li>Completá el <var>Kilometraje</var>, la <var>Estación asignada</var> y desde qué fecha.</li>
+  <li>Tocá <kbd>Guardar</kbd> y confirmá.</li>
 </ol>
-<p>Un mantenimiento programado se pasa a <em>Realizado</em> con el botón <kbd class="b">Estado</kbd> cuando se hace.</p>
-<aside><p>El costo de un mantenimiento cargado acá es informativo para la flota. Para que figure entre los gastos, cargá el gasto con la factura del taller en <samp>Gastos › Todos los gastos</samp>, con el rubro Mantenimiento (capítulo <a href="#c4">4</a>).</p></aside>
+<p>Un vehículo recién cargado figura <em>Sin seguro vigente</em> hasta que se le carga la póliza.</p>
+
+<h3>La ficha del vehículo</h3>
+<p>El botón <kbd class="b">Ficha</kbd> abre todo lo del vehículo en seis solapas <n>1</n>:</p>
+<fig src="10-ficha" class="w85">Ficha de un vehículo.</fig>
+<table>
+  <thead><tr><th style="width:24%">Solapa</th><th>Qué tiene</th></tr></thead>
+  <tbody>
+    <tr><td>Datos</td><td>Dominio, tipo, marca y modelo, año, titular, motor, chasis, responsable y kilometraje.</td></tr>
+    <tr><td>Seguro</td><td>La póliza vigente, leída de <samp>Administración › Seguros</samp>. Si no tiene, <kbd class="b">Cargar póliza</kbd> abre el formulario de pólizas con el ramo Automotor y el vehículo ya marcados.</td></tr>
+    <tr><td>VTV</td><td>Cada verificación, con su resultado, su vencimiento y el certificado (obligatorio). Si tuvo costo, se crea su gasto.</td></tr>
+    <tr><td>Trámites</td><td>Patente anual, transferencia, cédula, habilitación de cisterna. Si tuvo costo, se crea su gasto.</td></tr>
+    <tr><td>Mantenimiento</td><td>Las órdenes de trabajo del vehículo, con el costo de los últimos doce meses y los días en taller.</td></tr>
+    <tr><td>Asignación</td><td>A qué estación estuvo asignado y desde cuándo. <kbd class="b">Cambiar asignación</kbd> cierra la asignación anterior y abre la nueva.</td></tr>
+  </tbody>
+</table>
+<fig src="10-ficha-seguro" class="w70">Solapa Seguro: la póliza que cubre al vehículo.</fig>
+<p>Un vehículo que se vende o se deja de usar se da de baja con <kbd class="b">Vendido o dado de baja</kbd>, con la fecha y el motivo. No se borra: queda con su historial.</p>
+
+<h3>Vencimientos de la flota</h3>
+<p><samp>Flota y Vehículos › Vencimientos</samp> es la agenda de la flota: pólizas, VTV y trámites de cada vehículo, ordenados por fecha. Arriba figura la lista de los vehículos <strong>sin seguro vigente</strong>: ninguno queda sin fecha de seguro sin que se vea.</p>
+<fig src="10-flota-venc" class="w85">Vencimientos de la flota y vehículos sin seguro.</fig>
+<p>La póliza de un vehículo figura en las dos agendas: en esta y en <samp>Administración › Vencimientos legales</samp> (capítulo <a href="#c10">10</a>).</p>
+
+<h3>Mantenimientos</h3>
+<p><samp>Flota y Vehículos › Mantenimientos</samp> reúne las órdenes de trabajo de los vehículos, con su costo y el próximo servicio programado por fecha o por kilometraje. Los mantenimientos son órdenes de trabajo del vehículo: <kbd class="b">Nuevo mantenimiento</kbd> abre la ventana de una orden nueva con <em>Vehículo</em> ya elegido, y se sigue como cualquier orden.</p>
+<fig src="10-mantenimientos" class="w85">Mantenimientos de la flota.</fig>
+<aside><p>Los mantenimientos cargados antes del cambio el Administrador los pasa a órdenes de trabajo con <kbd class="b">Convertir los mantenimientos cargados antes</kbd>. La conversión no cambia la cantidad ni el costo total, y se puede repetir sin duplicar nada.</p></aside>

@@ -395,16 +395,16 @@ test('reparto entre estaciones: tiene que sumar 100 % y el importe del registro,
   await assertFails(setDoc(doc(a, 'data/erp/ordenes_compra/R-O2'), { monto: 300, total: 200, imputacion: dos(200) }), 'el reparto de una orden se mide contra «monto»');
   await assertSucceeds(setDoc(doc(g, 'data/erp/contratos/R-C'), { monto: 300, imputacion: dos(300) }));
   await assertFails(setDoc(doc(g, 'data/erp/contratos/R-C2'), { monto: 300, imputacion: dos(200) }));
-  await assertSucceeds(setDoc(doc(g, 'data/erp/vencimientos/R-V'), { monto: 300, imputacion: dos(300) }));
-  await assertFails(setDoc(doc(g, 'data/erp/vencimientos/R-V2'), { monto: 300, importe: 200, imputacion: dos(200) }));
+  await assertSucceeds(setDoc(doc(a, 'data/erp/vencimientos/R-V'), { monto: 300, imputacion: dos(300) }));
+  await assertFails(setDoc(doc(a, 'data/erp/vencimientos/R-V2'), { monto: 300, importe: 200, imputacion: dos(200) }));
   // las que no admiten reparto lo rechazan (y sin el reparto, el mismo registro entra)
   const chq = { beneficiario: 'X', importe: 500, fecha_pago: '2026-12-20' };
   await assertFails(setDoc(doc(a, 'data/erp/cheques/R-Q'), { ...chq, imputacion: dos(500) }));
   await assertSucceeds(setDoc(doc(a, 'data/erp/cheques/R-Q'), chq));
   await assertFails(setDoc(doc(a, 'data/erp/pagos_prov/R-P'), { importe: 500, imputacion: dos(500) }));
   await assertSucceeds(setDoc(doc(a, 'data/erp/pagos_prov/R-P'), { importe: 500 }));
-  await assertFails(setDoc(doc(g, 'data/erp/seguros/R-S'), { nombre: 'Póliza inventada', monto: 500, imputacion: dos(500) }));
-  await assertSucceeds(setDoc(doc(g, 'data/erp/seguros/R-S'), { nombre: 'Póliza inventada', monto: 500 }));
+  await assertFails(setDoc(doc(a, 'data/erp/seguros/R-S'), { nombre: 'Póliza inventada', monto: 500, imputacion: dos(500) }));
+  await assertSucceeds(setDoc(doc(a, 'data/erp/seguros/R-S'), { nombre: 'Póliza inventada', monto: 500 }));
   await assertFails(setDoc(doc(a, 'data/erp/clientes/R-K'), { razon_social: 'X', imputacion: { shell: { p: 50, m: 0 }, ypf: { p: 50, m: 0 } } }));
   await assertSucceeds(setDoc(doc(a, 'data/erp/clientes/R-K'), { razon_social: 'X' }));
 });
@@ -825,7 +825,7 @@ const PESADOS = [
   }],
   ['restauración de un gasto', (e, id) => setDoc(doc(de(e, 'admin'), `data/erp/egresos/${id}`), { fecha: '2026-12-01', vence: '2026-12-20', fecha_pago: '2026-12-20', concepto: 'x', categoria: 'Servicios', rubro: 'Servicios', estado: 'Pendiente', ...plata, importe: 121000, total: 121000, comprobante_id: 'FAC-1', origen: 'Carga manual', pagos: [], estacion: leyenda4, imputacion: cuatro(121000), imputacion_modo: 'iguales', creado_ts: hace1h(), creado_por: 'tesoreria' })],
   ['restauración de una orden de compra', (e, id) => setDoc(doc(de(e, 'admin'), `data/erp/ordenes_compra/${id}`), { fecha: '2026-12-01', proveedor: 'Proveedor', tercero_id: 'PRV-1', categoria: 'Tienda', renglones: [{ detalle: 'x', cantidad: 10, precio: 12100 }], ...plata, monto: 121000, estado: 'Emitida', estacion: leyenda4, imputacion: cuatro(121000), imputacion_modo: 'iguales', creado_ts: hace1h(), creado_por: 'tesoreria' })],
-  ['alta de un vencimiento', (e, id) => setDoc(doc(de(e, 'administracion'), `data/erp/vencimientos/${id}`), { titulo: 'Seguro', tipo: 'Seguro', fecha: '2026-12-22', vence: '2026-12-22', vencimiento: '2026-12-22', estado: 'Pendiente', prioridad: 'Media', monto: 1000, estacion: leyenda4, imputacion: cuatro(1000), imputacion_modo: 'iguales', creado_ts: serverTimestamp(), creado_por: 'administracion' })],
+  ['restauración de un vencimiento', (e, id) => setDoc(doc(de(e, 'admin'), `data/erp/vencimientos/${id}`), { titulo: 'Seguro', tipo: 'Seguro', fecha: '2026-12-22', vence: '2026-12-22', vencimiento: '2026-12-22', estado: 'Pendiente', prioridad: 'Media', monto: 1000, estacion: leyenda4, imputacion: cuatro(1000), imputacion_modo: 'iguales', creado_ts: serverTimestamp(), creado_por: 'administracion' })],
   // ventas por turno: cada operación consulta además el cierre del turno (y, al pasar una carga vieja a un turno, dos veces)
   ['alta de una fila de ventas por turno', (e, id) => setDoc(doc(de(e, 'tesoreria'), `data/erp/ventas_fisicas/${id}`), { ...filaPesada(), creado_ts: serverTimestamp(), creado_por: 'tesoreria' })],
   ['cambio de una fila de ventas por turno a otro turno abierto', async (e, id) => {

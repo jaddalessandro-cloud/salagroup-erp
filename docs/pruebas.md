@@ -6,8 +6,9 @@ Este documento no contiene datos de la empresa: todas las cifras de las pruebas 
 ## Resumen
 
 - **25 puntos, 562 comprobaciones automáticas, todas bien**, sin errores en la página.
-  (Fue el resultado de la etapa 6. La cifra de cada publicación posterior está en «Regresión»; la última, de la fase 6
-  de la reingeniería, es de 762 comprobaciones, todas bien, más las 214 propias de Black Edition.)
+  (Fue el resultado de la etapa 6. La cifra de cada publicación posterior está en «Regresión»; la última, de la fase 7
+  de la reingeniería, es de 734 comprobaciones, todas bien, más las 214 propias de Black Edition y las 107 de
+  Administración, Órdenes de Trabajo y Flota.)
 - La prueba encontró **ocho defectos**; los ocho se corrigieron y la prueba ahora los vigila
   ([modificaciones.md](modificaciones.md)). Cinco eran de doble cómputo o de importes que seguían contando después de anulados.
 - Quedan **cinco observaciones** que no son errores de programa sino decisiones de criterio; se dejan anotadas sin cambiar nada.
@@ -467,6 +468,48 @@ hasta recargar (ahora se cierra en el momento).
   ese mismo instante y a veces un campo quedaba vacío. Ahora espera un momento, como una persona.
 
 La prueba de punta a punta se repitió cuatro veces seguidas después de los ajustes, todas bien.
+
+### Fase 7 — Administración, Órdenes de Trabajo, Flota y Vehículos
+
+La fase ordena Administración en cinco partes (Societario, Contratos, Seguros, Habilitaciones y Vencimientos legales),
+separa Órdenes de Trabajo y Flota y Vehículos en dos módulos propios y pasa al servidor todo lo que crea gastos o
+cambia una fecha que avisa (pólizas, órdenes, vehículos, permisos y la revisión de vencimientos). Se repitió todo en
+emuladores limpios: `npm test` 222 de 222 (15 son de la fase), reglas 63 de 63, reglas al día, perfiles 3.843
+comprobaciones sin problemas con los diez perfiles, `npm run seguridad` 47 bien, Black Edition 136 y 78 bien, punta a
+punta bien y la integral con 734 comprobaciones bien y sin errores en la página (28 menos que en la fase 5:
+son sobre todo las de alta y auditoría de los cinco formularios generales que la fase reemplazó; lo que hacían lo cubren
+ahora las dos pruebas propias de la fase).
+
+La fase tiene dos pruebas propias, que corren con los usuarios de `npm run perfiles:sembrar`:
+
+- **`npm run operativo`** (`tests/operativo.mjs`): 71 comprobaciones, todas bien. Llama al servidor con la sesión de
+  cada perfil: pólizas con cuotas y su reparto entre estaciones, órdenes de trabajo de punta a punta, vehículos con
+  VTV, patente y asignaciones, permisos, revisión de vencimientos cargados a mano y la conversión de mantenimientos.
+- **`npm run operativo:pantalla`** (`tests/operativo.cjs`): 36 comprobaciones, todas bien. Recorre los menús, la
+  ficha del vehículo, la ventana de la póliza, las agendas y lo que ve cada perfil.
+
+| Criterio de aceptación | Cómo se comprueba |
+|---|---|
+| Un seguro se carga en un solo formulario y aparece en la ficha del vehículo, en las dos agendas y en Gastos | Se carga una póliza de tres cuotas por su ventana. La ficha del vehículo la lee de la póliza (no tiene fecha propia), las dos agendas (Vencimientos legales y la de Flota) la muestran y en Gastos aparecen las tres cuotas, con origen «Póliza», imputadas a la estación del vehículo (o repartidas si la póliza cubre dos) |
+| Ningún vehículo queda sin su fecha de seguro | Un vehículo sin póliza vigente figura en la lista «Sin póliza» de Flota › Vencimientos y en el tablero de Seguros, con la fecha que tenía escrita antes, si tenía |
+| La cantidad y el costo total de mantenimientos es igual antes y después de la conversión | La conversión pasa cada mantenimiento a una orden de trabajo finalizada: la prueba compara cantidad y suma de costos antes y después, comprueba que no crea gastos y que correrla otra vez no duplica nada. Si ya existe una orden con el mismo código, usa otro libre y no se saltea el mantenimiento |
+| Finalizar una orden con costo crea un gasto y solo uno | Se finaliza una orden con su comprobante y se reintenta la misma llamada: un solo gasto, en Mantenimiento, con origen la orden. Reabierta y vuelta a finalizar, no crea otro; finalizada sin costo, no crea ninguno |
+| Cada vencimiento manual queda vinculado a su origen o explicado | Los vencimientos cargados a mano aparecen como «sin revisar» hasta que se los vincula con su registro de origen o se escribe por qué no lo tienen (una explicación corta se rechaza). La revisión no borra nada: queda en el historial |
+
+**Lo que se corrigió durante las pruebas.** La prueba de perfiles encontró que tres pantallas armaban totales con
+datos de un área que el perfil no lee: el tablero de Seguros usaba la flota y los gastos (que no ven Finanzas,
+Tesorería, RRHH ni el perfil de Administración, según el caso) y la lista de vehículos y la agenda de Flota usaban las
+pólizas (que no ve Comercial). Ahora esas pantallas no piden lo que el perfil no lee y muestran «—» con una nota que
+dice dónde se ve. La prueba operativa encontró que la conversión de mantenimientos se salteaba uno si ya existía una
+orden con el mismo código; ahora lo convierte con otro código libre.
+
+**Ajustes en las pruebas, no en el sistema.** La integral, la de punta a punta y la de reglas se actualizaron a los
+trece módulos del menú y a que seguros, vencimientos, órdenes, vehículos y mantenimientos ya no se cargan con el
+formulario general sino con sus propias ventanas (y solo el servidor los escribe). Los formularios que quedan piden
+datos nuevos (tipo de contrato, sociedad, organismo, contraparte elegida del maestro y el archivo obligatorio en
+Documentos). Dos comprobaciones de la integral miraban la base antes de que el servidor terminara de vincular y una
+esperaba la auditoría del volumen solo cuatro minutos: ahora esperan a que el cambio llegue (hasta quince segundos y
+seis minutos).
 
 ## Verificación en el sitio publicado
 

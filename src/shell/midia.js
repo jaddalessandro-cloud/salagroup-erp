@@ -23,7 +23,7 @@ const ICO = {
   ok: 'M5 12l4 4 10-10',
   alerta: 'M12 4l9 16H3zM12 10v4M12 17h.01',
 };
-const MOD_SUB = { Clientes: 'adm-cli', Vencimientos: 'adm-venc', 'Por cobrar': 'fac-pend', 'Por pagar': 'compras-pend', Planes: 'fin-planes', Flota: 'flota-unid' };
+const MOD_SUB = { Clientes: 'adm-cli', Vencimientos: 'adm-venc', 'Por cobrar': 'fac-pend', 'Por pagar': 'compras-pend', Planes: 'fin-planes', Flota: 'flota-venc', Proveedores: 'adm-prov', 'Órdenes de Trabajo': 'ot-ordenes' };
 
 const ir = (sub) => { const E = window.ERP; if (E && E.abrir) E.abrir((E.modDe && E.modDe(sub)) || null, sub, true); };
 
@@ -140,7 +140,9 @@ export function montarMiDia(role) {
     const mes = hoy.slice(0, 7);
     const egr = veSub('fin-egresos') ? filas('egresos_todos').filter(en).filter((r) => iso(r.fecha).slice(0, 7) === mes && !anulado(r)) : [];
     const egrPend = egr.filter((r) => !PAGADA.includes(r.estado));
-    const venc = (veArea('adm') ? filas('vencimientos') : []).filter(en).filter((r) => r.estado !== 'Cumplido' && !anulado(r) && iso(r.fecha) && iso(r.fecha) <= en7);
+    // (fase 7) la agenda calculada de Administración › Vencimientos legales: documentos, trámites, contratos, pólizas y habilitaciones
+    const venc = (veSub('adm-venc') && window.ERP_OPE ? window.ERP_OPE.agendaLegal({ societaria: filas('societaria'), tramites: filas('tramites'), contratos: filas('contratos'), seguros: filas('seguros'), habilitaciones: filas('habilitaciones') }, hoy) : [])
+      .map((x) => ({ fecha: x.fecha, titulo: `${x.tipo}: ${x.que}`, estacion: x.estacion })).filter(en).filter((r) => r.fecha <= en7);
     const vencAtr = venc.filter((r) => iso(r.fecha) < hoy);
 
     const alertas = filas('alertas').filter((a) => (typeof SP_ALERTA_EN === 'function' ? SP_ALERTA_EN(a) : true)).filter((a) => !MOD_SUB[a.modulo] || veSub(MOD_SUB[a.modulo]));

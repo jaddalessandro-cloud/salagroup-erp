@@ -12,7 +12,7 @@ import { seAparta, estaAnulado } from '../../functions/lib/quitar.js';
 export const COLECCIONES = {
   vencimientos: 'vencimientos', cuentas: 'cuentas', flota: 'flota',
   legajos: 'legajos', ordenes_trabajo: 'ordenes_trabajo', ordenes_compra: 'ordenes_compra',
-  mantenimientos: 'mantenimientos', notif_estado: 'notif_estado', historial: 'historial', config: 'config', egresos: 'egresos',
+  habilitaciones: 'habilitaciones', notif_estado: 'notif_estado', historial: 'historial', config: 'config', egresos: 'egresos',
   caja: 'caja',
   planes_fin: 'planes_fin', clientes: 'clientes', proveedores: 'proveedores', facturas: 'facturas', contratos: 'contratos',
   societaria: 'societaria', seguros: 'seguros', tramites: 'tramites', ventas_fisicas: 'ventas_fisicas', precios: 'precios',

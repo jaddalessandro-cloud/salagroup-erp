@@ -344,9 +344,9 @@ dash.calc('ctas_resumen', {
 
 dash.calc('alertas', {
   title: 'Alertas',
-  description: 'Planes de pago caducos, cuotas de planes de los próximos 30 días, y vencimientos, comprobantes, contactos con clientes, VTV y seguros cargados.',
-  inputs: ['vencimientos', 'cuentas', 'flota', 'planes_pago', 'facturas', 'clientes', 'plan_cuotas'],
-  fn: (venc, cuentas, flota, planes, facturas, clientes, pcuotas) => {
+  description: 'Planes de pago caducos, cuotas de planes de los próximos 30 días, comprobantes por cobrar y por pagar, contactos agendados, y las dos agendas calculadas: vencimientos legales (documentos, trámites, contratos, pólizas y habilitaciones) y de la flota (VTV, póliza, trámites y servicio).',
+  inputs: ['vencimientos', 'cuentas', 'flota', 'planes_pago', 'facturas', 'clientes', 'plan_cuotas', 'proveedores', 'societaria', 'tramites', 'contratos', 'seguros', 'habilitaciones', 'ordenes_trabajo'],
+  fn: (venc, cuentas, flota, planes, facturas, clientes, pcuotas, proveedores, soc, tra, con, seg, hab, ot) => {
     const hoy = window.SP_HOY(), lim = window.SP_MAS_DIAS(hoy, 30);
     const f = (iso) => `${iso.slice(8, 10)}/${iso.slice(5, 7)}/${iso.slice(0, 4)}`;
     const out = [];
@@ -358,11 +358,19 @@ dash.calc('alertas', {
     };
     // seguimiento comercial: contactos agendados con clientes activos
     (Array.isArray(clientes) ? clientes : []).filter((r) => r.proximo_contacto && (r.estado || 'Activo') !== 'Inactivo').forEach((r) => fecha('Clientes', String(r.proximo_contacto).slice(0, 10), `Contactar a ${r.razon_social}${r.proximo_motivo ? `: ${r.proximo_motivo}` : ''}`, '', uni(r.estacion)));
-    venc.filter((r) => r.estado !== 'Cumplido').forEach((r) => fecha('Vencimientos', r.fecha, `${r.titulo || r.concepto || r.tipo || 'Vencimiento'} (${r.estacion || 'Grupo'})`, '', uni(r.estacion)));
+    (Array.isArray(proveedores) ? proveedores : []).filter((r) => r.proximo_contacto && (r.estado || 'Activo') !== 'Inactivo').forEach((r) => fecha('Proveedores', String(r.proximo_contacto).slice(0, 10), `Seguimiento de ${r.razon_social}${r.proximo_motivo ? `: ${r.proximo_motivo}` : ''}`, '', uni(r.estacion)));
+    const O = window.ERP_OPE;
+    // (fase 7) vencimientos: la agenda calculada de Administración; los cargados a mano antes siguen avisando hasta que se revisan
+    (venc || []).filter((r) => r.estado !== 'Cumplido' && !/^anulad/i.test(String(r.estado || '')) && !O.manualRevisado(r)).forEach((r) => fecha('Vencimientos', r.fecha, `${r.titulo || r.concepto || r.tipo || 'Vencimiento'} (cargado a mano, sin revisar) (${r.estacion || 'Grupo'})`, '', uni(r.estacion)));
+    O.agendaLegal({ societaria: soc || [], tramites: tra || [], contratos: con || [], seguros: seg || [], habilitaciones: hab || [] }, hoy).forEach((x) => fecha('Vencimientos', x.fecha, `${x.tipo}: ${x.que}${x.estacion ? ` (${x.estacion})` : ''}`, '', uni(x.estacion)));
     // pendientes de cobro y de pago: los mismos renglones del libro de comprobantes, solo los que tienen vencimiento cargado
     [['Por cobrar', 'Emitida'], ['Por pagar', 'Recibida']].forEach(([modulo, lado]) => window.ERP_LIBRO.pendientes(lado, { comprobantes: Array.isArray(facturas) ? facturas : [], cuentas: Array.isArray(cuentas) ? cuentas : [] }, hoy)
       .forEach((p) => fecha(modulo, p.r.vence || p.r.vencimiento || '', `${p.tercero || 'Sin nombre'} · ${p.texto}`.trim(), ` · saldo ${window.SP.m(p.saldo)}`, uni(p.r.estacion))));
-    flota.forEach((r) => { fecha('Flota', r.vto_vtv, `VTV ${r.dominio}`, '', uni(r.estacion)); fecha('Flota', r.vto_seguro, `Seguro ${r.dominio}`, '', uni(r.estacion)); });
+    const af = O.agendaFlota({ flota: flota || [], seguros: seg || [], ordenes: ot || [] }, hoy);
+    af.items.forEach((x) => { if (x.fecha) fecha('Flota', x.fecha, `${x.que} · ${x.dominio}`, '', uni(x.estacion)); else if (x.nivel === 'rojo') out.push({ nivel: 'alta', modulo: 'Flota', fecha: '', u: uni(x.estacion), texto: `${x.que} · ${x.dominio}` }); });
+    // (fase 7) una orden de trabajo abierta que afecta las ventas se avisa en Inicio mientras siga abierta
+    (ot || []).filter((o) => O.abierta({ estado: O.estadoOT(o) }) && o.afecta_ventas).forEach((o) => out.push({ nivel: 'alta', modulo: 'Órdenes de Trabajo', fecha: '', u: uni(o.estacion), texto: `${o.estacion || 'Estación'}: ${o.numero || ''} «${o.titulo || ''}» afecta las ventas (${O.estadoOT(o).toLowerCase()})` }));
+    af.sinPoliza.forEach((x) => out.push({ nivel: 'alta', modulo: 'Flota', fecha: '', u: 'grupo', texto: `${x.dominio}: sin póliza vigente${x.escrita ? ` (en la ficha decía ${f(x.escrita)})` : ''}` }));
     const m = (v) => window.SP.m(v);
     const pl = Array.isArray(planes) ? planes : [];
     pl.filter((r) => r.tipo === 'Plan' && r.estado === 'Caduco').forEach((r) => out.push({ nivel: 'alta', modulo: 'Planes', fecha: '', u: uni(r.empresa), texto: `${r.empresa}: plan ${r.organismo} ${r.plan} caduco${r.nota.replace(/caduco/i, '').trim() ? ': ' + r.nota.replace(/caduco/i, '').trim().toLowerCase() : ''}` }));
@@ -467,7 +475,7 @@ window.ERP_DIAS = (desde, hasta) => {
   return Math.round((p(hasta) - p(desde)) / 86400000);
 };
 /* estado visual unificado: verde pagado, amarillo por vencer, rojo vencido, azul programado, naranja pendiente, gris anulado */
-window.ERP_OK = { venc: ['Cumplido'], cuenta: ['Saldado'], orden: ['Finalizada'], compra: ['Pagada'], mant: ['Realizado'] };
+window.ERP_OK = { venc: ['Cumplido'], cuenta: ['Saldado'], orden: ['Finalizada', 'Cerrada'], compra: ['Pagada'], mant: ['Realizado'] };
 window.ERP_SIT = (fecha, estado, tipo, cfg, extra) => {
   const C = cfg || window.ERP_CFG_DEF;
   if (['Anulado', 'Anulada', 'Cancelado', 'Cancelada', 'Perdida'].includes(estado)) return { c: 'gris', t: 'ANULADO' };
@@ -503,8 +511,8 @@ const ERP_HASH = (s) => { let h = 5381; for (let i = 0; i < s.length; i++) h = (
 dash.calc('notificaciones', {
   title: 'Centro de notificaciones',
   description: 'Avisos de todos los módulos (planes de pago, vencimientos, cuentas, flota, órdenes, compras, carga diaria de ventas por turno y cumpleaños) con su prioridad, fecha límite y estado de gestión. Los anticipos y eventos activos salen de la configuración de avisos.',
-  inputs: ['alertas', 'cumpleanos', 'config', 'notif_estado', 'ordenes_trabajo', 'ordenes_compra', 'mantenimientos', 'ventas_fisicas'],
-  fn: (alertas, cumple, config, estados, ot, oc, mant, vf) => {
+  inputs: ['alertas', 'cumpleanos', 'config', 'notif_estado', 'ordenes_trabajo', 'ordenes_compra', 'ventas_fisicas'],
+  fn: (alertas, cumple, config, estados, ot, oc, vf) => {
     const C = window.ERP_CFG(config), hoy = window.SP_HOY();
     const est = Object.fromEntries((estados || []).map((r) => [r.id, r]));
     const f = (iso) => (iso ? `${iso.slice(8, 10)}/${iso.slice(5, 7)}/${iso.slice(0, 4)}` : '');
@@ -518,11 +526,11 @@ dash.calc('notificaciones', {
       if (estado !== 'Resuelta' && n.limite && n.limite < hoy) estado = estado === 'Pendiente' ? 'Vencida' : estado;
       out.push({ id, evento: ev, destinatarios: cfg.destinatarios || [], obligatoria: !!cfg.obligatoria, ...n, prioridad: cfg.prioridad && cfg.prioridad !== 'Automática' ? cfg.prioridad : n.prioridad, estado, gestion_fecha: e.fecha || '', gestion_usuario: e.usuario || '' });
     };
-    const mapa = { Vencimientos: ['venc', 'adm-venc'], 'Por cobrar': ['cuentas', 'fac-pend'], 'Por pagar': ['cuentas', 'compras-pend'], Flota: ['flota', 'flota-unid'], Planes: ['planes', 'fin-planes'], Clientes: ['venc', 'adm-cli'] };
+    const mapa = { Vencimientos: ['venc', 'adm-venc'], 'Por cobrar': ['cuentas', 'fac-pend'], 'Por pagar': ['cuentas', 'compras-pend'], Flota: ['flota', 'flota-venc'], Planes: ['planes', 'fin-planes'], Clientes: ['venc', 'adm-cli'], Proveedores: ['venc', 'adm-prov'], 'Órdenes de Trabajo': ['ordenes', 'ot-ordenes'] };
     (Array.isArray(alertas) ? alertas : []).forEach((a) => {
       const [ev, ir] = mapa[a.modulo] || ['venc', 'adm-venc'];
       const pasado = a.fecha && a.fecha < hoy;
-      push(ev, { titulo: a.modulo === 'Clientes' ? (pasado ? 'Contacto con cliente atrasado' : 'Contacto con cliente agendado') : `${a.modulo}: ${pasado ? 'vencido' : 'próximo vencimiento'}`, descripcion: a.texto, modulo: a.modulo, ir, fecha: a.fecha || hoy, limite: a.fecha || '', prioridad: pasado ? 'Crítica' : a.nivel === 'alta' ? 'Alta' : (a.fecha && window.ERP_DIAS(hoy, a.fecha) <= C.alta_dias ? 'Alta' : 'Media'), clave: a.texto });
+      push(ev, { titulo: a.modulo === 'Clientes' || a.modulo === 'Proveedores' ? (pasado ? `Seguimiento ${a.modulo === 'Clientes' ? 'de cliente' : 'de proveedor'} atrasado` : `Seguimiento ${a.modulo === 'Clientes' ? 'de cliente' : 'de proveedor'} agendado`) : `${a.modulo}: ${pasado ? 'vencido' : 'próximo vencimiento'}`, descripcion: a.texto, modulo: a.modulo, ir, fecha: a.fecha || hoy, limite: a.fecha || '', prioridad: pasado ? 'Crítica' : a.nivel === 'alta' ? 'Alta' : (a.fecha && window.ERP_DIAS(hoy, a.fecha) <= C.alta_dias ? 'Alta' : 'Media'), clave: a.texto });
     });
     const maxCu = Math.max(0, ...C.cumple_dias);
     (cumple || []).forEach((r) => {
@@ -536,9 +544,8 @@ dash.calc('notificaciones', {
       if (d > C.amarillo_dias) return;
       push(ev, { titulo: `${titulo}${d < 0 ? ' vencida' : d === 0 ? ' vence hoy' : ` vence en ${d} día(s)`}`, descripcion: desc(r), modulo: mod, ir, fecha: r[campo], limite: r[campo], prioridad: d < 0 ? 'Crítica' : d <= C.alta_dias ? 'Alta' : 'Media', clave: `${r.id}|${r[campo]}` });
     });
-    venceDoc(ot, 'ordenes', ['Finalizada'], 'vence', 'Operativo', 'ope-ot', 'Orden de trabajo', (r) => `${r.titulo || ''} · ${r.estacion || ''}${r.responsable ? ' · ' + r.responsable : ''}`);
+    venceDoc(ot, 'ordenes', ['Finalizada', 'Cerrada'], 'limite', 'Órdenes de Trabajo', 'ot-ordenes', 'Orden de trabajo', (r) => `${r.numero ? `${r.numero} · ` : ''}${r.titulo || ''} · ${r.estacion || ''}${r.responsable ? ' · ' + r.responsable : ''}`);
     venceDoc(oc, 'compras', ['Pagada'], 'fecha_pago', 'Compras', 'compras-oc', 'Pago de orden de compra', (r) => `${r.proveedor || ''} · ${window.SP.m(Number(r.monto) || 0)}`);
-    venceDoc(mant, 'mant', ['Realizado'], 'proximo', 'Flota', 'flota-mant', 'Mantenimiento', (r) => `${r.dominio || ''} · ${r.tipo || ''}${r.taller ? ' · ' + r.taller : ''}`);
     /* carga diaria de ventas por turno: un aviso por estación mientras tenga turnos vencidos sin cargar (solo para quien la carga o la controla) */
     const PT = window.ERP_PERMISOS, TU = window.TURNOS;
     if (TU && PT && PT.lee('ventas_fisicas') && (PT.general || PT.edita('ventas_fisicas'))) {

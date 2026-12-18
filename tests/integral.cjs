@@ -76,6 +76,7 @@ const espera = (ms) => new Promise((ok) => setTimeout(ok, ms));
           cs.forEach((c) => { c.checked = v.includes(c.value); c.dispatchEvent(new Event('change', { bubbles: true })); }); continue;
         }
         const x = form.elements[k]; if (!x) { faltan.push(k); continue; }
+        if (x.type === 'file') { const dt = new DataTransfer(); dt.items.add(new File([`%PDF-1.4 ${v}`], 'prueba.pdf', { type: 'application/pdf' })); x.files = dt.files; x.dispatchEvent(new Event('change', { bubbles: true })); continue; } // un PDF inventado
         if (x.tagName === 'SELECT' && ![...x.options].some((o) => o.value === String(v))) { faltan.push(`${k}=${v} (opciones: ${[...x.options].map((o) => o.value).slice(0, 6).join('|')})`); continue; }
         x.value = v; x.dispatchEvent(new Event('input', { bubbles: true })); x.dispatchEvent(new Event('change', { bubbles: true }));
         await new Promise((ok) => setTimeout(ok, 15));
@@ -310,8 +311,8 @@ const espera = (ms) => new Promise((ok) => setTimeout(ok, ms));
   }));
   const enMenu = (m) => mapa.pestanas.includes(m);
   const todas = Object.values(mapa.secciones).flat();
-  const igualMenu = (ms) => ['dash', 'fin', 'comp', 'fac', 'ventas', 'adm', 'ope', 'cli', 'prov', 'rrhh', 'docs', 'cfg'].join() === ms.join();
-  ver(4, igualMenu(Object.keys(mapa.secciones)), 'doce módulos: Gastos, Compras y Pagos y Facturación con menú propio (fase 5); sin Comercial, Tesorería ni Proyectos', Object.keys(mapa.secciones));
+  const igualMenu = (ms) => ['dash', 'fin', 'comp', 'fac', 'ventas', 'adm', 'ot', 'flota', 'cli', 'prov', 'rrhh', 'docs', 'cfg'].join() === ms.join();
+  ver(4, igualMenu(Object.keys(mapa.secciones)), 'trece módulos: Gastos, Compras y Pagos y Facturación con menú propio (fase 5), Órdenes de Trabajo y Flota y Vehículos en lugar de Operativo (fase 7); sin Comercial, Tesorería ni Proyectos', Object.keys(mapa.secciones));
   let abiertas = 0; const vacias = [];
   for (const s of todas) {
     await abrir(p, s);

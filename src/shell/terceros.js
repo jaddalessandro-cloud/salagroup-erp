@@ -252,7 +252,7 @@ export function montarTerceros(ctx, datos, role) {
   /* ---------- órdenes de compra y pólizas: el proveedor se elige del maestro ---------- */
   const activos = () => filas('proveedores').filter(TE.activo);
   ERP.antes = ERP.antes || {};
-  const ELIGE = { seguros: ['form-seg', 'compania', 'Contratos y seguros', 'adm-con'] }; // (fase 5: la orden de compra elige el proveedor en su propia ventana)
+  const ELIGE = {}; // (fase 5: la orden de compra elige el proveedor en su propia ventana; fase 7: la póliza elige la compañía en la suya)
   Object.entries(ELIGE).forEach(([col, [formId, campo, titulo, sub]]) => {
     const form = document.getElementById(formId); const inp = form && form.elements.namedItem(campo);
     if (!inp) return;

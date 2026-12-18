@@ -73,11 +73,11 @@ dash.calc('drive_docs', {
     const clas = [
       [/RESUMENES BANCARIOS/, 'Extractos bancarios', 'GSala Finanzas', 'teso'], [/CAJAS/, 'Planillas de caja', 'Ventas', 'teso-caja'], [/ACUERDOS CHEQUES/, 'Cheques', 'GSala Finanzas', 'teso'],
       [/PRESTAMOS/, 'Préstamos', 'GSala Finanzas', 'teso'], [/PLANES AFIP|PLANES DE PAGO/, 'Planes de pago', 'Finanzas', 'fin-planes'], [/BANCO SANTA FE REQUISITOS/, 'Bancos', 'GSala Finanzas', 'teso'],
-      [/BALANCES|DDJJ|IVA|ESTATUTO|ESCRITURA|CESION/, 'Documentación societaria e impositiva', 'Administración', 'adm-soc'], [/BMW|MERCEDES/, 'Vehículos', 'Flota', 'flota-unid'],
+      [/BALANCES|DDJJ|IVA|ESTATUTO|ESCRITURA|CESION/, 'Documentación societaria e impositiva', 'Administración', 'adm-soc'], [/BMW|MERCEDES/, 'Vehículos', 'Flota y Vehículos', 'flota-unid'],
       [/CARPETAS MEDICAS|DATOS PERSONALES|CUOTA ALIMENTARIA|CARTAS DOCUMENTO/, 'RRHH · confidencial', 'RRHH', 'rrhh-leg'], [/SUELDOS|FRANCOS|VACACIONES|ALTAS Y BAJAS|FONDOS FAL|PEDIDOS DE ROPA|EMPLEADOS/, 'Recursos humanos', 'RRHH', 'rrhh-leg'],
       [/CUENTAS CORRIENTES MAYORISTAS|RECIBOS/, 'Clientes', 'Clientes', 'adm-cli'], [/PROVEEDORES|BELPE|ANDREANI|FACTURAS/, 'Proveedores y facturas', 'Proveedores', 'adm-prov'], [/GASTOS FIJOS/, 'Egresos', 'Finanzas', 'fin-egresos'],
-      [/SECRETARIA DE ENERGIA|SEGURIDAD Y AMBIENTE/, 'Trámites y habilitaciones', 'Administración', 'adm-tra'], [/TIENDA/, 'Tienda', 'Ventas', 'com-tienda'], [/VENTAS COMB/, 'Ventas', 'Ventas', 'ven-res'],
-      [/YPF EN RUTA|CAMPUS|INCIDENCIAS|NLP|SISTEMA UNICO/, 'Operaciones', 'Operativo', 'ope-ot'],
+      [/SECRETARIA DE ENERGIA|SEGURIDAD Y AMBIENTE/, 'Trámites y habilitaciones', 'Administración', 'adm-soc'], [/TIENDA/, 'Tienda', 'Ventas', 'com-tienda'], [/VENTAS COMB/, 'Ventas', 'Ventas', 'ven-res'],
+      [/YPF EN RUTA|CAMPUS|INCIDENCIAS|NLP|SISTEMA UNICO/, 'Operaciones', 'Órdenes de Trabajo', 'ot-ordenes'],
     ];
     const uni = (t) => (/OLMOS/.test(t) ? 'Olmos' : /TOLOSA/.test(t) ? 'Tolosa' : /ALVEMEM/.test(t) ? 'Alvemem' : /COMB(USTIBLES)?\.? ?MAG|MAGDALENA|\bYPF\b|\bCM\b|TIENDA FULL/.test(t) ? 'YPF' : /\bDSB\b|SHELL/.test(t) ? 'Shell' : 'Grupo');
     return (archivos || []).filter((f) => f.carpeta_id === raiz || por[f.carpeta_id]).map((f) => {
@@ -346,8 +346,8 @@ dash.draw('ch_tienda_dia', (el) => { const rows = d3.rollups(rows2('tienda').fil
 dash.calc('kpis', {
   title: 'Indicadores de los tableros por área',
   description: 'Indicadores de cada área para la unidad elegida, con su color de estado: verde al día, amarillo atención, rojo crítico, azul programado, naranja requiere gestión y gris sin datos.',
-  inputs: ['vencimientos', 'facturas', 'contratos', 'seguros', 'societaria', 'tramites', 'clientes', 'proveedores', 'vf_resumen', 'ventas_calc', 'tienda_res', 'legajos', 'cumpleanos', 'flota', 'mantenimientos'],
-  fn: (venc, fac, con, seg, soc, tra, cli, prov, vf, vc, ti, leg, cum, flota, mant) => {
+  inputs: ['facturas', 'contratos', 'clientes', 'proveedores', 'vf_resumen', 'ventas_calc', 'tienda_res', 'legajos', 'cumpleanos'],
+  fn: (fac, con, cli, prov, vf, vc, ti, leg, cum) => {
     const U = window.ERP, hoy = window.SP_HOY(), C = window.ERP_CFG_DEF;
     const out = [];
     const k = (area, label, valor, fmt, color, ir, nota, n) => out.push({ area, label, valor, fmt, color: n === 0 ? 'gris' : color, ir, nota: n === 0 ? 'Sin datos cargados' : nota || '', n: n == null ? 1 : n });
@@ -361,8 +361,7 @@ dash.calc('kpis', {
     k('adm', 'Proveedores registrados', (prov || []).length, 'n', 'azul', 'adm-prov', '', (prov || []).length);
     const cV = venceCol((con || []).filter((r) => U.enUnidad(r)), 'fin', ['Renovado', 'Finalizado']);
     k('adm', 'Contratos por vencer o vencidos', cV.venc + cV.prox, 'n', cV.color, 'adm-con', `${cV.venc} vencidos`, (con || []).length);
-    const vV = venceCol([...(venc || []), ...(seg || []).map((r) => ({ ...r, fecha: r.vigencia_hasta })), ...(soc || []).map((r) => ({ ...r, fecha: r.vence })), ...(tra || []).map((r) => ({ ...r, fecha: r.vence }))].filter((r) => U.enUnidad(r)), 'fecha', ['Cumplido', 'Renovada', 'Presentado', 'Finalizado']);
-    k('adm', 'Vencimientos y documentación', vV.venc + vV.prox, 'n', vV.color, 'adm-venc', `${vV.venc} vencidos · ${vV.prox} por vencer`, (venc || []).length + (seg || []).length + (soc || []).length + (tra || []).length);
+    // (fase 7: los vencimientos legales y los de la flota son agendas calculadas: Administración › Vencimientos legales y Flota y Vehículos › Vencimientos)
     /* Ventas (fase 3): litros, m³, unidades y pesos se muestran en Ventas › Resumen de ventas desde el mismo cálculo que sus tablas (src/shell/ventas.js);
        acá quedan los dos indicadores que salen de otro lado */
     k('ven', 'Ventas de tienda', d3.sum(ti || [], (r) => r.importe), 'm', 'verde', 'com-tienda', '', (ti || []).length);
@@ -375,14 +374,6 @@ dash.calc('kpis', {
     k('rrhh', 'Licencias y vacaciones', lU.filter((r) => ['Licencia', 'Vacaciones'].includes(r.estado)).length, 'n', 'naranja', 'rrhh-leg', '', (leg || []).length);
     const c7 = (cum || []).filter((r) => r.dias <= 7);
     k('rrhh', 'Cumpleaños próximos 7 días', c7.length, 'n', c7.some((r) => r.dias === 0) ? 'amarillo' : 'azul', 'rrhh-cumple', c7.slice(0, 3).map((r) => r.nombre).join(', '), (leg || []).length);
-    /* Flota */
-    const fl = (flota || []).filter((r) => U.enUnidad(r));
-    const vtv = venceCol(fl.map((r) => ({ ...r, f: r.vto_vtv })), 'f', []), segF = venceCol(fl.map((r) => ({ ...r, f: r.vto_seguro })), 'f', []);
-    k('flota', 'Unidades registradas', fl.length, 'n', 'azul', 'flota-unid', '', fl.length);
-    k('flota', 'VTV vencidas o por vencer', vtv.venc + vtv.prox, 'n', vtv.color, 'flota-unid', `${vtv.venc} vencidas`, fl.length);
-    k('flota', 'Seguros vencidos o por vencer', segF.venc + segF.prox, 'n', segF.color, 'flota-unid', `${segF.venc} vencidos`, fl.length);
-    const mV = venceCol((mant || []).filter((r) => U.enUnidad(r)), 'proximo', ['Realizado']);
-    k('flota', 'Mantenimientos pendientes', mV.venc + mV.prox, 'n', mV.color, 'flota-mant', '', (mant || []).length);
     return out;
   },
 });

@@ -24,8 +24,96 @@ El punto de partida está en [auditoria-inicial.md](auditoria-inicial.md); las p
 | Reingeniería · fase 4 (Proveedores y Clientes) | Menús propios Clientes y Proveedores en lugar de Comercial; fichas con condición de IVA, estaciones (una a cuatro), rubros, contacto, cuenta corriente con límite y plazo, patentes autorizadas y datos para transferir; CUIT único validado en el servidor; cambio de CBU con confirmación reforzada; cruce de órdenes de compra, egresos y pólizas contra el maestro, con lista de pendientes; se retira la pantalla Oportunidades (detalle abajo) | **Ningún dato**: las fichas existentes conservan todo lo que tenían, ningún registro perdió el texto de proveedor o cliente, y lo cargado en Oportunidades queda guardado. Ninguna fórmula ni importe |
 | Reingeniería · fase 5 (Gastos, Compras y Pagos, Facturación) | Libro único de comprobantes con marca A o B y clave única; Gastos con trece rubros, origen, comprobante y estado calculado; planes de pago con la regla de acreedor; Compras y Pagos encadenados (orden, recepción, comprobante y pago) con el gasto creado por el servidor; Facturación de emitidos, cobros y cuentas corrientes calculadas; todas las cargas de dinero pasan por el servidor (detalle abajo) | Los datos anteriores (se muestran con la tabla de conversión, sin convertirlos); bancos, cheques y deuda bancaria (GSala Finanzas) |
 | Reingeniería · fase 6 (Black Edition) | Espacio reservado con su botón propio en la barra de arriba: cartera de cheques con DESTINO, DIFERENCIA escrita a mano e importe aplicado calculado; historial y respaldo propios, aparte de los generales; pantalla para dar y quitar el acceso. Lo ven solo las personas con la habilitación individual, sea cual sea su perfil (detalle abajo) | Todo lo demás: Gastos, Compras y Pagos, Facturación, ventas y el resumen para GSala no cambian ni reciben datos de este espacio. Usuarios: no se creó ni se modificó ninguno |
+| Reingeniería · fase 7 (Administración, Órdenes de Trabajo y Flota) | Administración con cinco submenús (Trámites y Societario, Contratos, Seguros, Habilitaciones y Normativa, Vencimientos legales). Seguros es la única fuente de una póliza: sus cuotas pasan solas a Gastos. Vencimientos legales y de la flota se calculan solos. Órdenes de Trabajo y Flota y Vehículos son menús propios: la orden finalizada con costo crea un gasto (uno solo); ficha del vehículo con seis solapas. Mantenimientos se convierten en órdenes (detalle abajo) | **Ningún dato**: los vencimientos cargados a mano y los mantenimientos quedan guardados (congelados), con la herramienta para revisarlos o convertirlos. Fórmulas de Gastos, Compras, Facturación y ventas. Usuarios: no se creó ni se modificó ninguno |
 
 Cada etapa se publicó por separado, con sus pruebas, y se verificó en el sitio publicado en modo lectura.
+
+## Reingeniería · fase 7: Administración, Órdenes de Trabajo y Flota y Vehículos
+
+### Qué cambia en la pantalla
+
+- **Menú.** «Operativo» y el tablero de Administración desaparecen. Quedan dos menús nuevos: **Órdenes de Trabajo**
+  (Tablero · Órdenes) y **Flota y Vehículos** (Vehículos · Vencimientos · Mantenimientos). **Administración** tiene cinco
+  submenús: Trámites y Societario (Documentos y Trámites), Contratos, Seguros, Habilitaciones y Normativa, Vencimientos
+  legales. Las direcciones viejas (`#ope`, `#ope-ot`, `#adm-tablero`, `#adm-doc`, `#adm-tra`, `#flota-tablero`) abren
+  la sección nueva que les corresponde: ninguna queda en blanco.
+- **Documentos societarios.** La sociedad (DSB Asociados, Combustibles Magdalena o Alvemem) es obligatoria y propone la
+  estación. El archivo es obligatorio al cargarlo. Un poder lleva fecha de vencimiento. Estados: Vigente, Vencido,
+  Reemplazado.
+- **Trámites.** Sociedad y organismo obligatorios. Estados: Iniciado, En curso, Observado, Terminado.
+- **Contratos.** Tipo, contraparte elegida del maestro (proveedores o clientes; se guarda su código) y aviso de
+  renovación en días (60 si no se escribe).
+- **Seguros (única fuente).** Una póliza se carga una vez, en un solo formulario: compañía del maestro, número (único
+  por compañía), ramo, qué asegura (estación, vehículo o personal), vigencia, suma asegurada, prima y plan de cuotas
+  (la suma de las cuotas tiene que dar la prima) y el PDF obligatorio. Cada cuota pasa a **Gastos** como un gasto
+  pendiente del rubro **Seguros**, origen «Póliza», imputado a la estación del vehículo ese día (o repartido entre las
+  estaciones aseguradas). Un vehículo no puede tener dos pólizas del mismo ramo el mismo día. «Renovar» arma la
+  siguiente, que empieza el día que termina la anterior. «Anular» se hace desde una fecha: las cuotas que vencen desde
+  ese día se anulan; las pagadas no se tocan. Con una cuota pagada solo se cambian el detalle, el responsable, la suma y
+  los PDF.
+- **Habilitaciones y Normativa.** Un permiso por tipo y por estación, con la matriz estaciones × tipos a la vista (las
+  celdas vacías dicen «Falta»). «Sin vencimiento» pide el motivo; «En renovación» pide el trámite.
+- **Vencimientos legales.** Ya no tiene formulario: es la agenda calculada de documentos, trámites, contratos, pólizas y
+  habilitaciones, en tres colores. Los vencimientos cargados a mano antes se ven abajo y se revisan uno por uno:
+  se vinculan al registro de donde salen o se explican. Mientras no se revisan, siguen avisando.
+- **Órdenes de Trabajo.** Número correlativo (OT 0001…), tipo, objeto (estación con su sector y surtidor, o vehículo
+  con su kilometraje, que no puede ser menor al último), prioridad, responsable, fechas, costo estimado y «Afecta
+  ventas» (se avisa en Inicio mientras esté abierta). Estados: Pendiente → En proceso → (En espera, con motivo) →
+  Finalizada → Cerrada; Anulada con motivo. Finalizar pide fecha, trabajo realizado y costo real; con costo, la orden
+  lleva su comprobante y crea **un gasto y solo uno** en Mantenimiento (origen la orden). Reabrir pide motivo y no
+  cambia el costo si ya hay gasto: una corrección se hace con nota de crédito o de débito.
+- **Flota y Vehículos.** Dominio único con formato argentino, kilometraje que no baja, estación asignada con
+  historial. Ficha con seis solapas: Datos · Seguro (lee la póliza; si no hay, «Sin seguro vigente» y «Cargar póliza») ·
+  VTV (cada verificación con su certificado; con costo, gasto en Mantenimiento a la planta del maestro) · Trámites
+  (patente y otros; con costo, gasto en Impuestos y tasas) · Mantenimiento (órdenes del vehículo, costo de 12 meses,
+  intervenciones y días en taller) · Asignación. «En taller» sale solo mientras haya una orden en proceso. La baja
+  («Vendido o dado de baja») lleva fecha y motivo y no borra nada. Vencimientos de la flota: VTV, póliza, trámites y
+  próximo servicio; el vehículo sin póliza vigente figura en una lista aparte con la fecha que tenía escrita antes.
+- **Proveedores.** El «Recordar el» de una nota queda en la ficha del proveedor y avisa en la campana (antes se
+  guardaba como vencimiento a mano).
+
+### Reglas nuevas que tocan importes (documentadas por la regla 3)
+
+- **Gastos no acepta el rubro Seguros a mano.** Las cuotas de un seguro nacen solo de la póliza. Lo cargado antes con
+  ese rubro no cambia.
+- **Gastos que nacen de otro lado.** Una cuota de póliza, el gasto de una orden de trabajo y el de una VTV o trámite del
+  vehículo no se anulan desde Gastos (ni anulando su comprobante): se anulan desde la póliza, la orden o la ficha.
+- **Imputación.** La cuota de una póliza de vehículo va a la estación asignada al vehículo en la fecha de la cuota; la
+  de una póliza de varias estaciones se reparte en partes iguales; el gasto de una orden va a la estación de la orden.
+  No cambia ninguna fórmula de totales: son gastos como los demás.
+
+### Datos anteriores
+
+- **Mantenimientos.** La colección queda congelada. Un Administrador puede convertir cada mantenimiento en una orden de
+  trabajo con el mismo código (Flota › Mantenimientos › «Convertir los mantenimientos cargados antes»): el realizado
+  pasa a «Finalizada» y el resto a «Pendiente»; no crea gastos; se compara la cantidad y el costo total antes y después
+  y tienen que dar igual; correrla otra vez no duplica nada.
+- **Vencimientos cargados a mano.** La colección pasa a escribirla solo el servidor (para registrar la revisión). No se
+  borra nada.
+- **Fechas escritas en la ficha del vehículo** (`vto_seguro`, `vto_vtv`): se muestran como referencia en la lista de
+  vehículos sin póliza y en la agenda, hasta que se cargue la póliza o la VTV.
+- **En producción, antes de publicar** (foto de solo lectura del 18/12/2026): vencimientos 0, contratos 0,
+  documentos 0, seguros 0, trámites 0, vehículos 0, órdenes 0, mantenimientos 0. No había nada que convertir ni
+  comparar; la conversión y la revisión quedan disponibles para cuando haya datos.
+
+### Quién carga qué
+
+Administración (y Gerencia y Administrador) carga documentos, trámites, contratos, pólizas, permisos y revisa
+vencimientos. Operaciones (y Gerencia, Administrador) carga órdenes de trabajo y vehículos. Pólizas, permisos, órdenes,
+vehículos y vencimientos los escribe solo el servidor (`functions/operativo.js`): nadie los escribe directo en la base.
+
+### Lo que encontraron las pruebas y se corrigió antes de publicar
+
+- **Totales armados con datos que el perfil no lee.** El tablero de Seguros contaba vehículos sin póliza (usa la flota)
+  y cuotas pendientes (usa los gastos), y la lista de vehículos y la agenda de Flota mostraban la póliza de cada
+  vehículo. A un perfil que no lee esa otra área (Finanzas, Tesorería, RRHH o Administración con la flota; RRHH con los
+  gastos; Comercial con las pólizas) la base le niega esos datos y el número quedaba incompleto. Ahora esas pantallas
+  no piden lo que el perfil no lee: muestran «—» y dicen dónde se ve.
+- **Conversión de mantenimientos.** Si ya había una orden de trabajo con el mismo código que un mantenimiento, la
+  conversión lo salteaba y la cantidad no daba igual. Ahora lo convierte con otro código libre (el mismo con «-MAN») y,
+  si tampoco está libre, se detiene sin convertir nada más y avisa.
+- **Manual.** La orden de ejemplo que queda «En espera» pasa primero por «En proceso», como exige el sistema; el
+  capítulo 7 explica en qué orden se pasa de un estado a otro.
 
 ## Reingeniería · fase 6: Black Edition
 
@@ -1351,3 +1439,4 @@ reemplazaron por el circuito del ERP.
 | Reingeniería · fase 4 | Nuevos: `functions/lib/terceros.js` (reglas de las fichas, CUIT, CBU, cruce y lista de pendientes, compartidas por el servidor y la pantalla), `functions/test/terceros.test.js`, `src/shell/terceros.js` (formularios de Clientes y Proveedores, confirmación reforzada, «Agregar proveedor», Sin vincular). Cambian `functions/index.js` (`guardarTercero`, importación desde Excel), `functions/lib/permisos.js`, `functions/lib/planillas.js`, `tools/permisos-reglas.mjs`, `firestore.rules`, `src/erp/index.html`, `app.js`, `erp.js`, `erp2.js`, `src/shell/main.js`, `cimientos.js` (tilde obligatoria en el cuadro), `cliente.js`, `crm.js`, `vinculos.js`, `lectura.js`, `ventas.js`, `control.js`, `datos.js`, `paneles.js`, `rediseno.css`, `oscuro.css`, las pruebas (`tests/`) y el manual (`tools/manual/`, `docs/manual/`) |
 | Reingeniería · fase 5 | Nuevos: `functions/lib/libro.js` (reglas del libro: rubros, comprobantes, clave única, desglose, órdenes, recepciones, control de orden, recepción y comprobante, pagos y cobros, cuentas corrientes y planes, compartidas por el servidor y la pantalla), `functions/libro.js` (las funciones del servidor que escriben lo que es plata), `functions/test/libro.test.js`, `src/shell/libro-ui.js` (piezas de las ventanas), `gastos.js`, `compras.js`, `facturacion.js` y `ctas.js`. Se quita `src/shell/circuito.js`. Cambian `functions/index.js`, `functions/lib/permisos.js`, `resumen.js` (formato 2), `foto.js`, `quitar.js`, `estaciones.js`, `firestore.rules`, `src/erp/index.html`, `app.js`, `calc.js`, `erp.js`, `erp2.js`, `src/shell/main.js`, `cliente.js`, `lectura.js`, `interactivo.js`, `midia.js` (Inicio), `vinculos.js`, `terceros.js`, `control.js`, `datos.js`, `cimientos.js`, `sistema.css`, las pruebas (`tests/`, `functions/test/`) y el manual (`tools/manual/`, con `ventanas.cjs` nuevo, y `docs/manual/`) |
 | Reingeniería · fase 6 | Nuevos: `functions/lib/black.js` (reglas de la cartera: campos, diferencia, importe aplicado, clave única, totales; compartidas por el servidor y la pantalla), `functions/black.js` (funciones del servidor `blackGuardar`, `blackAnular`, `blackReactivar`, `blackAccesos`, `blackRespaldo` y el respaldo reservado diario), `functions/test/black.test.js`, `src/shell/black.js` (botón, cartera, ventana del cheque, historial, accesos y respaldo), `tests/black.mjs` y `tests/black.cjs`. Cambian `functions/index.js` (el respaldo general, la foto de datos y la auditoría saltean las colecciones reservadas; `habilitarReservado` anota en el historial reservado), `functions/lib/permisos.js`, `functions/lib/foto.js`, `firestore.rules`, `tools/permisos-reglas.mjs`, `src/shell/main.js`, `src/shell/sistema.css`, `src/shell/oscuro.css`, `tests/perfiles-sembrar.mjs`, `tests/reglas-firestore.test.mjs` |
+| Reingeniería · fase 7 | Nuevos: `functions/lib/operativo.js` (reglas de documentos, trámites, contratos, pólizas, habilitaciones, agendas, órdenes y flota; compartidas por el servidor y la pantalla), `functions/operativo.js` (`guardarPoliza`, `guardarHabilitacion`, `revisarVencimiento`, `guardarOrden`, `guardarVehiculo`, `convertirMantenimientos`), `functions/test/operativo.test.js`, `src/shell/administracion.js`, `src/shell/operativo.js`, `tests/operativo.mjs` y `tests/operativo.cjs`. Cambian `functions/libro.js` (el gasto se arma en dos pasos para que otro módulo lo cree dentro de su transacción; gastos de otro lado), `functions/lib/libro.js`, `functions/lib/permisos.js`, `functions/index.js`, `firestore.rules`, `src/erp/index.html`, `src/erp/erp.js`, `src/erp/calc.js`, `src/erp/erp2.js`, `src/shell/main.js`, `src/shell/datos.js`, `src/shell/midia.js`, `src/shell/interactivo.js`, `src/shell/cliente.js`, `src/shell/terceros.js`, `src/shell/sistema.css` y `package.json` (las pruebas `operativo` y `operativo:pantalla`). Pruebas ajustadas a lo nuevo: `tests/perfiles-sembrar.mjs` (forma de `habilitaciones`), `tests/e2e.cjs`, `tests/perfiles.cjs`, `tests/integral.cjs`, `tests/integral-bloques.cjs`, `tests/integral-bloques2.cjs`, `tests/integral-bloques3.cjs` y `tests/reglas-firestore.test.mjs` (los formularios retirados, los trece menús, los campos nuevos obligatorios y los vencimientos que ahora escribe solo el servidor). Manual: capítulos 1, 3, 7 y 10, `tools/manual/cargar.cjs` y `tools/manual/capturar.cjs`. Documentos: `docs/permisos.md`, `docs/despliegue-y-recuperacion.md`, `docs/pruebas.md` y `CLAUDE.md` |

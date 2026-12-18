@@ -271,34 +271,34 @@ const EN_PAGINA = () => {
   }
   await A.ir('fin-egresos');
   await A.recorte('03-fechas', '#filtros', { pad: 14, marcas: [{ sel: '#filtros input', i: 0, n: 1, pos: 'n' }, { sel: '#filtros input', i: 1, n: 2, pos: 'n' }, { sel: '#filtros button', txt: 'TODO', n: 3, pos: 'n' }, { sel: '#filtros button', txt: '2026', n: 4, pos: 'n' }, { sel: '#filtros button', txt: 'Mar', n: 5, pos: 'n' }] });
-  await A.ir('adm-venc');
-  await A.recorte('03-tabla', '#adm-venc .sp-tw', { maxAlto: 430, marcas: [{ sel: '#adm-venc .gs-tools input', n: 1, pos: 'n' }, { sel: '#adm-venc .gs-tools select', n: 2, pos: 'n' }, { sel: '#adm-venc .gs-tools button', txt: 'Excel', n: 3, pos: 'n' }, { sel: '#adm-venc .gs-tools button', txt: 'PDF', n: 4, pos: 'n' }, { sel: '#adm-venc tbody tr:nth-child(2) td:first-child', n: 5, pos: 'w' }] });
+  await A.ir('adm-con');
+  await A.recorte('03-tabla', '#adm-con .sp-tw', { maxAlto: 430, marcas: [{ sel: '#adm-con .gs-tools input', n: 1, pos: 'n' }, { sel: '#adm-con .gs-tools select', n: 2, pos: 'n' }, { sel: '#adm-con .gs-tools button', txt: 'Excel', n: 3, pos: 'n' }, { sel: '#adm-con .gs-tools button', txt: 'PDF', n: 4, pos: 'n' }, { sel: '#adm-con tbody tr:nth-child(2) td:first-child', n: 5, pos: 'w' }] });
   if (quiere('03-acciones')) {
-    await p.evaluate(() => { const w = document.querySelector('#adm-venc .sp-tw'); if (w) w.scrollLeft = 99999; });
-    const fp = '#adm-venc tbody tr:has(.gs-act-estado)';
-    await A.recorte('03-acciones', '#adm-venc .sp-tw table', { maxAlto: 330, pad: 8, limite: '#adm-venc .sp-tw', marcas: [{ sel: `${fp} .gs-st`, n: 1, pos: 'n' }, { sel: `${fp} .gs-act-estado`, n: 2, pos: 'n' }, { sel: `${fp} .gs-acciones [title="Editar"], ${fp} .gs-acciones [aria-label="Editar"]`, n: 3, pos: 'n', g: 2 }, { sel: `${fp} .gs-acciones [data-quitar]`, n: 4, pos: 'n', g: 2 }] });
-    await p.evaluate(() => { const w = document.querySelector('#adm-venc .sp-tw'); if (w) w.scrollLeft = 0; });
+    await p.evaluate(() => { const w = document.querySelector('#adm-con .sp-tw'); if (w) w.scrollLeft = 99999; });
+    const fp = '#adm-con tbody tr:has(.gs-act-estado)';
+    await A.recorte('03-acciones', '#adm-con .sp-tw table', { maxAlto: 330, pad: 8, limite: '#adm-con .sp-tw', marcas: [{ sel: `${fp} .gs-st`, n: 1, pos: 'n' }, { sel: `${fp} .gs-act-estado`, n: 2, pos: 'n' }, { sel: `${fp} .gs-acciones [title="Editar"], ${fp} .gs-acciones [aria-label="Editar"]`, n: 3, pos: 'n', g: 2 }, { sel: `${fp} .gs-acciones [data-quitar]`, n: 4, pos: 'n', g: 2 }] });
+    await p.evaluate(() => { const w = document.querySelector('#adm-con .sp-tw'); if (w) w.scrollLeft = 0; });
   }
   if (quiere('03-ficha')) {
-    await A.clic('#adm-venc tbody[data-ds] tr:nth-child(3) td:first-child', 600);
+    await A.clic('#adm-con tbody[data-ds] tr:nth-child(3) td:first-child', 600);
     await A.recorte('03-ficha', '#ficha', { maxAlto: 620 });
     await A.clic({ sel: '#ficha button', txt: 'Cerrar ficha' });
   }
   if (quiere('03-reparto')) {
-    // reparto entre estaciones de un vencimiento: Tolosa y Olmos en partes iguales (no se guarda)
-    await A.form('form-venc', { titulo: 'Tasa de inspección de GNC', tipo: 'Impuesto', fecha: dia(18), monto: 640000, prioridad: 'Media', responsable: 'Pablo Sosa' });
+    // reparto entre estaciones de un contrato: Tolosa y Olmos en partes iguales (no se guarda)
+    await A.form('form-con', { tipo: 'Servicios', objeto: 'Mantenimiento de compresores de GNC', contraparte: 'Mantenimiento Industrial Tandil SRL', inicio: hoy, fin: dia(365), monto: 640000, responsable: 'Pablo Sosa' });
     await p.evaluate(() => {
-      const f = document.getElementById('form-venc'); const sel = f.elements.estacion;
+      const f = document.getElementById('form-con'); const sel = f.elements.estacion;
       const o = [...sel.options].find((x) => /varias/i.test(x.textContent)); if (o) { sel.value = o.value; sel.dispatchEvent(new Event('change', { bubbles: true })); }
       f.querySelectorAll('.imp-caja input[data-imp="est"]').forEach((c) => { const on = ['tolosa', 'olmos'].includes(c.value); if (c.checked !== on) { c.checked = on; c.dispatchEvent(new Event('change', { bubbles: true })); } });
       const iguales = f.querySelector('.imp-caja .imp-modo[data-modo="iguales"]'); if (iguales) iguales.click();
     });
     await p.waitForTimeout(350);
-    await A.recorte('03-reparto', '#form-venc .imp-caja', { pad: 18, arriba: 160 });
-    await A.plegar('form-venc');
+    await A.recorte('03-reparto', '#form-con .imp-caja', { pad: 18, arriba: 160 });
+    await A.plegar('form-con');
   }
-  await A.ir('adm-con');
-  await A.recorte('03-partes', ['#adm-con .r-partes', '#adm-con h2'], { pad: 12, marcas: [{ sel: '#adm-con .r-partes', n: 1, pos: 'e' }] });
+  await A.ir('adm-soc');
+  await A.recorte('03-partes', ['#adm-soc .r-partes', '#adm-soc h2'], { pad: 12, marcas: [{ sel: '#adm-soc .r-partes', n: 1, pos: 'e' }] });
   if (quiere('03-oscuro')) {
     await A.inicio(); await p.click('#btn-tema'); await p.waitForTimeout(700);
     await A.pantalla('03-oscuro');
@@ -559,25 +559,42 @@ const EN_PAGINA = () => {
   });
 
   /* ---------- 10 · Administración ---------- */
-  await A.ir('adm-tablero'); await A.pantalla('06-tablero', { alto: 560 });
-  await A.ir('adm-venc'); await A.pantalla('06-vencimientos', { alto: 760 });
-  if (quiere('06-estado')) {
-    const QUE = 'Patente de utilitario';
-    await p.evaluate((que) => { const w = document.querySelector('#adm-venc .sp-tw'); if (w) w.scrollLeft = 99999; const tr = [...document.querySelectorAll('#adm-venc tbody tr')].find((x) => x.textContent.includes(que)); if (tr) { const r = tr.getBoundingClientRect(); window.scrollBy(0, r.top - 300); } }, QUE);
-    await p.waitForTimeout(300);
-    await A.clic({ sel: '#adm-venc tbody tr', tiene: QUE, dentro: '.gs-act-estado' }, 600);
-    await A.recorte('06-estado', [{ sel: '#adm-venc tbody tr', tiene: QUE }, '.gs-pop'], { pad: 12, fijo: true, limite: '#adm-venc .sp-tw', marcas: [{ sel: '#adm-venc tbody tr', tiene: QUE, dentro: '.gs-act-estado', n: 1, pos: 'n' }, { sel: '.gs-pop', n: 2, pos: 'nw' }] });
-    await A.clic({ sel: '#adm-venc tbody tr', tiene: QUE, dentro: '.gs-act-estado' }, 300);
-    await p.evaluate(() => { document.querySelectorAll('.gs-pop').forEach((x) => x.remove()); const w = document.querySelector('#adm-venc .sp-tw'); if (w) w.scrollLeft = 0; });
-  }
-  await A.ir('adm-con'); await A.pantalla('06-contratos', { alto: 900 });
   await A.ir('adm-soc'); await A.pantalla('06-societario', { alto: 900 });
+  await A.ir('adm-con'); await A.pantalla('06-contratos', { alto: 900 });
+  if (quiere('06-estado')) {
+    const QUE = 'Mantenimiento de surtidores';
+    await p.evaluate((que) => { const w = document.querySelector('#adm-con .sp-tw'); if (w) w.scrollLeft = 99999; const tr = [...document.querySelectorAll('#adm-con tbody tr')].find((x) => x.textContent.includes(que)); if (tr) { const r = tr.getBoundingClientRect(); window.scrollBy(0, r.top - 300); } }, QUE);
+    await p.waitForTimeout(300);
+    await A.clic({ sel: '#adm-con tbody tr', tiene: QUE, dentro: '.gs-act-estado' }, 600);
+    await A.recorte('06-estado', [{ sel: '#adm-con tbody tr', tiene: QUE }, '.gs-pop'], { pad: 12, fijo: true, limite: '#adm-con .sp-tw', marcas: [{ sel: '#adm-con tbody tr', tiene: QUE, dentro: '.gs-act-estado', n: 1, pos: 'n' }, { sel: '.gs-pop', n: 2, pos: 'nw' }] });
+    await A.clic({ sel: '#adm-con tbody tr', tiene: QUE, dentro: '.gs-act-estado' }, 300);
+    await p.evaluate(() => { document.querySelectorAll('.gs-pop').forEach((x) => x.remove()); const w = document.querySelector('#adm-con .sp-tw'); if (w) w.scrollLeft = 0; });
+  }
+  await A.ir('adm-seg'); await A.pantalla('06-seguros', { alto: 900 });
+  await ventana('06-form-poliza', async () => {
+    await V.boton('adm-seg', 'Cargar póliza');
+    await V.tercero('Aseguradora del Centro SA'); await V.llenar([['Número de póliza', 'RC-310044'], ['Ramo', 'Responsabilidad civil'], ['Qué asegura', 'Estación']]);
+    await V.casilla('Tolosa');
+    await V.llenar([['Vigencia desde', hoy], ['Vigencia hasta', dia(365)], ['Prima total', 960000], ['Cantidad de cuotas', 4], ['Vence la primera', dia(10)], ['Responsable', 'Pablo Sosa']]);
+    await p.waitForTimeout(300);
+    await A.recorte('06-form-poliza', DLG, { maxAlto: 1300, marcas: [{ sel: `${DLG} .lb-tercero`, n: 1, pos: 'ne', g: 3 }, rot('Ramo', 2), rot('Vigencia desde', 3), rot('Prima total', 4), { sel: `${DLG} .lb-suma`, n: 5, pos: 'nw' }] });
+  });
+  await A.ir('adm-hab'); await A.pantalla('06-habilitaciones', { alto: 900 });
+  await A.ir('adm-venc'); await A.pantalla('06-vencimientos', { alto: 1000 });
 
-  /* ---------- 7 · Operaciones ---------- */
-  await A.ir('ope-ot'); await A.pantalla('07-ordenes', { alto: 720 });
-  await A.form('form-ot', { titulo: 'Reparar la iluminación de la isla 2', tipo: 'Mantenimiento de estación', estacion: 'YPF', responsable: 'Sergio Maldonado', fecha: hoy, vence: dia(5), prioridad: 'Alta', estado: 'Pendiente' });
-  await A.recorte('07-form-ot', '#form-ot', { maxAlto: 460 });
-  await A.plegar('form-ot');
+  /* ---------- 7 · Órdenes de Trabajo ---------- */
+  await A.ir('ot-tablero'); await A.pantalla('07-ot-tablero', { alto: 800 });
+  await A.ir('ot-ordenes'); await A.pantalla('07-ordenes', { alto: 800 });
+  await ventana('07-form-ot', async () => {
+    await V.boton('ot-ordenes', 'Nueva orden');
+    await V.llenar([['Título', 'Reparar la iluminación de la isla 2'], ['Tipo', 'Mantenimiento correctivo'], ['Es de', 'Estación'], ['Estación', 'YPF'], ['Sector o equipo', 'Instalación eléctrica'], ['Prioridad', 'Alta'], ['Responsable', 'Sergio Maldonado'], ['Fecha límite', dia(5)], ['Descripción', 'Dos reflectores de la isla 2 no encienden']]);
+    await A.recorte('07-form-ot', DLG, { maxAlto: 1200, marcas: [rot('Tipo', 1), rot('Es de', 2), rot('Sector o equipo', 3), rot('Prioridad', 4)] });
+  });
+  await ventana('07-finalizar', async () => {
+    await V.botonFila('ot-ordenes', 'Cambio de cubiertas', 'Finalizar');
+    await V.llenar([['Trabajo realizado', 'Se cambiaron las dos cubiertas traseras y se alineó'], ['Costo real', 0]]);
+    await A.recorte('07-finalizar', DLG, { maxAlto: 1100 });
+  });
 
   /* ---------- 8 · Clientes y Proveedores ---------- */
   const leyenda = (form, txt, n, pos) => ({ sel: `#${form} fieldset`, tiene: txt, n, pos: pos || 'ne' });
@@ -627,10 +644,18 @@ const EN_PAGINA = () => {
   await A.plegar('form-legajo');
   await A.ir('rrhh-cumple'); await A.pantalla('09-cumple', { alto: 1000 });
 
-  /* ---------- 7 · Operativo: flota ---------- */
+  /* ---------- 7 · Flota y Vehículos ---------- */
   await A.ir('flota-unid'); await A.pantalla('10-flota', { alto: 900 });
-  await A.clic({ sel: '#flota-unid .r-parte', txt: 'Mantenimientos' }, 900);
-  await A.recorte('10-mantenimientos', { sel: '#flota-unid .gs-parte', tiene: 'Registrar un mantenimiento' }, { maxAlto: 620 });
+  if (quiere('10-ficha')) {
+    await alta();
+    await p.locator('#flota-unid tr').filter({ hasText: 'AC902LM' }).locator('button', { hasText: 'Ficha' }).click(); await p.waitForSelector(DLG); await p.waitForTimeout(400);
+    await A.recorte('10-ficha', DLG, { maxAlto: 1100, marcas: [{ sel: `${DLG} .fl-solapas`, n: 1, pos: 'nw' }] });
+    await p.locator(`${DLG} .fl-solapas button`, { hasText: 'Seguro' }).click(); await p.waitForTimeout(300);
+    await A.recorte('10-ficha-seguro', DLG, { maxAlto: 900 });
+    await V.cerrar(); await p.setViewportSize(VP); await p.waitForTimeout(200);
+  }
+  await A.ir('flota-venc'); await A.pantalla('10-flota-venc', { alto: 900 });
+  await A.ir('flota-mant'); await A.pantalla('10-mantenimientos', { alto: 800 });
 
   /* ---------- 11 · Documentación ---------- */
   await A.ir('docs-fuentes'); await A.pantalla('11-fuentes', { alto: 900 });

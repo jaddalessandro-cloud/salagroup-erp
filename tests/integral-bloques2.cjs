@@ -513,7 +513,7 @@ async function permisos(h) {
   /* Consulta: ve todo, no carga nada */
   let q = await abrirComo('consulta'); let tk = await token(q); let m = await mira(q);
   ver(3, m.perfil === 'Consulta' && m.formularios === 0, 'Consulta: no ve ningún formulario de carga', [m.perfil, m.formularios]);
-  ver(3, m.menu.length === 12 && !m.usuarios, 'Consulta: ve los doce módulos y no administra usuarios', m.menu.length);
+  ver(3, m.menu.length === 13 && !m.usuarios, 'Consulta: ve los trece módulos y no administra usuarios', m.menu.length);
   ver(3, (await pedir('data/erp/egresos', tk)) === 200 && (await pedir('data/erp/legajos', tk)) === 200, 'Consulta: el servidor le deja leer todas las áreas');
   ver(3, (await pedir('data/erp/prestamos', tk)) === 200 && (await escribir('data/erp/prestamos/PMO-CONS-1', { banco: BANCO, capital: 1000 }, tk)) === 403, 'Consulta: lo retirado y guardado (préstamos) lo puede leer un perfil general, pero no escribir');
   ver(3, (await escribir('data/erp/egresos/EGR-CONS-1', { concepto: 'x', importe: 100, estado: 'Pendiente', fecha: hoy }, tk)) === 403, 'Consulta: el servidor rechaza una carga');
@@ -573,7 +573,7 @@ async function permisos(h) {
 
   /* Gerencia: carga y da de baja; no administra usuarios ni borra comprobantes */
   q = await abrirComo('gerencia'); tk = await token(q); m = await mira(q);
-  ver(3, m.perfil === 'Gerencia' && m.formularios >= 12 && m.menu.length === 12 && !m.usuarios, 'Gerencia: ve todo y tiene los formularios de carga, sin administración de usuarios', [m.formularios, m.menu.length]);
+  ver(3, m.perfil === 'Gerencia' && m.formularios >= 9 && m.menu.length === 13 && !m.usuarios, 'Gerencia: ve todo y tiene los formularios de carga, sin administración de usuarios', [m.formularios, m.menu.length]);
   ver(3, (await escribir('data/erp/tramites/TRA-GER-1', { titulo: 'Trámite de Gerencia', estado: 'Iniciado' }, tk)) === 200, 'Gerencia: el servidor acepta su carga');
   ver(3, (await pedir('data/erp/proyectos', tk)) === 200 && (await escribir('data/erp/proyectos/PRY-GER-1', { nombre: 'Proyecto nuevo' }, tk)) === 403 && (await escribir('data/erp/cheques/CHQ-GER-1', { beneficiario: 'X', importe: 500, fecha_pago: hoy, direccion: 'Emitido' }, tk)) === 403, 'Gerencia: lee lo retirado y guardado, pero el servidor ya no le acepta cargas ahí (proyectos, cheques)');
   ver(8, (await borrar('data/erp/tramites/TRA-GER-1', tk)) === 403, 'Gerencia: directo contra la base no puede borrar un registro (se descarta el propio y reciente, o se anula)');
@@ -927,7 +927,7 @@ async function rendimiento(h) {
   await p.waitForFunction((n) => (window.dash.data('egresos').data || []).length >= n, N.egresos, { timeout: 90000 });
   // el servidor audita cada alta: se espera a que termine para medir sin esa carga de fondo
   let au = 0; const t0a = Date.now();
-  while (Date.now() - t0a < 240000) { au = (await auditados()) - a0; if (au >= docs.length) break; await espera(1000); }
+  while (Date.now() - t0a < 360000) { au = (await auditados()) - a0; if (au >= docs.length) break; await espera(1000); }
   ver(23, au >= docs.length, `el servidor auditó las ${docs.length} altas del volumen`, au);
   await p.waitForTimeout(2000);
   const f1 = await foto(p); const d = delta(f0, f1);
@@ -938,7 +938,7 @@ async function rendimiento(h) {
   const tCalc = Math.max(...tiempos);
   ver(25, tCalc < 1500, 'cambiar de empresa recalcula egresos, alertas, avisos, indicadores, planes y caja en menos de 1,5 s', Math.round(tCalc));
   const abrirMedido = async (s) => p.evaluate(async (s) => { const t = performance.now(); window.ERP.abrir(null, s, true); await new Promise((ok) => requestAnimationFrame(() => requestAnimationFrame(ok))); return performance.now() - t; }, s);
-  await abrir(p, 'adm-tablero'); await p.waitForTimeout(300);
+  await abrir(p, 'adm-venc'); await p.waitForTimeout(300);
   const tEgr = await abrirMedido('fin-egresos'); await p.waitForTimeout(300);
   const tIni = await p.evaluate(async () => { const t = performance.now(); window.ERP.abrir('dash', null, true); await new Promise((ok) => requestAnimationFrame(() => requestAnimationFrame(ok))); return performance.now() - t; }); await p.waitForTimeout(300);
   const tPla = await abrirMedido('fin-planes'); await p.waitForTimeout(300);

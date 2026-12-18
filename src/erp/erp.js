@@ -85,7 +85,7 @@ const ENTIDAD = window.ERP_ENTIDAD = {
   egresos: ['egreso', 'm'], planes_fin: ['plan de financiación', 'm'], cuentas: ['comprobante de cuenta corriente', 'm'], bancos: ['banco', 'm'], prestamos: ['préstamo', 'm'],
   lineas_credito: ['línea de crédito', 'f'], cheques_reg: ['cheque', 'm'], cheques: ['cheque', 'm'], caja: ['movimiento de caja', 'm'], cuentas_banco: ['cuenta bancaria', 'f'],
   extractos: ['extracto', 'm'], proveedores: ['proveedor', 'm'], facturas: ['factura', 'f'], contratos: ['contrato', 'm'], seguros: ['seguro', 'm'], societaria: ['documento societario', 'm'],
-  tramites: ['trámite', 'm'], vencimientos: ['vencimiento', 'm'], ordenes_compra: ['orden de compra', 'f'], pagos_prov: ['pago a proveedor', 'm'], ordenes_trabajo: ['orden de trabajo', 'f'],
+  tramites: ['trámite', 'm'], vencimientos: ['vencimiento', 'm'], habilitaciones: ['permiso', 'm'], ordenes_compra: ['orden de compra', 'f'], pagos_prov: ['pago a proveedor', 'm'], ordenes_trabajo: ['orden de trabajo', 'f'],
   flota: ['vehículo', 'm'], mantenimientos: ['mantenimiento', 'm'], clientes: ['cliente', 'm'], precios: ['precio', 'm'], tienda: ['registro de tienda', 'm'],
   legajos: ['legajo', 'm'], proyectos: ['proyecto', 'm'],
 };
@@ -182,7 +182,7 @@ const ETIQ_DS = window.ERP_ETIQ = { vencimientos: 'Vencimientos', cuentas: 'Cuen
   /* colecciones retiradas (congeladas): el nombre queda solo para leer el historial */
   oportunidades: 'Oportunidades', cheques: 'Cheques', cheques_reg: 'Cheques', cheques_estado: 'Cheques (archivo)', prestamos: 'Préstamos', lineas_credito: 'Acuerdos, valores y calificación', bancos: 'Bancos' };
 const PATH_DS = window.ERP_PATHS = { vencimientos: 'data/erp/vencimientos', cuentas: 'data/erp/cuentas', flota: 'data/erp/flota', legajos: 'data/erp/legajos', ordenes_trabajo: 'data/erp/ordenes_trabajo', ordenes_compra: 'data/erp/ordenes_compra', mantenimientos: 'data/erp/mantenimientos' };
-const PREF_DS = window.ERP_PREF = { vencimientos: 'VEN', cuentas: 'CTA', flota: 'UNI', legajos: 'LEG', ordenes_trabajo: 'OT', ordenes_compra: 'OC', mantenimientos: 'MAN' };
+const PREF_DS = window.ERP_PREF = { vencimientos: 'VEN', cuentas: 'CTA', flota: 'UNI', legajos: 'LEG', ordenes_trabajo: 'OT', ordenes_compra: 'OC' };
 
 /* cambio de estado de un registro */
 ERP.cambiarEstado = async (ds, fila, estado, extra) => {
@@ -760,7 +760,8 @@ dash.draw('migas', (nav) => {
   const seccionesDe = (mod) => [...document.querySelectorAll(`[data-panel="${mod}"] [data-subpanel]`)].map((x) => x.dataset.subpanel).filter((x) => ERP.ve(x));
   ERP.seccionesDe = seccionesDe;
   // (fase 3: Operación del período, Volúmenes y día puntual, el tablero operativo y Comercial › Ventas se unieron en Ventas › Resumen de ventas)
-  const ALIAS = window.ERP_ALIAS = { 'fin-ctas': 'prov-ctas', 'adm-seg': 'adm-con', 'adm-tra': 'adm-soc', 'flota-mant': 'flota-unid', 'com-costos': 'com-precios', 'com-tablero': 'adm-cli', // (fase 4: el tablero comercial quedó arriba de la lista de Clientes)
+  // (fase 7: Operativo se dividió en Órdenes de Trabajo y Flota y Vehículos; el tablero de Administración pasó a Vencimientos legales)
+  const ALIAS = window.ERP_ALIAS = { 'fin-ctas': 'prov-ctas', 'adm-doc': 'adm-soc', 'adm-tra': 'adm-soc', 'ope-ot': 'ot-ordenes', 'adm-tablero': 'adm-venc', 'flota-tablero': 'flota-unid', 'com-costos': 'com-precios', 'com-tablero': 'adm-cli', // (fase 4: el tablero comercial quedó arriba de la lista de Clientes)
     'ope-per': 'ven-res', 'ope-res': 'ven-res', 'ope-dia': 'ven-res', 'ope-tablero': 'ven-res', 'com-ventas': 'ven-res', 'com-calc': 'ven-res' };
   /* Lo que se retiró del ERP (fase 2 de la reingeniería): cada dirección vieja abre Inicio con un aviso de una línea que dice dónde ir.
      Ningún enlace guardado termina en una pantalla en blanco. */
@@ -817,7 +818,7 @@ dash.draw('migas', (nav) => {
   document.querySelectorAll('.gs-subnav-btn[data-go]').forEach((b) => b.addEventListener('click', () => ERP.abrir(modDe(b.dataset.go), b.dataset.go, true)));
   document.querySelectorAll('.gs-subtab[data-sub]').forEach((t) => t.addEventListener('click', () => ERP.abrir(modDe(t.dataset.sub), t.dataset.sub, true)));
   document.querySelectorAll('.gs-go[data-go]').forEach((b) => b.addEventListener('click', () => { document.querySelectorAll('#panel-notif').forEach((p) => { p.hidden = true; }); const m = modDe(b.dataset.go); if (m) ERP.abrir(m, b.dataset.go, true); else ERP.abrir(b.dataset.go, null, true); }));
-  const viejos = { 'flota-tablero': 'flota-unid', 'grupo-res': 'dash', resumen: 'ope-res', dia: 'ope-dia', grupo: 'adm-cli', comercial: 'adm-cli', clientes: 'adm-cli', proveedores: 'adm-prov', flota: 'flota-unid', rrhh: 'rrhh-costo', compras: 'compras-oc', com: 'com-ventas', caja: 'caja-ventas' };
+  const viejos = { ope: 'ot-ordenes', operativo: 'ot-ordenes', 'grupo-res': 'dash', resumen: 'ope-res', dia: 'ope-dia', grupo: 'adm-cli', comercial: 'adm-cli', clientes: 'adm-cli', proveedores: 'adm-prov', flota: 'flota-unid', rrhh: 'rrhh-costo', compras: 'compras-oc', com: 'com-ventas', caja: 'caja-ventas' };
   let h = decodeURIComponent((location.hash || '').slice(1));
   h = viejos[h] || h;
   if (RETIRADAS[h]) ERP.abrir(null, h, false);
@@ -888,7 +889,7 @@ dash.draw('migas', (nav) => {
       try {
         const ahora = new Date().toISOString();
         const prev = rid ? ((dash.data(ds).data || []).find((r) => r.id === rid) || {}) : {};
-        if (ERP.antes && ERP.antes[ds]) ERP.antes[ds](fila, prev, !!rid);
+        if (ERP.antes && ERP.antes[ds]) ERP.antes[ds](fila, prev, !!rid, { archivo, form }); // (fase 7: Documentos exige el adjunto en el alta)
         if (rid && deVenta(ds, prev) && (['monto', 'tercero', 'tipo', 'estacion', 'fecha'].some((k) => k in fila && String(fila[k] ?? '') !== String(prev[k] ?? '')) || (/^anulad/i.test(fila.estado || '') !== /^anulad/i.test(prev.estado || '')))) {
           const ex = new Error(`${AVISO_CARGO(prev)} Acá solo se registra su cobro.`); ex.code = 'validacion'; throw ex;
         }

@@ -31,6 +31,7 @@ import * as TE from './lib/terceros.js';
 import { IDS as TE_IDS } from './lib/estaciones.js';
 import { crearLibro } from './libro.js';
 import { crearBlack } from './black.js';
+import { crearOperativo } from './operativo.js';
 
 initializeApp();
 setGlobalOptions({ region: 'southamerica-east1', maxInstances: 5 });
@@ -905,8 +906,14 @@ export const guardarTercero = onCall(async (req) => {
  * Las funciones están en libro.js; las cuentas, en lib/libro.js. Son la única vía de escritura de facturas, egresos,
  * pagos_prov, cobros, ordenes_compra, recepciones y gastos_b.
  */
-export const { guardarGasto, anularGasto, pagarGasto, guardarNota, anularComprobante, registrarPago, anularPago, aplicarAnticipo, guardarEmitido, ordenCompra, personalRecepcion, guardarRecepcion, anularRecepcion, guardarPlan, guardarGastoB, anularGastoB, completarRegistro, imputarRegistro, vincularTercero } =
-  crearLibro({ db, onCall, HttpsError, FieldValue, exigirSesion, PERFILES, editaArea, hoyLocal, legajosActivos, nombreLegajo, randomBytes });
+const libro = crearLibro({ db, onCall, HttpsError, FieldValue, exigirSesion, PERFILES, editaArea, hoyLocal, legajosActivos, nombreLegajo, randomBytes });
+export const { guardarGasto, anularGasto, pagarGasto, guardarNota, anularComprobante, registrarPago, anularPago, aplicarAnticipo, guardarEmitido, ordenCompra, personalRecepcion, guardarRecepcion, anularRecepcion, guardarPlan, guardarGastoB, anularGastoB, completarRegistro, imputarRegistro, vincularTercero } = libro;
+
+/* ---------- Administración, Órdenes de Trabajo y Flota y Vehículos (reingeniería, fase 7) ----------
+ * Las funciones están en operativo.js; las reglas de cada dato, en lib/operativo.js. Son la única vía de escritura de
+ * seguros, habilitaciones, ordenes_trabajo y flota; los gastos que nacen ahí se escriben con las piezas del libro.
+ */
+export const { guardarPoliza, guardarHabilitacion, revisarVencimiento, guardarOrden, guardarVehiculo, convertirMantenimientos } = crearOperativo({ db, onCall, HttpsError, FieldValue, hoyLocal, libro });
 
 /* ---------- Black Edition: cartera de cheques del espacio reservado (reingeniería, fase 6) ----------
  * Las funciones están en black.js; las reglas de cada dato, en lib/black.js. Son la única vía de escritura de

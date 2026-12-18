@@ -20,9 +20,9 @@ test('rubros: son trece; los que nacen en otro lado no se cargan a mano', () => 
   assert.deepEqual(L.RUBROS, ['Combustibles líquidos', 'GNC', 'Tienda', 'Lubricantes e insumos', 'Seguros', 'Planes de pago', 'Haberes', 'Mantenimiento', 'Impuestos y tasas', 'Servicios', 'Honorarios', 'Alquileres', 'Otros gastos']);
   assert.equal(L.RUBROS.includes(L.FINANCIERO), false, '«Financiero (histórico)» queda fuera de los trece');
   assert.deepEqual(L.RUBROS_CON_ORDEN, ['Combustibles líquidos', 'GNC', 'Tienda']);
-  assert.deepEqual(L.RUBROS_SIN_CARGA, ['Combustibles líquidos', 'GNC', 'Tienda', 'Planes de pago']);
-  assert.deepEqual(L.RUBROS_MANUALES, L.RUBROS.filter((r) => !['Combustibles líquidos', 'GNC', 'Tienda', 'Planes de pago'].includes(r)));
-  assert.equal(L.RUBROS_MANUALES.length, 9);
+  assert.deepEqual(L.RUBROS_SIN_CARGA, ['Combustibles líquidos', 'GNC', 'Tienda', 'Planes de pago', 'Seguros']);
+  assert.deepEqual(L.RUBROS_MANUALES, L.RUBROS.filter((r) => !['Combustibles líquidos', 'GNC', 'Tienda', 'Planes de pago', 'Seguros'].includes(r)));
+  assert.equal(L.RUBROS_MANUALES.length, 8);
   L.RUBROS_SIN_PROVEEDOR.forEach((r) => assert.ok(L.RUBROS.includes(r), r));
   assert.equal(L.ORIGENES.includes('Carga manual') && L.ORIGENES.includes('Compra') && L.ORIGENES.includes('Plan de pago'), true);
   L.MEDIOS_CON_REFERENCIA.forEach((m) => assert.ok(L.MEDIOS_PAGO.includes(m), m));
@@ -549,6 +549,7 @@ test('gasto: rubro de la lista, concepto, importe mayor que cero y fecha que no 
   assert.deepEqual(L.normalizarGasto(gasto({ importe: '150000.555', vence: '2026-12-20', observaciones: '  pagar   antes  ', concepto: '  Servicio   de limpieza ' }), { hoy: HOY }).datos, { fecha: '2026-12-01', rubro: 'Servicios', concepto: 'Servicio de limpieza', importe: 150000.56, vence: '2026-12-20', observaciones: 'pagar antes' });
   // fecha
   assert.match(L.normalizarGasto(gasto({ fecha: '2026-12-18' }), { hoy: HOY }).error, /no puede ser futura/);
+  assert.match(L.normalizarGasto(gasto({ rubro: 'Seguros' }), { hoy: HOY }).error, /nacen de la póliza/); // fase 7: las cuotas de un seguro salen de Administración › Seguros
   assert.equal(L.normalizarGasto(gasto({ fecha: HOY }), { hoy: HOY }).error, undefined);
   assert.equal(L.normalizarGasto(gasto({ fecha: '2026-12-18' })).error, undefined, 'sin «hoy» no se compara (la fecha es la del comprobante, ya revisada)');
   assert.match(L.normalizarGasto(gasto({ fecha: '' }), { hoy: HOY }).error, /Falta la fecha/);

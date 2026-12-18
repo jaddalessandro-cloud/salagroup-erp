@@ -69,7 +69,8 @@ test('un perfil por área no lee ni edita fuera de su área', () => {
   ['comercial', 'operaciones'].forEach((p) => ['egresos', 'cheques', 'prestamos', 'caja', 'cuentas_banco', 'facturas'].forEach((c) => assert.equal(puedeLeer(p, c), false, `${p} no lee ${c}`)));
   assert.equal(puedeEditar('comercial', 'clientes'), true);
   assert.equal(puedeEditar('operaciones', 'clientes'), false);
-  assert.equal(puedeEditar('operaciones', 'flota'), true);
+  assert.equal(editaArea('operaciones', 'ope'), true);
+  assert.equal(puedeEditar('operaciones', 'flota'), false, 'la flota la escribe el servidor (fase 7)');
 });
 
 test('configuración, historial y avisos', () => {
@@ -245,7 +246,7 @@ test('espacio reservado: se entra con la habilitación individual, no por perfil
 });
 
 test('lo retirado queda congelado: solo lo leen los perfiles generales y solo el Administrador lo escribe (para restaurar un respaldo)', () => {
-  assert.deepEqual([...CONGELADAS].sort(), ['bancos', 'cheques', 'cheques_estado', 'conciliacion', 'cuentas_banco', 'extracto_mov', 'extractos', 'lineas_credito', 'oportunidades', 'prestamos', 'proyectos']);
+  assert.deepEqual([...CONGELADAS].sort(), ['bancos', 'cheques', 'cheques_estado', 'conciliacion', 'cuentas_banco', 'extracto_mov', 'extractos', 'lineas_credito', 'mantenimientos', 'oportunidades', 'prestamos', 'proyectos']);
   CONGELADAS.forEach((c) => {
     assert.equal(esCongelada(c), true);
     assert.equal(c in COLECCION_AREA, false, `${c} ya no pertenece a ningún área`);
@@ -291,7 +292,7 @@ test('precios de cartel: los carga Comercial; los lee quien carga los turnos', (
 });
 
 test('colecciones protegidas: se leen por área y desde la pantalla no se escriben', () => {
-  assert.deepEqual(PROTEGIDAS, ['caja', 'turnos_cierre', 'ventas_especiales', 'facturas', 'egresos', 'pagos_prov', 'cobros', 'ordenes_compra', 'recepciones', 'gastos_b']);
+  assert.deepEqual(PROTEGIDAS, ['caja', 'turnos_cierre', 'ventas_especiales', 'facturas', 'egresos', 'pagos_prov', 'cobros', 'ordenes_compra', 'recepciones', 'gastos_b', 'seguros', 'habilitaciones', 'ordenes_trabajo', 'flota', 'vencimientos']);
   assert.equal(new Set(PROTEGIDAS).size, PROTEGIDAS.length);
   PROTEGIDAS.forEach((c) => {
     assert.equal(esProtegida(c), true);
@@ -311,7 +312,36 @@ test('colecciones protegidas: se leen por área y desde la pantalla no se escrib
   assert.equal(PROTEGIDAS.some(esReservada), false);
   assert.equal(PROTEGIDAS.some(esMaestroServidor), false);
   // lo que se sigue cargando directo desde la pantalla, por área
-  ['cuentas', 'vencimientos', 'contratos', 'seguros', 'planes_fin', 'plan_cuotas', 'clientes', 'proveedores', 'tienda', 'precios', 'legajos', 'recibos', 'flota'].forEach((c) => assert.equal(esProtegida(c), false, c));
+  ['cuentas', 'contratos', 'societaria', 'tramites', 'planes_fin', 'plan_cuotas', 'clientes', 'proveedores', 'tienda', 'precios', 'legajos', 'recibos'].forEach((c) => assert.equal(esProtegida(c), false, c));
+});
+
+/* ---------- fase 7: Administración, Órdenes de Trabajo y Flota por el servidor ---------- */
+const FASE7 = ['seguros', 'habilitaciones', 'ordenes_trabajo', 'flota', 'vencimientos'];
+test('fase 7: seguros, habilitaciones, órdenes, flota y vencimientos los escribe el servidor; se leen por su área', () => {
+  assert.equal(COLECCION_AREA.habilitaciones, 'adm');
+  assert.equal('mantenimientos' in COLECCION_AREA, false, 'mantenimientos quedó congelada');
+  FASE7.forEach((c) => {
+    assert.equal(esProtegida(c), true, c);
+    assert.deepEqual(PERFILES.filter((p) => puedeEditar(p, c)), ['admin'], `quién escribe ${c} directo`);
+    PERFILES.forEach((p) => assert.equal(puedeLeer(p, c), leeArea(p, COLECCION_AREA[c]), `${p} lee ${c}`));
+  });
+  // quién carga por el servidor (functions/operativo.js lo exige con editaArea)
+  assert.deepEqual(PERFILES.filter((p) => editaArea(p, 'adm')), ['admin', 'gerencia', 'administracion']);
+  assert.deepEqual(PERFILES.filter((p) => editaArea(p, 'ope')), ['admin', 'gerencia', 'operaciones']);
+  // en la tabla de permisos, Operaciones sigue figurando como quien carga órdenes y flota
+  const t = Object.fromEntries(tabla().map((x) => [x.perfil, x.areas]));
+  assert.equal(t.operaciones.ope, 'edita');
+  assert.equal(t.comercial.ope, 'lee');
+  assert.equal(t.administracion.adm, 'edita');
+  // menús nuevos: Administración (cinco submenús), Órdenes de Trabajo y Flota y Vehículos
+  ['adm-soc', 'adm-con', 'adm-seg', 'adm-hab', 'adm-venc', 'ot-tablero', 'ot-ordenes', 'flota-unid', 'flota-venc', 'flota-mant'].forEach((s) => assert.ok(SECCION_AREAS[s], s));
+  ['adm-tablero', 'ope-ot'].forEach((s) => assert.equal(s in SECCION_AREAS, false, `${s} se retiró`));
+  assert.equal(veSeccion('operaciones', 'ot-ordenes'), true);
+  assert.equal(veSeccion('operaciones', 'adm-seg'), true, 'Operaciones lee Administración y proveedores: ve la póliza de sus vehículos');
+  assert.equal(veSeccion('comercial', 'flota-unid'), true);
+  assert.equal(veSeccion('comercial', 'adm-hab'), false);
+  assert.equal(veSeccion('rrhh', 'adm-seg'), false, 'Seguros pide también el maestro de proveedores');
+  assert.equal(veSeccion('rrhh', 'adm-venc'), true);
 });
 
 /* ---------- fase 5: gastos, compras, facturación, pagos y cobros por el servidor ---------- */
@@ -319,7 +349,7 @@ const FASE5 = ['facturas', 'egresos', 'pagos_prov', 'cobros', 'ordenes_compra', 
 const LEEN_PAGOS = ['admin', 'gerencia', 'consulta', 'administracion', 'finanzas', 'tesoreria'];
 
 test('fase 5: comprobantes, gastos, pagos, cobros, órdenes y recepciones se leen por el área de pagos; desde la pantalla solo los escribe el Administrador', () => {
-  assert.equal(PROTEGIDAS.filter((c) => !['caja', 'turnos_cierre', 'ventas_especiales'].includes(c)).length, 7, 'son siete colecciones protegidas nuevas');
+  assert.equal(PROTEGIDAS.filter((c) => !['caja', 'turnos_cierre', 'ventas_especiales', ...FASE7].includes(c)).length, 7, 'son siete colecciones protegidas nuevas');
   FASE5.forEach((c) => {
     assert.equal(COLECCION_AREA[c], 'pagos', c);
     assert.equal(esProtegida(c), true, c);

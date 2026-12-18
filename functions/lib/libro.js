@@ -32,11 +32,12 @@ export const RUBROS = ['Combustibles líquidos', 'GNC', 'Tienda', 'Lubricantes e
 export const FINANCIERO = 'Financiero (histórico)';
 /** Rubros que nacen en otro lugar y no se cargan a mano en Gastos: las compras con orden obligatoria y las cuotas de planes. */
 export const RUBROS_CON_ORDEN = ['Combustibles líquidos', 'GNC', 'Tienda'];
-export const RUBROS_SIN_CARGA = [...RUBROS_CON_ORDEN, 'Planes de pago'];
+// Seguros (fase 7): las cuotas nacen de la póliza, en Administración › Seguros; no se tipean en Gastos.
+export const RUBROS_SIN_CARGA = [...RUBROS_CON_ORDEN, 'Planes de pago', 'Seguros'];
 export const RUBROS_MANUALES = RUBROS.filter((r) => !RUBROS_SIN_CARGA.includes(r));
 /** Rubros que no piden proveedor del maestro. */
 export const RUBROS_SIN_PROVEEDOR = ['Haberes', 'Impuestos y tasas'];
-export const ORIGENES = ['Compra', 'Póliza', 'Plan de pago', 'Haberes', 'Orden de trabajo', 'Caja de la estación', 'Carga manual'];
+export const ORIGENES = ['Compra', 'Póliza', 'Plan de pago', 'Haberes', 'Orden de trabajo', 'Vehículo', 'Caja de la estación', 'Carga manual']; // «Vehículo» (fase 7): VTV y trámites con costo, desde la ficha
 export const MEDIOS_GASTO = ['Transferencia', 'Cheque', 'Efectivo', 'Débito automático', 'Tarjeta'];
 export const MEDIOS_PAGO = ['Transferencia', 'Cheque', 'E-Cheq', 'Efectivo', 'Débito automático', 'Tarjeta'];
 export const MEDIOS_CON_REFERENCIA = ['Transferencia', 'Cheque', 'E-Cheq'];
@@ -231,6 +232,7 @@ export function normalizarGasto(d, { hoy = '', origen = 'Carga manual' } = {}) {
   const rubro = String((d && d.rubro) || '');
   if (!RUBROS.includes(rubro)) return { error: 'Elegí el rubro del gasto.' };
   if (origen === 'Carga manual' && RUBROS_CON_ORDEN.includes(rubro)) return { error: `Las compras de ${rubro.toLowerCase()} se cargan en Compras y Pagos, con su orden y su recepción: así el gasto nace del comprobante y no se tipea dos veces.` };
+  if (origen === 'Carga manual' && rubro === 'Seguros') return { error: 'Las cuotas de un seguro nacen de la póliza: se cargan en Administración › Seguros, y desde ahí aparecen solas en Gastos para pagarlas.' };
   if (origen === 'Carga manual' && rubro === 'Planes de pago') return { error: 'Las cuotas de un plan se pagan en Gastos › Planes de pago: cada cuota ya figura en el libro.' };
   const concepto = txt(d.concepto, 160);
   if (concepto.length < 3) return { error: 'Falta el concepto del gasto.' };

@@ -817,3 +817,12 @@ td.vr-fuerte { font-weight: 700; }
   .bk-dlg .bk-ancho { grid-column: auto; }
   .bk-tile .v { font-size: 19px; }
 }
+/* fase 7: matriz de habilitaciones, ficha del vehículo y textos largos de las ventanas */
+.adm-matriz th, .adm-matriz td { vertical-align: top; }
+.adm-matriz td { min-width: 120px; }
+.adm-hab-b { display: flex; flex-direction: column; align-items: flex-start; gap: 3px; width: 100%; padding: 6px 8px; border: 1px solid var(--su-linea); border-radius: 9px; background: var(--su-tarjeta); color: var(--su-tinta); font: inherit; text-align: left; cursor: pointer; }
+.adm-hab-b:hover { border-color: var(--su-azul); }
+.adm-falta { width: 100%; border-style: dashed; color: var(--su-mal); }
+.fl-sin { font-weight: 700; color: var(--su-mal); }
+textarea.lb-largo { width: 100%; min-height: 64px; padding: 8px 10px; border-radius: 9px; border: 1px solid var(--su-linea); background: var(--su-tarjeta); color: var(--su-tinta); font: inherit; }
+@media (max-width: 760px) { .adm-matriz td { min-width: 104px; } }

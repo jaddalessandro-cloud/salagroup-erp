@@ -70,9 +70,12 @@ export function crearLibro({ db, onCall, HttpsError, FieldValue, exigirSesion, P
   const gastosDe = async (tx, compId) => filasDe(await tx.get(col('egresos').where('comprobante_id', '==', compId))).filter(LB.vale);
 
   /* ================= GASTOS ================= */
-  const guardarGasto = onCall(async (req) => {
-    const a = exigirPagos(req);
-    const d = req.data || {};
+  /**
+   * El gasto (con su comprobante nuevo, uno ya cargado o sin comprobante) se arma en dos pasos: prepararGasto revisa lo que
+   * llega y escribirGasto lo guarda dentro de una transacción. Los usa guardarGasto y, con `fijo`, la orden de trabajo que se
+   * termina con costo (functions/operativo.js): ahí el rubro, el importe, la estación y el origen los pone la orden.
+   */
+  const prepararGasto = (a, d) => {
     const modo = String(d.modo || '');
     if (!['nuevo', 'existente', 'sin'].includes(modo)) throw mal('Indicá si el gasto tiene comprobante.');
     const g = d.gasto && typeof d.gasto === 'object' && !Array.isArray(d.gasto) ? d.gasto : {};
@@ -97,7 +100,13 @@ export function crearLibro({ db, onCall, HttpsError, FieldValue, exigirSesion, P
     const adj = adjuntoDe(d.adjunto);
     const motivoSin = txt(d.motivo_sin, 300);
     if (modo === 'sin' && motivoSin.length < LB.MOTIVO_MIN) throw invalido(`Un gasto sin comprobante pide el motivo (al menos ${LB.MOTIVO_MIN} letras): por qué no hay comprobante.`);
-    return db.runTransaction(async (tx) => {
+    return { d, modo, g, hoy, gastoId, recIds, esCompra, comp, compId, terceroId, pago, pagoId, adj, motivoSin };
+  };
+  /** Lee y escribe dentro de la transacción `tx`. Lo que quien llama tenga que leer, lo lee antes; lo que escriba, después. */
+  const escribirGasto = async (tx, a, p, fijo = null) => {
+    const { d, modo, g, hoy, gastoId, recIds, esCompra, comp, compId, pago, pagoId, adj, motivoSin } = p;
+    let { terceroId } = p;
+    {
       const sT = await tx.get(TESTIGO);
       const refG = doc('egresos', gastoId);
       const ya = yaEsta(await tx.get(refG), a);
@@ -132,11 +141,11 @@ export function crearLibro({ db, onCall, HttpsError, FieldValue, exigirSesion, P
       if (terceroId && modo !== 'existente' && !TE.activo(sP.data())) throw invalido('El proveedor elegido está inactivo: reactivalo en Proveedores para cargarle gastos.');
       const P = sP ? { ...sP.data(), id: terceroId } : null;
       // datos del gasto
-      const origen = esCompra ? 'Compra' : 'Carga manual';
-      const rubro = esCompra ? LB.RUBRO_OC[orden.categoria] || 'Otros gastos' : String(g.rubro || '');
+      const origen = fijo ? fijo.origen : esCompra ? 'Compra' : 'Carga manual';
+      const rubro = fijo ? fijo.rubro : esCompra ? LB.RUBRO_OC[orden.categoria] || 'Otros gastos' : String(g.rubro || '');
       const base = comp || existente;
-      const importe = g.importe == null || g.importe === '' ? (comp ? comp.total : '') : g.importe;
-      const concepto = txt(g.concepto, 160) || (esCompra ? `Compra orden ${orden.numero || orden.id} · ${(orden.renglones || []).map((x) => x.producto).join(', ')}`.slice(0, 160) : '');
+      const importe = fijo ? fijo.importe : g.importe == null || g.importe === '' ? (comp ? comp.total : '') : g.importe;
+      const concepto = txt(g.concepto, 160) || (fijo ? fijo.concepto : esCompra ? `Compra orden ${orden.numero || orden.id} · ${(orden.renglones || []).map((x) => x.producto).join(', ')}`.slice(0, 160) : '');
       const ng = LB.normalizarGasto({ ...g, rubro, concepto, importe, fecha: base ? base.fecha : g.fecha, vence: base ? base.vence || g.vence || '' : g.vence }, { hoy: base ? '' : hoy, origen });
       if (ng.error) throw invalido(ng.error);
       const gasto = ng.datos;
@@ -163,7 +172,8 @@ export function crearLibro({ db, onCall, HttpsError, FieldValue, exigirSesion, P
       }
       // estación o reparto
       let est;
-      if (esCompra) est = LB.repartoDeRecepciones(orden, recs, gasto.importe);
+      if (fijo) est = LB.repartoPara(fijo.est, gasto.importe);
+      else if (esCompra) est = LB.repartoDeRecepciones(orden, recs, gasto.importe);
       else if (modo === 'existente' && !g.estacion && !g.imputacion) est = LB.repartoPara(existente, gasto.importe);
       else est = LB.normalizarEstacion(g, gasto.importe);
       if (est.error) throw invalido(est.error);
@@ -180,7 +190,7 @@ export function crearLibro({ db, onCall, HttpsError, FieldValue, exigirSesion, P
         anotar(tx, a.uid, 'facturas', compId, 'Alta', `${LB.tituloComprobante(comp)} · ${nombre} · CUIT ${TE.cuitFormato(cuit)} · ${comp.fecha} · total ${plata(comp.total)} · ${est.estacion}${esCompra ? ` · compra de la orden ${orden.numero || orden.id}` : ''}${difs.length ? ` · con diferencia: ${difs.map((x) => x.texto).join('; ')}` : ''}`);
       }
       const docG = {
-        ...gasto, beneficiario: nombre, tercero_id: terceroId, ...estDoc(est), origen, ...(esCompra ? { origen_id: orden.id } : {}),
+        ...gasto, beneficiario: nombre, tercero_id: terceroId, ...estDoc(est), origen, ...(fijo ? { origen_id: fijo.origen_id, ...(fijo.extra || {}) } : esCompra ? { origen_id: orden.id } : {}),
         ...(modo === 'sin' ? { sin_comprobante: true, motivo_sin_comprobante: motivoSin, pagos: pago ? [{ ...pago, importe: gasto.importe, usuario: a.uid, registrado: ts }] : [], estado: pago ? 'Pagado' : 'Pendiente' } : { comprobante_id: compId, estado: LB.estadoGastoDe(estadoComp) }),
         ...(pago ? { medio: pago.medio, ...(pago.referencia ? { referencia: pago.referencia } : {}) } : {}), ...(adj && modo !== 'nuevo' ? { adjuntos: [adj] } : {}), ...sello(a, ts),
       };
@@ -192,10 +202,24 @@ export function crearLibro({ db, onCall, HttpsError, FieldValue, exigirSesion, P
       }
       recs.forEach((x) => tx.update(doc('recepciones', x.id), { comprobante_id: compId, ...toque(a, ts) }));
       marcar(tx, sT, a, ts);
-      return { gasto_id: gastoId, comprobante_id: modo === 'sin' ? '' : compId, pago_id: pagoId, con_diferencia: difs.length > 0, diferencias: difs.map((x) => x.texto) };
-    });
+      return { gasto_id: gastoId, comprobante_id: modo === 'sin' ? '' : compId, pago_id: pagoId, con_diferencia: difs.length > 0, diferencias: difs.map((x) => x.texto), importe: gasto.importe };
+    }
+  };
+  const guardarGasto = onCall(async (req) => {
+    const a = exigirPagos(req);
+    const p = prepararGasto(a, req.data || {});
+    return db.runTransaction((tx) => escribirGasto(tx, a, p));
   });
 
+  /**
+   * Gastos que nacen en otro módulo (fase 7): no se anulan desde Gastos ni con su comprobante; se corrigen desde su origen.
+   * Cada uno dice de dónde viene.
+   */
+  const DE_OTRO_LADO = {
+    'Póliza': (g) => `la póliza ${g.origen_id || ''} (Administración › Seguros)`,
+    'Orden de trabajo': (g) => `la orden de trabajo ${g.origen_numero || g.origen_id || ''} (Órdenes de Trabajo)`,
+    'Vehículo': (g) => `la ficha del vehículo ${g.dominio || g.origen_id || ''} (Flota y Vehículos)`,
+  };
   /** Lee lo necesario para anular un comprobante y devuelve la función que escribe (las lecturas de una transacción van antes que las escrituras). */
   const prepararAnulacion = async (tx, a, c, motivo) => {
     const emitida = c.tipo === 'Emitida';
@@ -208,6 +232,8 @@ export function crearLibro({ db, onCall, HttpsError, FieldValue, exigirSesion, P
     const notas = filasDe(await tx.get(col('facturas').where('aplica_a', '==', c.id))).filter(LB.vale);
     if (notas.length) throw invalido(`${LB.tituloComprobante(c)} tiene notas que lo corrigen (${notas.map((x) => LB.tituloComprobante(x)).join(', ')}): primero hay que anular esas notas.`);
     const gastos = emitida ? [] : await gastosDe(tx, c.id);
+    const atado = gastos.find((g) => DE_OTRO_LADO[g.origen]);
+    if (atado) throw invalido(`${LB.tituloComprobante(c)} respalda el gasto ${atado.id}, que nace de ${DE_OTRO_LADO[atado.origen](atado)}. Si el importe quedó mal, se corrige con una nota de crédito o de débito sobre este comprobante.`);
     const recs = emitida ? [] : filasDe(await tx.get(col('recepciones').where('comprobante_id', '==', c.id)));
     const cargos = emitida ? filasDe(await tx.get(col('cuentas').where('comprobante_id', '==', c.id))).filter((x) => x.estado === 'Facturado') : [];
     // una nota de crédito anulada devuelve lo que había restado
@@ -266,6 +292,7 @@ export function crearLibro({ db, onCall, HttpsError, FieldValue, exigirSesion, P
       const s = await tx.get(doc('egresos', id));
       if (!s.exists || !LB.vale(s.data())) throw invalido('El gasto no existe o ya está anulado.');
       const g = { ...s.data(), id };
+      if (DE_OTRO_LADO[g.origen]) throw invalido(`Este gasto nace de ${DE_OTRO_LADO[g.origen](g)}: se anula o se corrige desde allá, no desde Gastos.${g.comprobante_id ? ' Si el importe quedó mal, se corrige con una nota de crédito o de débito sobre su comprobante.' : ''}`);
       const ts = new Date().toISOString();
       if (g.comprobante_id) {
         const sC = await tx.get(doc('facturas', g.comprobante_id));
@@ -899,5 +926,7 @@ export function crearLibro({ db, onCall, HttpsError, FieldValue, exigirSesion, P
     });
   });
 
-  return { guardarGasto, anularGasto, pagarGasto, guardarNota, anularComprobante, registrarPago, anularPago, aplicarAnticipo, guardarEmitido, ordenCompra, personalRecepcion, guardarRecepcion, anularRecepcion, guardarPlan, guardarGastoB, anularGastoB, completarRegistro, imputarRegistro, vincularTercero };
+  // util: las piezas comunes que usan también Administración, Órdenes de Trabajo y Flota (functions/operativo.js)
+  const util = { col, doc, txt, filasDe, anotar, exigir, invalido, mal, idNuevo, idRef, adjuntoDe, sello, toque, yaEsta, motivoDe, estDoc, codigo };
+  return { util, prepararGasto, escribirGasto, guardarGasto, anularGasto, pagarGasto, guardarNota, anularComprobante, registrarPago, anularPago, aplicarAnticipo, guardarEmitido, ordenCompra, personalRecepcion, guardarRecepcion, anularRecepcion, guardarPlan, guardarGastoB, anularGastoB, completarRegistro, imputarRegistro, vincularTercero };
 }
